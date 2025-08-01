@@ -1,0 +1,742 @@
+import requests
+import json
+import datetime
+import hmac
+import base64
+import time
+import threading
+import asyncio
+import aiohttp
+import uvloop
+import socket
+import inspect
+import random
+import string
+from core.telegram import Telegram, TG_Groups
+from database import Database
+from prediction_module import PredictionModule, PredictionResult, MarketRegime
+from core.enums import OrderSide, Candle, OrderStatus
+
+from aiohttp.resolver import AsyncResolver
+from core.wrappers import try_exc_async, try_exc_regular
+
+asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
+
+
+class OKXClient:
+    WS_PBL = "wss://ws.okx.com:8443/ws/v5/public"
+    WS_PRV = "wss://ws.okx.com:8443/ws/v5/private"
+    WS_CND = "wss://ws.okx.com:8443/ws/v5/business"
+    BASE_URL = 'https://www.okx.com'
+    EXCHANGE_NAME = 'OKX'
+
+    def __init__(self, config, symbol, bot = None):
+        self.bot = bot
+        self.file_name = str(__file__).split('/')[-1].split('.')[0]
+        self.queue = None
+        self.api_key = config['api_key']
+        self.api_secret = config['api_secret']
+        self.api_passphrase = config['passphrase']
+        self.headers = {'Content-Type': 'application/json'}
+        self.telegram = Telegram()
+        self.balance = self.get_http_balance()
+        self.instrument = self.get_instrument(symbol)
+        self.positions = self.get_http_position()
+        self.fee = 0.0002
+        self.orders = self._get_all_orders()
+        self.restart_ws = False
+        self.order_loop = asyncio.new_event_loop()
+        self.candles = self.get_candles(3, 1)
+        self.prediction_module = PredictionModule(self.candles)
+        self.last_prediction = self.prediction_module.predict()[-1]
+        self.print(f"{self.unpack_prediction(self.last_prediction)}")
+        self.cancel_all_orders()
+
+    def unpack_prediction(self, prediction):
+        message = f"\nPrediction: {prediction.timestamp}\n"
+        message += f"Regime: {prediction.regime}\n"
+        message += f"Volatility score: {prediction.volatility_score}\n"
+        message += f"Trend strength: {prediction.trend_strength}\n"
+        message += f"Confidence: {prediction.confidence}\n"
+        message += f"Recommended action: {prediction.recommended_action}\n"
+        message += f"Resistance: {prediction.price_targets['resistance']}\n"
+        message += f"Support: {prediction.price_targets['support']}\n"
+        message += f"BB upper: {prediction.price_targets['bb_upper']}\n"
+        message += f"BB lower: {prediction.price_targets['bb_lower']}\n"
+        message += f"ATR upper: {prediction.price_targets['atr_upper']}\n"
+        message += f"ATR lower: {prediction.price_targets['atr_lower']}\n\n"
+        return message
+
+    def print(self, *args, **kwargs):
+        caller_frame = inspect.currentframe().f_back
+        line_number = inspect.getframeinfo(caller_frame).lineno
+        print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+
+    @try_exc_async
+    async def _login(self, ws):
+        request_path = '/users/self/verify'
+        timestamp = str(int(round(time.time())))
+        signature = self.signature(timestamp, 'GET', request_path, None)
+        msg = {"op": "login",
+               "args": [{
+                   "apiKey": self.api_key,
+                   "passphrase": self.api_passphrase,
+                   "timestamp": timestamp,
+                   "sign": signature
+               }]}
+        await ws.send_json(msg)
+
+    @try_exc_regular
+    def signature(self, timestamp, method, request_path, body):
+        if str(body) == '{}' or str(body) == 'None':
+            body = ''
+        message = str(timestamp) + str.upper(method) + request_path + str(body)
+        mac = hmac.new(bytes(self.api_secret, encoding='utf8'), bytes(message, encoding='utf-8'), digestmod='sha256')
+        signature = mac.digest()
+        return base64.b64encode(signature).decode('UTF-8')
+
+    @try_exc_regular
+    def get_private_headers(self, method, way, body=None):
+        timestamp = self.get_timestamp()
+        signature = self.signature(timestamp, method, way, body)
+        headers = {'OK-ACCESS-KEY': self.api_key,
+                   'OK-ACCESS-SIGN': signature,
+                   'OK-ACCESS-TIMESTAMP': timestamp,
+                   'OK-ACCESS-PASSPHRASE': self.api_passphrase}
+        headers.update(self.headers)
+        return headers
+
+    @try_exc_regular
+    def get_last_web_order(self, side: OrderSide):
+        min_price = float('inf')
+        max_price = float('-inf')
+        position_expand = 0
+        for order in self.orders.values():
+            if order['side'] == side:
+                position_expand += order['expect_amount_coin']
+                if side == OrderSide.BUY:
+                    if order['expect_price'] < min_price:
+                        min_price = order['expect_price']
+                else:
+                    if order['expect_price'] > max_price:
+                        max_price = order['expect_price']
+        price = min_price if side == OrderSide.BUY else max_price
+        return price, position_expand
+
+    @staticmethod
+    @try_exc_regular
+    def get_timestamp():
+        now = datetime.datetime.now(datetime.timezone.utc)
+        return now.isoformat("T", "milliseconds").split('+')[0] + 'Z'
+
+    @try_exc_regular
+    def request_instruments(self):
+        way = f'/api/v5/public/instruments?instType=SWAP'
+        resp = requests.get(url=self.BASE_URL + way, headers=self.headers).json()
+        return resp['data']
+    
+    @try_exc_regular
+    def get_http_balance(self):
+        way = '/api/v5/account/balance?ccy=USDT'
+        headers = self.get_private_headers('GET', way)
+        headers.update(self.headers)
+        resp = requests.get(url=self.BASE_URL + way, headers=headers).json()
+        if resp.get('code') == '0':
+            return  {'free': float(resp['data'][0]['details'][0]['availBal']),
+                    'total': float(resp['data'][0]['details'][0]['eq']),
+                    'timestamp': round(datetime.datetime.now(datetime.timezone.utc).timestamp())}
+
+    @try_exc_regular
+    def get_orderbook(self):
+        way = f'/api/v5/market/books?instId={self.instrument["instrument_id"]}&sz=10'
+        resp = requests.get(url=self.BASE_URL + way, headers=self.headers).json()
+        orderbook = resp['data'][0]
+        contract = self.instrument['contract_value']
+        new_asks = [[float(ask[0]), float(ask[1]) * contract] for ask in orderbook['asks']]
+        new_bids = [[float(bid[0]), float(bid[1]) * contract] for bid in orderbook['bids']]
+        orderbook['asks'] = new_asks
+        orderbook['bids'] = new_bids
+        orderbook['timestamp'] = int(orderbook['ts'])
+        return orderbook
+
+    @try_exc_regular
+    def get_instrument(self, symbol):
+        resp = self.request_instruments()
+        for instrument in resp:
+            if instrument['ctValCcy'] == symbol and instrument['settleCcy'] == 'USDT':
+                contract_value = float(instrument['ctVal'])
+                if instrument['ctType'] == 'linear':
+                    contract_value = 1 / contract_value
+                step_size = float(instrument['lotSz']) / contract_value
+                min_size = float(instrument['minSz']) / contract_value
+                quantity_precision = len(str(step_size).split('.')[1]) if '.' in str(step_size) else 1
+                price_precision = self.get_price_precision(float(instrument['tickSz']))
+                return {'instrument_id': instrument['instId'],
+                        'coin': instrument['ctValCcy'],
+                        'state': instrument['state'],
+                        'settleCcy': instrument['settleCcy'],
+                        'tick_size': float(instrument['tickSz']),
+                        'step_size': step_size,
+                        'contract_value': contract_value,
+                        'quantity_precision': quantity_precision,
+                        'min_size': min_size,
+                        'price_precision': price_precision}
+
+    @try_exc_regular
+    def get_http_position(self):
+        way = '/api/v5/account/positions'
+        headers = self.get_private_headers('GET', way)
+        resp = requests.get(url=self.BASE_URL + way, headers=headers).json()
+        if resp['code'] == '0':
+            positions = {}
+            for pos in resp['data']:
+                side = 'LONG' if float(pos['pos']) > 0 else 'SHORT'
+                amount_usd = float(pos['notionalUsd'])
+                if side == 'SHORT':
+                    amount_usd = -float(pos['notionalUsd'])
+                amount = amount_usd / float(pos['markPx'])
+                positions.update({pos['instId']: {'side': side,
+                                                    'amount_usd': amount_usd,
+                                                    'amount': amount,
+                                                    'entry_price': float(pos['avgPx']),
+                                                    'unrealized_pnl_usd': float(pos['upl']),
+                                                    'realized_pnl_usd': 0}})
+            return positions
+        else:
+            self.print(f"get_http_position error: {resp}")
+            return {}
+
+    @try_exc_regular
+    def get_position(self):
+        if position := self.positions.get(self.instrument['instrument_id']):
+            return position['amount']
+        else:
+            return 0
+
+    @try_exc_regular
+    def get_fee(self):
+        return self.fee
+    
+    @try_exc_regular
+    def get_tick_size(self):
+        return self.instrument['tick_size']
+    
+    @try_exc_regular
+    def get_min_size(self):
+        return self.instrument['min_size']
+    
+    @try_exc_regular
+    def get_balance(self):
+        return self.balance['total']
+
+    @try_exc_regular
+    def get_balance_btc(self):
+        btc_price = self.get_current_price()
+        return self.balance['total'] / btc_price
+    
+    @try_exc_regular
+    def get_current_price(self):
+        ob = self.get_orderbook()
+        return (ob['bids'][0][0] + ob['asks'][0][0]) / 2
+
+    @try_exc_regular
+    def fit_price(self, price):
+        tick_size = self.instrument['tick_size']
+        price_precision = self.instrument['price_precision']
+        rounded_price = round(price / tick_size) * tick_size
+        price = round(rounded_price, price_precision)
+        return price
+
+    @staticmethod
+    @try_exc_regular
+    def get_price_precision(tick_size):
+        if '.' in str(tick_size):
+            price_precision = len(str(tick_size).split('.')[1])
+        elif '-' in str(tick_size):
+            price_precision = int(str(tick_size).split('-')[1])
+        else:
+            price_precision = 0
+        return price_precision
+
+    @try_exc_async
+    async def _run_ws_loop(self, connection_type, loop, endpoint):
+        async with aiohttp.ClientSession() as session:
+            async with session.ws_connect(endpoint) as ws:
+                await loop.create_task(self._login(ws))
+                await asyncio.sleep(3)
+                if connection_type == 'candles':
+                    await loop.create_task(self._subscribe_candles(3, ws))
+                else:
+                    self.database = Database()
+                    self._ws_private = ws
+                    await loop.create_task(self._subscribe_account(ws))
+                    await loop.create_task(self._subscribe_positions(ws))
+                    await loop.create_task(self._subscribe_orders(ws))
+                await asyncio.sleep(3)
+                loop.create_task(self._ping(ws))
+                async for msg in ws:
+                    await self.process_ws_msg(msg)
+                await ws.close()
+        if connection_type == 'private':
+            self.database.close()
+
+    @try_exc_async
+    async def process_ws_msg(self, msg: aiohttp.WSMessage):
+        obj = json.loads(msg.data)
+        if obj.get('event'):
+            if obj['event'] == 'error':
+                self.print(f"Subscription error: {obj}")
+                return
+        elif obj.get('arg'):
+            if obj['arg']['channel'] == 'account':
+                await self._update_account(obj)
+            elif obj['arg']['channel'] == 'positions':
+                await self._update_positions(obj)
+            elif obj['arg']['channel'] == 'orders':
+                await self._update_orders(obj)
+            elif obj['arg']['channel'].startswith('candle'):
+                await self._update_candles(obj)
+
+    @try_exc_async
+    async def _update_candles(self, obj):
+        # last_ts = self.candles[0].timestamp
+        if not obj['data']:
+            return
+        for candle in obj['data']:
+            if candle[-1] == '1':
+                # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
+                self.candles.insert(0, Candle(candle))
+                self.last_prediction = self.prediction_module.predict(Candle(candle))
+                self.print(f"{self.unpack_prediction(self.last_prediction)}")
+
+    @try_exc_async
+    async def _update_positions(self, obj):
+        if not obj['data']:
+            return
+        for position in obj['data']:
+            if not position.get('notionalUsd'):
+                continue
+            market = obj['arg']['instId']
+            if float(position['pos']) > 0:
+                amount_usd = float(position['notionalUsd'])  
+            else: 
+                amount_usd = -float(position['notionalUsd'])
+            self.positions.update({market: {'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
+                                            'amount_usd': amount_usd,
+                                            'amount': amount_usd / float(position['markPx']),
+                                            'entry_price': float(position['avgPx']),
+                                            'unrealized_pnl_usd': float(position['upl'])}})
+
+    @try_exc_async
+    async def _update_account(self, obj):
+        resp = obj['data']
+        if len(resp):
+            acc_data = resp[0]['details'][0]
+            self.balance = {'free': float(acc_data['availBal']),
+                            'total': float(acc_data['availBal']) + float(acc_data['frozenBal']),
+                            'timestamp': round(datetime.datetime.now(datetime.timezone.utc).timestamp())}
+        else:
+            self.balance = {'free': 0,
+                            'total': 0,
+                            'timestamp': round(datetime.datetime.now(datetime.timezone.utc).timestamp())}
+
+    @try_exc_async
+    async def _subscribe_account(self, ws):
+        msg = {"op": "subscribe",
+               "args": [{"channel": "account"}]}
+        await ws.send_json(msg)
+
+    @try_exc_async
+    async def _subscribe_positions(self, ws):
+        market = self.instrument['instrument_id']
+        msg = {"op": "subscribe",
+                "args": [{"channel": "positions",
+                            "instType": "SWAP",
+                            "instFamily": market.split('-SWAP')[0],
+                            "instId": market}]}
+        await ws.send_json(msg)
+
+    @try_exc_async
+    async def _subscribe_orders(self, ws):
+        market = self.instrument['instrument_id']
+        msg = {"op": "subscribe",
+                "args": [{"channel": "orders",
+                        "instType": "SWAP",
+                        "instFamily": market.split('-SWAP')[0],
+                        "instId": market}]}
+        await ws.send_json(msg)
+
+    @try_exc_async
+    async def _subscribe_candles(self, timeframe: int, ws):
+        if timeframe >= 60:
+            candle_type = str(int(timeframe / 60)) + 'H'
+        else:
+            candle_type = str(timeframe) + 'm'
+        msg = {"id": self.id_generator(),
+                "op": "subscribe",
+                "args": [{"channel": "candle" + candle_type,
+                        "instId": self.instrument['instrument_id']}]}
+        await ws.send_json(msg)
+
+    @try_exc_regular
+    def _run_order_loop(self, loop, queue):
+        while True:
+            loop.run_until_complete(self.orders_processing_loop(loop, queue))
+
+    @try_exc_async
+    async def orders_processing_loop(self, loop, queue):
+        resolver = AsyncResolver()
+        connector = aiohttp.TCPConnector(resolver=resolver, 
+                                         family=socket.AF_INET,
+                                         limit=100,
+                                         keepalive_timeout=30,
+                                         force_close=False,
+                                         enable_cleanup_closed=True,
+                                         ssl=False,
+                                         ttl_dns_cache=900,  # Cache DNS results for 15 minutes
+                                         )
+        timeout = aiohttp.ClientTimeout(total=20, connect=10, sock_connect=10, sock_read=15)
+        async with aiohttp.ClientSession(connector=connector, timeout=timeout) as self.async_session:
+            async with self.async_session.ws_connect(self.WS_PRV) as ws:
+                await loop.create_task(self._login(ws))
+                self.orders_ws = ws
+                response = await ws.receive()
+                response = json.loads(response.data)
+                if response.get('event') == 'error':
+                    self.print(f"login response orders_loop: {response}")
+                loop.create_task(self._ping(ws))
+                # Ultra-optimized processing loop with ring buffer
+                while True:
+                    try:
+                        task = queue.get_nowait()
+                    except asyncio.QueueEmpty:
+                        if self.restart_ws:
+                            self.print(f"restarting order loop ws")
+                            await ws.close()
+                            self.restart_ws = False
+                            return
+                        await asyncio.sleep(0.001)
+                        continue
+                    task_data = task[1]
+                    if task[0] == 'create_order':
+                        # Create task immediately for faster processing
+                        await self.create_order(
+                            task_data['price'], 
+                            task_data['size'], 
+                            task_data['side'])
+                    elif task[0] == 'cancel_order':
+                        await self.cancel_order(task_data['order_id'], ws)
+                    # No tasks available, check if we need to restart
+
+    @try_exc_async
+    async def cancel_order(self, order_id, ws):
+        data = {"id": self.id_generator(),
+                "op": "cancel-order",
+                "args": [
+                    {"instId": self.instrument['instrument_id'],
+                     "ordId": order_id}]}
+        await ws.send_json(data)
+        response = await ws.receive()
+        response = json.loads(response.data)
+
+    @staticmethod
+    @try_exc_regular
+    def id_generator(size=2, chars=string.ascii_letters):
+        return "".join(random.choice(chars) for _ in range(size))
+
+    @try_exc_async
+    async def create_order(self, price, size, side):
+        contract_value = self.get_contract_value()
+        sz_body = round(size * contract_value, 2)
+        # Pre-build message to avoid repeated dict operations
+        msg = {"id": self.id_generator(),
+               "op": "order",
+               "args": [{"side": side,
+                         "instId": self.instrument['instrument_id'],
+                         "tdMode": "cross",
+                         "sz": sz_body,
+                         "ordType": "limit",
+                         "px": price}]}
+        # self.print(f"Sending to {self.EXCHANGE_NAME}: {msg}\n*{contract_value=}")
+        await self.orders_ws.send_json(msg)
+        response = await self.orders_ws.receive()
+        response = json.loads(response.data)
+        if response.get('code') != '0':
+            self.print(f"create order error: {response}")
+        # order_id = response['data'][0]['ordId'] if response['code'] == '0' else 'default'
+        # self.print(f'create order response', response)
+
+    @try_exc_async
+    async def _ping(self, ws):
+        while True:
+            try:
+                await ws.ping()
+            except:
+                if ws == self.orders_ws:
+                    self.restart_ws = True
+                return
+            await asyncio.sleep(25)
+
+    @try_exc_regular
+    def _run_ws(self, connection_type, loop, endpoint):
+        while True:
+            loop.run_until_complete(self._run_ws_loop(connection_type, loop, endpoint))
+
+    @try_exc_regular
+    def _get_all_orders(self):
+        way = f'/api/v5/trade/orders-pending?{self.instrument["instrument_id"]}'
+        headers = self.get_private_headers('GET', way)
+        data = requests.get(url=self.BASE_URL + way, headers=headers).json()
+        return self.unpack_all_orders(data)
+
+    @try_exc_regular
+    def get_order_status(self, order):
+        if order['state'] == 'live':
+            return OrderStatus.NEW
+        elif order['state'] == 'filled':
+            return OrderStatus.FULLY_EXECUTED
+        elif order['state'] == 'canceled' and order['fillSz'] != '0' and order['fillSz'] != order['sz']:
+            return OrderStatus.PARTIALLY_EXECUTED
+        elif order['state'] == 'partially_filled':
+            return OrderStatus.PARTIALLY_EXECUTED
+        elif order['state'] == 'canceled' and order['fillSz'] == '0':
+            return OrderStatus.NOT_EXECUTED
+
+    @try_exc_regular
+    def get_contract_value(self):
+        return self.instrument['contract_value']
+
+    @try_exc_regular
+    def reformat_order(self, order):
+        market = order['instId']
+        status = self.get_order_status(order)
+        real_fee = 0
+        usd_size = 0
+        if order['avgPx']:
+            usd_size = float(order['fillSz']) * float(order['avgPx'])
+            real_fee = abs(float(order['fee'])) / usd_size if usd_size else 0
+        contract_value = self.get_contract_value()
+        return {
+            'datetime_exchange': datetime.datetime.fromtimestamp(int(order['uTime']) / 1000, datetime.timezone.utc),
+            'local_timestamp': int(time.time()),
+            'order_id': order['ordId'],
+            'status': status,
+            'side': order['side'].lower(),
+            'market': market,
+            'expect_price': float(order['px']),
+            'expect_amount_coin': float(order['sz']) / contract_value,
+            'expect_amount_usd': float(order['px']) * float(order['sz']) / contract_value,
+            'factual_price': float(order['avgPx']) if order['avgPx'] else 0,
+            'factual_amount_coin': float(order['fillSz']) / contract_value if order['fillSz'] else 0,
+            'factual_amount_usd': usd_size,
+            'factual_fee': real_fee,
+        }
+
+    @try_exc_regular
+    def unpack_all_orders(self, response):
+        if response['code'] == '0':
+            orders = response['data']
+        else:
+            self.print(f"error get all orders: {response['msg']}")
+            return []
+        reformated_orders = dict()
+        for order in orders:
+            reformated_orders.update({order['ordId']: self.reformat_order(order)})
+        return reformated_orders
+
+    @try_exc_async
+    async def _update_orders(self, obj):
+        if obj.get('data') and obj.get('arg'):
+            for order in obj.get('data'):
+                result = self.reformat_order(order)
+                if result['factual_amount_coin']:
+                    to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
+                    self.print(f"update executed order:\n{to_print}\n")
+                    await self.database.insert_deal(result['side'], 
+                                                  result['factual_price'], 
+                                                  result['factual_amount_coin'], 
+                                                  self.EXCHANGE_NAME, 
+                                                  result['order_id'])
+                    if self.bot:
+                        self.bot.update_order_web(result)
+                    if result['status'] == OrderStatus.FULLY_EXECUTED:
+                        self.orders.pop(order['ordId'], None)
+                        continue
+                if result['status'] == OrderStatus.NOT_EXECUTED:
+                    self.orders.pop(order['ordId'], None)
+                    continue
+                self.orders.update({order['ordId']: result})
+
+    @try_exc_regular
+    def get_candles(self, timeframe: int, days: float):
+        """timeframe - minutes timeframe for candlesticks(1, 3, 5, 15, 30), int
+        days - period to be fetched in days, float"""
+        if timeframe >= 60:
+            candle_type = str(int(timeframe / 60)) + 'H'
+        else:
+            candle_type = str(timeframe) + 'm'
+        days_to_seconds = days * 24 * 60 * 60 * 1000
+        now = int(time.time() * 1000)
+        limit_ts = now - days_to_seconds
+        after = now
+        pause = 2 / 10
+        step_in_seconds = timeframe * 60 * 1000 * 300
+        candles = list()
+        candles = self._candles_request(candles, candle_type, after)
+        while limit_ts <= after:
+            time.sleep(pause)
+            after -= step_in_seconds
+            candles = self._candles_request(candles, candle_type, after)
+        return candles
+
+    def _candles_request(self, 
+                        candles: list,
+                        candle_type: str, 
+                        after: int):
+        way = f'/api/v5/market/history-candles'
+        params = {
+            'instId': self.instrument['instrument_id'],
+            'bar': candle_type,
+            'after': after,
+            'limit': 300
+        }
+        data = requests.get(url=self.BASE_URL + way, headers=self.headers, params=params).json()
+        if not data['data']:
+            self.print(data)
+        for candle in data['data']:
+            if candle[-1] == '1':
+                # self.print(datetime.datetime.fromtimestamp(float(candle[0]) / 1000, datetime.timezone.utc))
+                candles.append(Candle(candle))
+        return candles
+
+    @try_exc_regular
+    def cancel_all_orders(self):
+        way = '/api/v5/trade/cancel-batch-orders'
+        orders = self._get_all_orders()
+        if not orders:
+            return
+        time.sleep(0.1)
+        while len(orders) > 0:
+            body = []
+            limit = 0
+            to_delete = []
+            for order_id, order in orders.items():
+                if limit == 20:
+                    break
+                body.append({'instId': order['market'], 'ordId': order_id})
+                to_delete.append(order_id)
+                limit += 1
+            body_json = json.dumps(body)
+            headers = self.get_private_headers('POST', way, body_json)
+            resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+            for order in to_delete:
+                orders.pop(order, None)
+            for order in resp['data']:
+                if order['sCode'] != '0':
+                    self.print(f"ORDER {order['ordId']} ERROR: {order['sMsg']}")
+
+    @try_exc_regular
+    def run(self, queue):
+        self.queue = queue
+        wst_private = threading.Thread(target=self._run_ws, args=['private', 
+                                                                  asyncio.new_event_loop(), 
+                                                                  self.WS_PRV])
+        wst_private.daemon = True
+        wst_private.start()
+        wst_candles = threading.Thread(target=self._run_ws, args=['candles', 
+                                                                  asyncio.new_event_loop(), 
+                                                                  self.WS_CND])
+        wst_candles.daemon = True
+        wst_candles.start()
+        wst_orders = threading.Thread(target=self._run_order_loop, args=[self.order_loop, queue])
+        wst_orders.daemon = True
+        wst_orders.start()
+        self.set_leverage()
+        time.sleep(10)
+        self.run_tests()
+
+    @try_exc_regular
+    def run_tests(self):
+        self.test_orders()
+
+    @try_exc_regular
+    def set_leverage(self):
+        way = '/api/v5/account/set-leverage'
+        body = {"instId": self.instrument['instrument_id'],
+                "lever": "5",
+                "mgnMode": "cross"}
+        body_json = json.dumps(body)
+        headers = self.get_private_headers('POST', way, body_json)
+        requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+
+    @try_exc_regular
+    def test_orders(self):
+        if self.queue:
+            actual_price = self.get_current_price()
+            self.queue.put_nowait(('create_order', {'price': self.fit_price(actual_price * 0.95), 
+                                                    'size': self.get_min_size(), 
+                                                    'side': OrderSide.BUY}))
+            counter = 0
+            while not self.orders:
+                time.sleep(0.1)
+                for order_id in self.orders:
+                    self.queue.put_nowait(('cancel_order', {'order_id': order_id}))
+                counter += 1
+                if counter > 30:
+                    self.print(f"AUTOTEST FAILED: ORDER NOT PLACED")
+                    self.telegram.send_message(f"AUTOTEST FAILED: ORDER NOT PLACED", TG_Groups.Alerts)
+                    quit()
+            self.print(f"AUTOTEST SUCCESS: ORDER PLACED AND CANCELED")
+
+    def close(self):
+        """Close all connections and cleanup resources"""
+        try:
+            self.print("Closing OKX client connections...")
+            
+            # Stop the order loop
+            if hasattr(self, 'order_loop') and self.order_loop:
+                try:
+                    self.order_loop.stop()
+                    self.print("Order loop stopped")
+                except Exception as e:
+                    self.print(f"Error stopping order loop: {e}")
+            
+            # Close WebSocket connections
+            if hasattr(self, 'orders_ws') and self.orders_ws:
+                try:
+                    asyncio.create_task(self.orders_ws.close())
+                    self.print("Orders WebSocket closed")
+                except Exception as e:
+                    self.print(f"Error closing orders WebSocket: {e}")
+            
+            if hasattr(self, 'private_ws') and self.private_ws:
+                try:
+                    asyncio.create_task(self.private_ws.close())
+                    self.print("Private WebSocket closed")
+                except Exception as e:
+                    self.print(f"Error closing private WebSocket: {e}")
+            
+            # Cancel all pending orders
+            try:
+                self.cancel_all_orders()
+                self.print("All orders cancelled during close")
+            except Exception as e:
+                self.print(f"Error cancelling orders during close: {e}")
+            
+            self.print("OKX client closed successfully")
+            
+        except Exception as e:
+            self.print(f"Error during OKX client close: {e}")
+            import traceback
+            traceback.print_exc()
+
+if __name__ == "__main__":
+    import configparser
+    import sys
+    config = configparser.ConfigParser()
+    config.read(sys.argv[1], "utf-8")
+    client = OKXClient(config['OKX'], 'BTC')
+    client.run(asyncio.Queue())
+    while True:
+        time.sleep(1)
+    # candles = client.get_candles(timeframe=3, days=2)
