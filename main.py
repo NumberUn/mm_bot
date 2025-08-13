@@ -13,6 +13,8 @@ import atexit
 from core.wrappers import try_exc_async, try_exc_regular
 from core.telegram import Telegram, TG_Groups
 from database import Database
+from market_extremes_calculator import MarketExtremesCalculator
+from math import isfinite
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -30,7 +32,13 @@ class MMBot:
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.telegram = Telegram()
         self.client = OKXClient(config['OKX'], settings['COIN'], self)
-        self.prediction_module = PredictionModule(self.client.get_candles(3, 1))
+        # Initialize prediction module with extremes calculator
+        extremes_calc = MarketExtremesCalculator(self.client)
+        self.prediction_module = PredictionModule(
+            candles=self.client.get_candles(3, 1),
+            tests=False,
+            extremes_calculator=extremes_calc
+        )
         self.target_profit = float(settings['TARGET_PROFIT'])
         self.max_leverage = float(settings['LEVERAGE'])
         self.max_order_size_btc = float(settings['MAX_ORDER_SIZE_BTC'])
@@ -41,6 +49,20 @@ class MMBot:
         self.order_size = 0
         self.order_step = 0
         self.running = True
+
+        # Indicator-driven market making (simulator strategy)
+        self.use_indicator_strategy = True
+        # Risk and spread knobs (with safe fallbacks if not in config)
+        self.max_exposure_pct = float(settings.get('MAX_EXPOSURE_PCT', 0.5))
+        self.inventory_skew_strength = float(settings.get('INVENTORY_SKEW_STRENGTH', 0.7))
+        self.trend_spread_influence = float(settings.get('TREND_SPREAD_INFLUENCE', 0.5))
+        self.bb_spread_influence = float(settings.get('BB_SPREAD_INFLUENCE', 0.3))
+        # Indicator cache
+        self.current_atr = 0.0
+        self.bb_upper = 0.0
+        self.bb_lower = 0.0
+        self.bb_middle = 0.0
+        self.bb_position = 0.0
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -67,6 +89,119 @@ class MMBot:
     def get_prediction(self, candle: Candle = None):
         return self.prediction_module.predict(candle)
 
+    # ============ Indicator-driven strategy (from simulator) ============
+    def _update_market_indicators(self):
+        df = self.prediction_module.candles_df
+        if df is None or df.empty:
+            return
+        idx = len(df) - 1
+        # ATR and Bollinger (long timeframe columns are present in df)
+        self.current_atr = float(df['atr_long'].iloc[idx]) if 'atr_long' in df.columns else 0.0
+        self.bb_upper = float(df['bb_upper_long'].iloc[idx]) if 'bb_upper_long' in df.columns else 0.0
+        self.bb_lower = float(df['bb_lower_long'].iloc[idx]) if 'bb_lower_long' in df.columns else 0.0
+        self.bb_middle = (self.bb_upper + self.bb_lower) / 2 if (self.bb_upper and self.bb_lower) else 0.0
+        current_price = float(df['close'].iloc[idx])
+        if self.bb_upper > self.bb_lower and isfinite(current_price):
+            self.bb_position = (current_price - self.bb_lower) / (self.bb_upper - self.bb_lower)
+            self.bb_position = max(0.0, min(1.0, self.bb_position))
+        else:
+            self.bb_position = 0.5
+
+    def _calculate_dynamic_web_depth(self, volatility_score: float, trend_strength: float) -> int:
+        base_depth = max(3, min(self.max_orders_per_side, self.max_orders_per_side))
+        vol_mult = 1.0 + max(0.0, volatility_score) * 0.5
+        trend_mult = 1.0 + abs(trend_strength) * 0.3
+        depth = int(base_depth * vol_mult * trend_mult)
+        return max(3, min(self.max_orders_per_side, depth))
+
+    def _calculate_indicator_trading_params(self, current_price: float, prediction):
+        # Prediction carries volatility_score and trend_strength
+        volatility_score = prediction.volatility_score
+        trend_strength = prediction.trend_strength
+
+        atr_multiplier = self.current_atr / current_price if self.current_atr > 0 else 0.001
+        # Wider floors like simulator to overcome fees/noise
+        base_spread = max(self.fee * 6, atr_multiplier * 0.6)
+        bid_spread = base_spread
+        ask_spread = base_spread
+
+        # Volatility widens both sides
+        vol_widen = 1.0 + max(0.0, volatility_score - 0.5) * 0.8
+        bid_spread *= vol_widen
+        ask_spread *= vol_widen
+
+        # Trend influence
+        if trend_strength >= 0:
+            bid_spread *= 1.0 - min(0.4, trend_strength * self.trend_spread_influence)
+            ask_spread *= 1.0 + min(0.8, trend_strength * self.trend_spread_influence)
+        else:
+            d = abs(trend_strength)
+            ask_spread *= 1.0 - min(0.4, d * self.trend_spread_influence)
+            bid_spread *= 1.0 + min(0.8, d * self.trend_spread_influence)
+
+        # Bollinger influence
+        bb_bias = (self.bb_position - 0.5) * 2.0  # [-1,1]
+        if bb_bias >= 0:
+            ask_spread *= 1.0 + min(0.6, bb_bias * self.bb_spread_influence)
+        else:
+            bid_spread *= 1.0 + min(0.6, abs(bb_bias) * self.bb_spread_influence)
+
+        # Profit spread cushion similar to simulator (without vol param available here)
+        profit_spread = max(base_spread * 1.6, self.fee * 8)
+
+        # Risk management sizing
+        balance_btc = float(self.client.get_balance_btc())
+        current_pos_btc = float(self.client.get_position())
+        account_value = balance_btc * current_price
+        max_position_value = account_value * self.max_leverage * self.max_exposure_pct
+        current_exposure_value = abs(current_pos_btc) * current_price
+        remaining_exposure_value = max(0.0, max_position_value - current_exposure_value)
+        base_order_size_btc = remaining_exposure_value / current_price / max(1, self.max_orders_per_side)
+
+        # Inventory skew
+        exposure_ratio = (current_pos_btc * current_price / max_position_value) if max_position_value > 0 else 0.0
+        long_bias = max(0.0, exposure_ratio)
+        short_bias = max(0.0, -exposure_ratio)
+        size_bias = self.inventory_skew_strength
+        bid_size_mult = max(0.1, 1.0 - long_bias * size_bias + short_bias * size_bias)
+        ask_size_mult = max(0.1, 1.0 - short_bias * size_bias + long_bias * size_bias)
+        disable_bids = long_bias >= 0.98
+        disable_asks = short_bias >= 0.98
+
+        web_depth = self._calculate_dynamic_web_depth(volatility_score, trend_strength)
+        params = {
+            'bid_spread': bid_spread,
+            'ask_spread': ask_spread,
+            'profit_spread': profit_spread,
+            'bid_size': 0.0 if disable_bids else base_order_size_btc * bid_size_mult,
+            'ask_size': 0.0 if disable_asks else base_order_size_btc * ask_size_mult,
+            'web_depth': web_depth,
+        }
+        return params
+
+    def _build_indicator_order_web(self, current_price: float, params):
+        buy_orders, sell_orders = [], []
+        # Initial around mid using profit spread
+        first_bid = current_price * (1 - params['profit_spread'] / 2)
+        first_ask = current_price * (1 + params['profit_spread'] / 2)
+        # Geometric progression using side spreads
+        last_bid = first_bid
+        last_ask = first_ask
+        for i in range(params['web_depth']):
+            if i == 0:
+                bid_price = first_bid
+                ask_price = first_ask
+            else:
+                bid_price = last_bid * (1 - params['bid_spread'])
+                ask_price = last_ask * (1 + params['ask_spread'])
+                last_bid = bid_price
+                last_ask = ask_price
+            if params['bid_size'] > 0:
+                buy_orders.append(Order(self.client.fit_price(bid_price), params['bid_size'], OrderSide.BUY))
+            if params['ask_size'] > 0:
+                sell_orders.append(Order(self.client.fit_price(ask_price), params['ask_size'], OrderSide.SELL))
+        return buy_orders, sell_orders
+
     @try_exc_regular
     def get_zero_point_orders(self, order_size):
         buy_orders = []
@@ -81,7 +216,17 @@ class MMBot:
 
     @try_exc_regular
     def count_order_web(self):
-
+        if self.use_indicator_strategy:
+            # Indicator-driven web (simulator strategy)
+            self._update_market_indicators()
+            # Use current orderbook mid
+            ob = self.client.get_orderbook()
+            mid = (ob['bids'][0][0] + ob['asks'][0][0]) / 2
+            prediction = self.get_prediction()  # uses internal df
+            params = self._calculate_indicator_trading_params(mid, prediction)
+            return self._build_indicator_order_web(mid, params)
+        
+        # Legacy fixed-step approach
         balance = self.client.get_balance_btc()
         max_position = balance * self.max_leverage
         current_position = self.client.get_position()
@@ -98,8 +243,7 @@ class MMBot:
                                                          max_position)
             return buy_orders, sell_orders
         else:
-            buy_orders, sell_orders, self.order_size = self.get_first_order(self.order_step, 
-                                                                            self.order_size)
+            buy_orders, sell_orders, self.order_size = self.get_first_order(self.order_step, self.order_size)
             max_pos_buy = max_position - current_position
             max_pos_sell = abs(max_position + current_position)
             buy_orders, sell_orders = self.get_order_web(buy_orders, 
@@ -161,6 +305,7 @@ class MMBot:
             else:
                 price = self.client.fit_price(last_deal[1] * (1 - 2 * self.fee - self.target_profit))
                 if price > current_price:
+                    tick_size = self.client.get_tick_size()
                     price = current_price - 10 * tick_size
                 sell_order_price = self.client.fit_price(price * (1 + order_step))
                 sell_orders.append(Order(sell_order_price, order_size, OrderSide.SELL))

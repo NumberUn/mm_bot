@@ -16,6 +16,8 @@ from core.telegram import Telegram, TG_Groups
 from database import Database
 from prediction_module import PredictionModule, PredictionResult, MarketRegime
 from core.enums import OrderSide, Candle, OrderStatus
+from fetch_historical_data import DataFetcher
+from market_extremes_calculator import MarketExtremesCalculator
 
 from aiohttp.resolver import AsyncResolver
 from core.wrappers import try_exc_async, try_exc_regular
@@ -47,7 +49,9 @@ class OKXClient:
         self.restart_ws = False
         self.order_loop = asyncio.new_event_loop()
         self.candles = self.get_candles(3, 1)
-        self.prediction_module = PredictionModule(self.candles)
+        self.data_fetcher = DataFetcher(self)
+        extremes_calc = MarketExtremesCalculator(self)
+        self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
         self.last_prediction = self.prediction_module.predict()[-1]
         self.print(f"{self.unpack_prediction(self.last_prediction)}")
         self.cancel_all_orders()
