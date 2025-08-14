@@ -1,6 +1,6 @@
 from enum import Enum
 from dataclasses import dataclass
-from typing import Dict, Optional
+from typing import Dict, Optional, List
 import pandas as pd
 
 
@@ -41,9 +41,10 @@ class OrderStatus:
     FULLY_EXECUTED = 'Fully Executed'
     CANCELLED = 'Cancelled'
 
-class OrderSide:
-    BUY = 'buy'
-    SELL = 'sell'
+class OrderType(Enum):
+    BID = "bid"
+    ASK = "ask"
+    NONE = "none"
 
 class Candle:
     def __init__(self, data):
@@ -55,3 +56,38 @@ class Candle:
         self.volume = data[5]
         self.volume_coin = data[6]
         self.volume_usd = data[7]
+
+@dataclass
+class Order:
+    """Represents a single order"""
+    client_id: int = 0
+    order_id: str = ""
+    order_type: OrderType = OrderType.NONE
+    price: float = 0.0
+    size: float = 0.0
+    timestamp: pd.Timestamp = pd.Timestamp.now()
+    executed: bool = False
+    execution_price: Optional[float] = None
+    execution_timestamp: Optional[pd.Timestamp] = None
+    placed: bool = False
+    to_delete: bool = False
+
+class PositionType(Enum):
+    LONG = "long"
+    SHORT = "short"
+
+@dataclass
+class TradingResult:
+    """Final trading results"""
+    total_pnl: float
+    total_trades: int
+    winning_trades: int
+    losing_trades: int
+    win_rate: float
+    avg_win: float
+    avg_loss: float
+    max_drawdown: float
+    sharpe_ratio: float
+    final_balance: float
+    equity_curve: List[float]
+    regime_performance: Dict[MarketRegime, Dict[str, float]]

@@ -25,11 +25,11 @@ class Database:
         self.conn.commit()
 
     @try_exc_async
-    async def insert_deal(self, side, price, size, exchange, order_id):
+    async def insert_deal(self, side, price, size, exchange, order_id, client_id):
         timestamp = int(time.time() * 1000)
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
-        columns = 'timestamp, price, size, side, exchange, order_id, hedged, hedged_size'
-        values = f"{timestamp}, {price}, {size}, '{side}', '{exchange}', '{order_id}', {False}, {0}"
+        columns = 'timestamp, price, size, side, exchange, order_id, hedged, hedged_size, client_id'
+        values = f"{timestamp}, {price}, {size}, '{side}', '{exchange}', '{order_id}', {False}, {0}, '{client_id}'"
         self.cursor.execute(f"INSERT INTO {table_name} ({columns}) VALUES ({values})")
         hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp)
         self.conn.commit()
@@ -44,6 +44,7 @@ class Database:
             'hedged': hedged,
             'profit': profit,
             'hedged_size': hedged_size,
+            'client_id': client_id
         }
         await self.telegram.send_deal(deal)
         self.print(f"Deal inserted and sent to telegram in {timestamp - time.time() * 1000}ms")
@@ -124,6 +125,7 @@ class Database:
                         'hedged BOOLEAN',    # 6
                         'profit REAL',       # 7
                         'hedged_size REAL',  # 8
+                        'client_id TEXT'     # 9
                         ] 
                         # 'market TEXT']     # 7
         self.create_table("buy_deals", ", ".join(deal_columns))

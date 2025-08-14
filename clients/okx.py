@@ -15,9 +15,10 @@ import string
 from core.telegram import Telegram, TG_Groups
 from database import Database
 from prediction_module import PredictionModule, PredictionResult, MarketRegime
-from core.enums import OrderSide, Candle, OrderStatus
+from core.enums import OrderType, Candle, OrderStatus, Order
 from fetch_historical_data import DataFetcher
 from market_extremes_calculator import MarketExtremesCalculator
+import pandas as pd
 
 from aiohttp.resolver import AsyncResolver
 from core.wrappers import try_exc_async, try_exc_regular
@@ -53,6 +54,7 @@ class OKXClient:
         extremes_calc = MarketExtremesCalculator(self)
         self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
         self.last_prediction = self.prediction_module.predict()[-1]
+        self.new_candle = True
         self.print(f"{self.unpack_prediction(self.last_prediction)}")
         self.cancel_all_orders()
 
@@ -111,20 +113,20 @@ class OKXClient:
         return headers
 
     @try_exc_regular
-    def get_last_web_order(self, side: OrderSide):
+    def get_last_web_order(self, side: OrderType):
         min_price = float('inf')
         max_price = float('-inf')
         position_expand = 0
         for order in self.orders.values():
             if order['side'] == side:
                 position_expand += order['expect_amount_coin']
-                if side == OrderSide.BUY:
+                if side == OrderType.BID:
                     if order['expect_price'] < min_price:
                         min_price = order['expect_price']
                 else:
                     if order['expect_price'] > max_price:
                         max_price = order['expect_price']
-        price = min_price if side == OrderSide.BUY else max_price
+        price = min_price if side == OrderType.BID else max_price
         return price, position_expand
 
     @staticmethod
@@ -311,6 +313,7 @@ class OKXClient:
                 # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
                 self.candles.insert(0, Candle(candle))
                 self.last_prediction = self.prediction_module.predict(Candle(candle))
+                self.new_candle = True
                 self.print(f"{self.unpack_prediction(self.last_prediction)}")
 
     @try_exc_async
@@ -440,8 +443,8 @@ class OKXClient:
                     {"instId": self.instrument['instrument_id'],
                      "ordId": order_id}]}
         await ws.send_json(data)
-        response = await ws.receive()
-        response = json.loads(response.data)
+        # response = await ws.receive()
+        # response = json.loads(response.data)
 
     @staticmethod
     @try_exc_regular
@@ -516,13 +519,14 @@ class OKXClient:
         status = self.get_order_status(order)
         real_fee = 0
         usd_size = 0
-        if order['avgPx']:
-            usd_size = float(order['fillSz']) * float(order['avgPx'])
-            real_fee = abs(float(order['fee'])) / usd_size if usd_size else 0
         contract_value = self.get_contract_value()
+        if order['avgPx']:
+            usd_size = float(order['fillSz']) / contract_value * float(order['avgPx'])
+            real_fee = abs(float(order['fee'])) / usd_size if usd_size else 0
         return {
             'datetime_exchange': datetime.datetime.fromtimestamp(int(order['uTime']) / 1000, datetime.timezone.utc),
-            'local_timestamp': int(time.time()),
+            'timestamp': pd.Timestamp(int(order['uTime'])),
+            'local_timestamp': pd.Timestamp.now(),
             'order_id': order['ordId'],
             'status': status,
             'side': order['side'].lower(),
@@ -534,6 +538,7 @@ class OKXClient:
             'factual_amount_coin': float(order['fillSz']) / contract_value if order['fillSz'] else 0,
             'factual_amount_usd': usd_size,
             'factual_fee': real_fee,
+            'client_id': order['clOrdId']
         }
 
     @try_exc_regular
@@ -560,13 +565,16 @@ class OKXClient:
                                                   result['factual_price'], 
                                                   result['factual_amount_coin'], 
                                                   self.EXCHANGE_NAME, 
-                                                  result['order_id'])
+                                                  result['order_id'],
+                                                  result['client_id'])
                     if self.bot:
-                        self.bot.update_order_web(result)
+                        await self.bot.update_order_web(result)
                     if result['status'] == OrderStatus.FULLY_EXECUTED:
                         self.orders.pop(order['ordId'], None)
                         continue
                 if result['status'] == OrderStatus.NOT_EXECUTED:
+                    if result['client_id'] != '':
+                        self.print(f"order deleted: {result['expect_price']} {result['expect_amount_coin']} {result['side']}")
                     self.orders.pop(order['ordId'], None)
                     continue
                 self.orders.update({order['ordId']: result})
@@ -673,13 +681,35 @@ class OKXClient:
         headers = self.get_private_headers('POST', way, body_json)
         requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
 
+    @try_exc_async
+    async def place_batch_orders(self, orders: list[Order]):
+        way = '/api/v5/trade/batch-orders'
+        body = []
+        contract_value = self.get_contract_value()
+        for order in orders:
+            body.append({
+                "instId": self.instrument['instrument_id'],
+                "tdMode": "cross",
+                "ordType": "limit",
+                "clOrdId": str(order.client_id),
+                "side": 'sell' if order.order_type == OrderType.ASK else 'buy',
+                "sz": round(order.size * contract_value, 2),
+                "px": order.price
+            })
+        body_json = json.dumps(body)
+        headers = self.get_private_headers('POST', way, body_json)
+        resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+        if resp['code'] != '0':
+            self.print(f"error place batch orders: {resp['msg']}")
+        return resp['data']
+
     @try_exc_regular
     def test_orders(self):
         if self.queue:
             actual_price = self.get_current_price()
             self.queue.put_nowait(('create_order', {'price': self.fit_price(actual_price * 0.95), 
                                                     'size': self.get_min_size(), 
-                                                    'side': OrderSide.BUY}))
+                                                    'side': 'buy'}))
             counter = 0
             while not self.orders:
                 time.sleep(0.1)
@@ -691,6 +721,19 @@ class OKXClient:
                     self.telegram.send_message(f"AUTOTEST FAILED: ORDER NOT PLACED", TG_Groups.Alerts)
                     quit()
             self.print(f"AUTOTEST SUCCESS: ORDER PLACED AND CANCELED")
+
+    @try_exc_regular
+    def test_batch_orders(self):
+        actual_price = self.get_current_price()
+        min_size = self.get_min_size()
+        orders = [
+            {'order_id': 1, 'side': 'buy', 'size': 0.001, 'price': self.fit_price(actual_price * 0.95)},
+            {'order_id': 2, 'side': 'buy', 'size': 0.001, 'price': self.fit_price(actual_price * 0.96)},
+            {'order_id': 3, 'side': 'sell', 'size': 0.001, 'price': self.fit_price(actual_price * 1.05)},
+            {'order_id': 4, 'side': 'sell', 'size': 0.001, 'price': self.fit_price(actual_price * 1.06)}
+        ]
+        resp = asyncio.run(self.place_batch_orders(orders))
+        self.print(f"batch orders response: {resp}")
 
     def close(self):
         """Close all connections and cleanup resources"""
@@ -741,6 +784,7 @@ if __name__ == "__main__":
     config.read(sys.argv[1], "utf-8")
     client = OKXClient(config['OKX'], 'BTC')
     client.run(asyncio.Queue())
+    client.test_batch_orders()
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)

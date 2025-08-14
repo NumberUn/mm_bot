@@ -6,10 +6,9 @@ Enhanced Market Making Bot Simulator with Dynamic Parameters
 import pandas as pd
 import numpy as np
 from dataclasses import dataclass
-from typing import List, Dict, Optional, Tuple
-from enum import Enum
+from typing import List, Dict, Optional
 from prediction_module import PredictionModule, MarketRegime, PredictionResult
-from core.enums import Candle
+from core.enums import Candle, OrderType, Order, TradingResult
 from clients.okx import OKXClient
 import datetime
 import inspect
@@ -19,34 +18,11 @@ from matplotlib.gridspec import GridSpec
 import sys
 from market_extremes_calculator import MarketExtremesCalculator
 import configparser
+from order_web_counter import OrderWebCounter
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
 
-########################################################
-    # E N U M S   A N D   D A T A C L A S S E S #
-########################################################
-
-class OrderType(Enum):
-    BID = "bid"
-    ASK = "ask"
-    NONE = "none"
-
-class PositionType(Enum):
-    LONG = "long"
-    SHORT = "short"
-
-@dataclass
-class Order:
-    """Represents a single order"""
-    order_id: int
-    order_type: OrderType
-    price: float
-    size: float
-    timestamp: pd.Timestamp
-    executed: bool = False
-    execution_price: Optional[float] = None
-    execution_timestamp: Optional[pd.Timestamp] = None
 
 ########################################################
     # A C C U M U L A T I N G   P O S I T I O N S #
@@ -213,71 +189,12 @@ class AccumulatingPosition:
 
 
 ########################################################
-    # T R A D I N G   R E S U L T S #
-########################################################
-
-
-@dataclass
-class TradingResult:
-    """Final trading results"""
-    total_pnl: float
-    total_trades: int
-    winning_trades: int
-    losing_trades: int
-    win_rate: float
-    avg_win: float
-    avg_loss: float
-    max_drawdown: float
-    sharpe_ratio: float
-    final_balance: float
-    equity_curve: List[float]
-    regime_performance: Dict[MarketRegime, Dict[str, float]]
-
-
-########################################################
     # M A R K E T   M A K I N G   S I M U L A T O R #
 ########################################################
 
 class MarketMakingSimulator:
     """Enhanced Market Making Bot Simulator"""
-    
-    regime_multipliers = {
-            MarketRegime.FLAT: {
-                'bid_multiplier': 1.0,
-                'ask_multiplier': 1.0,
-                'profit_multiplier': 0.5,
-                'bid_size_multiplier': 1.0,
-                'ask_size_multiplier': 1.0
-            },
-            MarketRegime.TRENDING_UP: {
-                'bid_multiplier': 0.8,  # Tighter bid spreads in uptrend
-                'ask_multiplier': 1.5,  # Wider ask spreads in uptrend
-                'profit_multiplier': 0.8,
-                'bid_size_multiplier': 1.2,  # Larger sizes in trending markets
-                'ask_size_multiplier': 0.8
-            },
-            MarketRegime.TRENDING_DOWN: {
-                'bid_multiplier': 1.5,  # Wider bid spreads in downtrend
-                'ask_multiplier': 0.8,  # Tighter ask spreads in downtrend
-                'profit_multiplier': 0.8,
-                'bid_size_multiplier': 0.8,
-                'ask_size_multiplier': 1.2
-            },
-            MarketRegime.VOLATILE: {
-                'bid_multiplier': 2.0,  # Much wider spreads in volatility
-                'ask_multiplier': 2.0,
-                'profit_multiplier': 1.5,
-                'bid_size_multiplier': 0.6,
-                'ask_size_multiplier': 0.6
-            },
-            MarketRegime.BREAKOUT: {
-                'bid_multiplier': 3.0,  # Very wide spreads in breakout
-                'ask_multiplier': 3.0,
-                'profit_multiplier': 2.0,
-                'bid_size_multiplier': 0.4,
-                'ask_size_multiplier': 0.4
-            }
-        }
+
     
     def __init__(self, 
                  start_balance: float = 10000.0,
@@ -287,10 +204,6 @@ class MarketMakingSimulator:
                  max_web_depth: int = 24,
                  stop_loss_mode: bool = False,
                  use_regime: bool = False,
-                 max_exposure_pct: float = 0.35,
-                 inventory_skew_strength: float = 0.6,
-                 trend_spread_influence: float = 0.5,
-                 bb_spread_influence: float = 0.3,
                  candles: list[Candle] = None):
         """
         Initialize the market making simulator
@@ -319,7 +232,6 @@ class MarketMakingSimulator:
         self.equity_curve: List[float] = [start_balance]
         
         # Order management
-        self.next_order_id = 1
         self.next_trade_id = 1
         
         # Performance tracking
@@ -336,19 +248,7 @@ class MarketMakingSimulator:
             extremes_calculator=self.extremes_calc
         )
         self.set_prediction_module(self.prediction_module)
-        
-        # Market state tracking
-        self.current_atr = 0.0
-        self.bb_upper = 0.0
-        self.bb_lower = 0.0
-        self.bb_middle = 0.0
-        self.bb_position = 0.0
-
-        # Indicator-driven mode configuration
-        self.max_exposure_pct = max(0.05, min(1.0, max_exposure_pct))
-        self.inventory_skew_strength = max(0.0, min(1.0, inventory_skew_strength))
-        self.trend_spread_influence = max(0.0, min(1.5, trend_spread_influence))
-        self.bb_spread_influence = max(0.0, min(1.5, bb_spread_influence))
+        self.order_web_counter = OrderWebCounter(self.prediction_module)
         
         # Regime tracking for sustainable parameter calculation
         self.current_regime: Optional[MarketRegime] = None
@@ -362,334 +262,6 @@ class MarketMakingSimulator:
     def set_prediction_module(self, prediction_module: PredictionModule):
         """Set the prediction module for regime-based parameter calculation"""
         self.prediction_module = prediction_module
-    
-    def update_market_indicators(self, df: pd.DataFrame, candle_index: int):
-        """Update market indicators for dynamic parameter calculation"""
-        lookback_size = self.prediction_module.lookback_size if self.prediction_module else 120
-        if candle_index < lookback_size:  # Need enough data for indicators
-            return
-            
-        # Get ATR
-        self.current_atr = df['atr_long'].iloc[candle_index]
-        # self.print(f"ATR: {self.current_atr}")
-        
-        # Get Bollinger Bands
-        self.bb_upper = df['bb_upper_long'].iloc[candle_index]
-        self.bb_lower = df['bb_lower_long'].iloc[candle_index]
-        self.bb_middle = (self.bb_upper + self.bb_lower) / 2
-        
-        # Get current price
-        current_price = df['close'].iloc[candle_index]
-        
-        # Calculate BB position (0 = at lower band, 1 = at upper band)
-        if (self.bb_upper - self.bb_lower) > 0:
-            self.bb_position = (current_price - self.bb_lower) / (self.bb_upper - self.bb_lower)
-        else:
-            self.print(f"WTF: BB upper: {self.bb_upper}, BB lower: {self.bb_lower}")
-        # self.print(f"BB position: {self.bb_position}")
-    
-    def calculate_dynamic_web_depth(self, volatility_score: float, trend_strength: float) -> int:
-        """Calculate dynamic web depth based on market conditions"""
-        
-        # Base depth
-        base_depth = self.min_web_depth
-        
-        # Increase depth for high volatility (more orders to capture moves)
-        volatility_multiplier = 1.0 + volatility_score * 0.5  # 1.0 to 1.5x
-        
-        # Increase depth for strong trends (longer moves expected)
-        trend_multiplier = 1.0 + abs(trend_strength) * 0.3  # 1.0 to 1.3x
-        
-        # Calculate final depth
-        dynamic_depth = int(base_depth * volatility_multiplier * trend_multiplier)
-        
-        # Clamp to min/max
-        return max(self.min_web_depth, min(self.max_web_depth, dynamic_depth))
-    
-    def calculate_trading_parameters(self, current_price: float, regime: MarketRegime, 
-                                   volatility_score: float, trend_strength: float) -> Dict[str, float]:
-        """Calculate dynamic trading parameters.
-        If self.use_regime is True, use regime-based multipliers.
-        Otherwise, derive spreads and sizes directly from indicators with risk management.
-        """
-
-        atr_multiplier = self.current_atr / current_price if self.current_atr > 0 else 0.001
-
-        if self.use_regime:
-            multipliers = self.regime_multipliers[regime]
-            base_spread = atr_multiplier * 0.5
-            bid_spread = base_spread * multipliers['bid_multiplier']
-            ask_spread = base_spread * multipliers['ask_multiplier']
-            profit_spread = base_spread * multipliers['profit_multiplier']
-            profit_spread = max(profit_spread, self.exchange_fee * 4)
-            max_position_value = self.balance * self.max_leverage
-            base_order_size = max_position_value / current_price / self.max_web_depth
-            web_depth = self.calculate_dynamic_web_depth(volatility_score, trend_strength)
-            self.trade_params = {
-                'bid_spread': bid_spread,
-                'ask_spread': ask_spread,
-                'profit_spread': profit_spread,
-                'bid_size': base_order_size * multipliers['bid_size_multiplier'],
-                'ask_size': base_order_size * multipliers['ask_size_multiplier'],
-                'web_depth': web_depth
-            }
-            return
-
-        # Indicator-driven mode (no regimes)
-        base_spread = max(self.exchange_fee * 6, atr_multiplier * 0.6)
-        bid_spread = base_spread
-        ask_spread = base_spread
-
-        # Volatility widens both sides (above 0.5 widens progressively)
-        vol_widen = 1.0 + max(0.0, volatility_score - 0.5) * 0.8
-        bid_spread *= vol_widen
-        ask_spread *= vol_widen
-
-        # Trend influence: widen side against the trend, tighten with trend
-        # trend_strength in [-1, 1]
-        if trend_strength >= 0:
-            # Uptrend: bids tighter, asks wider
-            bid_spread *= 1.0 - min(0.4, trend_strength * self.trend_spread_influence)
-            ask_spread *= 1.0 + min(0.8, trend_strength * self.trend_spread_influence)
-        else:
-            # Downtrend: asks tighter, bids wider
-            down = abs(trend_strength)
-            ask_spread *= 1.0 - min(0.4, down * self.trend_spread_influence)
-            bid_spread *= 1.0 + min(0.8, down * self.trend_spread_influence)
-
-        # Bollinger position influence: near upper band widen asks, near lower widen bids
-        bb_bias = (self.bb_position - 0.5) * 2.0  # [-1,1]
-        if bb_bias >= 0:
-            ask_spread *= 1.0 + min(0.6, bb_bias * self.bb_spread_influence)
-        else:
-            bid_spread *= 1.0 + min(0.6, abs(bb_bias) * self.bb_spread_influence)
-
-        # Ensure take-profit covers round trip fees; scale with volatility for better RR
-        vol_boost = 1.6 + 0.4 * max(0.0, volatility_score - 0.5)
-        profit_spread = max(base_spread * vol_boost, self.exchange_fee * 10)
-
-        # Risk management: cap exposure
-        max_position_value = self.balance * self.max_leverage * self.max_exposure_pct
-        current_exposure_value = abs(self.position.total_size) * current_price
-        remaining_exposure_value = max(0.0, max_position_value - current_exposure_value)
-        base_order_size = remaining_exposure_value / current_price / max(1, self.max_web_depth)
-        # Apply drawdown-based adaptation
-        bid_spread *= self.risk_widen
-        ask_spread *= self.risk_widen
-        profit_spread *= self.risk_widen
-        base_order_size /= self.risk_widen
-
-        # Inventory skew (reduce size on the side that increases exposure)
-        exposure_ratio = 0.0
-        if max_position_value > 0:
-            exposure_ratio = (self.position.total_size * current_price) / max_position_value  # [-1..1]
-        long_bias = max(0.0, exposure_ratio)
-        short_bias = max(0.0, -exposure_ratio)
-        size_bias = self.inventory_skew_strength
-        bid_size_mult = max(0.1, 1.0 - long_bias * size_bias + short_bias * size_bias)
-        ask_size_mult = max(0.1, 1.0 - short_bias * size_bias + long_bias * size_bias)
-
-        # If already at exposure limit on a side, stop adding orders that increase exposure
-        disable_bids = long_bias >= 0.98
-        disable_asks = short_bias >= 0.98
-
-        web_depth = self.calculate_dynamic_web_depth(volatility_score, trend_strength)
-        self.trade_params = {
-            'bid_spread': bid_spread,
-            'ask_spread': ask_spread,
-            'profit_spread': profit_spread,
-            'bid_size': 0.0 if disable_bids else base_order_size * bid_size_mult,
-            'ask_size': 0.0 if disable_asks else base_order_size * ask_size_mult,
-            'web_depth': web_depth
-        }
-    
-    def create_order_web(self, current_price: float, current_time: pd.Timestamp):
-        """Create a new order web around the current price"""
-        
-        # Clear existing orders
-        self.bid_orders = []
-        self.ask_orders = []
-        
-        params = self.trade_params
-        web_depth = self.trade_params['web_depth']
-        # self.print(f"{self.trade_params=}")
-        # Check if we have a position (indicating previous executions)
-        if self.last_executed_order.executed:
-            # We have a position - place orders based on last execution
-            if self.last_executed_order.order_type == OrderType.BID:
-                # Last execution was a bid (we're long) - place profit-taking ask and market-making bid
-                first_ask_price = self.last_executed_order.price * (1 + params['profit_spread'])
-                if first_ask_price < current_price:
-                    first_ask_price = current_price * (1 + params['ask_spread'])
-                first_bid_price = current_price * (1 - params['bid_spread'])
-                # Cap profit-taking size to a fraction of current position to avoid flips
-                profit_ask_size = min(params['ask_size'], max(0.0, self.position.total_size) * 0.3)
-                params = dict(params)
-                params['profit_ask_size'] = profit_ask_size
-                # self.print(f"Last order bid:Profit ask at {first_ask_price:.2f}, Market bid at {first_bid_price:.2f}")
-            elif self.last_executed_order.order_type == OrderType.ASK:
-                # Last execution was an ask (we're short) - place profit-taking bid and market-making ask
-                first_bid_price = self.last_executed_order.price * (1 - params['profit_spread'])
-                if first_bid_price > current_price:
-                    first_bid_price = current_price * (1 - params['bid_spread'])
-                first_ask_price = current_price * (1 + params['ask_spread'])
-                profit_bid_size = min(params['bid_size'], max(0.0, abs(self.position.total_size)) * 0.3)
-                params = dict(params)
-                params['profit_bid_size'] = profit_bid_size
-                # self.print(f"Last order ask: Profit bid at {first_bid_price:.2f}, Market ask at {first_ask_price:.2f}")
-        else:
-            # No position - initial web placement
-            first_bid_price = current_price * (1 - params['profit_spread'] / 2)
-            first_ask_price = current_price * (1 + params['profit_spread'] / 2)
-            # self.print(f"FLAT position: Initial bid at {first_bid_price:.2f}, ask at {first_ask_price:.2f}")
-            # Calculate base spacing using ATR for additional orders
-            # base_spacing = self.current_atr * 0.1 if self.current_atr > 0 else current_price * 0.001
-            # Create bid orders (below first_bid_price)
-        for i in range(web_depth):
-            if i == 0:
-                # First bid at calculated price
-                bid_price = first_bid_price
-                last_bid_price = first_bid_price
-            else:
-                # Progressive spacing for additional bids
-                bid_price = last_bid_price * (1 - params['bid_spread'])
-                last_bid_price = bid_price
-
-            # Create bid order
-            if params['bid_size'] > 0:
-                if i == 0 and self.last_executed_order.executed and self.last_executed_order.order_type == OrderType.ASK:
-                    bid_size = params.get('profit_bid_size', params['bid_size'])  
-                else:
-                    bid_size = params['bid_size']
-                bid_order = Order(
-                    order_id=self.next_order_id,
-                    order_type=OrderType.BID,
-                    price=bid_price,
-                    size=bid_size,
-                    timestamp=current_time
-                )
-                self.bid_orders.append(bid_order)
-                self.next_order_id += 1
-        
-        # Create ask orders (above first_ask_price)
-        for i in range(web_depth):
-            if i == 0:
-                # First ask at calculated price
-                ask_price = first_ask_price
-                last_ask_price = first_ask_price
-            else:
-                # Progressive spacing for additional asks
-                ask_price = last_ask_price * (1 + params['ask_spread'])
-                last_ask_price = ask_price
-            
-            # Ensure minimum spacing between orders
-            
-            # Create ask order
-            if params['ask_size'] > 0:
-                if i == 0 and self.last_executed_order.executed and self.last_executed_order.order_type == OrderType.BID:
-                    ask_size = params.get('profit_ask_size', params['ask_size'])  
-                else:
-                    ask_size = params['ask_size']
-                ask_order = Order(
-                    order_id=self.next_order_id,
-                    order_type=OrderType.ASK,
-                    price=ask_price,
-                    size=ask_size,
-                    timestamp=current_time
-                )
-                self.ask_orders.append(ask_order)
-                self.next_order_id += 1
-    
-
-    def expand_web_side(self, side: OrderType, order_price: float, current_time: pd.Timestamp):
-        """Add new orders to expand the web on the specified side"""
-        
-        # Get current parameters
-        params = self._get_current_params()
-        
-        # Calculate base spacing using ATR
-        # self.print(f"Expanding web side: {side}, order price: {order_price}")
-        # Add safety buffer to prevent immediate execution
-        if self.position.is_long():
-            top_ask_size = min(params['ask_size'], max(0.0, self.position.total_size) * 0.3)
-            top_bid_size = params['bid_size']
-        else:
-            top_ask_size = params['ask_size']
-            top_bid_size = min(params['bid_size'], max(0.0, abs(self.position.total_size)) * 0.3)
-        if side == OrderType.BID:
-            # Add new low bid order
-            last_bid_web_price = min([x.price for x in self.bid_orders])
-            new_bid_price = last_bid_web_price * (1 - params['bid_spread'])
-            # self.print(f"Adding new low bid order: {new_bid_price}")
-            self.bid_orders.append(Order(
-                order_id=self.next_order_id,
-                order_type=OrderType.BID,
-                price=new_bid_price,
-                size=params['bid_size'],
-                timestamp=current_time
-            ))
-            self.next_order_id += 1
-            
-            # Add new top ask order
-            new_ask_price = order_price * (1 + params['profit_spread'])
-            # self.print(f"Adding new top ask order: {new_ask_price}")
-            # Remember previous farthest ask so we don't delete the newly added profit-taking ask
-            prev_max_ask = max([x.price for x in self.ask_orders]) if self.ask_orders else None
-            self.ask_orders.append(Order(
-                order_id=self.next_order_id,
-                order_type=OrderType.ASK,
-                price=new_ask_price,
-                size=top_ask_size,
-                timestamp=current_time
-            ))
-            self.next_order_id += 1
-            
-            # Delete previous farthest ask (keep the new profit-taking ask)
-            if prev_max_ask is not None:
-                for o in self.ask_orders:
-                    if o.price == prev_max_ask and o.price != new_ask_price:
-                        self.ask_orders.remove(o)
-                        # self.print(f"Deleted previous farthest ask order: {o.price}")
-                        break
-
-        elif side == OrderType.ASK:
-            # Add new low ask order
-            last_ask_web_price = max([x.price for x in self.ask_orders])
-            new_ask_price = last_ask_web_price * (1 + params['ask_spread'])
-            # self.print(f"Adding new low ask order: {new_ask_price}"
-            self.ask_orders.append(Order(
-                order_id=self.next_order_id,
-                order_type=OrderType.ASK,
-                price=new_ask_price,
-                size=params['ask_size'],
-                timestamp=current_time
-            ))
-            self.next_order_id += 1
-            
-            # Add new top bid order
-            new_bid_price = order_price * (1 - params['profit_spread'])
-            # self.print(f"Adding new top bid order: {new_bid_price}")
-            prev_min_bid = min([x.price for x in self.bid_orders]) if self.bid_orders else None
-            self.bid_orders.append(Order(
-                order_id=self.next_order_id,
-                order_type=OrderType.BID,
-                price=new_bid_price,
-                size=top_bid_size,
-                timestamp=current_time
-            ))
-            self.next_order_id += 1
-            
-            # Delete previous farthest bid (keep the new profit-taking bid)
-            if prev_min_bid is not None:
-                for o in self.bid_orders:
-                    if o.price == prev_min_bid and o.price != new_bid_price:
-                        self.bid_orders.remove(o)
-                        # self.print(f"Deleted previous farthest bid order: {o.price}")
-                        break
-
-    def _get_current_params(self) -> Dict[str, float]:
-        """Get current trading parameters"""
-        return self.trade_params
     
     def check_stop_losses(self, current_price: float, current_time: pd.Timestamp):
         """Check and execute stop losses for open positions"""
@@ -764,7 +336,12 @@ class MarketMakingSimulator:
         
         # Remove executed order from active orders
         # self.orders = [o for o in self.orders if not o.executed]
-        self.expand_web_side(order.order_type, execution_price, execution_time)
+        self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(order.order_type, 
+                                                                                  execution_price, 
+                                                                                  execution_time, 
+                                                                                  self.position.total_size,
+                                                                                  self.bid_orders,
+                                                                                  self.ask_orders)
         
         # Note: Web expansion will be handled at the end of the candle to prevent cascade
     
@@ -936,7 +513,7 @@ class MarketMakingSimulator:
             return
         
         # Update market indicators
-        self.update_market_indicators(df, candle_index)
+        self.order_web_counter.update_market_indicators(df, candle_index)
         
         # Indicator-driven recalculation each candle (no regime) or on regime change
         recalc_needed = False
@@ -991,13 +568,14 @@ class MarketMakingSimulator:
         current_price = candle.close
         if recalc_needed:
             self.current_regime = regime if self.use_regime else None
-            self.calculate_trading_parameters(
-                current_price,
-                regime,
-                prediction.volatility_score,
-                prediction.trend_strength,
-            )
-            self.create_order_web(current_price, candle.timestamp)
+            self.bid_orders, self.ask_orders = self.order_web_counter.create_order_web(
+                                                    current_price, 
+                                                    candle.timestamp, 
+                                                    self.last_executed_order,
+                                                    self.position.total_size,
+                                                    self.balance,
+                                                    prediction,
+                                                    self.risk_widen)
 
         if not self.ask_orders and not self.bid_orders:
             self.print(f"No orders, WTF? {self.ask_orders=} {self.bid_orders=}")
@@ -1006,8 +584,8 @@ class MarketMakingSimulator:
             self.update_stop_loss()
 
     def update_stop_loss(self):
-        if self.current_atr > 0:
-            stop_loss_distance = self.current_atr * 3.0  # More conservative - 3x ATR
+        if self.order_web_counter.current_atr > 0:
+            stop_loss_distance = self.order_web_counter.current_atr * 3.0  # More conservative - 3x ATR
             if self.position.is_long():
                 stop_loss_price = self.position.avg_entry_price - stop_loss_distance
                 self.position.update_stop_loss(stop_loss_price)
@@ -1015,7 +593,7 @@ class MarketMakingSimulator:
                 stop_loss_price = self.position.avg_entry_price + stop_loss_distance
                 self.position.update_stop_loss(stop_loss_price)
         else:
-            self.print(f"WTF: Current ATR {self.current_atr}")
+            self.print(f"WTF: Current ATR {self.order_web_counter.current_atr}")
 
     def get_results(self) -> TradingResult:
         """Calculate and return final trading results"""
