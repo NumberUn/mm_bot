@@ -25,33 +25,32 @@ class Database:
         self.conn.commit()
 
     @try_exc_async
-    async def insert_deal(self, side, price, size, exchange, order_id, client_id):
+    async def insert_deal(self, side, price, size, exchange, order_id, client_id, position):
         timestamp = int(time.time() * 1000)
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
         columns = 'timestamp, price, size, side, exchange, order_id, hedged, hedged_size, client_id'
         values = f"{timestamp}, {price}, {size}, '{side}', '{exchange}', '{order_id}', {False}, {0}, '{client_id}'"
         self.cursor.execute(f"INSERT INTO {table_name} ({columns}) VALUES ({values})")
-        hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp)
+        hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp, position)
         self.conn.commit()
-        self.print(f"Deal inserted in {timestamp - time.time() * 1000}ms\n  {price=}\n  {size=}\n  {side=}")
+        total_deals = self.cursor.execute(f"SELECT COUNT(*) FROM buy_deals").fetchone()[0]
+        total_deals += self.cursor.execute(f"SELECT COUNT(*) FROM sell_deals").fetchone()[0]
         deal = {
+            'deal_number': total_deals,
             'timestamp': timestamp,
             'price': price,
             'size': size,
             'side': side,
             'exchange': exchange,
             'order_id': order_id,
-            'hedged': hedged,
             'profit': profit,
-            'hedged_size': hedged_size,
             'client_id': client_id
         }
         await self.telegram.send_deal(deal)
-        self.print(f"Deal inserted and sent to telegram in {timestamp - time.time() * 1000}ms")
 
 
     @try_exc_regular
-    def update_hedged_deal(self, table_name, price, size, timestamp):
+    def update_hedged_deal(self, table_name, price, size, timestamp, position):
         table_name_find = 'buy_deals' if table_name == 'sell_deals' else 'sell_deals'
         self.cursor.execute(f"SELECT * FROM {table_name} ORDER BY timestamp DESC")
         deals = self.cursor.fetchall()
@@ -61,9 +60,15 @@ class Database:
         for deal in deals:
             if deal[6] == False:
                 if table_name == 'buy_deals':
-                    profit = (deal[1] - price) / deal[1]
-                else:
-                    profit = (price - deal[1]) / deal[1]
+                    if position and position['side'] == 'SHORT':
+                        profit = (position['entry_price'] - deal[1]) / deal[1]
+                    else:
+                        profit = 0
+                elif table_name == 'sell_deals':
+                    if position and position['side'] == 'LONG':
+                        profit = (deal[1] - position['entry_price']) / position['entry_price']
+                    else:
+                        profit = 0
                 last_hedged_size = deal[8] if deal[8] else 0
                 if rest_size:
                     size_to_compare = rest_size

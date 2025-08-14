@@ -561,12 +561,14 @@ class OKXClient:
                 if result['factual_amount_coin']:
                     to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
                     self.print(f"update executed order:\n{to_print}\n")
+                    position = self.positions.get(result['market'])
                     await self.database.insert_deal(result['side'], 
                                                   result['factual_price'], 
                                                   result['factual_amount_coin'], 
                                                   self.EXCHANGE_NAME, 
                                                   result['order_id'],
-                                                  result['client_id'])
+                                                  result['client_id'],
+                                                  position)
                     if self.bot:
                         await self.bot.update_order_web(result)
                     if result['status'] == OrderStatus.FULLY_EXECUTED:
