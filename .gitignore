@@ -1,3 +1,5 @@
-venv
-config.ini
+venv/
+*.ini
+*.db
+*.png
 
