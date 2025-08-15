@@ -63,6 +63,7 @@ class OrderWebCounter:
         self.max_leverage = float(settings['LEVERAGE'])
         self.min_web_depth = int(settings['MIN_ORDER_WEB'])
         self.max_web_depth = int(settings['MAX_ORDER_WEB'])
+        self.profit_multiplier = float(settings['PROFIT_MULTIPLIER'])
             # Market state tracking
         self.current_atr = 0.0
         self.bb_upper = 0.0
@@ -154,7 +155,7 @@ class OrderWebCounter:
 
         # Ensure take-profit covers round trip fees; scale with volatility for better RR
         vol_boost = 1.6 + 0.4 * max(0.0, volatility_score - 0.5)
-        profit_spread = max(base_spread * vol_boost, self.exchange_fee * 10)
+        profit_spread = max(base_spread * vol_boost, self.exchange_fee * self.profit_multiplier)
 
         # Risk management: cap exposure
         max_position_value = balance * self.max_leverage * self.max_exposure_pct

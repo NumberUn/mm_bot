@@ -25,7 +25,7 @@ class Database:
         self.conn.commit()
 
     @try_exc_async
-    async def insert_deal(self, side, price, size, exchange, order_id, client_id, position):
+    async def insert_deal(self, side, price, size, exchange, order_id, client_id, position, balance):
         timestamp = int(time.time() * 1000)
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
         columns = 'timestamp, price, size, side, exchange, order_id, hedged, hedged_size, client_id'
@@ -44,6 +44,8 @@ class Database:
             'exchange': exchange,
             'order_id': order_id,
             'profit': profit,
+            'position': position['amount'] if position else 0,
+            'balance': balance,
             'client_id': client_id
         }
         await self.telegram.send_deal(deal)
