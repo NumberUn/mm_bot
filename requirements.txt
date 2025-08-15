@@ -4,7 +4,6 @@ requests
 websockets
 python-dotenv
 aiodns
-hmac
 numpy
 pandas
 matplotlib
