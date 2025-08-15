@@ -568,7 +568,8 @@ class OKXClient:
                                                   self.EXCHANGE_NAME, 
                                                   result['order_id'],
                                                   result['client_id'],
-                                                  position)
+                                                  position,
+                                                  self.get_balance())
                     if self.bot:
                         await self.bot.update_order_web(result)
                     if result['status'] == OrderStatus.FULLY_EXECUTED:
