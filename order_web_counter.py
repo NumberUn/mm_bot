@@ -63,7 +63,6 @@ class OrderWebCounter:
         self.max_leverage = float(settings['LEVERAGE'])
         self.min_web_depth = int(settings['MIN_ORDER_WEB'])
         self.max_web_depth = int(settings['MAX_ORDER_WEB'])
-        self.profit_multiplier = float(settings['PROFIT_MULTIPLIER'])
             # Market state tracking
         self.current_atr = 0.0
         self.bb_upper = 0.0
@@ -72,10 +71,13 @@ class OrderWebCounter:
         self.bb_position = 0.0
         self.trade_params = None
             # Indicator-driven mode configuration
-        self.max_exposure_pct = max(0.05, min(1.0, float(settings['MAX_EXPOSURE_PCT'])))
-        self.inventory_skew_strength = max(0.0, min(1.0, float(settings['INVENTORY_SKEW_STRENGTH'])))
-        self.trend_spread_influence = max(0.0, min(1.5, float(settings['TREND_SPREAD_INFLUENCE'])))
-        self.bb_spread_influence = max(0.0, min(1.5, float(settings['BB_SPREAD_INFLUENCE'])))
+        self.max_exposure_pct = float(settings['MAX_EXPOSURE_PCT'])
+        self.inventory_skew_strength = float(settings['INVENTORY_SKEW_STRENGTH'])
+        self.trend_spread_influence = float(settings['TREND_SPREAD_INFLUENCE'])
+        self.bb_spread_influence = float(settings['BB_SPREAD_INFLUENCE'])
+        self.atr_multiplier = float(settings['ATR_MULTIPLIER'])
+        self.profit_multiplier = float(settings['PROFIT_MULTIPLIER'])
+        self.base_multiplier = float(settings['BASE_MULTIPLIER'])
             # Order management
         self.next_order_id = last_id + 1
         self.min_size = min_size
@@ -102,11 +104,11 @@ class OrderWebCounter:
         Otherwise, derive spreads and sizes directly from indicators with risk management.
         """
 
-        atr_multiplier = self.current_atr / current_price if self.current_atr > 0 else 0.001
+        atr_relative = self.current_atr / current_price if self.current_atr > 0 else 0.001
 
         if self.use_regime:
             multipliers = self.regime_multipliers[regime]
-            base_spread = atr_multiplier * 0.5
+            base_spread = atr_relative * self.atr_multiplier
             bid_spread = base_spread * multipliers['bid_multiplier']
             ask_spread = base_spread * multipliers['ask_multiplier']
             profit_spread = base_spread * multipliers['profit_multiplier']
@@ -125,7 +127,7 @@ class OrderWebCounter:
             return
 
         # Indicator-driven mode (no regimes)
-        base_spread = max(self.exchange_fee * 6, atr_multiplier * 0.6)
+        base_spread = max(self.exchange_fee * self.base_multiplier, atr_relative * self.atr_multiplier)
         bid_spread = base_spread
         ask_spread = base_spread
 
