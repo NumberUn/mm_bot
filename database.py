@@ -35,6 +35,13 @@ class Database:
         self.conn.commit()
         total_deals = self.cursor.execute(f"SELECT COUNT(*) FROM buy_deals").fetchone()[0]
         total_deals += self.cursor.execute(f"SELECT COUNT(*) FROM sell_deals").fetchone()[0]
+        if position:
+            if side == 'buy':
+                position_amount = position['amount'] + size
+            else:
+                position_amount = position['amount'] - size
+        else:
+            position_amount = 0
         deal = {
             'deal_number': total_deals,
             'timestamp': timestamp,
@@ -44,7 +51,8 @@ class Database:
             'exchange': exchange,
             'order_id': order_id,
             'profit': profit,
-            'position': position['amount'] if position else 0,
+            'position': position_amount,
+            'pos_entry_price': position['entry_price'] if position else 0,
             'balance': balance,
             'client_id': client_id
         }
