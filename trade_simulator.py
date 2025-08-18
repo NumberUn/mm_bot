@@ -194,16 +194,16 @@ class AccumulatingPosition:
 
 class MarketMakingSimulator:
     """Enhanced Market Making Bot Simulator"""
-
+    
     
     def __init__(self, 
                  start_balance: float = 10000.0,
                  max_leverage: float = 3.0,
-                 exchange_fee: float = 0.0002,
+                 exchange_fee_maker: float = 0.0002,
+                 exchange_fee_taker: float = 0.0005,
                  min_web_depth: int = 8,
                  max_web_depth: int = 24,
-                 stop_loss_mode: bool = False,
-                 use_regime: bool = False,
+                 algo_mode: bool = True,
                  candles: list[Candle] = None):
         """
         Initialize the market making simulator
@@ -215,16 +215,18 @@ class MarketMakingSimulator:
             min_web_depth: Minimum orders per side
             max_web_depth: Maximum orders per side
         """
+        settings = config['SETTINGS']
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.start_balance = start_balance
-        self.stop_loss_mode = stop_loss_mode
-        self.use_regime = use_regime
+        self.algo_mode = algo_mode
         self.balance = start_balance
         self.max_leverage = max_leverage
-        self.exchange_fee = exchange_fee
+        self.exchange_fee_maker = exchange_fee_maker
+        self.exchange_fee_taker = exchange_fee_taker
         self.min_web_depth = min_web_depth
         self.max_web_depth = max_web_depth
-        self.last_executed_order = Order(order_id=0, order_type=OrderType.NONE, price=0.0, size=0.0, timestamp=pd.Timestamp.now())
+        self.last_executed_order = None
+
         # Trading state
         self.bid_orders: List[Order] = []
         self.ask_orders: List[Order] = []
@@ -238,6 +240,8 @@ class MarketMakingSimulator:
         self.peak_balance = start_balance
         self.current_drawdown = 0.0
         self.risk_widen = 1.0
+        self.take_profit = float(settings['TAKE_PROFIT'])
+        self.stop_loss = float(settings['STOP_LOSS'])
         
         # Prediction module
         self.client = OKXClient(config['OKX'], config['SETTINGS']['COIN'])
@@ -248,39 +252,175 @@ class MarketMakingSimulator:
             extremes_calculator=self.extremes_calc
         )
         self.set_prediction_module(self.prediction_module)
-        self.order_web_counter = OrderWebCounter(self.prediction_module)
+        # Create settings dict for OrderWebCounter from config
+        self.order_web_counter = OrderWebCounter(
+            prediction_module=self.prediction_module,
+            settings=settings,
+            maker_fee=self.exchange_fee_maker,
+            taker_fee=self.exchange_fee_taker,
+            min_size=0.0001,  # Default minimum size for simulation
+            last_id=0  # Start with order ID 0 for simulation
+        )
         
         # Regime tracking for sustainable parameter calculation
-        self.current_regime: Optional[MarketRegime] = None
         self.trade_params: Optional[Dict[str, float]] = None
         
+        # Breakout statistics tracking
+        self.trend_thresholds = [0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0]
+        self.breakout_stats = {
+            threshold: {
+                'uptrend_samples': 0,
+                'uptrend_resistance_breaks': 0,
+                'downtrend_samples': 0, 
+                'downtrend_support_breaks': 0
+            } for threshold in self.trend_thresholds
+        }
+
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
         print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
 
+    def should_order_execute(self, order: Order, current_price: float) -> tuple[bool, float]:
+        """Check if order should execute and return execution price"""
+        if order.is_algo_order and order.order_subtype == "trigger":
+            if order.order_type == OrderType.BID:
+                # Trigger buy: execute when price hits trigger_price from below (breakout above resistance)
+                if order.trigger_price and current_price >= order.trigger_price:
+                    return True, order.price
+            elif order.order_type == OrderType.ASK:
+                # Trigger sell: execute when price hits trigger_price from above (breakdown below support)
+                if order.trigger_price and current_price <= order.trigger_price:
+                    return True, order.price
+        else:
+            # Regular limit orders
+            if order.order_type == OrderType.BID and order.price >= current_price:
+                return True, order.price
+            elif order.order_type == OrderType.ASK and order.price <= current_price:
+                return True, order.price
+        
+        return False, 0.0
+
+    def track_breakout_statistics(self, current_candle: Candle, next_candle: Candle, 
+                                 prediction: PredictionResult):
+        """Track support/resistance breakout statistics for different trend strengths"""
+        if not hasattr(prediction, 'resistance') or not hasattr(prediction, 'support'):
+            return
+            
+        if not prediction.resistance or not prediction.support:
+            return
+            
+        trend_strength = prediction.trend_strength
+        
+        for threshold in self.trend_thresholds:
+            if abs(trend_strength) >= threshold:
+                if trend_strength > 0:  # Uptrend
+                    self.breakout_stats[threshold]['uptrend_samples'] += 1
+                    # Check if next candle breaks above resistance
+                    if next_candle.high > prediction.resistance:
+                        self.breakout_stats[threshold]['uptrend_resistance_breaks'] += 1
+                        
+                elif trend_strength < 0:  # Downtrend
+                    self.breakout_stats[threshold]['downtrend_samples'] += 1
+                    # Check if next candle breaks below support
+                    if next_candle.low < prediction.support:
+                        self.breakout_stats[threshold]['downtrend_support_breaks'] += 1
+
+    def print_breakout_statistics(self):
+        """Print comprehensive breakout statistics"""
+        print("\n" + "="*80)
+        print("SUPPORT/RESISTANCE BREAKOUT PROBABILITY ANALYSIS")
+        print("="*80)
+        print(f"{'Trend Threshold':<15} {'Uptrend Samples':<15} {'Resistance Break %':<18} {'Downtrend Samples':<17} {'Support Break %':<15}")
+        print("-" * 80)
+        
+        for threshold in self.trend_thresholds:
+            stats = self.breakout_stats[threshold]
+            
+            # Calculate uptrend resistance breakout probability
+            if stats['uptrend_samples'] > 0:
+                up_break_pct = (stats['uptrend_resistance_breaks'] / stats['uptrend_samples']) * 100
+            else:
+                up_break_pct = 0.0
+                
+            # Calculate downtrend support breakout probability  
+            if stats['downtrend_samples'] > 0:
+                down_break_pct = (stats['downtrend_support_breaks'] / stats['downtrend_samples']) * 100
+            else:
+                down_break_pct = 0.0
+                
+            print(f"{threshold:<15.2f} {stats['uptrend_samples']:<15} {up_break_pct:<18.1f}% {stats['downtrend_samples']:<17} {down_break_pct:<15.1f}%")
+        
+        print("\n" + "="*80)
+        print("ANALYSIS INSIGHTS:")
+        print("="*80)
+        
+        # Find optimal thresholds
+        best_up_threshold = None
+        best_down_threshold = None
+        best_up_prob = 0
+        best_down_prob = 0
+        
+        for threshold in self.trend_thresholds:
+            stats = self.breakout_stats[threshold]
+            
+            if stats['uptrend_samples'] >= 10:  # Minimum sample size
+                up_prob = (stats['uptrend_resistance_breaks'] / stats['uptrend_samples']) * 100
+                if up_prob > best_up_prob:
+                    best_up_prob = up_prob
+                    best_up_threshold = threshold
+                    
+            if stats['downtrend_samples'] >= 10:  # Minimum sample size
+                down_prob = (stats['downtrend_support_breaks'] / stats['downtrend_samples']) * 100
+                if down_prob > best_down_prob:
+                    best_down_prob = down_prob
+                    best_down_threshold = threshold
+        
+        if best_up_threshold:
+            print(f"• Best uptrend threshold: {best_up_threshold} ({best_up_prob:.1f}% resistance breakout probability)")
+        if best_down_threshold:
+            print(f"• Best downtrend threshold: {best_down_threshold} ({best_down_prob:.1f}% support breakout probability)")
+            
+        # Calculate combined effectiveness
+        print(f"\nCOMBINED EFFECTIVENESS (Uptrend + Downtrend):")
+        for threshold in self.trend_thresholds:
+            stats = self.breakout_stats[threshold]
+            total_samples = stats['uptrend_samples'] + stats['downtrend_samples']
+            total_breaks = stats['uptrend_resistance_breaks'] + stats['downtrend_support_breaks']
+            
+            if total_samples >= 20:  # Minimum combined sample size
+                combined_prob = (total_breaks / total_samples) * 100
+                print(f"• Threshold {threshold}: {combined_prob:.1f}% breakout probability ({total_samples} samples)")
+
     def set_prediction_module(self, prediction_module: PredictionModule):
         """Set the prediction module for regime-based parameter calculation"""
         self.prediction_module = prediction_module
     
-    def check_stop_losses(self, current_price: float, current_time: pd.Timestamp):
+    def check_triggers(self, current_price: float, current_time: pd.Timestamp):
         """Check and execute stop losses for open positions"""
         
         # Only check if there's an open position
         if self.position.is_flat():
             return
-            
-        # self.print(f"Checking stop loss for position at {current_price}")
-        
         if self.position.is_long():
-            if current_price <= self.position.stop_loss_price:
-                self.print(f"Closing LONG position at stop loss: {current_price} <= {self.position.stop_loss_price}")
+            stop_loss_price = self.position.avg_entry_price - self.stop_loss * self.position.avg_entry_price
+            take_profit_price = self.position.avg_entry_price + self.take_profit * self.position.avg_entry_price
+            if current_price <= stop_loss_price:
+                self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
                 self._close_position(self.position, current_price, current_time, "stop_loss")
+            elif current_price >= take_profit_price:
+                self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
+                self._close_position(self.position, current_price, current_time, "take_profit")
         else:  # SHORT
-            if current_price >= self.position.stop_loss_price:
-                self.print(f"Closing SHORT position at stop loss: {current_price} >= {self.position.stop_loss_price}")
+            stop_loss_price = self.position.avg_entry_price + self.stop_loss * self.position.avg_entry_price
+            take_profit_price = self.position.avg_entry_price - self.take_profit * self.position.avg_entry_price
+            if current_price >= stop_loss_price:
+                self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
                 self._close_position(self.position, current_price, current_time, "stop_loss")
-         
+            elif current_price <= take_profit_price:
+                self.print(f"Closing SHORT position at take profit: {current_price} <= {take_profit_price}")
+                self._close_position(self.position, current_price, current_time, "take_profit")
+            
     
     def execute_order(self, order: Order, execution_price: float, execution_time: pd.Timestamp):
         """Execute an order at the given price"""
@@ -297,7 +437,10 @@ class MarketMakingSimulator:
         
         # Calculate fees
         trade_value = execution_price * order.size
-        fees = trade_value * self.exchange_fee
+        if order.is_algo_order:
+            fees = trade_value * self.exchange_fee_taker
+        else:
+            fees = trade_value * self.exchange_fee_maker
 
         if order.order_type == OrderType.BID:
             # Buying - deduct from balance
@@ -311,7 +454,12 @@ class MarketMakingSimulator:
             if balance < 0:
                 self.print(f"Balance is negative: {balance}")
                 quit()
-            self.print(f"PNL: {self.position.realized_pnl}, Balance: {balance}, Position: {self.position.total_size}")
+            to_print = f"PNL: {self.position.realized_pnl}, Balance: {balance}, Position: {self.position.total_size}"
+            if order.is_algo_order:
+                to_print = 'ALGO ' + to_print
+            if order.order_subtype == "take_profit":
+                to_print = 'TAKE PROFIT ' + to_print
+            self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance)
             # Calculate stop loss based on average entry price (2x ATR below avg entry)
@@ -329,7 +477,12 @@ class MarketMakingSimulator:
             if balance < 0:
                 self.print(f"Balance is negative: {balance}")
                 quit()
-            self.print(f"PNL: {self.position.realized_pnl}, Balance: {balance}, Position: {self.position.total_size}")
+            to_print = f"PNL: {self.position.realized_pnl}, Balance: {balance}, Position: {self.position.total_size}"
+            if order.is_algo_order:
+                to_print = 'ALGO ' + to_print
+            if order.order_subtype == "take_profit":
+                to_print = 'TAKE PROFIT ' + to_print
+            self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance)
             # Calculate stop loss based on average entry price (2x ATR above avg entry)
@@ -341,11 +494,17 @@ class MarketMakingSimulator:
                                                                                   execution_time, 
                                                                                   self.position.total_size,
                                                                                   self.bid_orders,
-                                                                                  self.ask_orders)
-        
+                                                                                  self.ask_orders,
+                                                                                  order.is_algo_order)
+        for o in self.bid_orders:
+            if o.to_delete:
+                self.bid_orders.remove(o)
+        for o in self.ask_orders:
+            if o.to_delete:
+                self.ask_orders.remove(o)
         # Note: Web expansion will be handled at the end of the candle to prevent cascade
     
-
+    
     def _close_position(self, position: AccumulatingPosition, exit_price: float, exit_time: pd.Timestamp, reason: str):
         """Close a position and calculate P&L"""
         
@@ -361,7 +520,7 @@ class MarketMakingSimulator:
         
         # Apply fees
         trade_value = exit_price * abs(position.total_size)
-        fees = trade_value * self.exchange_fee
+        fees = trade_value * self.exchange_fee_taker
         pnl -= fees
         
         # Update balance
@@ -391,7 +550,6 @@ class MarketMakingSimulator:
         self.ask_orders = []
         
         # Reset regime tracking to allow fresh parameter calculation
-        self.current_regime = None
         
         # Update equity curve
         self.update_equity_curve(self.balance)
@@ -491,7 +649,7 @@ class MarketMakingSimulator:
         
         Average Win: ${avg_win:.2f}
         Average Loss: ${avg_loss:.2f}
-        Profit Factor: {abs(avg_win * winning_trades / (avg_loss * losing_trades)):.2f} (if avg_loss != 0)
+        Profit Factor: {abs(avg_win * winning_trades / (avg_loss * losing_trades)):.4f} (if avg_loss != 0)
         """
         
         ax4.text(0.05, 0.95, summary_text, transform=ax4.transAxes, fontsize=12,
@@ -516,84 +674,94 @@ class MarketMakingSimulator:
         self.order_web_counter.update_market_indicators(df, candle_index)
         
         # Indicator-driven recalculation each candle (no regime) or on regime change
-        recalc_needed = False
-        if self.use_regime:
-            regime = prediction.regime
-            recalc_needed = (self.current_regime != regime) or (self.trade_params is None)
-        else:
-            regime = MarketRegime.FLAT  # placeholder; not used in indicator mode
-            # Indicator-only mode: recalc spreads/sizes and rebuild web EVERY candle
-            recalc_needed = True
-        
+        # Indicator-only mode: recalc spreads/sizes and rebuild web EVERY candle
         # Skip order placement during BREAKOUT only in regime-mode
-        if self.use_regime and prediction.regime == MarketRegime.BREAKOUT:
-            self._close_position(self.position, candle.open, candle.timestamp, "breakout")
-            return
+
         # Get current market conditions
         # Create order web only if we don't have any orders
         # Execute orders that are triggered by the candle
+        # IF OPEN IS HIGHER THAN CLOSE:
+        if candle.open > candle.close:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
-        for ask_order in list(self.ask_orders):
-            if ask_order.price < candle.high:
-                self.execute_order(ask_order, ask_order.price, candle.timestamp)
+            for ask_order in list(self.ask_orders):
+                should_execute, execution_price = self.should_order_execute(ask_order, candle.high)
+                if should_execute:
+                    self.execute_order(ask_order, execution_price, candle.timestamp)
+                    ask_order.executed = True
                 self.last_executed_order = ask_order
                 self.ask_orders.remove(ask_order)
-        if self.stop_loss_mode:
-            self.check_stop_losses(candle.high, candle.timestamp)
+            if self.algo_mode:
+                self.check_triggers(candle.high, candle.timestamp)
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
-        for bid_order in list(self.bid_orders):
-            if bid_order.price > candle.low:
-                self.execute_order(bid_order, bid_order.price, candle.timestamp)
-                self.last_executed_order = bid_order
-                self.bid_orders.remove(bid_order)
-        if self.stop_loss_mode: 
-            self.check_stop_losses(candle.low, candle.timestamp)
-        # THIRD MOVE FROM LOW TO HIGH AGAIN (ASKS)
-        for ask_order in list(self.ask_orders):
-            if ask_order.price < candle.high:
-                self.execute_order(ask_order, ask_order.price, candle.timestamp)
-                self.last_executed_order = ask_order
-                self.ask_orders.remove(ask_order)
-        if self.stop_loss_mode:
-            self.check_stop_losses(candle.high, candle.timestamp)
-        # LAST MOVE FROM HIGH TO CLOSE (BIDS)
-        for bid_order in list(self.bid_orders):
-            if bid_order.price > candle.close:
-                self.execute_order(bid_order, bid_order.price, candle.timestamp)
-                self.last_executed_order = bid_order
-                self.bid_orders.remove(bid_order)
-        if self.stop_loss_mode: 
-            self.check_stop_losses(candle.close, candle.timestamp)
+            for bid_order in list(self.bid_orders):
+                should_execute, execution_price = self.should_order_execute(bid_order, candle.low)
+                if should_execute:
+                    self.execute_order(bid_order, execution_price, candle.timestamp)
+                    bid_order.executed = True
+                    self.last_executed_order = bid_order
+                    self.bid_orders.remove(bid_order)
+            if self.algo_mode:
+                self.check_triggers(candle.low, candle.timestamp)
+            # LAST MOVE FROM LOW TO CLOSE (ASKS)
+            for ask_order in list(self.ask_orders):
+                should_execute, execution_price = self.should_order_execute(ask_order, candle.close)
+                if should_execute:
+                    self.execute_order(ask_order, execution_price, candle.timestamp)
+                    ask_order.executed = True
+                    self.last_executed_order = ask_order
+                    self.ask_orders.remove(ask_order)
+            if self.algo_mode:
+                self.check_triggers(candle.high, candle.timestamp)
+        elif candle.open < candle.close:
+            # FIRST MOVE FROM OPEN TO LOW (BIDS)
+            for bid_order in list(self.bid_orders):
+                should_execute, execution_price = self.should_order_execute(bid_order, candle.low)
+                if should_execute:
+                    self.execute_order(bid_order, execution_price, candle.timestamp)
+                    bid_order.executed = True
+                    self.last_executed_order = bid_order
+                    self.bid_orders.remove(bid_order)
+            if self.algo_mode: 
+                self.check_triggers(candle.low, candle.timestamp)
+            # SECOND MOVE FROM LOW TO HIGH (ASKS)
+            for ask_order in list(self.ask_orders):
+                should_execute, execution_price = self.should_order_execute(ask_order, candle.high)
+                if should_execute:
+                    self.execute_order(ask_order, execution_price, candle.timestamp)
+                    ask_order.executed = True
+                    self.last_executed_order = ask_order
+                    self.ask_orders.remove(ask_order)
+            if self.algo_mode:
+                self.check_triggers(candle.high, candle.timestamp)
+            # LAST MOVE FROM HIGH TO CLOSE (BIDS)
+            for bid_order in list(self.bid_orders):
+                should_execute, execution_price = self.should_order_execute(bid_order, candle.close)
+                if should_execute:
+                    self.execute_order(bid_order, execution_price, candle.timestamp)
+                    bid_order.executed = True
+                    self.last_executed_order = bid_order
+                    self.bid_orders.remove(bid_order)
+            if self.algo_mode: 
+                self.check_triggers(candle.close, candle.timestamp)
         
         current_price = candle.close
-        if recalc_needed:
-            self.current_regime = regime if self.use_regime else None
-            self.bid_orders, self.ask_orders = self.order_web_counter.create_order_web(
-                                                    current_price, 
-                                                    candle.timestamp, 
-                                                    self.last_executed_order,
-                                                    self.position.total_size,
-                                                    self.balance,
-                                                    prediction,
-                                                    self.risk_widen)
-
+        bid_orders, ask_orders = self.order_web_counter.create_order_web(
+                        current_price,
+                        candle.timestamp, 
+                        self.last_executed_order,
+                        self.position.total_size,
+                        self.balance,
+                        prediction,
+                        self.risk_widen,
+                        prediction.resistance if hasattr(prediction, 'resistance') else None,
+                        prediction.support if hasattr(prediction, 'support') else None,
+                        None)  # No orderbook data in simulation
+        if bid_orders or ask_orders:
+            self.bid_orders = bid_orders
+            self.ask_orders = ask_orders
         if not self.ask_orders and not self.bid_orders:
-            self.print(f"No orders, WTF? {self.ask_orders=} {self.bid_orders=}")
+            # self.print(f"No orders, WTF? {self.ask_orders=} {self.bid_orders=}")
             return
-        if self.stop_loss_mode:
-            self.update_stop_loss()
-
-    def update_stop_loss(self):
-        if self.order_web_counter.current_atr > 0:
-            stop_loss_distance = self.order_web_counter.current_atr * 3.0  # More conservative - 3x ATR
-            if self.position.is_long():
-                stop_loss_price = self.position.avg_entry_price - stop_loss_distance
-                self.position.update_stop_loss(stop_loss_price)
-            elif self.position.is_short():
-                stop_loss_price = self.position.avg_entry_price + stop_loss_distance
-                self.position.update_stop_loss(stop_loss_price)
-        else:
-            self.print(f"WTF: Current ATR {self.order_web_counter.current_atr}")
 
     def get_results(self) -> TradingResult:
         """Calculate and return final trading results"""
@@ -602,6 +770,9 @@ class MarketMakingSimulator:
         # In a real implementation, you'd track each position close as a trade
         
         # Calculate basic statistics based on equity curve
+        # pnl = self.position.get_pnl(self.prediction_module.candles_df.iloc[-1].close)
+
+        # self.balance = self.balance + pnl
         total_return = (self.balance - self.start_balance) / self.start_balance
         
         # Count profitable vs losing periods (simplified)
@@ -695,17 +866,27 @@ def simulate_market_making(historical_data: pd.DataFrame,
         # Get regime prediction
         prediction = prediction_module._predict_single_candle(i)
         
+        # Track breakout statistics (compare current prediction with next candle)
+        if i < len(candles) - 1:  # Make sure we have a next candle
+            next_candle = candles[i + 1]
+            simulator.track_breakout_statistics(candle, next_candle, prediction)
+        
         # Simulate trading for this candle
         simulator.simulate_candle(candle, prediction, prediction_module.candles_df, i)
     
     # Plot performance visualization
+    pnl = simulator.position.get_pnl(prediction_module.candles_df.iloc[-1].close)
+    simulator.balance = simulator.balance + pnl
     simulator.plot_performance()
+    
+    # Display breakout statistics
+    simulator.print_breakout_statistics()
     
     return simulator.get_results()
 
 if __name__ == "__main__":
     # Load historical data
-    df = pd.read_csv('historical_3min_BTC_30d.csv', index_col=0, parse_dates=True)
+    df = pd.read_csv('historical_3m_BTC_365d.csv', index_col=0, parse_dates=True)
     
     # Run simulation
     results = simulate_market_making(df)

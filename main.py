@@ -74,7 +74,8 @@ class MMBot:
         self.order_web_counter.update_market_indicators(df, candle_index)
 
         # Use current orderbook mid
-        ob = self.client.get_orderbook()
+        # ob = self.client.get_orderbook() # TODO: get orderbook from prediction module
+        ob = None
         mid = (ob['bids'][0][0] + ob['asks'][0][0]) / 2
 
         position_btc = float(self.client.get_position())
@@ -88,6 +89,9 @@ class MMBot:
             balance=balance_usd,
             prediction=self.client.last_prediction,
             risk_widen=self.risk_widen,
+            resistance_level=self.client.last_prediction.resistance if self.client.last_prediction else None,
+            support_level=self.client.last_prediction.support if self.client.last_prediction else None,
+            orderbook_data=ob
         )
         if bid_orders and ask_orders:
             self.bid_orders = bid_orders
@@ -163,24 +167,35 @@ class MMBot:
 
     @try_exc_async
     async def place_orders(self):
-        # 1) Place new orders first
-        to_place: list[Order] = []
-        response = []
-        for o in self.bid_orders:
+        # 1) Separate regular orders from algo orders
+        regular_orders: list[Order] = []
+        algo_orders: list[Order] = []
+        
+        for o in self.bid_orders + self.ask_orders:
             if not o.placed:
                 o.price = self.client.fit_price(o.price)
-                to_place.append(o)
-        for o in self.ask_orders:
-            if not o.placed:
-                o.price = self.client.fit_price(o.price)
-                to_place.append(o)
+                if o.is_algo_order:
+                    algo_orders.append(o)
+                else:
+                    regular_orders.append(o)
 
-        # Batch in chunks of 20
-        while to_place:
-            chunk = to_place[:20]
-            to_place = to_place[20:]
+        response = []
+        
+        # Place regular orders in batches
+        while regular_orders:
+            chunk = regular_orders[:20]
+            regular_orders = regular_orders[20:]
             data = await self.client.place_batch_orders(chunk)
             response.extend(data)
+            
+        # Place algo orders individually (OKX algo endpoint)
+        for algo_order in algo_orders:
+            try:
+                data = await self.client.place_algo_order(algo_order)
+                response.append(data)
+            except Exception as e:
+                self.print(f"Failed to place algo order: {e}")
+                response.append({'sCode': '1', 'error': str(e), 'clOrdId': str(algo_order.client_id)})
 
         self.update_new_orders(response)
 

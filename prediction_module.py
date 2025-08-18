@@ -373,7 +373,9 @@ class PredictionModule:
             confidence=confidence,
             recommended_action=recommended_action,
             price_targets=price_targets,
-            timestamp=current_timestamp
+            timestamp=current_timestamp,
+            resistance=price_targets['resistance'],
+            support=price_targets['support']
         )
         return result
     

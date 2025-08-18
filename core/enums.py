@@ -20,6 +20,8 @@ class PredictionResult:
     recommended_action: str  # "continue_mm", "reduce_spread", "close_positions", "wait"
     price_targets: Dict[str, float]  # Support/resistance levels
     timestamp: Optional[pd.Timestamp] = None  # When this prediction was made
+    resistance: Optional[float] = None
+    support: Optional[float] = None
 
 @dataclass
 class PredictionEvaluation:
@@ -71,6 +73,10 @@ class Order:
     execution_timestamp: Optional[pd.Timestamp] = None
     placed: bool = False
     to_delete: bool = False
+    # Algo order fields for OKX
+    trigger_price: Optional[float] = None
+    order_subtype: str = "limit"  # "limit", "trigger", "stop_loss", "take_profit"
+    is_algo_order: bool = False  # True for algo orders (trigger, TP/SL)
 
 class PositionType(Enum):
     LONG = "long"
