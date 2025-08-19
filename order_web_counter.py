@@ -241,7 +241,8 @@ class OrderWebCounter:
                                  support_level: float = None, position: float = 0.0):
         """Create one-sided order web for strong trends"""
         params = self.trade_params
-        orders = []
+        asks = []
+        bids = []
         
         if prediction.trend_strength > self.trend_treshold:  # Strong uptrend
             # Create bid orders above resistance to ride the trend
@@ -255,15 +256,29 @@ class OrderWebCounter:
                 close_order = Order(
                     client_id=self.next_order_id,
                     order_type=OrderType.BID,
-                    price=base_price * 1.001,  # Market buy to close short
+                    price=base_price * 1.0005,  # Market buy to close short
                     size=abs(position),
                     timestamp=current_time,
                     trigger_price=base_price,
                     order_subtype="trigger",
                     is_algo_order=True
                 )
-                orders.append(close_order)
+                bids.append(close_order)
                 self.next_order_id += 1
+            # elif position > 0:
+            #     take_profit_price = current_price * (1 - params['bid_spread'])
+            #     take_profit_order = Order(
+            #         client_id=self.next_order_id,
+            #         order_type=OrderType.ASK,
+            #         price=take_profit_price * 0.9995,
+            #         size=position,
+            #         timestamp=current_time,
+            #         trigger_price=take_profit_price,
+            #         order_subtype="take_profit",
+            #         is_algo_order=True
+            #     )
+            #     asks.append(take_profit_order)
+            #     self.next_order_id += 1
             
             # Create trend-following conditional bid orders (buy stops above resistance)
             for i in range(params['web_depth'] * 2):
@@ -281,10 +296,10 @@ class OrderWebCounter:
                     order_subtype="trigger",  # OKX algo trigger order
                     is_algo_order=True
                 )
-                orders.append(bid_order)
+                bids.append(bid_order)
                 self.next_order_id += 1
             
-            return orders, []  # Only bids, no asks
+            return bids, asks  # Only bids, no asks
             
         elif prediction.trend_strength < -self.trend_treshold:  # Strong downtrend
             # Create ask orders below support to ride the trend down
@@ -298,16 +313,29 @@ class OrderWebCounter:
                 close_order = Order(
                     client_id=self.next_order_id,
                     order_type=OrderType.ASK,
-                    price=base_price * 0.999,  # Market sell to close long
+                    price=base_price * 0.9995,  # Market sell to close long
                     size=position,
                     timestamp=current_time,
                     trigger_price=base_price,
                     order_subtype="trigger",
                     is_algo_order=True
                 )
-                orders.append(close_order)
+                asks.append(close_order)
                 self.next_order_id += 1
-            
+            # elif position < 0:
+            #     take_profit_price = current_price * (1 + params['ask_spread'])
+            #     take_profit_order = Order(
+            #         client_id=self.next_order_id,
+            #         order_type=OrderType.BID,
+            #         price=take_profit_price * 1.0005,
+            #         size=abs(position),
+            #         timestamp=current_time,
+            #         trigger_price=take_profit_price,
+            #         order_subtype="take_profit",
+            #         is_algo_order=True
+            #     )
+            #     bids.append(take_profit_order)
+            #     self.next_order_id += 1
             # Create trend-following conditional ask orders (sell stops below support)
             for i in range(params['web_depth'] * 2):
                 trigger_price = base_price * (1 - i * params['ask_spread'])
@@ -324,10 +352,10 @@ class OrderWebCounter:
                     order_subtype="trigger",  # OKX algo trigger order
                     is_algo_order=True
                 )
-                orders.append(ask_order)
+                asks.append(ask_order)
                 self.next_order_id += 1
             
-            return [], orders  # Only asks, no bids
+            return bids, asks  # Only asks, no bids
         
         # Should not reach here, but fallback to empty
         return [], []
@@ -509,7 +537,6 @@ class OrderWebCounter:
             top_bid_size = params['bid_size']
         if side == OrderType.BID:
             if is_algo_order and len(bid_orders) > 2:
-                # pass
                 # for o in ask_orders:
                 #     o.to_delete = True
                 # take_profit_price = order_price * (1 - params['bid_spread'])
@@ -579,7 +606,6 @@ class OrderWebCounter:
 
         elif side == OrderType.ASK:
             if is_algo_order and len(ask_orders) > 2:
-                # pass
                 # for o in bid_orders:
                 #     o.to_delete = True
                 # take_profit_price = order_price * (1 + params['ask_spread'])

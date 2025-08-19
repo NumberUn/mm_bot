@@ -569,16 +569,28 @@ class MarketMakingSimulator:
         """Plot trading performance visualization"""
         
         # Create figure with subplots
-        fig = plt.figure(figsize=(15, 12))
-        gs = GridSpec(3, 2, figure=fig)
+        fig = plt.figure(figsize=(15, 15))
+        gs = GridSpec(4, 2, figure=fig)
         
-        # Convert equity curve to datetime index (approximate)
-        # Use 'min' to avoid pandas FutureWarning for alias 'T'
-        timestamps = pd.date_range(start='2025-06-01', periods=len(self.equity_curve), freq='3min')
+        # Get Bitcoin data for proper timestamp alignment
+        btc_data = None
+        if hasattr(self, 'prediction_module') and self.prediction_module and hasattr(self.prediction_module, 'candles_df'):
+            btc_data = self.prediction_module.candles_df
+        
+        # Use actual Bitcoin timestamps if available, otherwise create artificial ones
+        if btc_data is not None and len(btc_data) >= len(self.equity_curve):
+            # Use actual BTC timestamps, starting from the lookback offset
+            lookback_offset = getattr(self.prediction_module, 'lookback_size', 0)
+            btc_timestamps = btc_data.index[lookback_offset:lookback_offset + len(self.equity_curve)]
+            btc_prices = btc_data['close'].iloc[lookback_offset:lookback_offset + len(self.equity_curve)]
+        else:
+            # Fallback to artificial timestamps
+            btc_timestamps = pd.date_range(start='2025-06-01', periods=len(self.equity_curve), freq='3min')
+            btc_prices = None
         
         # 1. Balance Curve
         ax1 = fig.add_subplot(gs[0, :])
-        ax1.plot(timestamps, self.equity_curve, 'b-', linewidth=1.5, label='Account Balance')
+        ax1.plot(btc_timestamps, self.equity_curve, 'b-', linewidth=1.5, label='Account Balance')
         ax1.axhline(y=self.start_balance, color='r', linestyle='--', alpha=0.7, label='Starting Balance')
         ax1.set_title('Account Balance Over Time', fontsize=14, fontweight='bold')
         ax1.set_ylabel('Balance ($)', fontsize=12)
@@ -590,8 +602,23 @@ class MarketMakingSimulator:
         ax1.xaxis.set_major_locator(mdates.DayLocator(interval=1))
         plt.setp(ax1.xaxis.get_majorticklabels(), rotation=45)
         
-        # 2. Drawdown
-        ax2 = fig.add_subplot(gs[1, 0])
+        # 2. Bitcoin Price Chart
+        ax2 = fig.add_subplot(gs[1, :])
+        if btc_prices is not None:
+            ax2.plot(btc_timestamps, btc_prices, 'orange', linewidth=1.5, label='BTC Price')
+            ax2.set_title('Bitcoin Price Over Time', fontsize=14, fontweight='bold')
+            ax2.set_ylabel('BTC Price ($)', fontsize=12)
+            ax2.legend()
+            ax2.grid(True, alpha=0.3)
+            ax2.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+            ax2.xaxis.set_major_locator(mdates.DayLocator(interval=1))
+            plt.setp(ax2.xaxis.get_majorticklabels(), rotation=45)
+        else:
+            ax2.text(0.5, 0.5, 'Bitcoin price data not available', ha='center', va='center', transform=ax2.transAxes)
+            ax2.set_title('Bitcoin Price Over Time', fontsize=14, fontweight='bold')
+        
+        # 3. Drawdown
+        ax3 = fig.add_subplot(gs[2, 0])
         drawdown_series = []
         peak = self.start_balance
         for balance in self.equity_curve:
@@ -600,38 +627,59 @@ class MarketMakingSimulator:
             drawdown = (peak - balance) / peak * 100
             drawdown_series.append(drawdown)
         
-        ax2.fill_between(timestamps, drawdown_series, 0, alpha=0.3, color='red')
-        ax2.plot(timestamps, drawdown_series, 'r-', linewidth=1)
-        ax2.set_title('Drawdown (%)', fontsize=14, fontweight='bold')
-        ax2.set_ylabel('Drawdown (%)', fontsize=12)
-        ax2.grid(True, alpha=0.3)
-        ax2.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-        plt.setp(ax2.xaxis.get_majorticklabels(), rotation=45)
-        
-        # 3. Returns Distribution
-        ax3 = fig.add_subplot(gs[1, 1])
-        returns = np.diff(self.equity_curve)
-        ax3.hist(returns, bins=50, alpha=0.7, color='blue', edgecolor='black')
-        ax3.axvline(x=0, color='red', linestyle='--', alpha=0.7)
-        ax3.set_title('Returns Distribution', fontsize=14, fontweight='bold')
-        ax3.set_xlabel('Return ($)', fontsize=12)
-        ax3.set_ylabel('Frequency', fontsize=12)
+        ax3.fill_between(btc_timestamps, drawdown_series, 0, alpha=0.3, color='red')
+        ax3.plot(btc_timestamps, drawdown_series, 'r-', linewidth=1)
+        ax3.set_title('Drawdown (%)', fontsize=14, fontweight='bold')
+        ax3.set_ylabel('Drawdown (%)', fontsize=12)
         ax3.grid(True, alpha=0.3)
+        ax3.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+        plt.setp(ax3.xaxis.get_majorticklabels(), rotation=45)
         
-        # 4. Performance Metrics
-        ax4 = fig.add_subplot(gs[2, :])
-        ax4.axis('off')
+        # 4. Returns Distribution (excluding zeros)
+        ax4 = fig.add_subplot(gs[2, 1])
+        returns = np.diff(self.equity_curve)
+        # Filter out zero returns with a small threshold to avoid floating point issues
+        threshold = 0.01  # Consider changes less than $0.01 as zero
+        non_zero_returns = returns[np.abs(returns) > threshold]
+        
+        if len(non_zero_returns) > 0:
+            # Use fewer bins to better show the distribution
+            bins = min(30, len(non_zero_returns) // 10) if len(non_zero_returns) > 50 else 10
+            ax4.hist(non_zero_returns, bins=bins, alpha=0.7, color='blue', edgecolor='black')
+            ax4.axvline(x=0, color='red', linestyle='--', alpha=0.7)
+            ax4.set_title(f'Returns Distribution (>{threshold:.2f}$)', fontsize=14, fontweight='bold')
+            ax4.set_xlabel('Return ($)', fontsize=12)
+            ax4.set_ylabel('Frequency', fontsize=12)
+            ax4.grid(True, alpha=0.3)
+            
+            # Add some statistics on the plot
+            mean_return = np.mean(non_zero_returns)
+            std_return = np.std(non_zero_returns)
+            ax4.text(0.02, 0.98, f'Mean: ${mean_return:.2f}\nStd: ${std_return:.2f}\nCount: {len(non_zero_returns)}', 
+                    transform=ax4.transAxes, verticalalignment='top', fontsize=10,
+                    bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=0.8))
+        else:
+            ax4.text(0.5, 0.5, 'No significant returns to display', ha='center', va='center', transform=ax4.transAxes)
+            ax4.set_title('Returns Distribution (Non-Zero)', fontsize=14, fontweight='bold')
+        
+        # 5. Performance Metrics
+        ax5 = fig.add_subplot(gs[3, :])
+        ax5.axis('off')
         
         # Calculate metrics
         total_return = (self.balance - self.start_balance) / self.start_balance * 100
         max_drawdown = max(drawdown_series)
-        total_trades = len(returns)
-        winning_trades = len([r for r in returns if r > 0])
-        losing_trades = len([r for r in returns if r < 0])
+        
+        # Use non-zero returns for trade statistics (same threshold as histogram)
+        threshold = 0.01
+        non_zero_returns = returns[np.abs(returns) > threshold]
+        total_trades = len(non_zero_returns)
+        winning_trades = len([r for r in non_zero_returns if r > 0])
+        losing_trades = len([r for r in non_zero_returns if r < 0])
         win_rate = winning_trades / total_trades * 100 if total_trades > 0 else 0
         
-        avg_win = np.mean([r for r in returns if r > 0]) if winning_trades > 0 else 0
-        avg_loss = np.mean([r for r in returns if r < 0]) if losing_trades > 0 else 0
+        avg_win = np.mean([r for r in non_zero_returns if r > 0]) if winning_trades > 0 else 0
+        avg_loss = np.mean([r for r in non_zero_returns if r < 0]) if losing_trades > 0 else 0
         
         # Create text summary
         summary_text = f"""
@@ -642,7 +690,7 @@ class MarketMakingSimulator:
         Total Return: {total_return:.2f}%
         Max Drawdown: {max_drawdown:.2f}%
         
-        Total Trades: {total_trades:,}
+        Significant Trades (>${threshold:.2f}): {total_trades:,}
         Winning Trades: {winning_trades:,}
         Losing Trades: {losing_trades:,}
         Win Rate: {win_rate:.2f}%
@@ -652,7 +700,7 @@ class MarketMakingSimulator:
         Profit Factor: {abs(avg_win * winning_trades / (avg_loss * losing_trades)):.4f} (if avg_loss != 0)
         """
         
-        ax4.text(0.05, 0.95, summary_text, transform=ax4.transAxes, fontsize=12,
+        ax5.text(0.05, 0.95, summary_text, transform=ax5.transAxes, fontsize=12,
                 verticalalignment='top', fontfamily='monospace',
                 bbox=dict(boxstyle="round,pad=0.5", facecolor="lightgray", alpha=0.8))
         
@@ -669,7 +717,12 @@ class MarketMakingSimulator:
         if not self.prediction_module:
             self.print(f"No prediction module, WTF?")
             return
-        
+        if prediction.trend_strength < self.order_web_counter.trend_treshold:
+            if self.position.total_size > 0:
+                self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
+        elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
+            if self.position.total_size < 0:
+                self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
         # Update market indicators
         self.order_web_counter.update_market_indicators(df, candle_index)
         
