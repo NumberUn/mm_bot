@@ -574,19 +574,29 @@ class MarketMakingSimulator:
         
         # Get Bitcoin data for proper timestamp alignment
         btc_data = None
+        btc_timestamps = None
+        btc_prices = None
+        
         if hasattr(self, 'prediction_module') and self.prediction_module and hasattr(self.prediction_module, 'candles_df'):
             btc_data = self.prediction_module.candles_df
-        
-        # Use actual Bitcoin timestamps if available, otherwise create artificial ones
-        if btc_data is not None and len(btc_data) >= len(self.equity_curve):
-            # Use actual BTC timestamps, starting from the lookback offset
+            
+            # Use actual BTC timestamps, starting from the lookback offset where simulation starts
             lookback_offset = getattr(self.prediction_module, 'lookback_size', 0)
-            btc_timestamps = btc_data.index[lookback_offset:lookback_offset + len(self.equity_curve)]
-            btc_prices = btc_data['close'].iloc[lookback_offset:lookback_offset + len(self.equity_curve)]
-        else:
-            # Fallback to artificial timestamps
+            
+            if len(btc_data) >= lookback_offset + len(self.equity_curve):
+                # Get the actual timestamps and prices for the simulation period
+                btc_timestamps = btc_data.index[lookback_offset:lookback_offset + len(self.equity_curve)]
+                btc_prices = btc_data['close'].iloc[lookback_offset:lookback_offset + len(self.equity_curve)]
+                
+                print(f"Debug: BTC data shape: {btc_data.shape}, equity curve length: {len(self.equity_curve)}")
+                print(f"Debug: Lookback offset: {lookback_offset}, BTC timestamps range: {btc_timestamps[0]} to {btc_timestamps[-1]}")
+            else:
+                print(f"Warning: Insufficient BTC data. BTC data length: {len(btc_data)}, needed: {lookback_offset + len(self.equity_curve)}")
+        
+        # Fallback to artificial timestamps if real ones aren't available
+        if btc_timestamps is None:
+            print("Using artificial timestamps as fallback")
             btc_timestamps = pd.date_range(start='2025-06-01', periods=len(self.equity_curve), freq='3min')
-            btc_prices = None
         
         # 1. Balance Curve
         ax1 = fig.add_subplot(gs[0, :])
@@ -597,25 +607,45 @@ class MarketMakingSimulator:
         ax1.legend()
         ax1.grid(True, alpha=0.3)
         
-        # Format x-axis
-        ax1.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-        ax1.xaxis.set_major_locator(mdates.DayLocator(interval=1))
+        # Format x-axis - adjust based on data span
+        if btc_timestamps is not None and len(btc_timestamps) > 0:
+            # Calculate the data span
+            data_span = (btc_timestamps[-1] - btc_timestamps[0]).days
+            if data_span > 60:  # More than 2 months
+                ax1.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+                ax1.xaxis.set_major_locator(mdates.WeekdayLocator(interval=1))
+            else:
+                ax1.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+                ax1.xaxis.set_major_locator(mdates.DayLocator(interval=2))
+        else:
+            ax1.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+            ax1.xaxis.set_major_locator(mdates.DayLocator(interval=1))
         plt.setp(ax1.xaxis.get_majorticklabels(), rotation=45)
         
         # 2. Bitcoin Price Chart
         ax2 = fig.add_subplot(gs[1, :])
-        if btc_prices is not None:
+        if btc_prices is not None and len(btc_prices) > 0:
             ax2.plot(btc_timestamps, btc_prices, 'orange', linewidth=1.5, label='BTC Price')
             ax2.set_title('Bitcoin Price Over Time', fontsize=14, fontweight='bold')
             ax2.set_ylabel('BTC Price ($)', fontsize=12)
             ax2.legend()
             ax2.grid(True, alpha=0.3)
-            ax2.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-            ax2.xaxis.set_major_locator(mdates.DayLocator(interval=1))
+            # Same date formatting as balance chart
+            data_span = (btc_timestamps[-1] - btc_timestamps[0]).days
+            if data_span > 60:  # More than 2 months
+                ax2.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+                ax2.xaxis.set_major_locator(mdates.WeekdayLocator(interval=1))
+            else:
+                ax2.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+                ax2.xaxis.set_major_locator(mdates.DayLocator(interval=2))
             plt.setp(ax2.xaxis.get_majorticklabels(), rotation=45)
+            
+            # Add some debug info to see the actual price range
+            print(f"Debug: BTC price range: ${btc_prices.min():.2f} to ${btc_prices.max():.2f}")
         else:
             ax2.text(0.5, 0.5, 'Bitcoin price data not available', ha='center', va='center', transform=ax2.transAxes)
             ax2.set_title('Bitcoin Price Over Time', fontsize=14, fontweight='bold')
+            print("Warning: No BTC price data available for chart")
         
         # 3. Drawdown
         ax3 = fig.add_subplot(gs[2, 0])
@@ -632,7 +662,18 @@ class MarketMakingSimulator:
         ax3.set_title('Drawdown (%)', fontsize=14, fontweight='bold')
         ax3.set_ylabel('Drawdown (%)', fontsize=12)
         ax3.grid(True, alpha=0.3)
-        ax3.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+        # Same date formatting as other charts
+        if btc_timestamps is not None and len(btc_timestamps) > 0:
+            data_span = (btc_timestamps[-1] - btc_timestamps[0]).days
+            if data_span > 60:
+                ax3.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+                ax3.xaxis.set_major_locator(mdates.WeekdayLocator(interval=1))
+            else:
+                ax3.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+                ax3.xaxis.set_major_locator(mdates.DayLocator(interval=2))
+        else:
+            ax3.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+            ax3.xaxis.set_major_locator(mdates.DayLocator(interval=1))
         plt.setp(ax3.xaxis.get_majorticklabels(), rotation=45)
         
         # 4. Returns Distribution (excluding zeros)
@@ -711,6 +752,28 @@ class MarketMakingSimulator:
         print(f"Performance chart saved to: {save_path}")
         print(summary_text)
 
+    def check_asks(self, price, timestamp):
+        for ask_order in list(self.ask_orders):
+            should_execute, execution_price = self.should_order_execute(ask_order, price)
+            if should_execute:
+                self.execute_order(ask_order, execution_price, timestamp)
+                ask_order.executed = True
+            self.last_executed_order = ask_order
+            self.ask_orders.remove(ask_order)
+        if self.algo_mode:
+            self.check_triggers(price, timestamp)
+    
+    def check_bids(self, price, timestamp):
+        for bid_order in list(self.bid_orders):
+            should_execute, execution_price = self.should_order_execute(bid_order, price)
+            if should_execute:
+                self.execute_order(bid_order, execution_price, timestamp)
+                bid_order.executed = True
+            self.last_executed_order = bid_order
+            self.bid_orders.remove(bid_order)
+        if self.algo_mode:
+            self.check_triggers(price, timestamp)
+
     def simulate_candle(self, candle: Candle, prediction: PredictionResult, df: pd.DataFrame, candle_index: int):
         """Simulate trading for a single candle"""
         
@@ -736,79 +799,35 @@ class MarketMakingSimulator:
         # IF OPEN IS HIGHER THAN CLOSE:
         if candle.open > candle.close:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
-            for ask_order in list(self.ask_orders):
-                should_execute, execution_price = self.should_order_execute(ask_order, candle.high)
-                if should_execute:
-                    self.execute_order(ask_order, execution_price, candle.timestamp)
-                    ask_order.executed = True
-                self.last_executed_order = ask_order
-                self.ask_orders.remove(ask_order)
-            if self.algo_mode:
-                self.check_triggers(candle.high, candle.timestamp)
+            # self.check_asks(candle.high, candle.timestamp)
+            self.check_bids(candle.high, candle.timestamp)
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
-            for bid_order in list(self.bid_orders):
-                should_execute, execution_price = self.should_order_execute(bid_order, candle.low)
-                if should_execute:
-                    self.execute_order(bid_order, execution_price, candle.timestamp)
-                    bid_order.executed = True
-                    self.last_executed_order = bid_order
-                    self.bid_orders.remove(bid_order)
-            if self.algo_mode:
-                self.check_triggers(candle.low, candle.timestamp)
+            # self.check_bids(candle.low, candle.timestamp)
+            self.check_asks(candle.low, candle.timestamp)
             # LAST MOVE FROM LOW TO CLOSE (ASKS)
-            for ask_order in list(self.ask_orders):
-                should_execute, execution_price = self.should_order_execute(ask_order, candle.close)
-                if should_execute:
-                    self.execute_order(ask_order, execution_price, candle.timestamp)
-                    ask_order.executed = True
-                    self.last_executed_order = ask_order
-                    self.ask_orders.remove(ask_order)
-            if self.algo_mode:
-                self.check_triggers(candle.high, candle.timestamp)
+            # self.check_asks(candle.close, candle.timestamp)
+            self.check_bids(candle.close, candle.timestamp)
         elif candle.open < candle.close:
             # FIRST MOVE FROM OPEN TO LOW (BIDS)
-            for bid_order in list(self.bid_orders):
-                should_execute, execution_price = self.should_order_execute(bid_order, candle.low)
-                if should_execute:
-                    self.execute_order(bid_order, execution_price, candle.timestamp)
-                    bid_order.executed = True
-                    self.last_executed_order = bid_order
-                    self.bid_orders.remove(bid_order)
-            if self.algo_mode: 
-                self.check_triggers(candle.low, candle.timestamp)
+            # self.check_bids(candle.low, candle.timestamp)
+            self.check_asks(candle.low, candle.timestamp)
             # SECOND MOVE FROM LOW TO HIGH (ASKS)
-            for ask_order in list(self.ask_orders):
-                should_execute, execution_price = self.should_order_execute(ask_order, candle.high)
-                if should_execute:
-                    self.execute_order(ask_order, execution_price, candle.timestamp)
-                    ask_order.executed = True
-                    self.last_executed_order = ask_order
-                    self.ask_orders.remove(ask_order)
-            if self.algo_mode:
-                self.check_triggers(candle.high, candle.timestamp)
+            # self.check_asks(candle.high, candle.timestamp)
+            self.check_bids(candle.high, candle.timestamp)
             # LAST MOVE FROM HIGH TO CLOSE (BIDS)
-            for bid_order in list(self.bid_orders):
-                should_execute, execution_price = self.should_order_execute(bid_order, candle.close)
-                if should_execute:
-                    self.execute_order(bid_order, execution_price, candle.timestamp)
-                    bid_order.executed = True
-                    self.last_executed_order = bid_order
-                    self.bid_orders.remove(bid_order)
-            if self.algo_mode: 
-                self.check_triggers(candle.close, candle.timestamp)
+            # self.check_bids(candle.close, candle.timestamp)
+            self.check_asks(candle.close, candle.timestamp)
         
         current_price = candle.close
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
-                        current_price,
-                        candle.timestamp, 
-                        self.last_executed_order,
-                        self.position.total_size,
-                        self.balance,
-                        prediction,
-                        self.risk_widen,
-                        prediction.resistance if hasattr(prediction, 'resistance') else None,
-                        prediction.support if hasattr(prediction, 'support') else None,
-                        None)  # No orderbook data in simulation
+                                                            current_price,
+                                                            candle.timestamp, 
+                                                            self.last_executed_order,
+                                                            self.position.total_size,
+                                                            self.balance,
+                                                            prediction,
+                                                            self.risk_widen,
+                                                            None)  # No orderbook data in simulation
         if bid_orders or ask_orders:
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders

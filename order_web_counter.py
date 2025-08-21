@@ -368,10 +368,10 @@ class OrderWebCounter:
                          balance: float,
                          prediction: PredictionResult,
                          risk_widen: float,
-                         resistance_level: float = None,
-                         support_level: float = None,
                          orderbook_data=None):
         """Create a new order web around the current price"""
+        resistance_level = prediction.resistance
+        support_level = prediction.support
         last_params = self.trade_params.copy() if self.trade_params else None
         self.calculate_trading_parameters(current_price,
                                         prediction.regime,
