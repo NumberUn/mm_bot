@@ -223,13 +223,15 @@ class PredictionModule:
     def _initialize_extremes(self):
         """Initialize market extremes for normalization"""
         try:
-            # Try to load existing extremes first
+            # Try to load existing extremes and validate their quality
             if self.extremes_calculator.load_extremes_from_file():
-                self.print("Loaded existing market extremes from file")
+                self.print("Loaded existing valid market extremes from file")
                 return
             
-            # If no existing extremes, calculate them
-            self.print("Calculating market extremes (this may take a moment)...")
+            # If no valid existing extremes, calculate new ones
+            self.print("No valid extremes found. Calculating fresh market extremes (this may take a moment)...")
+            self.print("Requirements: >1 year data span, <1 week old data")
+            
             extremes = self.extremes_calculator.fetch_and_calculate_extremes("BTC")
             
             if extremes:

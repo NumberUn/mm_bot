@@ -237,16 +237,16 @@ class OrderWebCounter:
             return 1.0  # Default on any error
 
     def create_trend_following_web(self, current_price: float, current_time: pd.Timestamp, 
-                                 prediction: PredictionResult, resistance_level: float = None, 
-                                 support_level: float = None, position: float = 0.0):
+                                 prediction: PredictionResult, position: float = 0.0):
         """Create one-sided order web for strong trends"""
         params = self.trade_params
         asks = []
         bids = []
-        
+        resistance = prediction.resistance
+        support = prediction.support
         if prediction.trend_strength > self.trend_treshold:  # Strong uptrend
             # Create bid orders above resistance to ride the trend
-            resistance_price = resistance_level if resistance_level else current_price * 1.001
+            resistance_price = resistance if resistance else current_price * 1.001
             # self.print(f"Strong uptrend detected. Creating bid web above resistance: {base_price}")
             
             # Close any existing short position first
@@ -303,7 +303,7 @@ class OrderWebCounter:
             
         elif prediction.trend_strength < -self.trend_treshold:  # Strong downtrend
             # Create ask orders below support to ride the trend down
-            support_price = support_level if support_level else current_price * 0.999
+            support_price = support if support else current_price * 0.999
             # self.print(f"Strong downtrend detected. Creating ask web below support: {base_price}")
             
             # Close any existing long position first
@@ -370,8 +370,6 @@ class OrderWebCounter:
                          risk_widen: float,
                          orderbook_data=None):
         """Create a new order web around the current price"""
-        resistance_level = prediction.resistance
-        support_level = prediction.support
         last_params = self.trade_params.copy() if self.trade_params else None
         self.calculate_trading_parameters(current_price,
                                         prediction.regime,
@@ -392,8 +390,7 @@ class OrderWebCounter:
         if abs(prediction.trend_strength) >= self.trend_treshold:
             # if last_params and abs(last_params['trend_strength']) >= self.trend_treshold:
             #     return [], []
-            return self.create_trend_following_web(current_price, current_time, prediction, 
-                                                 resistance_level, support_level, position)
+            return self.create_trend_following_web(current_price, current_time, prediction, position)
         return [], [] # TEMPORARILY DISABLED
         # Apply orderbook depth-based spread adjustment
         depth_multiplier = self.calculate_orderbook_depth_multiplier(current_price, orderbook_data)
@@ -536,7 +533,20 @@ class OrderWebCounter:
             top_ask_size = params['ask_size']
             top_bid_size = params['bid_size']
         if side == OrderType.BID:
-            if is_algo_order and len(bid_orders) > 2:
+            last_bid_web_price = max([x.price for x in bid_orders])
+            trigger_price = last_bid_web_price * (1 + params['bid_spread'] * 0.5)
+            bid_orders.append(Order(
+                client_id=self.next_order_id,
+                order_type=OrderType.BID,
+                price=trigger_price * 1.0005,
+                size=params['bid_size'],
+                timestamp=current_time,
+                trigger_price=trigger_price,
+                order_subtype="trigger",
+                is_algo_order=True
+            ))
+            self.next_order_id += 1
+            # if is_algo_order and len(bid_orders) > 2:
                 # for o in ask_orders:
                 #     o.to_delete = True
                 # take_profit_price = order_price * (1 - params['bid_spread'])
@@ -555,57 +565,58 @@ class OrderWebCounter:
                 #     ))
                 #     self.next_order_id += 1
                 # EXPAND WAVE RIDING WEB
-                last_bid_web_price = max([x.price for x in bid_orders])
-                trigger_price = last_bid_web_price * (1 + params['bid_spread'] * 0.5)
-                bid_orders.append(Order(
-                    client_id=self.next_order_id,
-                    order_type=OrderType.BID,
-                    price=trigger_price * 1.0005,
-                    size=params['bid_size'],
-                    timestamp=current_time,
-                    trigger_price=trigger_price,
-                    order_subtype="trigger",
-                    is_algo_order=True
-                ))
-                self.next_order_id += 1
-            else:
-            # Add new low bid order
-                last_bid_web_price = min([x.price for x in bid_orders])
-                new_bid_price = last_bid_web_price * (1 - params['bid_spread'])
-                # self.print(f"Adding new low bid order: {new_bid_price}")
-                bid_orders.append(Order(
-                    client_id=self.next_order_id,
-                    order_type=OrderType.BID,
-                    price=new_bid_price,
-                    size=params['bid_size'],
-                    timestamp=current_time
-                ))
-                self.next_order_id += 1
+
+            # else:
+            # # Add new low bid order
+            #     last_bid_web_price = min([x.price for x in bid_orders])
+            #     new_bid_price = last_bid_web_price * (1 - params['bid_spread'])
+            #     # self.print(f"Adding new low bid order: {new_bid_price}")
+            #     bid_orders.append(Order(
+            #         client_id=self.next_order_id,
+            #         order_type=OrderType.BID,
+            #         price=new_bid_price,
+            #         size=params['bid_size'],
+            #         timestamp=current_time
+            #     ))
+            #     self.next_order_id += 1
         
-            # Add new top ask order
-                new_ask_price = order_price * (1 + params['profit_spread'])
-                # self.print(f"Adding new top ask order: {new_ask_price}")
-                # Remember previous farthest ask so we don't delete the newly added profit-taking ask
-                ask_orders.append(Order(
-                    client_id=self.next_order_id,
-                    order_type=OrderType.ASK,
-                    price=new_ask_price,
-                    size=top_ask_size,
-                    timestamp=current_time
-                ))
-                self.next_order_id += 1
+            # # Add new top ask order
+            #     new_ask_price = order_price * (1 + params['profit_spread'])
+            #     # self.print(f"Adding new top ask order: {new_ask_price}")
+            #     # Remember previous farthest ask so we don't delete the newly added profit-taking ask
+            #     ask_orders.append(Order(
+            #         client_id=self.next_order_id,
+            #         order_type=OrderType.ASK,
+            #         price=new_ask_price,
+            #         size=top_ask_size,
+            #         timestamp=current_time
+            #     ))
+            #     self.next_order_id += 1
             
-                # Delete previous farthest ask (keep the new profit-taking ask)
-                prev_max_ask = max([x.price for x in ask_orders]) if ask_orders else None
-                if prev_max_ask is not None:
-                    for o in ask_orders:
-                        if o.price == prev_max_ask and o.price != new_ask_price:
-                            o.to_delete = True
-                            # self.print(f"Deleted previous farthest ask order: {o.price}")
-                            break
+            #     # Delete previous farthest ask (keep the new profit-taking ask)
+            #     prev_max_ask = max([x.price for x in ask_orders]) if ask_orders else None
+            #     if prev_max_ask is not None:
+            #         for o in ask_orders:
+            #             if o.price == prev_max_ask and o.price != new_ask_price:
+            #                 o.to_delete = True
+            #                 # self.print(f"Deleted previous farthest ask order: {o.price}")
+            #                 break
 
         elif side == OrderType.ASK:
-            if is_algo_order and len(ask_orders) > 2:
+            last_ask_web_price = min([x.price for x in ask_orders])
+            trigger_price = last_ask_web_price * (1 - params['ask_spread'] * 0.5)
+            ask_orders.append(Order(
+                client_id=self.next_order_id,
+                order_type=OrderType.ASK,
+                price=trigger_price * 0.9995,
+                size=params['ask_size'],
+                timestamp=current_time,
+                trigger_price=trigger_price,
+                order_subtype="trigger",
+                is_algo_order=True
+            ))
+            self.next_order_id += 1
+            # if is_algo_order and len(ask_orders) > 2:
                 # for o in bid_orders:
                 #     o.to_delete = True
                 # take_profit_price = order_price * (1 + params['ask_spread'])
@@ -623,53 +634,41 @@ class OrderWebCounter:
                 #     ))
                 #     self.next_order_id += 1
                 #EXPAND WAVE RIDING WEB
-                last_ask_web_price = min([x.price for x in ask_orders])
-                trigger_price = last_ask_web_price * (1 - params['ask_spread'] * 0.5)
-                ask_orders.append(Order(
-                    client_id=self.next_order_id,
-                    order_type=OrderType.ASK,
-                    price=trigger_price * 0.9995,
-                    size=params['ask_size'],
-                    timestamp=current_time,
-                    trigger_price=trigger_price,
-                    order_subtype="trigger",
-                    is_algo_order=True
-                ))
-                self.next_order_id += 1
-            else:
-                # Add new low ask order
 
-                last_ask_web_price = max([x.price for x in ask_orders])
-                new_ask_price = last_ask_web_price * (1 + params['ask_spread'])
-                # self.print(f"Adding new low ask order: {new_ask_price}"
-                ask_orders.append(Order(
-                    client_id=self.next_order_id,
-                    order_type=OrderType.ASK,
-                    price=new_ask_price,
-                    size=params['ask_size'],
-                    timestamp=current_time
-                ))
-                self.next_order_id += 1
+            # else:
+            #     # Add new low ask order
+
+            #     last_ask_web_price = max([x.price for x in ask_orders])
+            #     new_ask_price = last_ask_web_price * (1 + params['ask_spread'])
+            #     # self.print(f"Adding new low ask order: {new_ask_price}"
+            #     ask_orders.append(Order(
+            #         client_id=self.next_order_id,
+            #         order_type=OrderType.ASK,
+            #         price=new_ask_price,
+            #         size=params['ask_size'],
+            #         timestamp=current_time
+            #     ))
+            #     self.next_order_id += 1
                 
-                # Add new top bid order
-                new_bid_price = order_price * (1 - params['profit_spread'])
-                # self.print(f"Adding new top bid order: {new_bid_price}")
-                bid_orders.append(Order(
-                    client_id=self.next_order_id,
-                    order_type=OrderType.BID,
-                    price=new_bid_price,
-                    size=top_bid_size,
-                    timestamp=current_time
-                ))
-                self.next_order_id += 1
+            #     # Add new top bid order
+            #     new_bid_price = order_price * (1 - params['profit_spread'])
+            #     # self.print(f"Adding new top bid order: {new_bid_price}")
+            #     bid_orders.append(Order(
+            #         client_id=self.next_order_id,
+            #         order_type=OrderType.BID,
+            #         price=new_bid_price,
+            #         size=top_bid_size,
+            #         timestamp=current_time
+            #     ))
+            #     self.next_order_id += 1
                 
-                # Delete previous farthest bid (keep the new profit-taking bid)
-                prev_min_bid = min([x.price for x in bid_orders]) if bid_orders else None
-                if prev_min_bid is not None:
-                    for o in bid_orders:
-                        if o.price == prev_min_bid and o.price != new_bid_price:
-                            o.to_delete = True
-                            # self.print(f"Deleted previous farthest bid order: {o.price}")
-                            break
+            #     # Delete previous farthest bid (keep the new profit-taking bid)
+            #     prev_min_bid = min([x.price for x in bid_orders]) if bid_orders else None
+            #     if prev_min_bid is not None:
+            #         for o in bid_orders:
+            #             if o.price == prev_min_bid and o.price != new_bid_price:
+            #                 o.to_delete = True
+            #                 # self.print(f"Deleted previous farthest bid order: {o.price}")
+            #                 break
         return bid_orders, ask_orders
     

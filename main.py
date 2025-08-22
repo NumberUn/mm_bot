@@ -36,7 +36,7 @@ class MMBot:
             extremes_calculator=extremes_calc
         )
         self.running = True
-
+        self.slippage_treshold = 0.0001
             # Order web counter (shared logic with simulator
         self.risk_widen = 1.0
             # Last executed order for web anchoring
@@ -49,17 +49,21 @@ class MMBot:
                             {self.last_executed_order.client_id}
                             {self.last_executed_order.order_id}""")
         last_id = int(self.last_executed_order.client_id) if self.last_executed_order else 0
-        self.order_web_counter = OrderWebCounter(self.prediction_module, 
-                                                 settings, 
-                                                 self.client.get_fee(),
-                                                 self.client.get_min_size(),
-                                                 int(last_id))
+        self.order_web_counter = OrderWebCounter(
+            prediction_module=self.prediction_module, 
+            settings=settings, 
+            maker_fee=self.client.fee_maker,
+            taker_fee=self.client.fee_taker,
+            min_size=self.client.get_min_size(),
+            last_id=int(last_id))
+        self.stop_loss_order = None 
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
         print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
 
+    @try_exc_regular
     def get_prediction(self, candle: Candle = None):
         return self.prediction_module.predict(candle)
 
@@ -72,10 +76,15 @@ class MMBot:
             return [], []
         candle_index = len(df) - 1
         self.order_web_counter.update_market_indicators(df, candle_index)
-
+        prediction = self.client.last_prediction
+        ob = self.client.orderbook
+        # CLOSE POSITION ON WEAK TRENDS
+        if prediction.trend_strength < self.order_web_counter.trend_treshold:
+            await self.close_position()
+        elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
+            await self.close_position()
         # Use current orderbook mid
         # ob = self.client.get_orderbook() # TODO: get orderbook from prediction module
-        ob = None
         mid = (ob['bids'][0][0] + ob['asks'][0][0]) / 2
 
         position_btc = float(self.client.get_position())
@@ -93,12 +102,74 @@ class MMBot:
             support_level=self.client.last_prediction.support if self.client.last_prediction else None,
             orderbook_data=ob
         )
-        if bid_orders and ask_orders:
+        if bid_orders or ask_orders:
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
-            self.client.cancel_all_orders()
-            await self.place_orders()
+            # self.client.cancel_all_orders()
+
+    @try_exc_async
+    async def close_position(self):
+        if self.client.get_position() > 0:
+            await self.client.create_order(0, self.client.get_position(), 'sell', 'market')
+        elif self.client.get_position() < 0:
+            await self.client.create_order(0, abs(self.client.get_position()), 'buy', 'market')
+
+    @try_exc_async
+    async def check_stop_loss(self, orderbook):
+        position = self.client.position
+        entry_price = position['entry_price']
+        size = position['amount']
+        top_pnl = position['top_pnl']
+        if size > 0:
+            price = orderbook['bids'][0][0]
+            pnl = (price - entry_price) * size
+            if pnl > top_pnl:
+                self.client.position['top_pnl'] = pnl
+                stop_loss_price = entry_price + (price - entry_price) / 2
+                await self.replace_stop_loss(stop_loss_price, size, 'sell')
+        elif size < 0:
+            price = orderbook['asks'][0][0]
+            pnl = (entry_price - price) * size
+            if pnl > top_pnl:
+                self.client.position['top_pnl'] = pnl
+                stop_loss_price = entry_price - (entry_price - price) / 2
+                await self.replace_stop_loss(stop_loss_price, size, 'buy')
+
+    @try_exc_async
+    async def replace_stop_loss(self, price, size, side):
+        if side == 'sell':
+            resp = await self.client.create_order(price, size, 'sell', 'limit')
+            self.print(f"Replaced stop loss order {resp}")
+            if self.stop_loss_order:
+                await self.client.cancel_order(self.stop_loss_order)
+            self.stop_loss_order = resp
+        elif side == 'buy':
+            resp = await self.client.create_order(price, size, 'buy', 'limit')
+            self.print(f"Replaced stop loss order {resp}")
+            if self.stop_loss_order:
+                await self.client.cancel_order(self.stop_loss_order)
+            self.stop_loss_order = resp
+        return resp
+
+    @try_exc_async
+    async def check_for_triggers(self, orderbook):
+        for o in self.bid_orders:
+            price = orderbook['asks'][0][0]
+            if o.trigger_price >= price:
+                if price * (1 - self.slippage_treshold) < o.trigger_price:
+                    resp = await self.client.create_order(o.trigger_price, o.size, 'buy', 'market')
+                    self.print(f"Trigger price {o.trigger_price} reached for order {resp}")
+                    o.placed = True
+        for o in self.ask_orders:
+            price = orderbook['bids'][0][0]
+            if o.trigger_price <= price:
+                if price * (1 + self.slippage_treshold) > o.trigger_price:
+                    resp = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
+                    self.print(f"Trigger price {o.trigger_price} reached for order {resp}")
+                    o.placed = True
+        await self.check_stop_loss(orderbook)
         
+
     @try_exc_regular
     def get_last_order(self):
         db = Database()
@@ -161,75 +232,74 @@ class MMBot:
                         deal['timestamp'], 
                         position_btc,
                         self.bid_orders,
-                        self.ask_orders)
-        await asyncio.sleep(1)
-        await self.place_orders()
+                        self.ask_orders,
+                        is_algo_order=True)
 
-    @try_exc_async
-    async def place_orders(self):
-        # 1) Separate regular orders from algo orders
-        regular_orders: list[Order] = []
-        algo_orders: list[Order] = []
+    # @try_exc_async
+    # async def place_orders_mm(self):
+    #     # 1) Separate regular orders from algo orders
+    #     regular_orders: list[Order] = []
+    #     algo_orders: list[Order] = []
         
-        for o in self.bid_orders + self.ask_orders:
-            if not o.placed:
-                o.price = self.client.fit_price(o.price)
-                if o.is_algo_order:
-                    algo_orders.append(o)
-                else:
-                    regular_orders.append(o)
+    #     for o in self.bid_orders + self.ask_orders:
+    #         if not o.placed:
+    #             o.price = self.client.fit_price(o.price)
+    #             if o.is_algo_order:
+    #                 algo_orders.append(o)
+    #             else:
+    #                 regular_orders.append(o)
 
-        response = []
+    #     response = []
         
-        # Place regular orders in batches
-        while regular_orders:
-            chunk = regular_orders[:20]
-            regular_orders = regular_orders[20:]
-            data = await self.client.place_batch_orders(chunk)
-            response.extend(data)
+    #     # Place regular orders in batches
+    #     while regular_orders:
+    #         chunk = regular_orders[:20]
+    #         regular_orders = regular_orders[20:]
+    #         data = await self.client.place_batch_orders(chunk)
+    #         response.extend(data)
             
-        # Place algo orders individually (OKX algo endpoint)
-        for algo_order in algo_orders:
-            try:
-                data = await self.client.place_algo_order(algo_order)
-                response.append(data)
-            except Exception as e:
-                self.print(f"Failed to place algo order: {e}")
-                response.append({'sCode': '1', 'error': str(e), 'clOrdId': str(algo_order.client_id)})
+    #     # Place algo orders individually (OKX algo endpoint)
+    #     for algo_order in algo_orders:
+    #         try:
+    #             data = await self.client.place_algo_order(algo_order)
+    #             response.append(data)
+    #         except Exception as e:
+    #             self.print(f"Failed to place algo order: {e}")
+    #             response.append({'sCode': '1', 'error': str(e), 'clOrdId': str(algo_order.client_id)})
 
-        self.update_new_orders(response)
+    #     self.update_new_orders(response)
 
-        # 2) Then cancel any marked-for-deletion orders to avoid race with placement
-        for o in list(self.bid_orders):
-            if o.placed and o.to_delete:
-                self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
-                self.bid_orders.remove(o)
-        for o in list(self.ask_orders):
-            if o.placed and o.to_delete:
-                self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
-                self.ask_orders.remove(o)
+    #     # 2) Then cancel any marked-for-deletion orders to avoid race with placement
+    #     for o in list(self.bid_orders):
+    #         if o.placed and o.to_delete:
+    #             self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
+    #             self.bid_orders.remove(o)
+    #     for o in list(self.ask_orders):
+    #         if o.placed and o.to_delete:
+    #             self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
+    #             self.ask_orders.remove(o)
 
-        self.new_orders_check_up()
+    #     self.new_orders_check_up()
 
-    def update_new_orders(self, response):
-        for order in response:
-            if order['sCode'] == '0':
-                for o in self.bid_orders:
-                    if str(o.client_id) == order['clOrdId']:
-                        o.placed = True
-                        self.print(f"Order {o.order_type} {o.price} {o.size} placed")
-                        o.order_id = order['ordId']
-                        o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
-                        break
-                for o in self.ask_orders:
-                    if str(o.client_id) == order['clOrdId']:
-                        o.placed = True
-                        self.print(f"Order {o.order_type} {o.price} {o.size} placed")
-                        o.order_id = order['ordId']
-                        o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
-                        break
-            else:
-                self.print(f"Error placing order: {order}")
+    # def update_new_orders(self, response):
+    #     for order in response:
+    #         if order['sCode'] == '0':
+    #             for o in self.bid_orders:
+    #                 if str(o.client_id) == order['clOrdId']:
+    #                     o.placed = True
+    #                     self.print(f"Order {o.order_type} {o.price} {o.size} placed")
+    #                     o.order_id = order['ordId']
+    #                     o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
+    #                     break
+    #             for o in self.ask_orders:
+    #                 if str(o.client_id) == order['clOrdId']:
+    #                     o.placed = True
+    #                     self.print(f"Order {o.order_type} {o.price} {o.size} placed")
+    #                     o.order_id = order['ordId']
+    #                     o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
+    #                     break
+    #         else:
+    #             self.print(f"Error placing order: {order}")
             # if order['side'] == 'buy' and order['status'] in [OrderStatus.NEW, OrderStatus.PROCESSING]:
             #     for o in self.bid_orders:
             #         if o.price == order['expect_price']:
@@ -243,13 +313,13 @@ class MMBot:
             #             o.order_id = order['order_id']
             #             break
 
-    def new_orders_check_up(self):
-        for o in self.bid_orders:
-            if not o.placed:
-                self.print(f"Order {o.order_type} {o.price} {o.size} not placed")
-        for o in self.ask_orders:
-            if not o.placed:
-                self.print(f"Order {o.order_type} {o.price} {o.size} not placed")
+    # def new_orders_check_up(self):
+    #     for o in self.bid_orders:
+    #         if not o.placed:
+    #             self.print(f"Order {o.order_type} {o.price} {o.size} not placed")
+    #     for o in self.ask_orders:
+    #         if not o.placed:
+    #             self.print(f"Order {o.order_type} {o.price} {o.size} not placed")
 
     def cleanup(self, exit_reason="Unknown"):
         """Cleanup function that runs on exit"""
@@ -304,9 +374,9 @@ class MMBot:
         self.client.run(self.queue)
         self.telegram.send_start_message(settings)
         while True:
-            if self.client.new_candle:
-                self.client.new_candle = False
-                asyncio.run(self.count_order_web())
+            # if self.client.new_candle:
+            #     self.client.new_candle = False
+            #     asyncio.run(self.count_order_web())
             time.sleep(1)
         
 

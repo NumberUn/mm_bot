@@ -41,6 +41,9 @@ class AccumulatingPosition:
     loss_deals: int = 0
     profit_deals_pnl: float = 0.0
     loss_deals_pnl: float = 0.0
+    top_pnl: float = 0.0
+    close_price: float = 0.0
+    top_pnl_price: float = 0.0
     
     def is_long(self) -> bool:
         return self.total_size > 0
@@ -200,7 +203,7 @@ class MarketMakingSimulator:
                  start_balance: float = 10000.0,
                  max_leverage: float = 3.0,
                  exchange_fee_maker: float = 0.0002,
-                 exchange_fee_taker: float = 0.0005,
+                 exchange_fee_taker: float = 0,
                  min_web_depth: int = 8,
                  max_web_depth: int = 24,
                  algo_mode: bool = True,
@@ -242,6 +245,7 @@ class MarketMakingSimulator:
         self.risk_widen = 1.0
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.stop_loss = float(settings['STOP_LOSS'])
+        self.volume = 0
         
         # Prediction module
         self.client = OKXClient(config['OKX'], config['SETTINGS']['COIN'])
@@ -406,23 +410,23 @@ class MarketMakingSimulator:
             stop_loss_price = self.position.avg_entry_price - self.stop_loss * self.position.avg_entry_price
             take_profit_price = self.position.avg_entry_price + self.take_profit * self.position.avg_entry_price
             if current_price <= stop_loss_price:
-                self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
+                # self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
                 self._close_position(self.position, current_price, current_time, "stop_loss")
             elif current_price >= take_profit_price:
-                self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
+                # self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
                 self._close_position(self.position, current_price, current_time, "take_profit")
         else:  # SHORT
             stop_loss_price = self.position.avg_entry_price + self.stop_loss * self.position.avg_entry_price
             take_profit_price = self.position.avg_entry_price - self.take_profit * self.position.avg_entry_price
             if current_price >= stop_loss_price:
-                self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
+                # self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
                 self._close_position(self.position, current_price, current_time, "stop_loss")
             elif current_price <= take_profit_price:
-                self.print(f"Closing SHORT position at take profit: {current_price} <= {take_profit_price}")
+                # self.print(f"Closing SHORT position at take profit: {current_price} <= {take_profit_price}")
                 self._close_position(self.position, current_price, current_time, "take_profit")
             
     
-    def execute_order(self, order: Order, execution_price: float, execution_time: pd.Timestamp):
+    def execute_order(self, order: Order, execution_price: float, execution_time: pd.Timestamp, candle_index: int):
         """Execute an order at the given price"""
         
         # Prevent double execution
@@ -437,6 +441,7 @@ class MarketMakingSimulator:
         
         # Calculate fees
         trade_value = execution_price * order.size
+        self.volume += trade_value
         if order.is_algo_order:
             fees = trade_value * self.exchange_fee_taker
         else:
@@ -454,11 +459,15 @@ class MarketMakingSimulator:
             if balance < 0:
                 self.print(f"Balance is negative: {balance}")
                 quit()
-            to_print = f"PNL: {self.position.realized_pnl}, Balance: {balance}, Position: {self.position.total_size}"
-            if order.is_algo_order:
-                to_print = 'ALGO ' + to_print
-            if order.order_subtype == "take_profit":
-                to_print = 'TAKE PROFIT ' + to_print
+            change = order.size
+            to_print = f"pnl: {round(pnl, 2)} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
+            to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(execution_price)}"
+            to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d')}"
+            to_print += f" i {candle_index} vol {int(self.volume)}"
+            # if order.is_algo_order:
+            #     to_print = 'algo ' + to_print
+            # if order.order_subtype == "take_profit":
+            #     to_print = 'TAKE PROFIT ' + to_print
             self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance)
@@ -477,11 +486,15 @@ class MarketMakingSimulator:
             if balance < 0:
                 self.print(f"Balance is negative: {balance}")
                 quit()
-            to_print = f"PNL: {self.position.realized_pnl}, Balance: {balance}, Position: {self.position.total_size}"
-            if order.is_algo_order:
-                to_print = 'ALGO ' + to_print
-            if order.order_subtype == "take_profit":
-                to_print = 'TAKE PROFIT ' + to_print
+            change = -order.size
+            to_print = f"pnl: {round(pnl, 2)} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
+            to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(execution_price)}"
+            to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d')}"
+            to_print += f" i {candle_index} vol {int(self.volume)}"
+            # if order.is_algo_order:
+            #     to_print = 'algo ' + to_print
+            # if order.order_subtype == "take_profit":
+            #     to_print = 'TAKE PROFIT ' + to_print
             self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance)
@@ -520,12 +533,13 @@ class MarketMakingSimulator:
         
         # Apply fees
         trade_value = exit_price * abs(position.total_size)
+        self.volume += trade_value
         fees = trade_value * self.exchange_fee_taker
         pnl -= fees
         
         # Update balance
         self.balance += pnl
-        self.print(f"PNL on closing position {position.total_size}: {pnl}, Balance: {self.balance}")
+        self.print(f"Close pos {reason} sz {round(position.total_size, 5)} pnl {round(pnl, 2)} bal {int(self.balance)} px {round(exit_price, 2)} vol {int(self.volume)}")
         
         # # Circuit breaker - stop trading if losses exceed 50% of starting balance
         # if self.balance < self.start_balance * 0.5:
@@ -752,27 +766,44 @@ class MarketMakingSimulator:
         print(f"Performance chart saved to: {save_path}")
         print(summary_text)
 
-    def check_asks(self, price, timestamp):
+    def check_asks(self, price, timestamp, candle_index):
         for ask_order in list(self.ask_orders):
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
-                self.execute_order(ask_order, execution_price, timestamp)
+                self.execute_order(ask_order, execution_price, timestamp, candle_index)
                 ask_order.executed = True
             self.last_executed_order = ask_order
             self.ask_orders.remove(ask_order)
         if self.algo_mode:
             self.check_triggers(price, timestamp)
     
-    def check_bids(self, price, timestamp):
+    def check_bids(self, price, timestamp, candle_index):
         for bid_order in list(self.bid_orders):
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
-                self.execute_order(bid_order, execution_price, timestamp)
+                self.execute_order(bid_order, execution_price, timestamp, candle_index)
                 bid_order.executed = True
             self.last_executed_order = bid_order
             self.bid_orders.remove(bid_order)
         if self.algo_mode:
             self.check_triggers(price, timestamp)
+        self.check_top_pnl(price, timestamp)
+    
+    def check_top_pnl(self, price: float, timestamp: pd.Timestamp):
+        pnl = self.position.get_pnl(price)
+        if pnl > self.position.top_pnl:
+            self.position.top_pnl = pnl
+            self.position.top_pnl_price = price
+            if self.position.is_long():
+                self.position.close_price = self.position.avg_entry_price + (price - self.position.avg_entry_price) / 2
+            else:
+                self.position.close_price = self.position.avg_entry_price - (self.position.avg_entry_price - price) / 2
+        if self.position.top_pnl > 0 and pnl <= self.position.top_pnl / 2:
+            close_price = self.position.close_price if self.position.close_price > 0 else price
+            self.print(f"{close_price=} {price=}")
+            self._close_position(self.position, close_price, timestamp, "top pnL reached")
+            self.position.top_pnl = 0.0
+            # self.position.close_price = price
 
     def simulate_candle(self, candle: Candle, prediction: PredictionResult, df: pd.DataFrame, candle_index: int):
         """Simulate trading for a single candle"""
@@ -800,23 +831,23 @@ class MarketMakingSimulator:
         if candle.open > candle.close:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
             # self.check_asks(candle.high, candle.timestamp)
-            self.check_bids(candle.high, candle.timestamp)
+            self.check_bids(candle.high, candle.timestamp, candle_index)
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             # self.check_bids(candle.low, candle.timestamp)
-            self.check_asks(candle.low, candle.timestamp)
+            self.check_asks(candle.low, candle.timestamp, candle_index)
             # LAST MOVE FROM LOW TO CLOSE (ASKS)
             # self.check_asks(candle.close, candle.timestamp)
-            self.check_bids(candle.close, candle.timestamp)
+            self.check_bids(candle.close, candle.timestamp, candle_index)
         elif candle.open < candle.close:
             # FIRST MOVE FROM OPEN TO LOW (BIDS)
             # self.check_bids(candle.low, candle.timestamp)
-            self.check_asks(candle.low, candle.timestamp)
+            self.check_asks(candle.low, candle.timestamp, candle_index)
             # SECOND MOVE FROM LOW TO HIGH (ASKS)
             # self.check_asks(candle.high, candle.timestamp)
-            self.check_bids(candle.high, candle.timestamp)
+            self.check_bids(candle.high, candle.timestamp, candle_index)
             # LAST MOVE FROM HIGH TO CLOSE (BIDS)
             # self.check_bids(candle.close, candle.timestamp)
-            self.check_asks(candle.close, candle.timestamp)
+            self.check_asks(candle.close, candle.timestamp, candle_index)
         
         current_price = candle.close
         bid_orders, ask_orders = self.order_web_counter.create_order_web(

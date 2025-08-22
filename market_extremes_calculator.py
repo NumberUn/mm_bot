@@ -58,32 +58,55 @@ class MarketExtremesCalculator:
         filename = f"historical_3m_{symbol}_{self.lookback_days}d.csv"
         
         if os.path.exists(filename):
-            self.print(f"Found existing historical data file: {filename}")
-            try:
-                # Load from CSV file
-                df = pd.read_csv(filename)
-                df['timestamp'] = pd.to_datetime(df['timestamp'])
-                df.set_index('timestamp', inplace=True)
-                df = df.sort_index()  # Ensure oldest-first order
-                
-                self.print(f"Loaded {len(df)} candles from {filename}")
-                self.print(f"Date range: {df.index[0]} to {df.index[-1]}")
-                
-                # Check if data is fresh (last candle should be within 2 weeks)
-                from datetime import datetime, timedelta
-                last_candle_time = df.index[-1]
-                two_weeks_ago = datetime.now() - timedelta(weeks=2)
-                
-                if last_candle_time.replace(tzinfo=None) < two_weeks_ago:
-                    self.print(f"Data is stale (last candle: {last_candle_time}). Fetching fresh data...")
-                    df = self._fetch_fresh_data(symbol)
-                else:
-                    self.print(f"Data is fresh (last candle: {last_candle_time})")
-                
-            except Exception as e:
-                self.print(f"Error loading {filename}: {e}")
-                self.print("Falling back to fetching fresh data...")
+            # Check file size first (empty or very small files indicate corruption)
+            file_size = os.path.getsize(filename)
+            self.print(f"Found existing historical data file: {filename} ({file_size/1024/1024:.1f} MB)")
+            
+            if file_size < 1024:  # Less than 1KB indicates empty/corrupt file
+                self.print(f"File is too small ({file_size} bytes), likely corrupt. Fetching fresh data...")
                 df = self._fetch_fresh_data(symbol)
+            else:
+                try:
+                    # Load from CSV file
+                    df = pd.read_csv(filename)
+                    
+                    # Validate data quality before proceeding
+                    if len(df) == 0:
+                        raise ValueError("CSV file is empty")
+                    
+                    if 'timestamp' not in df.columns:
+                        raise ValueError("CSV file missing timestamp column")
+                    
+                    df['timestamp'] = pd.to_datetime(df['timestamp'])
+                    df.set_index('timestamp', inplace=True)
+                    df = df.sort_index()  # Ensure oldest-first order
+                    
+                    self.print(f"Loaded {len(df)} candles from {filename}")
+                    self.print(f"Date range: {df.index[0]} to {df.index[-1]}")
+                    
+                    # Validate we have enough data (at least 300 days worth)
+                    data_span_days = (df.index[-1] - df.index[0]).days
+                    if data_span_days < 300:
+                        raise ValueError(f"Insufficient data span: {data_span_days} days (need at least 300)")
+                    
+                    # Check if data is fresh (last candle should be within 2 weeks)
+                    from datetime import datetime, timedelta
+                    last_candle_time = df.index[-1]
+                    two_weeks_ago = datetime.now() - timedelta(weeks=2)
+                    
+                    if last_candle_time.replace(tzinfo=None) < two_weeks_ago:
+                        self.print(f"Data is stale (last candle: {last_candle_time}). Fetching fresh data...")
+                        df = self._fetch_fresh_data(symbol)
+                    else:
+                        self.print(f"Data is fresh (last candle: {last_candle_time})")
+                        self.print(f"Data validation passed: {len(df)} candles, {data_span_days} days span")
+                        
+                except Exception as e:
+                    self.print(f"Error loading or validating {filename}: {e}")
+                    self.print("Falling back to fetching fresh data...")
+                    df = self._fetch_fresh_data(symbol)
+                
+
         else:
             self.print(f"No existing data file found. Fetching fresh data for {symbol}...")
             df = self._fetch_fresh_data(symbol)
@@ -91,6 +114,13 @@ class MarketExtremesCalculator:
         if df is None or len(df) < 1000:
             self.print("ERROR: Insufficient historical data")
             return {}
+        
+        # Store metadata about the data for validation
+        self.data_start_date = df.index[0].isoformat()
+        self.data_end_date = df.index[-1].isoformat()
+        self.data_timespan_days = (df.index[-1] - df.index[0]).days
+        
+        self.print(f"Data metadata: {self.data_timespan_days} days span, from {self.data_start_date} to {self.data_end_date}")
         
         # Add technical indicators
         self._add_technical_indicators(df)
@@ -606,22 +636,68 @@ class MarketExtremesCalculator:
     def save_extremes_to_file(self, filepath: str = "market_extremes.json"):
         """Save calculated extremes to JSON file for persistence"""
         import json
+        
+        # Add metadata about the data used for extremes calculation
+        extremes_with_metadata = {
+            'metadata': {
+                'calculation_date': datetime.datetime.now().isoformat(),
+                'data_start_date': getattr(self, 'data_start_date', None),
+                'data_end_date': getattr(self, 'data_end_date', None),
+                'data_timespan_days': getattr(self, 'data_timespan_days', None),
+                'lookback_days': self.lookback_days
+            },
+            'extremes': self.extremes
+        }
+        
         with open(filepath, 'w') as f:
-            json.dump(self.extremes, f, indent=2)
-        self.print(f"Extremes saved to {filepath}")
+            json.dump(extremes_with_metadata, f, indent=2)
+        self.print(f"Extremes with metadata saved to {filepath}")
     
     def load_extremes_from_file(self, filepath: str = "market_extremes.json") -> bool:
-        """Load extremes from JSON file"""
+        """Load extremes from JSON file and validate data quality"""
         import json
         import os
+        from datetime import datetime, timedelta
+        
         try:
             if not os.path.exists(filepath):
                 self.print(f"No extremes file found at {filepath}")
                 return False
                 
             with open(filepath, 'r') as f:
-                self.extremes = json.load(f)
-            self.print(f"Extremes loaded from {filepath}")
+                data = json.load(f)
+            
+            # Handle both old format (direct extremes) and new format (with metadata)
+            if 'metadata' in data and 'extremes' in data:
+                metadata = data['metadata']
+                extremes_data = data['extremes']
+                
+                # Validate data timespan (must be > 1 year)
+                data_timespan_days = metadata.get('data_timespan_days')
+                if data_timespan_days is None or data_timespan_days < 365:
+                    self.print(f"WARNING: Extremes data timespan ({data_timespan_days} days) is less than 1 year")
+                    return False
+                
+                # Validate data recency (last record must be < 1 week old)
+                data_end_date_str = metadata.get('data_end_date')
+                if data_end_date_str:
+                    try:
+                        data_end_date = datetime.fromisoformat(data_end_date_str.replace('Z', '+00:00'))
+                        days_old = (datetime.now() - data_end_date.replace(tzinfo=None)).days
+                        if days_old > 7:
+                            self.print(f"WARNING: Extremes data is {days_old} days old (last record: {data_end_date_str})")
+                            return False
+                    except (ValueError, TypeError) as e:
+                        self.print(f"WARNING: Could not parse data end date: {e}")
+                        return False
+                
+                self.extremes = extremes_data
+                self.print(f"Valid extremes loaded: {data_timespan_days} days span, {days_old} days old")
+                
+            else:
+                # Old format - assume invalid since we can't verify timespan/recency
+                self.print(f"WARNING: Old extremes format detected, cannot verify data quality")
+                return False
             
             # Validate that we have the required extremes
             required_groups = ['roc', 'momentum', 'volume_factor', 'acceleration', 'rsi_level', 'price_vs_sma']
@@ -632,6 +708,7 @@ class MarketExtremesCalculator:
                 return False
                 
             return True
+            
         except FileNotFoundError:
             self.print(f"No extremes file found at {filepath}")
             return False

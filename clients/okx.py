@@ -37,15 +37,18 @@ class OKXClient:
         self.bot = bot
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.queue = None
+        self.symbol = symbol
         self.api_key = config['api_key']
         self.api_secret = config['api_secret']
         self.api_passphrase = config['passphrase']
         self.headers = {'Content-Type': 'application/json'}
         self.telegram = Telegram()
         self.balance = self.get_http_balance()
+        self.orderbook = {}
         self.instrument = self.get_instrument(symbol)
-        self.positions = self.get_http_position()
-        self.fee = 0.0002
+        self.position = self.get_http_position()
+        self.fee_maker = 0.0002
+        self.fee_taker = 0.0005
         self.orders = self._get_all_orders()
         self.restart_ws = False
         self.order_loop = asyncio.new_event_loop()
@@ -55,7 +58,7 @@ class OKXClient:
         self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
         self.last_prediction = self.prediction_module.predict()[-1]
         self.new_candle = True
-        self.print(f"{self.unpack_prediction(self.last_prediction)}")
+        # self.print(f"{self.unpack_prediction(self.last_prediction)}")
         self.cancel_all_orders()
 
     def unpack_prediction(self, prediction):
@@ -154,6 +157,10 @@ class OKXClient:
 
     @try_exc_regular
     def get_orderbook(self):
+        return self.orderbook
+
+    @try_exc_regular
+    def get_orderbook_http(self):
         way = f'/api/v5/market/books?instId={self.instrument["instrument_id"]}&sz=10'
         resp = requests.get(url=self.BASE_URL + way, headers=self.headers).json()
         orderbook = resp['data'][0]
@@ -194,30 +201,27 @@ class OKXClient:
         headers = self.get_private_headers('GET', way)
         resp = requests.get(url=self.BASE_URL + way, headers=headers).json()
         if resp['code'] == '0':
-            positions = {}
             for pos in resp['data']:
-                side = 'LONG' if float(pos['pos']) > 0 else 'SHORT'
-                amount_usd = float(pos['notionalUsd'])
-                if side == 'SHORT':
-                    amount_usd = -float(pos['notionalUsd'])
-                amount = amount_usd / float(pos['markPx'])
-                positions.update({pos['instId']: {'side': side,
-                                                    'amount_usd': amount_usd,
-                                                    'amount': amount,
-                                                    'entry_price': float(pos['avgPx']),
-                                                    'unrealized_pnl_usd': float(pos['upl']),
-                                                    'realized_pnl_usd': 0}})
-            return positions
+                if self.symbol in pos['instId']:
+                    side = 'LONG' if float(pos['pos']) > 0 else 'SHORT'
+                    amount_usd = float(pos['notionalUsd'])
+                    if side == 'SHORT':
+                        amount_usd = -float(pos['notionalUsd'])
+                    amount = amount_usd / float(pos['markPx'])
+                    position = {'side': side,
+                                'amount_usd': amount_usd,
+                                'amount': amount,
+                                'entry_price': float(pos['avgPx']),
+                                'unrealized_pnl_usd': float(pos['upl']),
+                                'pnl': float(pos['upl'])}
+                    return position
         else:
             self.print(f"get_http_position error: {resp}")
             return {}
 
     @try_exc_regular
     def get_position(self):
-        if position := self.positions.get(self.instrument['instrument_id']):
-            return position['amount']
-        else:
-            return 0
+        return self.position['amount']
 
     @try_exc_regular
     def get_fee(self):
@@ -272,6 +276,8 @@ class OKXClient:
                 await asyncio.sleep(3)
                 if connection_type == 'candles':
                     await loop.create_task(self._subscribe_candles(3, ws))
+                elif connection_type == 'orderbook':
+                    await loop.create_task(self._subscribe_orderbook(ws))
                 else:
                     self.database = Database()
                     self._ws_private = ws
@@ -296,6 +302,8 @@ class OKXClient:
         elif obj.get('arg'):
             if obj['arg']['channel'] == 'account':
                 await self._update_account(obj)
+            elif obj['arg']['channel'] in ['bbo-tbt', 'books50-l2-tbt', 'books5']:
+                await self._update_orderbook(obj)
             elif obj['arg']['channel'] == 'positions':
                 await self._update_positions(obj)
             elif obj['arg']['channel'] == 'orders':
@@ -304,35 +312,63 @@ class OKXClient:
                 await self._update_candles(obj)
 
     @try_exc_async
+    async def _update_orderbook(self, obj):
+        orderbook = obj['data'][0]
+        ts_ms = time.time()
+        ts_ob = float(orderbook['ts']) / 1000
+        self.orderbook = {'asks': [[float(x[0]), x[1]] for x in orderbook['asks']],
+                        'bids': [[float(x[0]), x[1]] for x in orderbook['bids']],
+                        'timestamp': ts_ob,
+                        'ts_ms': ts_ms}
+    
+    @try_exc_async
+    async def _update_stop_loss(self, orderbook):
+        pass
+        
+
+    @try_exc_async
     async def _update_candles(self, obj):
         # last_ts = self.candles[0].timestamp
         if not obj['data']:
             return
         for candle in obj['data']:
-            if candle[-1] == '1':
-                # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
+            # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
+            if self.candles[0].timestamp == candle[0]:
+                self.candles[0] = Candle(candle)
+            else:
                 self.candles.insert(0, Candle(candle))
-                self.last_prediction = self.prediction_module.predict(Candle(candle))
-                self.new_candle = True
-                self.print(f"{self.unpack_prediction(self.last_prediction)}")
+            self.last_prediction = self.prediction_module.predict(Candle(candle))
+            # self.print(f"{self.candles[0].timestamp=}")
+            # self.print(f"{self.candles[0].volume=}")
+            # self.print(f"{self.candles[0].open=}")
+            # self.print(f"{self.candles[0].close=}\n")
+            if self.bot:
+                self.bot.count_order_web()
 
     @try_exc_async
     async def _update_positions(self, obj):
         if not obj['data']:
             return
+        last_position = self.position.copy()
         for position in obj['data']:
-            if not position.get('notionalUsd'):
-                continue
-            market = obj['arg']['instId']
-            if float(position['pos']) > 0:
-                amount_usd = float(position['notionalUsd'])  
-            else: 
-                amount_usd = -float(position['notionalUsd'])
-            self.positions.update({market: {'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
-                                            'amount_usd': amount_usd,
-                                            'amount': amount_usd / float(position['markPx']),
-                                            'entry_price': float(position['avgPx']),
-                                            'unrealized_pnl_usd': float(position['upl'])}})
+            if self.symbol in position['instId']:
+                if not position.get('notionalUsd'):
+                    continue
+                if float(position['pos']) > 0:
+                    amount_usd = float(position['notionalUsd'])  
+                else: 
+                    amount_usd = -float(position['notionalUsd'])
+                ob = self.orderbook
+                if float(position['pos']) > 0:
+                    real_pnl = (ob['bids'][0][0] - float(position['avgPx'])) * float(position['pos'])
+                else:
+                    real_pnl = (float(position['avgPx']) - ob['asks'][0][0]) * abs(float(position['pos']))
+                self.position = {'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
+                                'amount_usd': amount_usd,
+                                'amount': amount_usd / float(position['markPx']),
+                                'entry_price': float(position['avgPx']),
+                                'top_pnl': real_pnl if last_position['pnl'] < real_pnl else last_position['pnl'],
+                                'pnl': real_pnl}
 
     @try_exc_async
     async def _update_account(self, obj):
@@ -382,6 +418,13 @@ class OKXClient:
         msg = {"id": self.id_generator(),
                 "op": "subscribe",
                 "args": [{"channel": "candle" + candle_type,
+                        "instId": self.instrument['instrument_id']}]}
+        await ws.send_json(msg)
+
+    @try_exc_async
+    async def _subscribe_orderbook(self, ws):
+        msg = {"op": "subscribe",
+                "args": [{"channel": "bbo-tbt",
                         "instId": self.instrument['instrument_id']}]}
         await ws.send_json(msg)
 
@@ -452,27 +495,40 @@ class OKXClient:
         return "".join(random.choice(chars) for _ in range(size))
 
     @try_exc_async
-    async def create_order(self, price, size, side):
+    async def create_order(self, price, size, side, type='limit'):
         contract_value = self.get_contract_value()
         sz_body = round(size * contract_value, 2)
         # Pre-build message to avoid repeated dict operations
-        msg = {"id": self.id_generator(),
-               "op": "order",
-               "args": [{"side": side,
-                         "instId": self.instrument['instrument_id'],
-                         "tdMode": "cross",
-                         "sz": sz_body,
-                         "ordType": "limit",
-                         "px": price}]}
+        if type == 'market':
+            msg = {"id": self.id_generator(),
+                "op": "order",
+                "args": [{"side": side,
+                        "instId": self.instrument['instrument_id'],
+                        "tdMode": "cross",
+                        "sz": sz_body,
+                        "ordType": "market"}]}
+        elif type == 'limit':
+            msg = {"id": self.id_generator(),
+                "op": "order",
+                "args": [{"side": side,
+                            "instId": self.instrument['instrument_id'],
+                            "tdMode": "cross",
+                            "sz": sz_body,
+                            "ordType": "limit",
+                            "px": price}]}
         # self.print(f"Sending to {self.EXCHANGE_NAME}: {msg}\n*{contract_value=}")
         await self.orders_ws.send_json(msg)
         response = await self.orders_ws.receive()
         response = json.loads(response.data)
         if response.get('code') != '0':
+            self.telegram.send_message(f"OKX: {response['data'][0]['sMsg']}", TG_Groups.Alerts)
             self.print(f"create order error: {response}")
         # order_id = response['data'][0]['ordId'] if response['code'] == '0' else 'default'
-        # self.print(f'create order response', response)
-
+        return response['data'][0]['ordId'] if response['code'] == '0' else None
+        # success = {"id": "LOpfkn", "op": "order", "code": "0", "msg": "", "data": [
+        #     {"tag": "", "ordId": "673649813187354653", "clOrdId": "makerxxxOKXxxxWPZhyuETH", "sCode": "0",
+        #      "sMsg": "Order successfully placed."}], "inTime": "1706882631273262", "outTime": "1706882631274259"}
+    
     @try_exc_async
     async def _ping(self, ws):
         while True:
@@ -561,14 +617,13 @@ class OKXClient:
                 if result['factual_amount_coin']:
                     to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
                     self.print(f"update executed order:\n{to_print}\n")
-                    position = self.positions.get(result['market'])
                     await self.database.insert_deal(result['side'], 
                                                   result['factual_price'], 
                                                   result['factual_amount_coin'], 
                                                   self.EXCHANGE_NAME, 
                                                   result['order_id'],
                                                   result['client_id'],
-                                                  position,
+                                                  self.position,
                                                   self.get_balance())
                     if self.bot:
                         await self.bot.update_order_web(result)
@@ -663,80 +718,85 @@ class OKXClient:
                                                                   self.WS_CND])
         wst_candles.daemon = True
         wst_candles.start()
+        wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
+                                                                  asyncio.new_event_loop(), 
+                                                                  self.WS_PBL])
+        wst_orderbook.daemon = True
+        wst_orderbook.start()
         wst_orders = threading.Thread(target=self._run_order_loop, args=[self.order_loop, queue])
         wst_orders.daemon = True
         wst_orders.start()
         self.set_leverage()
         time.sleep(10)
-        self.run_tests()
+        # self.run_tests()
 
-    @try_exc_regular
-    def run_tests(self):
-        self.test_orders()
+    # @try_exc_regular
+    # def run_tests(self):
+    #     self.test_orders()
 
     @try_exc_regular
     def set_leverage(self):
         way = '/api/v5/account/set-leverage'
         body = {"instId": self.instrument['instrument_id'],
-                "lever": "5",
+                "lever": "10",
                 "mgnMode": "cross"}
         body_json = json.dumps(body)
         headers = self.get_private_headers('POST', way, body_json)
         requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
 
-    @try_exc_async
-    async def place_batch_orders(self, orders: list[Order]):
-        way = '/api/v5/trade/batch-orders'
-        body = []
-        contract_value = self.get_contract_value()
-        for order in orders:
-            body.append({
-                "instId": self.instrument['instrument_id'],
-                "tdMode": "cross",
-                "ordType": "limit",
-                "clOrdId": str(order.client_id),
-                "side": 'sell' if order.order_type == OrderType.ASK else 'buy',
-                "sz": round(order.size * contract_value, 2),
-                "px": order.price
-            })
-        body_json = json.dumps(body)
-        headers = self.get_private_headers('POST', way, body_json)
-        resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
-        if resp['code'] != '0':
-            self.print(f"error place batch orders: {resp['msg']}")
-        return resp['data']
+    # @try_exc_async
+    # async def place_batch_orders(self, orders: list[Order]):
+    #     way = '/api/v5/trade/batch-orders'
+    #     body = []
+    #     contract_value = self.get_contract_value()
+    #     for order in orders:
+    #         body.append({
+    #             "instId": self.instrument['instrument_id'],
+    #             "tdMode": "cross",
+    #             "ordType": "limit",
+    #             "clOrdId": str(order.client_id),
+    #             "side": 'sell' if order.order_type == OrderType.ASK else 'buy',
+    #             "sz": round(order.size * contract_value, 2),
+    #             "px": order.price
+    #         })
+    #     body_json = json.dumps(body)
+    #     headers = self.get_private_headers('POST', way, body_json)
+    #     resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+    #     if resp['code'] != '0':
+    #         self.print(f"error place batch orders: {resp['msg']}")
+    #     return resp['data']
 
-    @try_exc_regular
-    def test_orders(self):
-        if self.queue:
-            actual_price = self.get_current_price()
-            self.queue.put_nowait(('create_order', {'price': self.fit_price(actual_price * 0.95), 
-                                                    'size': self.get_min_size(), 
-                                                    'side': 'buy'}))
-            counter = 0
-            while not self.orders:
-                time.sleep(0.1)
-                for order_id in self.orders:
-                    self.queue.put_nowait(('cancel_order', {'order_id': order_id}))
-                counter += 1
-                if counter > 30:
-                    self.print(f"AUTOTEST FAILED: ORDER NOT PLACED")
-                    self.telegram.send_message(f"AUTOTEST FAILED: ORDER NOT PLACED", TG_Groups.Alerts)
-                    quit()
-            self.print(f"AUTOTEST SUCCESS: ORDER PLACED AND CANCELED")
+    # @try_exc_regular
+    # def test_orders(self):
+    #     if self.queue:
+    #         actual_price = self.get_current_price()
+    #         self.queue.put_nowait(('create_order', {'price': self.fit_price(actual_price * 0.95), 
+    #                                                 'size': self.get_min_size(), 
+    #                                                 'side': 'buy'}))
+    #         counter = 0
+    #         while not self.orders:
+    #             time.sleep(0.1)
+    #             for order_id in self.orders:
+    #                 self.queue.put_nowait(('cancel_order', {'order_id': order_id}))
+    #             counter += 1
+    #             if counter > 30:
+    #                 self.print(f"AUTOTEST FAILED: ORDER NOT PLACED")
+    #                 self.telegram.send_message(f"AUTOTEST FAILED: ORDER NOT PLACED", TG_Groups.Alerts)
+    #                 quit()
+    #         self.print(f"AUTOTEST SUCCESS: ORDER PLACED AND CANCELED")
 
-    @try_exc_regular
-    def test_batch_orders(self):
-        actual_price = self.get_current_price()
-        min_size = self.get_min_size()
-        orders = [
-            {'order_id': 1, 'side': 'buy', 'size': 0.001, 'price': self.fit_price(actual_price * 0.95)},
-            {'order_id': 2, 'side': 'buy', 'size': 0.001, 'price': self.fit_price(actual_price * 0.96)},
-            {'order_id': 3, 'side': 'sell', 'size': 0.001, 'price': self.fit_price(actual_price * 1.05)},
-            {'order_id': 4, 'side': 'sell', 'size': 0.001, 'price': self.fit_price(actual_price * 1.06)}
-        ]
-        resp = asyncio.run(self.place_batch_orders(orders))
-        self.print(f"batch orders response: {resp}")
+    # @try_exc_regular
+    # def test_batch_orders(self):
+    #     actual_price = self.get_current_price()
+    #     min_size = self.get_min_size()
+    #     orders = [
+    #         {'order_id': 1, 'side': 'buy', 'size': 0.001, 'price': self.fit_price(actual_price * 0.95)},
+    #         {'order_id': 2, 'side': 'buy', 'size': 0.001, 'price': self.fit_price(actual_price * 0.96)},
+    #         {'order_id': 3, 'side': 'sell', 'size': 0.001, 'price': self.fit_price(actual_price * 1.05)},
+    #         {'order_id': 4, 'side': 'sell', 'size': 0.001, 'price': self.fit_price(actual_price * 1.06)}
+    #     ]
+    #     resp = asyncio.run(self.place_batch_orders(orders))
+    #     self.print(f"batch orders response: {resp}")
 
     def close(self):
         """Close all connections and cleanup resources"""
@@ -751,18 +811,44 @@ class OKXClient:
                 except Exception as e:
                     self.print(f"Error stopping order loop: {e}")
             
-            # Close WebSocket connections
+            # Close WebSocket connections safely
             if hasattr(self, 'orders_ws') and self.orders_ws:
                 try:
-                    asyncio.create_task(self.orders_ws.close())
-                    self.print("Orders WebSocket closed")
+                    # Try graceful close first
+                    if hasattr(self.orders_ws, 'close') and callable(self.orders_ws.close):
+                        if asyncio.iscoroutinefunction(self.orders_ws.close):
+                            # It's an async method - try to close gracefully but don't hang
+                            try:
+                                loop = asyncio.get_running_loop()
+                                if not loop.is_closed():
+                                    task = loop.create_task(self.orders_ws.close())
+                                    # Don't wait for completion during shutdown
+                            except (RuntimeError, AttributeError):
+                                pass  # Event loop is stopping, that's fine
+                        else:
+                            # Synchronous close
+                            self.orders_ws.close()
+                    self.print("Orders WebSocket cleanup initiated")
                 except Exception as e:
                     self.print(f"Error closing orders WebSocket: {e}")
             
             if hasattr(self, 'private_ws') and self.private_ws:
                 try:
-                    asyncio.create_task(self.private_ws.close())
-                    self.print("Private WebSocket closed")
+                    # Try graceful close first
+                    if hasattr(self.private_ws, 'close') and callable(self.private_ws.close):
+                        if asyncio.iscoroutinefunction(self.private_ws.close):
+                            # It's an async method - try to close gracefully but don't hang
+                            try:
+                                loop = asyncio.get_running_loop()
+                                if not loop.is_closed():
+                                    task = loop.create_task(self.private_ws.close())
+                                    # Don't wait for completion during shutdown
+                            except (RuntimeError, AttributeError):
+                                pass  # Event loop is stopping, that's fine
+                        else:
+                            # Synchronous close
+                            self.private_ws.close()
+                    self.print("Private WebSocket cleanup initiated")
                 except Exception as e:
                     self.print(f"Error closing private WebSocket: {e}")
             
@@ -788,7 +874,7 @@ if __name__ == "__main__":
     client = OKXClient(config['OKX'], 'BTC')
     client.run(asyncio.Queue())
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=1200)
+    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=90)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)
