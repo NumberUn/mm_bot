@@ -28,6 +28,8 @@ class MMBot:
     def __init__(self):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.telegram = Telegram()
+        self.bid_orders = []
+        self.ask_orders = []
         self.client = OKXClient(config['OKX'], settings['COIN'], self)
         # Initialize prediction module with extremes calculator
         extremes_calc = MarketExtremesCalculator(self.client)
@@ -36,6 +38,7 @@ class MMBot:
             extremes_calculator=extremes_calc
         )
         self.running = True
+        self.take_profit = float(settings['TAKE_PROFIT'])
         self.slippage_treshold = 0.0001
             # Order web counter (shared logic with simulator
         self.risk_widen = 1.0
@@ -56,7 +59,8 @@ class MMBot:
             taker_fee=self.client.fee_taker,
             min_size=self.client.get_min_size(),
             last_id=int(last_id))
-        self.stop_loss_order = None 
+        self.stop_loss_order = None
+        self.sent_orders_exp_px = {}
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -98,9 +102,7 @@ class MMBot:
             balance=balance_usd,
             prediction=self.client.last_prediction,
             risk_widen=self.risk_widen,
-            resistance_level=self.client.last_prediction.resistance if self.client.last_prediction else None,
-            support_level=self.client.last_prediction.support if self.client.last_prediction else None,
-            orderbook_data=ob
+            orderbook_data=None
         )
         if bid_orders or ask_orders:
             self.bid_orders = bid_orders
@@ -109,10 +111,15 @@ class MMBot:
 
     @try_exc_async
     async def close_position(self):
+        exp_price = self.client.get_current_price()
         if self.client.get_position() > 0:
-            await self.client.create_order(0, self.client.get_position(), 'sell', 'market')
+            ord_id = await self.client.create_order(0, self.client.get_position(), 'sell', 'market')
+            self.sent_orders_exp_px[ord_id] = exp_price
+            self.print(f"Closed position {self.client.get_position()} {ord_id}")
         elif self.client.get_position() < 0:
-            await self.client.create_order(0, abs(self.client.get_position()), 'buy', 'market')
+            ord_id = await self.client.create_order(0, abs(self.client.get_position()), 'buy', 'market')
+            self.sent_orders_exp_px[ord_id] = exp_price
+            self.print(f"Closed position {self.client.get_position()} {ord_id}")
 
     @try_exc_async
     async def check_stop_loss(self, orderbook):
@@ -152,21 +159,59 @@ class MMBot:
         return resp
 
     @try_exc_async
-    async def check_for_triggers(self, orderbook):
+    async def check_for_takeprofit(self, price, entry_price, size):
+        if size > 0:
+            take_profit_price = entry_price * (1 + self.take_profit)
+            if price >= take_profit_price:
+                ord_id = await self.client.create_order(take_profit_price, size, 'sell', 'market')
+                self.sent_orders_exp_px[ord_id] = take_profit_price
+                message = f"Take profit reached for {size} {entry_price} {price}"
+                self.telegram.send_message(message, TG_Groups.MainGroup)
+                self.print(message)
+        elif size < 0:
+            take_profit_price = entry_price * (1 - self.take_profit)
+            if price <= take_profit_price:
+                ord_id = await self.client.create_order(take_profit_price, size, 'buy', 'market')
+                self.sent_orders_exp_px[ord_id] = take_profit_price
+                message = f"Take profit reached for {size} {entry_price} {price}"
+                self.telegram.send_message(message, TG_Groups.MainGroup)
+                self.print(message)
+
+    @try_exc_async
+    async def check_for_triggers(self, orderbook, position):
+        if not self.bid_orders and not self.ask_orders:
+            return
+        pos = position.get('amount', 0)
+        if pos > 0:
+            await self.check_for_takeprofit(orderbook['bids'][0][0], position['entry_price'], pos)
+        elif pos < 0:
+            await self.check_for_takeprofit(orderbook['asks'][0][0], position['entry_price'], pos)
         for o in self.bid_orders:
             price = orderbook['asks'][0][0]
             if o.trigger_price >= price:
-                if price * (1 - self.slippage_treshold) < o.trigger_price:
-                    resp = await self.client.create_order(o.trigger_price, o.size, 'buy', 'market')
-                    self.print(f"Trigger price {o.trigger_price} reached for order {resp}")
+                if price * (1 - self.slippage_treshold) < o.trigger_price and not o.placed:
+                    ord_id = await self.client.create_order(o.trigger_price, o.size, 'buy', 'market')
+                    self.print(f"Trigger price {o.trigger_price} reached for order {ord_id}")
+                    self.sent_orders_exp_px[ord_id] = o.trigger_price
                     o.placed = True
+                else:
+                    self.bid_orders.remove(o)
+                    message = f"Trigger price missed for {o.order_type} {o.trigger_price}"
+                    self.telegram.send_message(message, TG_Groups.MainGroup)
+                    self.print(message)
         for o in self.ask_orders:
             price = orderbook['bids'][0][0]
             if o.trigger_price <= price:
-                if price * (1 + self.slippage_treshold) > o.trigger_price:
-                    resp = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
-                    self.print(f"Trigger price {o.trigger_price} reached for order {resp}")
+                if price * (1 + self.slippage_treshold) > o.trigger_price and not o.placed:
+                    ord_id = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
+                    self.print(f"Trigger price {o.trigger_price} reached for order {ord_id}")
+                    self.sent_orders_exp_px[ord_id] = o.trigger_price
                     o.placed = True
+                else:
+                    self.ask_orders.remove(o)
+                    message = f"Trigger price missed for {o.order_type} {o.trigger_price}"
+                    self.telegram.send_message(message, TG_Groups.MainGroup)
+                    self.print(message)
         await self.check_stop_loss(orderbook)
         
 

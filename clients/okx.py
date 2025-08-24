@@ -46,7 +46,7 @@ class OKXClient:
         self.balance = self.get_http_balance()
         self.orderbook = {}
         self.instrument = self.get_instrument(symbol)
-        self.position = self.get_http_position()
+        self.position = {}
         self.fee_maker = 0.0002
         self.fee_taker = 0.0005
         self.orders = self._get_all_orders()
@@ -212,8 +212,10 @@ class OKXClient:
                                 'amount_usd': amount_usd,
                                 'amount': amount,
                                 'entry_price': float(pos['avgPx']),
-                                'unrealized_pnl_usd': float(pos['upl']),
-                                'pnl': float(pos['upl'])}
+                                'pnl': float(pos['upl']),
+                                'timestamp': int(time.time() * 1000),
+                                'last_entry_price': 0,
+                                'last_timestamp': 0}
                     return position
         else:
             self.print(f"get_http_position error: {resp}")
@@ -320,11 +322,9 @@ class OKXClient:
                         'bids': [[float(x[0]), x[1]] for x in orderbook['bids']],
                         'timestamp': ts_ob,
                         'ts_ms': ts_ms}
+        if self.bot:
+            await self.bot.check_for_triggers(self.orderbook, self.position)
     
-    @try_exc_async
-    async def _update_stop_loss(self, orderbook):
-        pass
-        
 
     @try_exc_async
     async def _update_candles(self, obj):
@@ -338,12 +338,13 @@ class OKXClient:
             else:
                 self.candles.insert(0, Candle(candle))
             self.last_prediction = self.prediction_module.predict(Candle(candle))
+            self.print(f"{self.unpack_prediction(self.last_prediction)}")
             # self.print(f"{self.candles[0].timestamp=}")
             # self.print(f"{self.candles[0].volume=}")
             # self.print(f"{self.candles[0].open=}")
             # self.print(f"{self.candles[0].close=}\n")
-            if self.bot:
-                self.bot.count_order_web()
+            if self.bot and self.position:
+                await self.bot.count_order_web()
 
     @try_exc_async
     async def _update_positions(self, obj):
@@ -367,8 +368,12 @@ class OKXClient:
                                 'amount_usd': amount_usd,
                                 'amount': amount_usd / float(position['markPx']),
                                 'entry_price': float(position['avgPx']),
-                                'top_pnl': real_pnl if last_position['pnl'] < real_pnl else last_position['pnl'],
-                                'pnl': real_pnl}
+                                'top_pnl': real_pnl if last_position.get('pnl', 0) < real_pnl else last_position.get('pnl', 0),
+                                'pnl': real_pnl,
+                                'timestamp': int(time.time() * 1000),
+                                'last_entry_price': last_position.get('entry_price', 0),
+                                'last_timestamp': last_position.get('timestamp', 0)}
+                self.print(self.position)
 
     @try_exc_async
     async def _update_account(self, obj):
@@ -617,14 +622,10 @@ class OKXClient:
                 if result['factual_amount_coin']:
                     to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
                     self.print(f"update executed order:\n{to_print}\n")
-                    await self.database.insert_deal(result['side'], 
-                                                  result['factual_price'], 
-                                                  result['factual_amount_coin'], 
-                                                  self.EXCHANGE_NAME, 
-                                                  result['order_id'],
-                                                  result['client_id'],
-                                                  self.position,
-                                                  self.get_balance())
+                    loop = asyncio.get_running_loop()
+                    expect_price = self.bot.sent_orders_exp_px.get(result['order_id'], 0)
+                    loop.create_task(
+                        self.database.insert_deal(result, self.position, self.get_balance(), expect_price))
                     if self.bot:
                         await self.bot.update_order_web(result)
                     if result['status'] == OrderStatus.FULLY_EXECUTED:

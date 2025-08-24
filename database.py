@@ -4,6 +4,7 @@ import inspect
 import datetime
 from core.wrappers import try_exc_regular, try_exc_async
 from core.telegram import Telegram, TG_Groups
+import asyncio
 
 class Database:
 
@@ -24,77 +25,99 @@ class Database:
         self.cursor.execute(f"CREATE TABLE IF NOT EXISTS {table_name} ({columns})")
         self.conn.commit()
 
+    @try_exc_regular
+    def get_real_entry_price(self, position, timestamp):
+        pos_timestamp = position['timestamp']
+        pos_entry_price = position['entry_price']
+        pos_last_entry_price = position['last_entry_price']
+        if pos_timestamp - 30 > timestamp:
+            return pos_last_entry_price
+        else:
+            return pos_entry_price
+
+    @try_exc_regular
+    def get_profit(self, price, entry_price, position, side):
+        if side == 'buy':
+            if position and position['side'] == 'SHORT':
+                profit = (entry_price - price) / price
+            else:
+                profit = 0
+        elif side == 'sell':
+            if position and position['side'] == 'LONG':
+                profit = (price - entry_price) / entry_price
+            else:
+                profit = 0
+        return profit
+
     @try_exc_async
-    async def insert_deal(self, side, price, size, exchange, order_id, client_id, position, balance):
+    async def insert_deal(self, order_result, position, balance, target_price):
         timestamp = int(time.time() * 1000)
+        side = order_result['side']
+        price = order_result['factual_price']
+        size = order_result['factual_amount_coin']
+        order_id = order_result['order_id']
+        entry_price = self.get_real_entry_price(position, timestamp)
+        profit = self.get_profit(price, entry_price, position, side)
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
-        columns = 'timestamp, price, size, side, exchange, order_id, hedged, hedged_size, client_id'
-        values = f"{timestamp}, {price}, {size}, '{side}', '{exchange}', '{order_id}', {False}, {0}, '{client_id}'"
+        columns = 'timestamp, price, size, side, expect_price, order_id, profit'
+        values = f"{timestamp}, {price}, {size}, '{side}', {target_price}, '{order_id}', {profit}"
         self.cursor.execute(f"INSERT INTO {table_name} ({columns}) VALUES ({values})")
-        hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp, position)
+        # hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp, position)
         self.conn.commit()
         total_deals = self.cursor.execute(f"SELECT COUNT(*) FROM buy_deals").fetchone()[0]
         total_deals += self.cursor.execute(f"SELECT COUNT(*) FROM sell_deals").fetchone()[0]
-        if position:
-            if side == 'buy':
-                position_amount = position['amount'] + size
-            else:
-                position_amount = position['amount'] - size
-        else:
-            position_amount = 0
         deal = {
             'deal_number': total_deals,
             'timestamp': timestamp,
             'price': price,
+            'target_price': target_price,
             'size': size,
             'side': side,
-            'exchange': exchange,
             'order_id': order_id,
             'profit': profit,
-            'position': position_amount,
-            'pos_entry_price': position['entry_price'] if position else 0,
-            'balance': balance,
-            'client_id': client_id
+            'position': position['amount'],
+            'pos_entry_price': entry_price,
+            'balance': balance
         }
         await self.telegram.send_deal(deal)
 
 
-    @try_exc_regular
-    def update_hedged_deal(self, table_name, price, size, timestamp, position):
-        table_name_find = 'buy_deals' if table_name == 'sell_deals' else 'sell_deals'
-        self.cursor.execute(f"SELECT * FROM {table_name} ORDER BY timestamp DESC")
-        deals = self.cursor.fetchall()
-        rest_size = 0
-        profit = 0
-        size_to_compare = size
-        for deal in deals:
-            if deal[6] == False:
-                if table_name == 'buy_deals':
-                    if position and position['side'] == 'SHORT':
-                        profit = (position['entry_price'] - deal[1]) / deal[1]
-                    else:
-                        profit = 0
-                elif table_name == 'sell_deals':
-                    if position and position['side'] == 'LONG':
-                        profit = (deal[1] - position['entry_price']) / position['entry_price']
-                    else:
-                        profit = 0
-                last_hedged_size = deal[8] if deal[8] else 0
-                if rest_size:
-                    size_to_compare = rest_size
-                if size_to_compare + last_hedged_size == deal[2]:                        
-                    self.cursor.execute(f"UPDATE {table_name} SET hedged = {True}, profit = {profit}, hedged_size = {size} WHERE timestamp = {timestamp}")
-                    self.cursor.execute(f"UPDATE {table_name_find} SET hedged = {True}, profit = {profit}, hedged_size = {deal[2]} WHERE timestamp = {deal[0]}")
-                    return True, profit, size
-                elif size_to_compare + last_hedged_size < deal[2]:
-                    self.cursor.execute(f"UPDATE {table_name} SET hedged = {True}, profit = {profit}, hedged_size = {size} WHERE timestamp = {timestamp}")
-                    self.cursor.execute(f"UPDATE {table_name_find} SET profit = {profit}, hedged_size = {last_hedged_size + size} WHERE timestamp = {deal[0]}")
-                    return True, profit, size
-                elif size_to_compare + last_hedged_size > deal[2]:
-                    rest_size = size - (deal[2] + last_hedged_size)
-                    self.cursor.execute(f"UPDATE {table_name_find} SET hedged = {True}, profit = {profit}, hedged_size = {deal[2]} WHERE timestamp = {deal[0]}")
-                    continue
-        return False, profit, size - rest_size
+    # @try_exc_regular
+    # def update_hedged_deal(self, table_name, price, size, timestamp, position):
+    #     table_name_find = 'buy_deals' if table_name == 'sell_deals' else 'sell_deals'
+    #     self.cursor.execute(f"SELECT * FROM {table_name} ORDER BY timestamp DESC")
+    #     deals = self.cursor.fetchall()
+    #     rest_size = 0
+    #     profit = 0
+    #     size_to_compare = size
+    #     for deal in deals:
+    #         if deal[6] == False:
+    #             if table_name == 'buy_deals':
+    #                 if position and position['side'] == 'SHORT':
+    #                     profit = (position['entry_price'] - deal[1]) / deal[1]
+    #                 else:
+    #                     profit = 0
+    #             elif table_name == 'sell_deals':
+    #                 if position and position['side'] == 'LONG':
+    #                     profit = (deal[1] - position['entry_price']) / position['entry_price']
+    #                 else:
+    #                     profit = 0
+    #             last_hedged_size = deal[8] if deal[8] else 0
+    #             if rest_size:
+    #                 size_to_compare = rest_size
+    #             if size_to_compare + last_hedged_size == deal[2]:                        
+    #                 self.cursor.execute(f"UPDATE {table_name} SET hedged = {True}, profit = {profit}, hedged_size = {size} WHERE timestamp = {timestamp}")
+    #                 self.cursor.execute(f"UPDATE {table_name_find} SET hedged = {True}, profit = {profit}, hedged_size = {deal[2]} WHERE timestamp = {deal[0]}")
+    #                 return True, profit, size
+    #             elif size_to_compare + last_hedged_size < deal[2]:
+    #                 self.cursor.execute(f"UPDATE {table_name} SET hedged = {True}, profit = {profit}, hedged_size = {size} WHERE timestamp = {timestamp}")
+    #                 self.cursor.execute(f"UPDATE {table_name_find} SET profit = {profit}, hedged_size = {last_hedged_size + size} WHERE timestamp = {deal[0]}")
+    #                 return True, profit, size
+    #             elif size_to_compare + last_hedged_size > deal[2]:
+    #                 rest_size = size - (deal[2] + last_hedged_size)
+    #                 self.cursor.execute(f"UPDATE {table_name_find} SET hedged = {True}, profit = {profit}, hedged_size = {deal[2]} WHERE timestamp = {deal[0]}")
+    #                 continue
+    #     return False, profit, size - rest_size
 
     @try_exc_regular
     def close(self):
@@ -135,12 +158,9 @@ class Database:
                         'price REAL',        # 1
                         'size REAL',         # 2
                         'side TEXT',         # 3
-                        'exchange TEXT',     # 4
+                        'expect_price REAL', # 4
                         'order_id TEXT',     # 5
-                        'hedged BOOLEAN',    # 6
-                        'profit REAL',       # 7
-                        'hedged_size REAL',  # 8
-                        'client_id TEXT'     # 9
+                        'profit REAL',       # 6
                         ] 
                         # 'market TEXT']     # 7
         self.create_table("buy_deals", ", ".join(deal_columns))
