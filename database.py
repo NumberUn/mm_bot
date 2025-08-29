@@ -56,11 +56,12 @@ class Database:
         price = order_result['factual_price']
         size = order_result['factual_amount_coin']
         order_id = order_result['order_id']
+        client_id = order_result['client_id']
         entry_price = self.get_real_entry_price(position, timestamp)
         profit = self.get_profit(price, entry_price, position, side)
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
-        columns = 'timestamp, price, size, side, expect_price, order_id, profit'
-        values = f"{timestamp}, {price}, {size}, '{side}', {target_price}, '{order_id}', {profit}"
+        columns = 'timestamp, price, size, side, expect_price, order_id, profit, client_id'
+        values = f"{timestamp}, {price}, {size}, '{side}', {target_price}, '{order_id}', {profit}, '{client_id}'"
         self.cursor.execute(f"INSERT INTO {table_name} ({columns}) VALUES ({values})")
         # hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp, position)
         self.conn.commit()
@@ -77,7 +78,8 @@ class Database:
             'profit': profit,
             'position': position['amount'],
             'pos_entry_price': entry_price,
-            'balance': balance
+            'balance': balance,
+            'client_id': client_id
         }
         await self.telegram.send_deal(deal)
 
@@ -161,6 +163,7 @@ class Database:
                         'expect_price REAL', # 4
                         'order_id TEXT',     # 5
                         'profit REAL',       # 6
+                        'client_id TEXT',    # 7
                         ] 
                         # 'market TEXT']     # 7
         self.create_table("buy_deals", ", ".join(deal_columns))

@@ -46,7 +46,7 @@ class OKXClient:
         self.balance = self.get_http_balance()
         self.orderbook = {}
         self.instrument = self.get_instrument(symbol)
-        self.position = {}
+        self.position = self.get_http_position()
         self.fee_maker = 0.0002
         self.fee_taker = 0.0005
         self.orders = self._get_all_orders()
@@ -215,8 +215,18 @@ class OKXClient:
                                 'pnl': float(pos['upl']),
                                 'timestamp': int(time.time() * 1000),
                                 'last_entry_price': 0,
-                                'last_timestamp': 0}
+                                'last_timestamp': 0,
+                                'top_pnl': float(pos['upl'])}
                     return position
+            return {'side': 'NONE',
+                    'amount_usd': 0,
+                    'amount': 0,
+                    'entry_price': 0,
+                    'pnl': 0,
+                    'timestamp': 0,
+                    'last_entry_price': 0,
+                    'last_timestamp': 0,
+                    'top_pnl': 0}
         else:
             self.print(f"get_http_position error: {resp}")
             return {}
@@ -333,18 +343,21 @@ class OKXClient:
             return
         for candle in obj['data']:
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
+            new = False
             if self.candles[0].timestamp == candle[0]:
                 self.candles[0] = Candle(candle)
             else:
                 self.candles.insert(0, Candle(candle))
+                new = True
             self.last_prediction = self.prediction_module.predict(Candle(candle))
-            self.print(f"{self.unpack_prediction(self.last_prediction)}")
             # self.print(f"{self.candles[0].timestamp=}")
             # self.print(f"{self.candles[0].volume=}")
             # self.print(f"{self.candles[0].open=}")
             # self.print(f"{self.candles[0].close=}\n")
-            if self.bot and self.position:
-                await self.bot.count_order_web()
+            if self.bot:
+                if new:
+                    self.print(f"{self.unpack_prediction(self.last_prediction)}")
+                await self.bot.count_order_web(new)
 
     @try_exc_async
     async def _update_positions(self, obj):
@@ -373,7 +386,7 @@ class OKXClient:
                                 'timestamp': int(time.time() * 1000),
                                 'last_entry_price': last_position.get('entry_price', 0),
                                 'last_timestamp': last_position.get('timestamp', 0)}
-                self.print(self.position)
+                self.print(self.position)   
 
     @try_exc_async
     async def _update_account(self, obj):
@@ -478,18 +491,29 @@ class OKXClient:
                         await self.create_order(
                             task_data['price'], 
                             task_data['size'], 
-                            task_data['side'])
+                            task_data['side'],
+                            task_data['client_id'])
                     elif task[0] == 'cancel_order':
-                        await self.cancel_order(task_data['order_id'], ws)
+                        if task_data.get('client_id'):
+                            await self.cancel_order(None, task_data['client_id'], ws)
+                        else:
+                            await self.cancel_order(task_data['order_id'], None, ws)
                     # No tasks available, check if we need to restart
 
     @try_exc_async
-    async def cancel_order(self, order_id, ws):
-        data = {"id": self.id_generator(),
-                "op": "cancel-order",
-                "args": [
-                    {"instId": self.instrument['instrument_id'],
-                     "ordId": order_id}]}
+    async def cancel_order(self, order_id, client_id, ws):
+        if order_id:
+            data = {"id": self.id_generator(),
+                    "op": "cancel-order",
+                    "args": [
+                        {"instId": self.instrument['instrument_id'],
+                        "ordId": order_id}]}
+        elif client_id:
+            data = {"id": self.id_generator(),
+                    "op": "cancel-order",
+                    "args": [
+                        {"instId": self.instrument['instrument_id'],
+                        "clOrdId": client_id}]}
         await ws.send_json(data)
         # response = await ws.receive()
         # response = json.loads(response.data)
@@ -500,19 +524,19 @@ class OKXClient:
         return "".join(random.choice(chars) for _ in range(size))
 
     @try_exc_async
-    async def create_order(self, price, size, side, type='limit'):
+    async def create_order(self, price, size, side, client_id=None):
         contract_value = self.get_contract_value()
         sz_body = round(size * contract_value, 2)
         # Pre-build message to avoid repeated dict operations
-        if type == 'market':
+        if price == 0:
             msg = {"id": self.id_generator(),
                 "op": "order",
                 "args": [{"side": side,
                         "instId": self.instrument['instrument_id'],
                         "tdMode": "cross",
                         "sz": sz_body,
-                        "ordType": "market"}]}
-        elif type == 'limit':
+                        "ordType": "market",}]}
+        else:
             msg = {"id": self.id_generator(),
                 "op": "order",
                 "args": [{"side": side,
@@ -521,9 +545,12 @@ class OKXClient:
                             "sz": sz_body,
                             "ordType": "limit",
                             "px": price}]}
+        if client_id:
+            msg['args'][0]['clOrdId'] = str(client_id)
         # self.print(f"Sending to {self.EXCHANGE_NAME}: {msg}\n*{contract_value=}")
         await self.orders_ws.send_json(msg)
         response = await self.orders_ws.receive()
+        self.print(f"create order response: {response}")
         response = json.loads(response.data)
         if response.get('code') != '0':
             self.telegram.send_message(f"OKX: {response['data'][0]['sMsg']}", TG_Groups.Alerts)
@@ -584,6 +611,7 @@ class OKXClient:
         if order['avgPx']:
             usd_size = float(order['fillSz']) / contract_value * float(order['avgPx'])
             real_fee = abs(float(order['fee'])) / usd_size if usd_size else 0
+        expect_price = float(order['px']) if order['px'] else 0
         return {
             'datetime_exchange': datetime.datetime.fromtimestamp(int(order['uTime']) / 1000, datetime.timezone.utc),
             'timestamp': pd.Timestamp(int(order['uTime'])),
@@ -592,9 +620,9 @@ class OKXClient:
             'status': status,
             'side': order['side'].lower(),
             'market': market,
-            'expect_price': float(order['px']),
+            'expect_price': expect_price,
             'expect_amount_coin': float(order['sz']) / contract_value,
-            'expect_amount_usd': float(order['px']) * float(order['sz']) / contract_value,
+            'expect_amount_usd': expect_price * float(order['sz']) / contract_value,
             'factual_price': float(order['avgPx']) if order['avgPx'] else 0,
             'factual_amount_coin': float(order['fillSz']) / contract_value if order['fillSz'] else 0,
             'factual_amount_usd': usd_size,
@@ -623,7 +651,7 @@ class OKXClient:
                     to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
                     self.print(f"update executed order:\n{to_print}\n")
                     loop = asyncio.get_running_loop()
-                    expect_price = self.bot.sent_orders_exp_px.get(result['order_id'], 0)
+                    expect_price = self.bot.sent_orders_exp_px.get(int(result['client_id']), 0)
                     loop.create_task(
                         self.database.insert_deal(result, self.position, self.get_balance(), expect_price))
                     if self.bot:

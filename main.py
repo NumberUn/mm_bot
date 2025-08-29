@@ -72,7 +72,7 @@ class MMBot:
         return self.prediction_module.predict(candle)
 
     @try_exc_async
-    async def count_order_web(self):
+    async def count_order_web(self, new_candle: bool = False):
         # Indicator-driven web (simulator strategy)
         # Update indicators via shared module
         df = self.prediction_module.candles_df
@@ -81,14 +81,20 @@ class MMBot:
         candle_index = len(df) - 1
         self.order_web_counter.update_market_indicators(df, candle_index)
         prediction = self.client.last_prediction
-        ob = self.client.orderbook
         # CLOSE POSITION ON WEAK TRENDS
         if prediction.trend_strength < self.order_web_counter.trend_treshold:
-            await self.close_position()
+            await self.close_position(reason='Weak trend')
+            self.bid_orders = []
+            self.ask_orders = []
         elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
-            await self.close_position()
+            await self.close_position(reason='Weak trend')
+            self.bid_orders = []
+            self.ask_orders = []
         # Use current orderbook mid
         # ob = self.client.get_orderbook() # TODO: get orderbook from prediction module
+        if not new_candle:
+            return
+        ob = self.client.orderbook
         mid = (ob['bids'][0][0] + ob['asks'][0][0]) / 2
 
         position_btc = float(self.client.get_position())
@@ -104,28 +110,52 @@ class MMBot:
             risk_widen=self.risk_widen,
             orderbook_data=None
         )
+        self.print(f"New order web:")
+        for o in bid_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        for o in ask_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        print('\n\n')
         if bid_orders or ask_orders:
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
+        else:
+            self.bid_orders = []
+            self.ask_orders = []
             # self.client.cancel_all_orders()
 
     @try_exc_async
-    async def close_position(self):
+    async def close_position(self, reason: str = 'Unknown'):
         exp_price = self.client.get_current_price()
         if self.client.get_position() > 0:
-            ord_id = await self.client.create_order(0, self.client.get_position(), 'sell', 'market')
-            self.sent_orders_exp_px[ord_id] = exp_price
-            self.print(f"Closed position {self.client.get_position()} {ord_id}")
+            client_id = self.order_web_counter.next_order_id
+            self.queue.put_nowait(('create_order', {'price': 0, 
+                                                    'size': self.client.get_position(), 
+                                                    'side': 'sell', 
+                                                    'client_id': client_id}))
+            self.order_web_counter.next_order_id += 1
+            # ord_id = await self.client.create_order(0, self.client.get_position(), 'sell', 'market')
+            self.sent_orders_exp_px[client_id] = exp_price
+            self.print(f"Closed position {self.client.get_position()} {client_id=} {reason=}")
         elif self.client.get_position() < 0:
-            ord_id = await self.client.create_order(0, abs(self.client.get_position()), 'buy', 'market')
-            self.sent_orders_exp_px[ord_id] = exp_price
-            self.print(f"Closed position {self.client.get_position()} {ord_id}")
+            client_id = self.order_web_counter.next_order_id
+            self.queue.put_nowait(('create_order', {'price': 0, 
+                                                    'size': abs(self.client.get_position()), 
+                                                    'side': 'buy', 
+                                                    'client_id': client_id}))
+            self.order_web_counter.next_order_id += 1
+            # ord_id = await self.client.create_order(0, abs(self.client.get_position()), 'buy', 'market')
+            self.sent_orders_exp_px[client_id] = exp_price
+            self.print(f"Closed position {self.client.get_position()} {client_id=} {reason=}")
+        if self.stop_loss_order:
+            self.queue.put_nowait(('cancel_order', {'client_id': self.stop_loss_order}))
+            self.stop_loss_order = None
 
     @try_exc_async
     async def check_stop_loss(self, orderbook):
         position = self.client.position
         entry_price = position['entry_price']
-        size = position['amount']
+        size = abs(position['amount'])
         top_pnl = position['top_pnl']
         if size > 0:
             price = orderbook['bids'][0][0]
@@ -145,34 +175,46 @@ class MMBot:
     @try_exc_async
     async def replace_stop_loss(self, price, size, side):
         if side == 'sell':
-            resp = await self.client.create_order(price, size, 'sell', 'limit')
-            self.print(f"Replaced stop loss order {resp}")
+            client_id = self.order_web_counter.next_order_id
+            self.queue.put_nowait(('create_order', {'price': price, 
+                                        'size': size, 
+                                        'side': 'sell', 
+                                        'client_id': client_id}))
+            self.order_web_counter.next_order_id += 1
+            # resp = await self.client.create_order(price, size, 'sell', 'limit')
+            self.print(f"Replaced stop loss order {client_id}")
             if self.stop_loss_order:
-                await self.client.cancel_order(self.stop_loss_order)
-            self.stop_loss_order = resp
+                self.queue.put_nowait(('cancel_order', {'client_id': self.stop_loss_order}))
+            self.stop_loss_order = client_id
+            return client_id
         elif side == 'buy':
-            resp = await self.client.create_order(price, size, 'buy', 'limit')
-            self.print(f"Replaced stop loss order {resp}")
+            client_id = self.order_web_counter.next_order_id
+            self.queue.put_nowait(('create_order', {'price': price, 
+                                        'size': size, 
+                                        'side': 'buy', 
+                                        'client_id': client_id}))
+            self.order_web_counter.next_order_id += 1
+            # resp = await self.client.create_order(price, size, 'buy', 'limit')
+            self.print(f"Replaced stop loss order {client_id}")
             if self.stop_loss_order:
-                await self.client.cancel_order(self.stop_loss_order)
-            self.stop_loss_order = resp
-        return resp
+                self.queue.put_nowait(('cancel_order', {'client_id': self.stop_loss_order}))
+            self.stop_loss_order = client_id
+            return client_id
+        return None
 
     @try_exc_async
     async def check_for_takeprofit(self, price, entry_price, size):
         if size > 0:
             take_profit_price = entry_price * (1 + self.take_profit)
             if price >= take_profit_price:
-                ord_id = await self.client.create_order(take_profit_price, size, 'sell', 'market')
-                self.sent_orders_exp_px[ord_id] = take_profit_price
+                await self.close_position(reason='Take profit')
                 message = f"Take profit reached for {size} {entry_price} {price}"
                 self.telegram.send_message(message, TG_Groups.MainGroup)
                 self.print(message)
         elif size < 0:
             take_profit_price = entry_price * (1 - self.take_profit)
             if price <= take_profit_price:
-                ord_id = await self.client.create_order(take_profit_price, size, 'buy', 'market')
-                self.sent_orders_exp_px[ord_id] = take_profit_price
+                await self.close_position(reason='Take profit')
                 message = f"Take profit reached for {size} {entry_price} {price}"
                 self.telegram.send_message(message, TG_Groups.MainGroup)
                 self.print(message)
@@ -188,11 +230,15 @@ class MMBot:
             await self.check_for_takeprofit(orderbook['asks'][0][0], position['entry_price'], pos)
         for o in self.bid_orders:
             price = orderbook['asks'][0][0]
-            if o.trigger_price >= price:
+            if o.trigger_price <= price:
                 if price * (1 - self.slippage_treshold) < o.trigger_price and not o.placed:
-                    ord_id = await self.client.create_order(o.trigger_price, o.size, 'buy', 'market')
-                    self.print(f"Trigger price {o.trigger_price} reached for order {ord_id}")
-                    self.sent_orders_exp_px[ord_id] = o.trigger_price
+                    self.queue.put_nowait(('create_order', {'price': 0, 
+                                        'size': o.size, 
+                                        'side': 'buy', 
+                                        'client_id': o.client_id}))
+                    # ord_id = await self.client.create_order(o.trigger_price, o.size, 'buy', 'market')
+                    self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
+                    self.sent_orders_exp_px[o.client_id] = o.trigger_price
                     o.placed = True
                 else:
                     self.bid_orders.remove(o)
@@ -201,11 +247,15 @@ class MMBot:
                     self.print(message)
         for o in self.ask_orders:
             price = orderbook['bids'][0][0]
-            if o.trigger_price <= price:
+            if o.trigger_price >= price:
                 if price * (1 + self.slippage_treshold) > o.trigger_price and not o.placed:
-                    ord_id = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
-                    self.print(f"Trigger price {o.trigger_price} reached for order {ord_id}")
-                    self.sent_orders_exp_px[ord_id] = o.trigger_price
+                    self.queue.put_nowait(('create_order', {'price': 0, 
+                                        'size': o.size, 
+                                        'side': 'sell', 
+                                        'client_id': o.client_id}))
+                    # ord_id = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
+                    self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
+                    self.sent_orders_exp_px[o.client_id] = o.trigger_price
                     o.placed = True
                 else:
                     self.ask_orders.remove(o)
@@ -213,7 +263,6 @@ class MMBot:
                     self.telegram.send_message(message, TG_Groups.MainGroup)
                     self.print(message)
         await self.check_stop_loss(orderbook)
-        
 
     @try_exc_regular
     def get_last_order(self):
@@ -224,7 +273,7 @@ class MMBot:
             return None
         self.last_executed_order = Order(
             order_id=last_deal[5],
-            client_id=int(last_deal[9]),
+            client_id=int(last_deal[7]),
             order_type=OrderType.BID if last_deal[3] == 'buy' else OrderType.ASK,
             price=last_deal[1],
             size=last_deal[2],
@@ -233,8 +282,7 @@ class MMBot:
             execution_timestamp=last_deal[0],
             executed=True,
             placed=True,
-            to_delete=False
-        )
+            to_delete=False)
         return self.last_executed_order
 
     @try_exc_async
@@ -279,7 +327,12 @@ class MMBot:
                         self.bid_orders,
                         self.ask_orders,
                         is_algo_order=True)
-
+        self.print(f"Updated order web:")
+        for o in self.bid_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        for o in self.ask_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        print('\n\n')
     # @try_exc_async
     # async def place_orders_mm(self):
     #     # 1) Separate regular orders from algo orders
