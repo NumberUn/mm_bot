@@ -448,8 +448,24 @@ class OKXClient:
 
     @try_exc_regular
     def _run_order_loop(self, loop, queue):
+        # Ensure the provided loop is set in this thread
+        try:
+            asyncio.set_event_loop(loop)
+        except Exception:
+            pass
         while True:
-            loop.run_until_complete(self.orders_processing_loop(loop, queue))
+            try:
+                loop.run_until_complete(self.orders_processing_loop(loop, queue))
+            except RuntimeError as e:
+                # Gracefully exit when loop was stopped during shutdown
+                if 'Event loop stopped' in str(e):
+                    self.print("order loop: event loop stopped, exiting thread")
+                    break
+                self.print(f"order loop runtime error: {e}")
+                time.sleep(0.2)
+            except Exception as e:
+                self.print(f"order loop unexpected error: {e}")
+                time.sleep(0.2)
 
     @try_exc_async
     async def orders_processing_loop(self, loop, queue):
@@ -472,7 +488,7 @@ class OKXClient:
                 response = json.loads(response.data)
                 if response.get('event') == 'error':
                     self.print(f"login response orders_loop: {response}")
-                loop.create_task(self._ping(ws))
+                ping_task = loop.create_task(self._ping(ws))
                 # Ultra-optimized processing loop with ring buffer
                 while True:
                     try:
@@ -481,6 +497,11 @@ class OKXClient:
                         # If restart requested or WebSocket is closed, reconnect
                         if self.restart_ws or ws.closed:
                             self.print(f"restarting order loop ws")
+                            # Cancel ping task if running
+                            try:
+                                ping_task.cancel()
+                            except Exception:
+                                pass
                             await ws.close()
                             self.restart_ws = False
                             return
@@ -511,6 +532,11 @@ class OKXClient:
                         except Exception:
                             pass
                         self.restart_ws = True
+                        # Cancel ping task before closing
+                        try:
+                            ping_task.cancel()
+                        except Exception:
+                            pass
                         try:
                             await ws.close()
                         except Exception:
