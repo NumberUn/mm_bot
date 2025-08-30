@@ -48,6 +48,7 @@ class OrderWebCounter:
         self.params_treshold = float(settings['PARAMS_TRESHOLD'])
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.stop_loss = float(settings['STOP_LOSS'])
+        self.slippage = float(settings['SLIPPAGE'])
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -256,7 +257,7 @@ class OrderWebCounter:
                 close_order = Order(
                     client_id=self.next_order_id,
                     order_type=OrderType.BID,
-                    price=base_price * 1.0005,  # Market buy to close short
+                    price=base_price * (1 + self.slippage),  # Market buy to close short
                     size=abs(position),
                     timestamp=current_time,
                     trigger_price=base_price,
@@ -283,7 +284,7 @@ class OrderWebCounter:
             # Create trend-following conditional bid orders (buy stops above resistance)
             for i in range(params['web_depth'] * 2):
                 trigger_price = base_price * (1 + i * params['bid_spread'])
-                order_price = trigger_price * 1.0005  # Small premium to ensure execution
+                order_price = trigger_price * (1 + self.slippage)  # Small premium to ensure execution
                 
                 bid_order = Order(
                     client_id=self.next_order_id,
@@ -313,7 +314,7 @@ class OrderWebCounter:
                 close_order = Order(
                     client_id=self.next_order_id,
                     order_type=OrderType.ASK,
-                    price=base_price * 0.9995,  # Market sell to close long
+                    price=base_price * (1 - self.slippage),  # Market sell to close long
                     size=position,
                     timestamp=current_time,
                     trigger_price=base_price,
@@ -339,7 +340,7 @@ class OrderWebCounter:
             # Create trend-following conditional ask orders (sell stops below support)
             for i in range(params['web_depth'] * 2):
                 trigger_price = base_price * (1 - i * params['ask_spread'])
-                order_price = trigger_price * 0.9995  # Small discount to ensure execution
+                order_price = trigger_price * (1 - self.slippage)  # Small discount to ensure execution
                 
                 ask_order = Order(
                     client_id=self.next_order_id,
@@ -538,7 +539,7 @@ class OrderWebCounter:
             bid_orders.append(Order(
                 client_id=self.next_order_id,
                 order_type=OrderType.BID,
-                price=trigger_price * 1.0005,
+                price=trigger_price * (1 + self.slippage),
                 size=params['bid_size'],
                 timestamp=current_time,
                 trigger_price=trigger_price,
@@ -608,7 +609,7 @@ class OrderWebCounter:
             ask_orders.append(Order(
                 client_id=self.next_order_id,
                 order_type=OrderType.ASK,
-                price=trigger_price * 0.9995,
+                price=trigger_price * (1 - self.slippage),
                 size=params['ask_size'],
                 timestamp=current_time,
                 trigger_price=trigger_price,

@@ -1,4 +1,12 @@
 import pandas as pd
+# from clients.okx import OKXClient
+
+# import configparser
+# import sys
+
+# config = configparser.ConfigParser()
+# config.read(sys.argv[1], "utf-8")
+# settings = config['SETTINGS']
 
 
 class DataFetcher:
@@ -129,5 +137,6 @@ class DataFetcher:
             print("\n❌ Failed to fetch historical data")
 
 if __name__ == '__main__':
+    # client = OKXClient(config['OKX'], settings['COIN'])
     data_fetcher = DataFetcher()
     data_fetcher.main() 

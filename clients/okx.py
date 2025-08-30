@@ -946,7 +946,7 @@ if __name__ == "__main__":
     client = OKXClient(config['OKX'], 'BTC')
     client.run(asyncio.Queue())
     # client.test_batch_orders()
-    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=90)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=90)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)

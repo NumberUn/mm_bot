@@ -177,19 +177,6 @@ class AccumulatingPosition:
                 self.avg_entry_price = 0.0
                 self.total_cost = 0.0
     
-    def update_stop_loss(self, stop_loss_price: float):
-        """Update stop loss price"""
-        self.stop_loss_price = stop_loss_price
-    
-    def should_stop_loss(self, current_price: float) -> bool:
-        """Check if stop loss should trigger"""
-        if self.is_flat():
-            return False
-        elif self.is_long():
-            return current_price <= self.stop_loss_price
-        else:  # short
-            return current_price >= self.stop_loss_price
-
 
 ########################################################
     # M A R K E T   M A K I N G   S I M U L A T O R #
@@ -202,8 +189,8 @@ class MarketMakingSimulator:
     def __init__(self, 
                  start_balance: float = 10000.0,
                  max_leverage: float = 3.0,
-                 exchange_fee_maker: float = 0.0002,
-                 exchange_fee_taker: float = 0.0002,
+                 exchange_fee_maker: float = 0.00014,
+                 exchange_fee_taker: float = 0.00035,
                  min_web_depth: int = 8,
                  max_web_depth: int = 24,
                  algo_mode: bool = True,
@@ -411,7 +398,7 @@ class MarketMakingSimulator:
             take_profit_price = self.position.avg_entry_price + self.take_profit * self.position.avg_entry_price
             if current_price <= stop_loss_price:
                 # self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
-                self._close_position(self.position, current_price, current_time, "stop_loss")
+                self._close_position(self.position, stop_loss_price, current_time, "stop_loss")
             elif current_price >= take_profit_price:
                 # self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
                 self._close_position(self.position, current_price, current_time, "take_profit")
@@ -420,7 +407,7 @@ class MarketMakingSimulator:
             take_profit_price = self.position.avg_entry_price - self.take_profit * self.position.avg_entry_price
             if current_price >= stop_loss_price:
                 # self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
-                self._close_position(self.position, current_price, current_time, "stop_loss")
+                self._close_position(self.position, stop_loss_price, current_time, "stop_loss")
             elif current_price <= take_profit_price:
                 # self.print(f"Closing SHORT position at take profit: {current_price} <= {take_profit_price}")
                 self._close_position(self.position, current_price, current_time, "take_profit")
@@ -515,12 +502,12 @@ class MarketMakingSimulator:
         for o in self.ask_orders:
             if o.to_delete:
                 self.ask_orders.remove(o)
-        self.print(f"Updated order web:")
-        for o in self.bid_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        for o in self.ask_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        print('\n\n')
+        # self.print(f"Updated order web:")
+        # for o in self.bid_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        # for o in self.ask_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        # print('\n\n')
         # Note: Web expansion will be handled at the end of the candle to prevent cascade
     
     
@@ -540,7 +527,10 @@ class MarketMakingSimulator:
         # Apply fees
         trade_value = exit_price * abs(position.total_size)
         self.volume += trade_value
-        fees = trade_value * self.exchange_fee_taker
+        if reason in ["stop_loss", "top pnl reached"]:
+            fees = trade_value * self.exchange_fee_maker
+        else:
+            fees = trade_value * self.exchange_fee_taker
         pnl -= fees
         
         # Update balance
@@ -807,7 +797,7 @@ class MarketMakingSimulator:
         if self.position.top_pnl > 0 and pnl <= self.position.top_pnl / 2:
             close_price = self.position.close_price if self.position.close_price > 0 else price
             self.print(f"{close_price=} {price=}")
-            self._close_position(self.position, close_price, timestamp, "top pnL reached")
+            self._close_position(self.position, close_price, timestamp, "top pnl reached")
             self.position.top_pnl = 0.0
             # self.position.close_price = price
 
@@ -884,13 +874,13 @@ class MarketMakingSimulator:
         if bid_orders or ask_orders:
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
-        self.print(f"New order web:")
-        self.print(f"{self.unpack_prediction(prediction)}")
-        for o in self.bid_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        for o in self.ask_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        print('\n\n')
+        # self.print(f"New order web:")
+        # self.print(f"{self.unpack_prediction(prediction)}")
+        # for o in self.bid_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        # for o in self.ask_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        # print('\n\n')
         if not self.ask_orders and not self.bid_orders:
             # self.print(f"No orders, WTF? {self.ask_orders=} {self.bid_orders=}")
             return
@@ -1018,7 +1008,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 
 if __name__ == "__main__":
     # Load historical data
-    df = pd.read_csv('historical_3min_BTC_30d.csv', index_col=0, parse_dates=True)
+    df = pd.read_csv('historical_3m_BTC_365d.csv', index_col=0, parse_dates=True)
     
     # Run simulation
     results = simulate_market_making(df)
