@@ -2,4 +2,5 @@ venv/
 *.ini
 *.db
 *.png
-
+*.csv
+*.json
