@@ -216,7 +216,7 @@ class OKXClient:
                                 'timestamp': int(time.time() * 1000),
                                 'last_entry_price': 0,
                                 'last_timestamp': 0,
-                                'top_pnl': float(pos['upl'])}
+                                'top_pnl': 0}
                     return position
             return {'side': 'NONE',
                     'amount_usd': 0,
@@ -695,6 +695,9 @@ class OKXClient:
                     self.print(f"update executed order:\n{to_print}\n")
                     loop = asyncio.get_running_loop()
                     expect_price = self.bot.sent_orders_exp_px.get(int(result['client_id']), 0)
+                    if expect_price == 0:
+                        self.print(f"expect price is 0 for order {result['client_id']}")
+                        self.print(f"{self.bot.sent_orders_exp_px=}")
                     loop.create_task(
                         self.database.insert_deal(result, self.position, self.get_balance(), expect_price))
                     if self.bot:

@@ -152,22 +152,21 @@ class MMBot:
             self.stop_loss_order = None
 
     @try_exc_async
-    async def check_stop_loss(self, orderbook):
-        position = self.client.position
+    async def check_stop_loss(self, orderbook, position):
         entry_price = position['entry_price']
         size = position['amount']
         top_pnl = position['top_pnl']
         if size > 0:
             price = orderbook['bids'][0][0]
             pnl = (price - entry_price) * size
-            if pnl > top_pnl * 1.02:
+            if pnl > 0 and pnl > top_pnl * 1.1:
                 self.client.position['top_pnl'] = pnl
                 stop_loss_price = entry_price + (price - entry_price) / 2
                 await self.replace_stop_loss(stop_loss_price, size, 'sell')
         elif size < 0:
             price = orderbook['asks'][0][0]
             pnl = (entry_price - price) * size
-            if pnl > top_pnl * 1.02:
+            if pnl > 0 and pnl > top_pnl * 1.1:
                 self.client.position['top_pnl'] = pnl
                 stop_loss_price = entry_price - (entry_price - price) / 2
                 await self.replace_stop_loss(stop_loss_price, abs(size), 'buy')
@@ -223,9 +222,9 @@ class MMBot:
 
     @try_exc_async
     async def check_for_triggers(self, orderbook, position):
-        if not self.bid_orders and not self.ask_orders:
-            return
         pos = position.get('amount', 0)
+        if not self.bid_orders and not self.ask_orders and pos == 0:
+            return
         if pos > 0:
             await self.check_for_takeprofit(orderbook['bids'][0][0], position['entry_price'], pos)
         elif pos < 0:
@@ -264,7 +263,7 @@ class MMBot:
                     self.telegram.send_message(message, TG_Groups.MainGroup)
                     self.print(message)
                 self.ask_orders.remove(o)
-        await self.check_stop_loss(orderbook)
+        await self.check_stop_loss(orderbook, pos)
 
     @try_exc_regular
     def get_last_order(self):
