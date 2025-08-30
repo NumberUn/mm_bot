@@ -6,6 +6,10 @@ import sys
 from core.enums import Candle
 import datetime
 import inspect
+import traceback
+import json
+import os
+from datetime import timedelta
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -92,9 +96,9 @@ class MarketExtremesCalculator:
                     # Check if data is fresh (last candle should be within 2 weeks)
                     from datetime import datetime, timedelta
                     last_candle_time = df.index[-1]
-                    two_weeks_ago = datetime.now() - timedelta(weeks=2)
+                    week_ago = datetime.now() - timedelta(weeks=1)
                     
-                    if last_candle_time.replace(tzinfo=None) < two_weeks_ago:
+                    if last_candle_time.replace(tzinfo=None) < week_ago:
                         self.print(f"Data is stale (last candle: {last_candle_time}). Fetching fresh data...")
                         df = self._fetch_fresh_data(symbol)
                     else:
@@ -102,6 +106,7 @@ class MarketExtremesCalculator:
                         self.print(f"Data validation passed: {len(df)} candles, {data_span_days} days span")
                         
                 except Exception as e:
+                    traceback.print_exc()
                     self.print(f"Error loading or validating {filename}: {e}")
                     self.print("Falling back to fetching fresh data...")
                     df = self._fetch_fresh_data(symbol)
@@ -124,9 +129,11 @@ class MarketExtremesCalculator:
         
         # Add technical indicators
         self._add_technical_indicators(df)
+        self.print(f"Added technical indicators")
         
         # Calculate extremes for all indicators
         extremes = self._calculate_all_extremes(df)
+        self.print(f"Calculated extremes for {len(extremes)} indicator groups")
         
         self.extremes = extremes
         self.print(f"Calculated extremes for {len(extremes)} indicator groups")
@@ -144,14 +151,34 @@ class MarketExtremesCalculator:
             days=self.lookback_days
         )
         
-        if not historical_candles:
+        if historical_candles is None:
             self.print("ERROR: No historical data received")
             return None
-            
-        self.print(f"Received {len(historical_candles)} historical candles")
         
-        # Convert to DataFrame - handle different data formats
-        df = self._candles_to_dataframe_flexible(historical_candles)
+        # Handle different return types from data fetcher
+        df = None
+        try:
+            import pandas as pd
+            if isinstance(historical_candles, pd.DataFrame):
+                # Direct DataFrame
+                df = self._candles_to_dataframe_flexible(historical_candles)
+                self.print(f"Received {len(df)} {self.timeframe}m candles (DataFrame)")
+            elif isinstance(historical_candles, dict):
+                # Mapping timeframe -> DataFrame; pick the first (we requested a single timeframe)
+                if len(historical_candles) == 0:
+                    self.print("ERROR: Empty data mapping received")
+                    return None
+                first_df = next(iter(historical_candles.values()))
+                df = self._candles_to_dataframe_flexible(first_df)
+                self.print(f"Received {len(df)} {self.timeframe}m candles (from mapping)")
+            else:
+                # Assume list-like of candles
+                self.print(f"Received {len(historical_candles)} historical candles (list-like)")
+                df = self._candles_to_dataframe_flexible(historical_candles)
+        except Exception as e:
+            traceback.print_exc()
+            self.print(f"ERROR: Failed to process fetched historical data: {e}")
+            return None
         
         if df is not None and len(df) > 0:
             # Save to CSV for future use
@@ -165,9 +192,32 @@ class MarketExtremesCalculator:
         """Convert candles to DataFrame - handles different input formats"""
         import pandas as pd
         
-        if not candles:
+        if candles is None:
             return None
             
+        # Directly handle DataFrame input
+        if isinstance(candles, pd.DataFrame):
+            df = candles.copy()
+            # Ensure datetime index and proper sorting
+            if not isinstance(df.index, pd.DatetimeIndex):
+                if 'timestamp' in df.columns:
+                    # Attempt to parse timestamps (in ms if numeric)
+                    df['timestamp'] = pd.to_datetime(pd.to_numeric(df['timestamp'], errors='ignore'), unit='ms', errors='ignore')
+                    df.set_index('timestamp', inplace=True)
+            df = df.sort_index()
+            return df
+        
+        # If we received a mapping (e.g., timeframe -> DataFrame), pick first and recurse
+        if isinstance(candles, dict):
+            if len(candles) == 0:
+                return None
+            first_value = next(iter(candles.values()))
+            return self._candles_to_dataframe_flexible(first_value)
+        
+        # Sequence-like inputs
+        if hasattr(candles, '__len__') and len(candles) == 0:
+            return None
+        
         # Check what type of data we received
         first_item = candles[0]
         
@@ -655,9 +705,6 @@ class MarketExtremesCalculator:
     
     def load_extremes_from_file(self, filepath: str = "market_extremes.json") -> bool:
         """Load extremes from JSON file and validate data quality"""
-        import json
-        import os
-        from datetime import datetime, timedelta
         
         try:
             if not os.path.exists(filepath):
@@ -682,8 +729,8 @@ class MarketExtremesCalculator:
                 data_end_date_str = metadata.get('data_end_date')
                 if data_end_date_str:
                     try:
-                        data_end_date = datetime.fromisoformat(data_end_date_str.replace('Z', '+00:00'))
-                        days_old = (datetime.now() - data_end_date.replace(tzinfo=None)).days
+                        data_end_date = datetime.datetime.fromisoformat(data_end_date_str.replace('Z', '+00:00'))
+                        days_old = (datetime.datetime.now() - data_end_date.replace(tzinfo=None)).days
                         if days_old > 7:
                             self.print(f"WARNING: Extremes data is {days_old} days old (last record: {data_end_date_str})")
                             return False
@@ -710,8 +757,10 @@ class MarketExtremesCalculator:
             return True
             
         except FileNotFoundError:
+            traceback.print_exc()
             self.print(f"No extremes file found at {filepath}")
             return False
         except Exception as e:
+            traceback.print_exc()
             self.print(f"Error loading extremes: {e}")
             return False

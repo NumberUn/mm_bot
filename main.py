@@ -110,12 +110,12 @@ class MMBot:
             risk_widen=self.risk_widen,
             orderbook_data=None
         )
-        self.print(f"New order web:")
-        for o in bid_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        for o in ask_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        print('\n\n')
+        # self.print(f"New order web:")
+        # for o in bid_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        # for o in ask_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        # print('\n\n')
         if bid_orders or ask_orders:
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
@@ -155,30 +155,31 @@ class MMBot:
     async def check_stop_loss(self, orderbook):
         position = self.client.position
         entry_price = position['entry_price']
-        size = abs(position['amount'])
+        size = position['amount']
         top_pnl = position['top_pnl']
         if size > 0:
             price = orderbook['bids'][0][0]
             pnl = (price - entry_price) * size
-            if pnl > top_pnl:
+            if pnl > top_pnl * 1.02:
                 self.client.position['top_pnl'] = pnl
                 stop_loss_price = entry_price + (price - entry_price) / 2
                 await self.replace_stop_loss(stop_loss_price, size, 'sell')
         elif size < 0:
             price = orderbook['asks'][0][0]
             pnl = (entry_price - price) * size
-            if pnl > top_pnl:
+            if pnl > top_pnl * 1.02:
                 self.client.position['top_pnl'] = pnl
                 stop_loss_price = entry_price - (entry_price - price) / 2
-                await self.replace_stop_loss(stop_loss_price, size, 'buy')
+                await self.replace_stop_loss(stop_loss_price, abs(size), 'buy')
 
     @try_exc_async
     async def replace_stop_loss(self, price, size, side):
         if side == 'sell':
             client_id = self.order_web_counter.next_order_id
-            self.queue.put_nowait(('create_order', {'price': price, 
+            self.queue.put_nowait(('create_order', 
+                                        {'price': price, 
                                         'size': size, 
-                                        'side': 'sell', 
+                                        'side': side, 
                                         'client_id': client_id}))
             self.order_web_counter.next_order_id += 1
             # resp = await self.client.create_order(price, size, 'sell', 'limit')
@@ -189,9 +190,10 @@ class MMBot:
             return client_id
         elif side == 'buy':
             client_id = self.order_web_counter.next_order_id
-            self.queue.put_nowait(('create_order', {'price': price, 
+            self.queue.put_nowait(('create_order', 
+                                        {'price': price, 
                                         'size': size, 
-                                        'side': 'buy', 
+                                        'side': side, 
                                         'client_id': client_id}))
             self.order_web_counter.next_order_id += 1
             # resp = await self.client.create_order(price, size, 'buy', 'limit')
@@ -241,10 +243,10 @@ class MMBot:
                     self.sent_orders_exp_px[o.client_id] = o.trigger_price
                     o.placed = True
                 else:
-                    self.bid_orders.remove(o)
                     message = f"Trigger price missed for {o.order_type} {o.trigger_price}"
                     self.telegram.send_message(message, TG_Groups.MainGroup)
                     self.print(message)
+                self.bid_orders.remove(o)
         for o in self.ask_orders:
             price = orderbook['bids'][0][0]
             if o.trigger_price >= price:
@@ -258,10 +260,10 @@ class MMBot:
                     self.sent_orders_exp_px[o.client_id] = o.trigger_price
                     o.placed = True
                 else:
-                    self.ask_orders.remove(o)
                     message = f"Trigger price missed for {o.order_type} {o.trigger_price}"
                     self.telegram.send_message(message, TG_Groups.MainGroup)
                     self.print(message)
+                self.ask_orders.remove(o)
         await self.check_stop_loss(orderbook)
 
     @try_exc_regular

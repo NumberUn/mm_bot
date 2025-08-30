@@ -355,8 +355,8 @@ class OKXClient:
             # self.print(f"{self.candles[0].open=}")
             # self.print(f"{self.candles[0].close=}\n")
             if self.bot:
-                if new:
-                    self.print(f"{self.unpack_prediction(self.last_prediction)}")
+                # if new:
+                #     self.print(f"{self.unpack_prediction(self.last_prediction)}")
                 await self.bot.count_order_web(new)
 
     @try_exc_async
@@ -386,7 +386,7 @@ class OKXClient:
                                 'timestamp': int(time.time() * 1000),
                                 'last_entry_price': last_position.get('entry_price', 0),
                                 'last_timestamp': last_position.get('timestamp', 0)}
-                self.print(self.position)   
+                # self.print(self.position)   
 
     @try_exc_async
     async def _update_account(self, obj):
@@ -478,7 +478,8 @@ class OKXClient:
                     try:
                         task = queue.get_nowait()
                     except asyncio.QueueEmpty:
-                        if self.restart_ws:
+                        # If restart requested or WebSocket is closed, reconnect
+                        if self.restart_ws or ws.closed:
                             self.print(f"restarting order loop ws")
                             await ws.close()
                             self.restart_ws = False
@@ -486,19 +487,35 @@ class OKXClient:
                         await asyncio.sleep(0.001)
                         continue
                     task_data = task[1]
-                    if task[0] == 'create_order':
-                        # Create task immediately for faster processing
-                        await self.create_order(
-                            task_data['price'], 
-                            task_data['size'], 
-                            task_data['side'],
-                            task_data['client_id'])
-                    elif task[0] == 'cancel_order':
-                        if task_data.get('client_id'):
-                            await self.cancel_order(None, task_data['client_id'], ws)
-                        else:
-                            await self.cancel_order(task_data['order_id'], None, ws)
-                    # No tasks available, check if we need to restart
+                    try:
+                        # Guard against using a closed websocket
+                        if ws.closed:
+                            raise RuntimeError("Orders WebSocket is closed")
+                        if task[0] == 'create_order':
+                            # Create task immediately for faster processing
+                            await self.create_order(
+                                task_data['price'], 
+                                task_data['size'], 
+                                task_data['side'],
+                                task_data['client_id'])
+                        elif task[0] == 'cancel_order':
+                            if task_data.get('client_id'):
+                                await self.cancel_order(None, task_data['client_id'], ws)
+                            else:
+                                await self.cancel_order(task_data['order_id'], None, ws)
+                    except Exception as e:
+                        # If sending fails (e.g., closing transport), requeue task and reconnect
+                        self.print(f"orders_processing_loop send failed, scheduling reconnect: {e}")
+                        try:
+                            queue.put_nowait(task)
+                        except Exception:
+                            pass
+                        self.restart_ws = True
+                        try:
+                            await ws.close()
+                        except Exception:
+                            pass
+                        return
 
     @try_exc_async
     async def cancel_order(self, order_id, client_id, ws):

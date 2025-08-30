@@ -7,6 +7,7 @@ from core.enums import PredictionResult, MarketRegime, PredictionEvaluation, Can
 import datetime
 import inspect
 import math
+import traceback
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -243,6 +244,7 @@ class PredictionModule:
                 self.extremes_calculator = None
                 
         except Exception as e:
+            traceback.print_exc()
             self.print(f"ERROR: Failed to initialize market extremes: {e}")
             self.print("Continuing without normalization...")
             self.extremes_calculator = None

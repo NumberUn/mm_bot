@@ -203,7 +203,7 @@ class MarketMakingSimulator:
                  start_balance: float = 10000.0,
                  max_leverage: float = 3.0,
                  exchange_fee_maker: float = 0.0002,
-                 exchange_fee_taker: float = 0,
+                 exchange_fee_taker: float = 0.0002,
                  min_web_depth: int = 8,
                  max_web_depth: int = 24,
                  algo_mode: bool = True,
@@ -515,6 +515,12 @@ class MarketMakingSimulator:
         for o in self.ask_orders:
             if o.to_delete:
                 self.ask_orders.remove(o)
+        self.print(f"Updated order web:")
+        for o in self.bid_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        for o in self.ask_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        print('\n\n')
         # Note: Web expansion will be handled at the end of the candle to prevent cascade
     
     
@@ -805,6 +811,22 @@ class MarketMakingSimulator:
             self.position.top_pnl = 0.0
             # self.position.close_price = price
 
+
+    def unpack_prediction(self, prediction):
+        message = f"\nPrediction: {prediction.timestamp}\n"
+        message += f"Regime: {prediction.regime}\n"
+        message += f"Volatility score: {prediction.volatility_score}\n"
+        message += f"Trend strength: {prediction.trend_strength}\n"
+        message += f"Confidence: {prediction.confidence}\n"
+        message += f"Recommended action: {prediction.recommended_action}\n"
+        message += f"Resistance: {prediction.price_targets['resistance']}\n"
+        message += f"Support: {prediction.price_targets['support']}\n"
+        message += f"BB upper: {prediction.price_targets['bb_upper']}\n"
+        message += f"BB lower: {prediction.price_targets['bb_lower']}\n"
+        message += f"ATR upper: {prediction.price_targets['atr_upper']}\n"
+        message += f"ATR lower: {prediction.price_targets['atr_lower']}\n\n"
+        return message
+
     def simulate_candle(self, candle: Candle, prediction: PredictionResult, df: pd.DataFrame, candle_index: int):
         """Simulate trading for a single candle"""
         
@@ -862,6 +884,13 @@ class MarketMakingSimulator:
         if bid_orders or ask_orders:
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
+        self.print(f"New order web:")
+        self.print(f"{self.unpack_prediction(prediction)}")
+        for o in self.bid_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        for o in self.ask_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        print('\n\n')
         if not self.ask_orders and not self.bid_orders:
             # self.print(f"No orders, WTF? {self.ask_orders=} {self.bid_orders=}")
             return
@@ -989,7 +1018,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 
 if __name__ == "__main__":
     # Load historical data
-    df = pd.read_csv('historical_3m_BTC_365d.csv', index_col=0, parse_dates=True)
+    df = pd.read_csv('historical_3min_BTC_30d.csv', index_col=0, parse_dates=True)
     
     # Run simulation
     results = simulate_market_making(df)
