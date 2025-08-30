@@ -263,7 +263,7 @@ class MMBot:
                     self.telegram.send_message(message, TG_Groups.MainGroup)
                     self.print(message)
                 self.ask_orders.remove(o)
-        await self.check_stop_loss(orderbook, pos)
+        await self.check_stop_loss(orderbook, position)
 
     @try_exc_regular
     def get_last_order(self):
