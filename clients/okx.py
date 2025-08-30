@@ -381,7 +381,7 @@ class OKXClient:
                                 'amount_usd': amount_usd,
                                 'amount': amount_usd / float(position['markPx']),
                                 'entry_price': float(position['avgPx']),
-                                'top_pnl': real_pnl if last_position.get('pnl', 0) < real_pnl else last_position.get('pnl', 0),
+                                'top_pnl': real_pnl if last_position.get('top_pnl', 0) < real_pnl else last_position.get('top_pnl', 0),
                                 'pnl': real_pnl,
                                 'timestamp': int(time.time() * 1000),
                                 'last_entry_price': last_position.get('entry_price', 0),

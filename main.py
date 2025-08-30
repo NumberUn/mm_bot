@@ -134,6 +134,7 @@ class MMBot:
                                                     'side': 'sell', 
                                                     'client_id': client_id}))
             self.order_web_counter.next_order_id += 1
+            self.client.position['top_pnl'] = 0
             # ord_id = await self.client.create_order(0, self.client.get_position(), 'sell', 'market')
             self.sent_orders_exp_px[client_id] = exp_price
             self.print(f"Closed position {self.client.get_position()} {client_id=} {reason=}")
@@ -144,6 +145,7 @@ class MMBot:
                                                     'side': 'buy', 
                                                     'client_id': client_id}))
             self.order_web_counter.next_order_id += 1
+            self.client.position['top_pnl'] = 0
             # ord_id = await self.client.create_order(0, abs(self.client.get_position()), 'buy', 'market')
             self.sent_orders_exp_px[client_id] = exp_price
             self.print(f"Closed position {self.client.get_position()} {client_id=} {reason=}")
