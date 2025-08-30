@@ -698,6 +698,7 @@ class OKXClient:
                     if expect_price == 0:
                         self.print(f"expect price is 0 for order {result['client_id']}")
                         self.print(f"{self.bot.sent_orders_exp_px=}")
+                        expect_price = result['expect_price']
                     loop.create_task(
                         self.database.insert_deal(result, self.position, self.get_balance(), expect_price))
                     if self.bot:
