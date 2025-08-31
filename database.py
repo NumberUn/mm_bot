@@ -57,6 +57,7 @@ class Database:
         size = order_result['factual_amount_coin']
         order_id = order_result['order_id']
         client_id = order_result['client_id']
+        order_type = order_result['order_type']
         entry_price = self.get_real_entry_price(position, timestamp)
         profit = self.get_profit(price, entry_price, position, side)
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
@@ -65,13 +66,19 @@ class Database:
         self.cursor.execute(f"INSERT INTO {table_name} ({columns}) VALUES ({values})")
         # hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp, position)
         self.conn.commit()
+        if side == 'buy':
+            slippage = round((price - target_price) / price, 6)
+        else:
+            slippage = round((target_price - price) / price, 6)
         total_deals = self.cursor.execute(f"SELECT COUNT(*) FROM buy_deals").fetchone()[0]
         total_deals += self.cursor.execute(f"SELECT COUNT(*) FROM sell_deals").fetchone()[0]
         deal = {
+            'order_type': order_type,
             'deal_number': total_deals,
             'timestamp': timestamp,
             'price': price,
             'target_price': target_price,
+            'slippage': slippage,
             'size': size,
             'side': side,
             'order_id': order_id,

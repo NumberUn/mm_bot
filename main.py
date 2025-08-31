@@ -132,7 +132,8 @@ class MMBot:
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': self.client.get_position(), 
                                                     'side': 'sell', 
-                                                    'client_id': client_id}))
+                                                    'client_id': client_id,
+                                                    'reduceOnly': True}))
             self.order_web_counter.next_order_id += 1
             self.client.position['top_pnl'] = 0
             # ord_id = await self.client.create_order(0, self.client.get_position(), 'sell', 'market')
@@ -143,7 +144,8 @@ class MMBot:
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': abs(self.client.get_position()), 
                                                     'side': 'buy', 
-                                                    'client_id': client_id}))
+                                                    'client_id': client_id,
+                                                    'reduceOnly': True}))
             self.order_web_counter.next_order_id += 1
             self.client.position['top_pnl'] = 0
             # ord_id = await self.client.create_order(0, abs(self.client.get_position()), 'buy', 'market')
@@ -181,7 +183,8 @@ class MMBot:
                                         {'price': price, 
                                         'size': size, 
                                         'side': side, 
-                                        'client_id': client_id}))
+                                        'client_id': client_id,
+                                        'reduceOnly': True}))
             self.order_web_counter.next_order_id += 1
             # resp = await self.client.create_order(price, size, 'sell', 'limit')
             self.print(f"Replaced stop loss order {client_id}")
@@ -195,7 +198,8 @@ class MMBot:
                                         {'price': price, 
                                         'size': size, 
                                         'side': side, 
-                                        'client_id': client_id}))
+                                        'client_id': client_id,
+                                        'reduceOnly': True}))
             self.order_web_counter.next_order_id += 1
             # resp = await self.client.create_order(price, size, 'buy', 'limit')
             self.print(f"Replaced stop loss order {client_id}")

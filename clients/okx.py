@@ -58,6 +58,7 @@ class OKXClient:
         self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
         self.last_prediction = self.prediction_module.predict()[-1]
         self.new_candle = True
+        self.rate_limit = 1 / 30
         # self.print(f"{self.unpack_prediction(self.last_prediction)}")
         self.cancel_all_orders()
 
@@ -493,7 +494,22 @@ class OKXClient:
                 while True:
                     try:
                         task = queue.get_nowait()
-                    except asyncio.QueueEmpty:
+                        task_data = task[1]
+                        if task[0] == 'create_order':
+                            # Create task immediately for faster processing
+                            await self.create_order(
+                                task_data['price'], 
+                                task_data['size'], 
+                                task_data['side'],
+                                task_data['client_id'],
+                                task_data['reduceOnly'])
+                        elif task[0] == 'cancel_order':
+                            if task_data.get('client_id'):
+                                await self.cancel_order(None, task_data['client_id'], ws)
+                            else:
+                                await self.cancel_order(task_data['order_id'], None, ws)
+                        await asyncio.sleep(self.rate_limit)
+                    except:
                         # If restart requested or WebSocket is closed, reconnect
                         if self.restart_ws or ws.closed:
                             self.print(f"restarting order loop ws")
@@ -504,44 +520,33 @@ class OKXClient:
                                 pass
                             await ws.close()
                             self.restart_ws = False
+                            self.telegram.send_message(f"OKX: restarting order loop ws", TG_Groups.Alerts)
                             return
                         await asyncio.sleep(0.001)
                         continue
-                    task_data = task[1]
-                    try:
-                        # Guard against using a closed websocket
-                        if ws.closed:
-                            raise RuntimeError("Orders WebSocket is closed")
-                        if task[0] == 'create_order':
-                            # Create task immediately for faster processing
-                            await self.create_order(
-                                task_data['price'], 
-                                task_data['size'], 
-                                task_data['side'],
-                                task_data['client_id'])
-                        elif task[0] == 'cancel_order':
-                            if task_data.get('client_id'):
-                                await self.cancel_order(None, task_data['client_id'], ws)
-                            else:
-                                await self.cancel_order(task_data['order_id'], None, ws)
-                    except Exception as e:
-                        # If sending fails (e.g., closing transport), requeue task and reconnect
-                        self.print(f"orders_processing_loop send failed, scheduling reconnect: {e}")
-                        try:
-                            queue.put_nowait(task)
-                        except Exception:
-                            pass
-                        self.restart_ws = True
-                        # Cancel ping task before closing
-                        try:
-                            ping_task.cancel()
-                        except Exception:
-                            pass
-                        try:
-                            await ws.close()
-                        except Exception:
-                            pass
-                        return
+                    # try:
+                    #     # Guard against using a closed websocket
+                    #     if ws.closed:
+                    #         raise RuntimeError("Orders WebSocket is closed")
+                        
+                    # except Exception as e:
+                    #     # If sending fails (e.g., closing transport), requeue task and reconnect
+                    #     self.print(f"orders_processing_loop send failed, scheduling reconnect: {e}")
+                    #     try:
+                    #         queue.put_nowait(task)
+                    #     except Exception:
+                    #         pass
+                    #     self.restart_ws = True
+                    #     # Cancel ping task before closing
+                    #     try:
+                    #         ping_task.cancel()
+                    #     except Exception:
+                    #         pass
+                    #     try:
+                    #         await ws.close()
+                    #     except Exception:
+                    #         pass
+                    #     return
 
     @try_exc_async
     async def cancel_order(self, order_id, client_id, ws):
@@ -567,7 +572,7 @@ class OKXClient:
         return "".join(random.choice(chars) for _ in range(size))
 
     @try_exc_async
-    async def create_order(self, price, size, side, client_id=None):
+    async def create_order(self, price, size, side, client_id=None, reduceOnly=False):
         contract_value = self.get_contract_value()
         sz_body = round(size * contract_value, 2)
         # Pre-build message to avoid repeated dict operations
@@ -578,7 +583,8 @@ class OKXClient:
                         "instId": self.instrument['instrument_id'],
                         "tdMode": "cross",
                         "sz": sz_body,
-                        "ordType": "market",}]}
+                        "ordType": "market",
+                        'reduceOnly': 'true' if reduceOnly else 'false'}]}
         else:
             msg = {"id": self.id_generator(),
                 "op": "order",
@@ -587,7 +593,8 @@ class OKXClient:
                             "tdMode": "cross",
                             "sz": sz_body,
                             "ordType": "limit",
-                            "px": price}]}
+                            "px": price,
+                            'reduceOnly': 'true' if reduceOnly else 'false'}]}
         if client_id:
             msg['args'][0]['clOrdId'] = str(client_id)
         # self.print(f"Sending to {self.EXCHANGE_NAME}: {msg}\n*{contract_value=}")
@@ -670,7 +677,8 @@ class OKXClient:
             'factual_amount_coin': float(order['fillSz']) / contract_value if order['fillSz'] else 0,
             'factual_amount_usd': usd_size,
             'factual_fee': real_fee,
-            'client_id': order['clOrdId']
+            'client_id': order['clOrdId'],
+            'order_type': order['ordType']
         }
 
     @try_exc_regular
