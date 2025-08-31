@@ -534,7 +534,10 @@ class OrderWebCounter:
             top_ask_size = params['ask_size']
             top_bid_size = params['bid_size']
         if side == OrderType.BID:
-            last_bid_web_price = max([x.price for x in bid_orders])
+            if len(bid_orders):
+                last_bid_web_price = max([x.price for x in bid_orders])
+            else:
+                last_bid_web_price = order_price
             trigger_price = last_bid_web_price * (1 + params['bid_spread'] * 0.5)
             bid_orders.append(Order(
                 client_id=self.next_order_id,
@@ -604,7 +607,10 @@ class OrderWebCounter:
             #                 break
 
         elif side == OrderType.ASK:
-            last_ask_web_price = min([x.price for x in ask_orders])
+            if len(ask_orders):
+                last_ask_web_price = min([x.price for x in ask_orders])
+            else:
+                last_ask_web_price = order_price
             trigger_price = last_ask_web_price * (1 - params['ask_spread'] * 0.5)
             ask_orders.append(Order(
                 client_id=self.next_order_id,

@@ -167,6 +167,7 @@ class MMBot:
                 self.client.position['top_pnl'] = pnl
                 stop_loss_price = entry_price + (price - entry_price) / 2
                 await self.replace_stop_loss(stop_loss_price, size, 'sell')
+                self.telegram.send_message(f"Replaced sell stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.MainGroup)
         elif size < 0:
             price = orderbook['asks'][0][0]
             pnl = (entry_price - price) * size
@@ -174,6 +175,9 @@ class MMBot:
                 self.client.position['top_pnl'] = pnl
                 stop_loss_price = entry_price - (entry_price - price) / 2
                 await self.replace_stop_loss(stop_loss_price, abs(size), 'buy')
+                self.telegram.send_message(f"Replaced buy stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.MainGroup)
+
+
 
     @try_exc_async
     async def replace_stop_loss(self, price, size, side):
@@ -338,12 +342,12 @@ class MMBot:
                         self.bid_orders,
                         self.ask_orders,
                         is_algo_order=True)
-        self.print(f"Updated order web:")
-        for o in self.bid_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        for o in self.ask_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        print('\n\n')
+        # self.print(f"Updated order web:")
+        # for o in self.bid_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        # for o in self.ask_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        # print('\n\n')
     # @try_exc_async
     # async def place_orders_mm(self):
     #     # 1) Separate regular orders from algo orders
