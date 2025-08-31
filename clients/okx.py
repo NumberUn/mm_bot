@@ -490,6 +490,7 @@ class OKXClient:
                 if response.get('event') == 'error':
                     self.print(f"login response orders_loop: {response}")
                 ping_task = loop.create_task(self._ping(ws))
+                self.print(f"orders_processing_loop started")
                 # Ultra-optimized processing loop with ring buffer
                 while True:
                     try:
@@ -584,8 +585,8 @@ class OKXClient:
                         "tdMode": "cross",
                         "sz": sz_body,
                         "ordType": "market",
-                        'reduceOnly': 'true' if reduceOnly else 'false'}]}
-        else:
+                        'reduceOnly': 'true' if reduceOnly == True else 'false'}]}
+        else:   
             msg = {"id": self.id_generator(),
                 "op": "order",
                 "args": [{"side": side,
@@ -594,10 +595,10 @@ class OKXClient:
                             "sz": sz_body,
                             "ordType": "limit",
                             "px": price,
-                            'reduceOnly': 'true' if reduceOnly else 'false'}]}
+                            'reduceOnly': 'true' if reduceOnly == True else 'false'}]}
         if client_id:
             msg['args'][0]['clOrdId'] = str(client_id)
-        # self.print(f"Sending to {self.EXCHANGE_NAME}: {msg}\n*{contract_value=}")
+        self.print(f"Sending order {msg}\n")
         await self.orders_ws.send_json(msg)
         response = await self.orders_ws.receive()
         self.print(f"create order response: {response}")

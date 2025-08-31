@@ -175,3 +175,22 @@ class Database:
                         # 'market TEXT']     # 7
         self.create_table("buy_deals", ", ".join(deal_columns))
         self.create_table("sell_deals", ", ".join(deal_columns))
+
+    @try_exc_regular
+    def get_total_orders_value_usdt(self):
+        query = (
+            """
+            SELECT COALESCE(SUM(val), 0) AS total_usdt
+            FROM (
+                SELECT price * size AS val FROM buy_deals
+                UNION ALL
+                SELECT price * size AS val FROM sell_deals
+            );
+            """
+        )
+        row = self.cursor.execute(query).fetchone()
+        return float(row[0]) if row and row[0] is not None else 0.0
+    
+if __name__ == "__main__":
+    database = Database()
+    print(database.get_total_orders_value_usdt())
