@@ -772,6 +772,7 @@ class MarketMakingSimulator:
             self.ask_orders.remove(ask_order)
         if self.algo_mode:
             self.check_triggers(price, timestamp)
+        self.check_top_pnl(price, timestamp)
     
     def check_bids(self, price, timestamp, candle_index):
         for bid_order in list(self.bid_orders):

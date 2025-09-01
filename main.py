@@ -96,15 +96,19 @@ class MMBot:
             return
         ob = self.client.orderbook
         mid = (ob['bids'][0][0] + ob['asks'][0][0]) / 2
-
-        position_btc = float(self.client.get_position())
+        position = self.client.position
+        pos = float(self.client.get_position())
+        if pos > 0:
+            await self.check_for_takeprofit(ob['bids'][0][0], position['entry_price'], pos)
+        elif pos < 0:
+            await self.check_for_takeprofit(ob['asks'][0][0], position['entry_price'], pos)
         balance_usd = self.client.get_balance()
 
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
             current_price=mid,
             current_time=pd.Timestamp.now(),
             last_executed_order=self.last_executed_order,
-            position=position_btc,
+            position=pos,
             balance=balance_usd,
             prediction=self.client.last_prediction,
             risk_widen=self.risk_widen,
@@ -235,10 +239,6 @@ class MMBot:
         pos = position.get('amount', 0)
         if not self.bid_orders and not self.ask_orders and pos == 0:
             return
-        if pos > 0:
-            await self.check_for_takeprofit(orderbook['bids'][0][0], position['entry_price'], pos)
-        elif pos < 0:
-            await self.check_for_takeprofit(orderbook['asks'][0][0], position['entry_price'], pos)
         for o in self.bid_orders:
             price = orderbook['asks'][0][0]
             if o.trigger_price <= price:
