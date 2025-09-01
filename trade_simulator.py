@@ -232,6 +232,7 @@ class MarketMakingSimulator:
         self.risk_widen = 1.0
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.stop_loss = float(settings['STOP_LOSS'])
+        self.pnl_cream = float(settings['PNL_CREAM'])
         self.volume = 0
         
         # Prediction module
@@ -401,7 +402,7 @@ class MarketMakingSimulator:
                 self._close_position(self.position, stop_loss_price, current_time, "stop_loss")
             elif current_price >= take_profit_price:
                 # self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
-                self._close_position(self.position, current_price, current_time, "take_profit")
+                self._close_position(self.position, take_profit_price, current_time, "take_profit")
         else:  # SHORT
             stop_loss_price = self.position.avg_entry_price + self.stop_loss * self.position.avg_entry_price
             take_profit_price = self.position.avg_entry_price - self.take_profit * self.position.avg_entry_price
@@ -410,7 +411,7 @@ class MarketMakingSimulator:
                 self._close_position(self.position, stop_loss_price, current_time, "stop_loss")
             elif current_price <= take_profit_price:
                 # self.print(f"Closing SHORT position at take profit: {current_price} <= {take_profit_price}")
-                self._close_position(self.position, current_price, current_time, "take_profit")
+                self._close_position(self.position, take_profit_price, current_time, "take_profit")
             
     
     def execute_order(self, order: Order, execution_price: float, execution_time: pd.Timestamp, candle_index: int):
@@ -763,6 +764,8 @@ class MarketMakingSimulator:
         print(summary_text)
 
     def check_asks(self, price, timestamp, candle_index):
+        if self.algo_mode:
+            self.check_triggers(price, timestamp)
         for ask_order in list(self.ask_orders):
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
@@ -770,12 +773,11 @@ class MarketMakingSimulator:
                 ask_order.executed = True
             self.last_executed_order = ask_order
             self.ask_orders.remove(ask_order)
-        if self.algo_mode:
-            self.check_triggers(price, timestamp)
         self.check_top_pnl(price, timestamp)
-        
     
     def check_bids(self, price, timestamp, candle_index):
+        if self.algo_mode:
+            self.check_triggers(price, timestamp)
         for bid_order in list(self.bid_orders):
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
@@ -783,8 +785,6 @@ class MarketMakingSimulator:
                 bid_order.executed = True
             self.last_executed_order = bid_order
             self.bid_orders.remove(bid_order)
-        if self.algo_mode:
-            self.check_triggers(price, timestamp)
         self.check_top_pnl(price, timestamp)
     
     def check_top_pnl(self, price: float, timestamp: pd.Timestamp):
@@ -793,10 +793,10 @@ class MarketMakingSimulator:
             self.position.top_pnl = pnl
             self.position.top_pnl_price = price
             if self.position.is_long():
-                self.position.close_price = self.position.avg_entry_price + (price - self.position.avg_entry_price) / 2
+                self.position.close_price = self.position.avg_entry_price + (price - self.position.avg_entry_price) * self.pnl_cream
             else:
-                self.position.close_price = self.position.avg_entry_price - (self.position.avg_entry_price - price) / 2
-        if self.position.top_pnl > 0 and pnl <= self.position.top_pnl / 2:
+                self.position.close_price = self.position.avg_entry_price - (self.position.avg_entry_price - price) * self.pnl_cream
+        if self.position.top_pnl > 0 and pnl <= self.position.top_pnl * self.pnl_cream:
             close_price = self.position.close_price if self.position.close_price > 0 else price
             self.print(f"{close_price=} {price=}")
             self._close_position(self.position, close_price, timestamp, "top pnl reached")

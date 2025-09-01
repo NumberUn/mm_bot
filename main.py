@@ -39,6 +39,7 @@ class MMBot:
         )
         self.running = True
         self.take_profit = float(settings['TAKE_PROFIT'])
+        self.pnl_cream = float(settings['PNL_CREAM'])
         self.slippage_treshold = 0.0001
             # Order web counter (shared logic with simulator
         self.risk_widen = 1.0
@@ -172,7 +173,7 @@ class MMBot:
             pnl = (price - entry_price) * size
             if pnl > 0 and pnl > top_pnl * 1.1:
                 self.client.position['top_pnl'] = pnl
-                stop_loss_price = entry_price + (price - entry_price) / 2
+                stop_loss_price = entry_price + (price - entry_price) * self.pnl_cream
                 await self.replace_stop_loss(stop_loss_price, size, 'sell')
                 self.telegram.send_message(f"Replaced sell stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.MainGroup)
                 return
@@ -186,7 +187,7 @@ class MMBot:
             pnl = (entry_price - price) * size
             if pnl > 0 and pnl > top_pnl * 1.1:
                 self.client.position['top_pnl'] = pnl
-                stop_loss_price = entry_price - (entry_price - price) / 2
+                stop_loss_price = entry_price - (entry_price - price) * self.pnl_cream
                 await self.replace_stop_loss(stop_loss_price, abs(size), 'buy')
                 self.telegram.send_message(f"Replaced buy stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.MainGroup)
                 return
