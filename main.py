@@ -177,8 +177,9 @@ class MMBot:
                 self.telegram.send_message(f"Replaced sell stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.MainGroup)
                 return
             if self.stop_loss_order['size'] and abs(size) > self.stop_loss_order['size']:
+                sz = self.stop_loss_order['size']
                 await self.replace_stop_loss(self.stop_loss_order['price'], size, 'sell')
-                self.telegram.send_message(f"Updated sell stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.MainGroup)
+                self.telegram.send_message(f"Updated sell stop loss {sz} => {size}", TG_Groups.MainGroup)
                 return
         elif size < 0:
             price = orderbook['asks'][0][0]
@@ -190,8 +191,9 @@ class MMBot:
                 self.telegram.send_message(f"Replaced buy stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.MainGroup)
                 return
             if self.stop_loss_order['size'] and abs(size) > self.stop_loss_order['size']:
+                sz = self.stop_loss_order['size']
                 await self.replace_stop_loss(self.stop_loss_order['price'], abs(size), 'buy')
-                self.telegram.send_message(f"Updated buy stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.MainGroup)
+                self.telegram.send_message(f"Updated buy stop loss {sz} => {size}", TG_Groups.MainGroup)
                 return
 
 
