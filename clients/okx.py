@@ -368,6 +368,17 @@ class OKXClient:
         for position in obj['data']:
             if self.symbol in position['instId']:
                 if not position.get('notionalUsd'):
+                    self.print(f"No notionalUsd for {position}")
+                    self.telegram.send_message(f"No notionalUsd for {position}", TG_Groups.MainGroup)
+                    self.position = {
+                        'side': 'NONE',
+                        'amount_usd': 0,
+                        'amount': 0,
+                        'entry_price': 0,
+                        'top_pnl': 0,
+                        'timestamp': int(time.time() * 1000),
+                        'last_entry_price': 0,
+                        'last_timestamp': 0}
                     continue
                 if float(position['pos']) > 0:
                     amount_usd = float(position['notionalUsd'])  
