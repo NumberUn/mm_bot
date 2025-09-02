@@ -803,7 +803,6 @@ class MarketMakingSimulator:
             self.position.top_pnl = 0.0
             # self.position.close_price = price
 
-
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
         message += f"Regime: {prediction.regime}\n"

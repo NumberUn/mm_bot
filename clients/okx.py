@@ -632,7 +632,7 @@ class OKXClient:
                 if ws == self.orders_ws:
                     self.restart_ws = True
                 return
-            await asyncio.sleep(25)
+            await asyncio.sleep(15)
 
     @try_exc_regular
     def _run_ws(self, connection_type, loop, endpoint):
