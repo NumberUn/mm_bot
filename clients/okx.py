@@ -615,7 +615,7 @@ class OKXClient:
         self.print(f"create order response: {response}")
         response = json.loads(response.data)
         if response.get('code') != '0':
-            self.telegram.send_message(f"OKX: {response['data'][0]['sMsg']}", TG_Groups.Alerts)
+            self.telegram.send_message(f"OKX: {response['data']}", TG_Groups.Alerts)
             self.print(f"create order error: {response}")
         # order_id = response['data'][0]['ordId'] if response['code'] == '0' else 'default'
         return response['data'][0]['ordId'] if response['code'] == '0' else None
