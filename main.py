@@ -173,41 +173,44 @@ class MMBot:
             pnl = max(0.0, (price - entry_price) * size)
             # Update top pnl if we made a new high
             updated_top = top_pnl
-            if pnl > 0 and pnl > top_pnl * 1.1:
-                self.client.position['top_pnl'] = pnl
-                updated_top = pnl
-            # Target PnL for the whole position
-            target_pnl = self.pnl_cream * updated_top
-            if target_pnl > 0:
-                stop_loss_price = entry_price + target_pnl / max(size, 1e-12)
-                await self.replace_stop_loss(stop_loss_price, size, 'sell')
-                self.telegram.send_message(f"Replaced sell stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.MainGroup)
-                return
-            if self.stop_loss_order['size'] and abs(size) > self.stop_loss_order['size']:
-                sz = self.stop_loss_order['size']
-                await self.replace_stop_loss(self.stop_loss_order['price'], size, 'sell')
-                self.telegram.send_message(f"Updated sell stop loss {sz} => {size}", TG_Groups.MainGroup)
-                return
+            if pnl > 0:
+                if pnl > top_pnl * 1.1:
+                    self.client.position['top_pnl'] = pnl
+                # Target PnL for the whole position
+                    target_pnl = self.pnl_cream * pnl
+                    stop_loss_price = entry_price + target_pnl / max(size, 1e-12)
+                    await self.replace_stop_loss(stop_loss_price, size, 'sell')
+                    self.telegram.send_message(f"Replaced sell stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.Alerts)
+                    return
+                elif self.stop_loss_order['size'] and abs(size) > self.stop_loss_order['size']:
+                    sz = self.stop_loss_order['size']
+                    px = self.stop_loss_order['price']
+                    stop_loss_price = entry_price + updated_top / max(size, 1e-12)
+                    await self.replace_stop_loss(self.stop_loss_order['price'], size, 'sell')
+                    self.telegram.send_message(f"Updated sell stop loss {sz} => {size} | ", TG_Groups.Alerts)
+                    return
         elif size < 0:
             price = orderbook['asks'][0][0]
             pnl = max(0.0, (entry_price - price) * abs(size))
             # Update top pnl if we made a new high
             updated_top = top_pnl
-            if pnl > 0 and pnl > top_pnl * 1.1:
-                self.client.position['top_pnl'] = pnl
-                updated_top = pnl
-            # Target PnL for the whole position
-            target_pnl = self.pnl_cream * updated_top
-            if target_pnl > 0:
-                stop_loss_price = entry_price - target_pnl / max(abs(size), 1e-12)
-                await self.replace_stop_loss(stop_loss_price, abs(size), 'buy')
-                self.telegram.send_message(f"Replaced buy stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.MainGroup)
-                return
-            if self.stop_loss_order['size'] and abs(size) > self.stop_loss_order['size']:
-                sz = self.stop_loss_order['size']
-                await self.replace_stop_loss(self.stop_loss_order['price'], abs(size), 'buy')
-                self.telegram.send_message(f"Updated buy stop loss {sz} => {size}", TG_Groups.MainGroup)
-                return
+            if pnl > 0:
+                if pnl > top_pnl * 1.1:
+                    self.client.position['top_pnl'] = pnl
+                    # Target PnL for the whole position
+                    target_pnl = self.pnl_cream * pnl
+                    if target_pnl > 0:
+                        stop_loss_price = entry_price - target_pnl / max(abs(size), 1e-12)
+                        await self.replace_stop_loss(stop_loss_price, abs(size), 'buy')
+                        self.telegram.send_message(f"Replaced buy stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.Alerts)
+                        return
+                elif self.stop_loss_order['size'] and abs(size) > self.stop_loss_order['size']:
+                    sz = self.stop_loss_order['size']
+                    px = self.stop_loss_order['price']
+                    stop_loss_price = entry_price - updated_top / max(abs(size), 1e-12)
+                    await self.replace_stop_loss(stop_loss_price, abs(size), 'buy')
+                    self.telegram.send_message(f"Updated buy stop loss {sz} => {size} | {px} => {stop_loss_price}", TG_Groups.Alerts)
+                    return
 
     @try_exc_async
     async def replace_stop_loss(self, price, size, side):
@@ -281,7 +284,7 @@ class MMBot:
                     o.placed = True
                 else:
                     message = f"Trigger price missed for {o.order_type} {o.trigger_price}"
-                    self.telegram.send_message(message, TG_Groups.MainGroup)
+                    self.telegram.send_message(message, TG_Groups.Alerts)
                     self.print(message)
                 self.bid_orders.remove(o)
         for o in self.ask_orders:
@@ -300,7 +303,7 @@ class MMBot:
                     o.placed = True
                 else:
                     message = f"Trigger price missed for {o.order_type} {o.trigger_price}"
-                    self.telegram.send_message(message, TG_Groups.MainGroup)
+                    self.telegram.send_message(message, TG_Groups.Alerts)
                     self.print(message)
                 self.ask_orders.remove(o)
         await self.check_stop_loss(orderbook, position)
@@ -476,9 +479,9 @@ class MMBot:
             
             # Try to send via async first, fallback to sync
             try:
-                asyncio.create_task(self.telegram.async_send_message(shutdown_message, TG_Groups.MainGroup))
+                asyncio.create_task(self.telegram.async_send_message(shutdown_message, TG_Groups.Alerts))
             except:
-                self.telegram.send_message(shutdown_message, TG_Groups.MainGroup)
+                self.telegram.send_message(shutdown_message, TG_Groups.Alerts)
             
             # Close database connection
             if hasattr(self, 'db'):
