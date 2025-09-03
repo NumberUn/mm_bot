@@ -33,8 +33,9 @@ class OKXClient:
     BASE_URL = 'https://www.okx.com'
     EXCHANGE_NAME = 'OKX'
 
-    def __init__(self, config, symbol, bot = None):
+    def __init__(self, config, symbol, leverage, bot = None):
         self.bot = bot
+        self.leverage = leverage
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.queue = None
         self.symbol = symbol
@@ -719,6 +720,7 @@ class OKXClient:
             for order in obj.get('data'):
                 result = self.reformat_order(order)
                 if result['factual_amount_coin']:
+                    self.print(f"{order=}")
                     to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
                     self.print(f"update executed order:\n{to_print}\n")
                     loop = asyncio.get_running_loop()
@@ -842,7 +844,7 @@ class OKXClient:
     def set_leverage(self):
         way = '/api/v5/account/set-leverage'
         body = {"instId": self.instrument['instrument_id'],
-                "lever": "10",
+                "lever": self.leverage,
                 "mgnMode": "cross"}
         body_json = json.dumps(body)
         headers = self.get_private_headers('POST', way, body_json)
@@ -975,10 +977,17 @@ if __name__ == "__main__":
     import sys
     config = configparser.ConfigParser()
     config.read(sys.argv[1], "utf-8")
-    client = OKXClient(config['OKX'], 'BTC')
-    client.run(asyncio.Queue())
+    client = OKXClient(config['OKX'], 'BTC', 10)
+    q = asyncio.Queue()
+    client.run(q)
+
+    q.put_nowait(('create_order', {'price': 0, 
+                                   'size': 0.0001, 
+                                   'side': 'buy',
+                                   'client_id': '1',
+                                   'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=1000)
+    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=1000)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)

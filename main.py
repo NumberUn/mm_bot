@@ -30,7 +30,7 @@ class MMBot:
         self.telegram = Telegram()
         self.bid_orders = []
         self.ask_orders = []
-        self.client = OKXClient(config['OKX'], settings['COIN'], self)
+        self.client = OKXClient(config['OKX'], settings['COIN'], settings['LEVERAGE'], self)
         # Initialize prediction module with extremes calculator
         extremes_calc = MarketExtremesCalculator(self.client)
         self.prediction_module = PredictionModule(

@@ -189,8 +189,8 @@ class MarketMakingSimulator:
     def __init__(self, 
                  start_balance: float = 10000.0,
                  max_leverage: float = 3.0,
-                 exchange_fee_maker: float = 0.00014,
-                 exchange_fee_taker: float = 0.00035,
+                 exchange_fee_maker: float = 0.0002,
+                 exchange_fee_taker: float = 0.0005,
                  min_web_depth: int = 8,
                  max_web_depth: int = 24,
                  algo_mode: bool = True,
@@ -236,7 +236,7 @@ class MarketMakingSimulator:
         self.volume = 0
         
         # Prediction module
-        self.client = OKXClient(config['OKX'], config['SETTINGS']['COIN'])
+        self.client = OKXClient(config['OKX'], config['SETTINGS']['COIN'], settings['LEVERAGE'])
         self.extremes_calc = MarketExtremesCalculator(self.client)
         self.prediction_module = PredictionModule(
             candles=candles, 

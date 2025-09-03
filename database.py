@@ -61,8 +61,8 @@ class Database:
         entry_price = self.get_real_entry_price(position, timestamp)
         profit = self.get_profit(price, entry_price, position, side)
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
-        columns = 'timestamp, price, size, side, expect_price, order_id, profit, client_id'
-        values = f"{timestamp}, {price}, {size}, '{side}', {target_price}, '{order_id}', {profit}, '{client_id}'"
+        columns = 'timestamp, price, size, side, expect_price, order_id, profit, client_id, order_type'
+        values = f"{timestamp}, {price}, {size}, '{side}', {target_price}, '{order_id}', {profit}, '{client_id}', '{order_type}'"
         self.cursor.execute(f"INSERT INTO {table_name} ({columns}) VALUES ({values})")
         # hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp, position)
         self.conn.commit()
@@ -171,6 +171,7 @@ class Database:
                         'order_id TEXT',     # 5
                         'profit REAL',       # 6
                         'client_id TEXT',    # 7
+                        'order_type TEXT'   # 8
                         ] 
                         # 'market TEXT']     # 7
         self.create_table("buy_deals", ", ".join(deal_columns))
@@ -191,6 +192,48 @@ class Database:
         row = self.cursor.execute(query).fetchone()
         return float(row[0]) if row and row[0] is not None else 0.0
     
+    @try_exc_regular
+    def get_average_slippage(self, weighted: bool = True) -> float:
+        """Compute average price slippage across all deals.
+        
+        Definition (per deal):
+        - buy:  (price - expect_price) / price
+        - sell: (expect_price - price) / price
+        
+        If weighted is True, weight by notional (price * size).
+        """
+        base_union = (
+            """
+            SELECT (price - expect_price) / price AS slippage,
+                   (price * size) AS notional
+            FROM buy_deals
+            WHERE price > 0 AND size > 0 AND expect_price > 0
+            UNION ALL
+            SELECT (expect_price - price) / price AS slippage,
+                   (price * size) AS notional
+            FROM sell_deals
+            WHERE price > 0 AND size > 0 AND expect_price > 0
+            """
+        )
+        if weighted:
+            query = (
+                f"""
+                SELECT COALESCE(SUM(slippage * notional) / NULLIF(SUM(notional), 0), 0)
+                FROM ({base_union}) AS all_deals
+                """
+            )
+        else:
+            query = (
+                f"""
+                SELECT COALESCE(AVG(slippage), 0)
+                FROM ({base_union}) AS all_deals
+                """
+            )
+        row = self.cursor.execute(query).fetchone()
+        return float(row[0]) if row and row[0] is not None else 0.0
+    
 if __name__ == "__main__":
     database = Database()
     print(database.get_total_orders_value_usdt())
+    print(database.get_average_slippage())
+    print(database.get_average_slippage(weighted=False))
