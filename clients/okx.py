@@ -211,7 +211,7 @@ class OKXClient:
                     amount = amount_usd / float(pos['markPx'])
                     position = {'side': side,
                                 'amount_usd': amount_usd,
-                                'amount': amount,
+                                'amount': self.fit_size(amount),
                                 'entry_price': float(pos['avgPx']),
                                 'pnl': float(pos['upl']),
                                 'timestamp': int(time.time() * 1000),
@@ -269,6 +269,14 @@ class OKXClient:
         rounded_price = round(price / tick_size) * tick_size
         price = round(rounded_price, price_precision)
         return price
+
+    @try_exc_regular
+    def fit_size(self, size):
+        quantity_precision = self.instrument['quantity_precision']
+        step_size = self.instrument['step_size']
+        precised_amount = int(size / step_size) * step_size
+        amount = round(precised_amount, quantity_precision)
+        return amount
 
     @staticmethod
     @try_exc_regular
@@ -391,7 +399,7 @@ class OKXClient:
                     real_pnl = (float(position['avgPx']) - ob['asks'][0][0]) * abs(float(position['pos']))
                 self.position = {'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
                                 'amount_usd': amount_usd,
-                                'amount': amount_usd / float(position['markPx']),
+                                'amount': self.fit_size(amount_usd / float(position['markPx'])),
                                 'entry_price': float(position['avgPx']),
                                 'top_pnl': real_pnl if last_position.get('top_pnl', 0) < real_pnl else last_position.get('top_pnl', 0),
                                 'pnl': real_pnl,

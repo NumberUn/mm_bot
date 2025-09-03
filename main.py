@@ -170,10 +170,16 @@ class MMBot:
         top_pnl = position['top_pnl']
         if size > 0:
             price = orderbook['bids'][0][0]
-            pnl = (price - entry_price) * size
+            pnl = max(0.0, (price - entry_price) * size)
+            # Update top pnl if we made a new high
+            updated_top = top_pnl
             if pnl > 0 and pnl > top_pnl * 1.1:
                 self.client.position['top_pnl'] = pnl
-                stop_loss_price = entry_price + (price - entry_price) * self.pnl_cream
+                updated_top = pnl
+            # Target PnL for the whole position
+            target_pnl = self.pnl_cream * updated_top
+            if target_pnl > 0:
+                stop_loss_price = entry_price + target_pnl / max(size, 1e-12)
                 await self.replace_stop_loss(stop_loss_price, size, 'sell')
                 self.telegram.send_message(f"Replaced sell stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.MainGroup)
                 return
@@ -184,10 +190,16 @@ class MMBot:
                 return
         elif size < 0:
             price = orderbook['asks'][0][0]
-            pnl = (entry_price - price) * size
+            pnl = max(0.0, (entry_price - price) * abs(size))
+            # Update top pnl if we made a new high
+            updated_top = top_pnl
             if pnl > 0 and pnl > top_pnl * 1.1:
                 self.client.position['top_pnl'] = pnl
-                stop_loss_price = entry_price - (entry_price - price) * self.pnl_cream
+                updated_top = pnl
+            # Target PnL for the whole position
+            target_pnl = self.pnl_cream * updated_top
+            if target_pnl > 0:
+                stop_loss_price = entry_price - target_pnl / max(abs(size), 1e-12)
                 await self.replace_stop_loss(stop_loss_price, abs(size), 'buy')
                 self.telegram.send_message(f"Replaced buy stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.MainGroup)
                 return
@@ -196,7 +208,6 @@ class MMBot:
                 await self.replace_stop_loss(self.stop_loss_order['price'], abs(size), 'buy')
                 self.telegram.send_message(f"Updated buy stop loss {sz} => {size}", TG_Groups.MainGroup)
                 return
-
 
     @try_exc_async
     async def replace_stop_loss(self, price, size, side):
@@ -211,8 +222,8 @@ class MMBot:
             self.order_web_counter.next_order_id += 1
             # resp = await self.client.create_order(price, size, 'sell', 'limit')
             self.print(f"Replaced stop loss order {client_id}")
-            if self.stop_loss_order:
-                self.queue.put_nowait(('cancel_order', {'client_id': self.stop_loss_order}))
+            if self.stop_loss_order['client_id']:
+                self.queue.put_nowait(('cancel_order', {'client_id': self.stop_loss_order['client_id']}))
             self.stop_loss_order = {'client_id': client_id, 'price': price, 'size': size, 'side': side}
             return client_id
         elif side == 'buy':
