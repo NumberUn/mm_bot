@@ -682,7 +682,8 @@ class OKXClient:
         if order['avgPx']:
             usd_size = float(order['fillSz']) / contract_value * float(order['avgPx'])
             real_fee = abs(float(order['fee'])) / usd_size if usd_size else 0
-        expect_price = float(order['px']) if order['px'] else 0
+        fact_price = float(order['avgPx']) if order['avgPx'] else 0
+        expect_price = float(order['px']) if order['px'] else fact_price
         return {
             'datetime_exchange': datetime.datetime.fromtimestamp(int(order['uTime']) / 1000, datetime.timezone.utc),
             'timestamp': pd.Timestamp(int(order['uTime'])),
@@ -694,7 +695,7 @@ class OKXClient:
             'expect_price': expect_price,
             'expect_amount_coin': float(order['sz']) / contract_value,
             'expect_amount_usd': expect_price * float(order['sz']) / contract_value,
-            'factual_price': float(order['avgPx']) if order['avgPx'] else 0,
+            'factual_price': fact_price,
             'factual_amount_coin': float(order['fillSz']) / contract_value if order['fillSz'] else 0,
             'factual_amount_usd': usd_size,
             'factual_fee': real_fee,
