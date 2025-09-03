@@ -168,12 +168,13 @@ class MMBot:
         entry_price = position['entry_price']
         size = position['amount']
         top_pnl = position['top_pnl']
+        limit_pnl = size * entry_price * self.client.fee_taker * 3
         if size > 0:
             price = orderbook['bids'][0][0]
             pnl = max(0.0, (price - entry_price) * size)
             # Update top pnl if we made a new high
             updated_top = top_pnl
-            if pnl > 0:
+            if pnl > limit_pnl:
                 if pnl > top_pnl * 1.1:
                     self.client.position['top_pnl'] = pnl
                 # Target PnL for the whole position
@@ -194,7 +195,7 @@ class MMBot:
             pnl = max(0.0, (entry_price - price) * abs(size))
             # Update top pnl if we made a new high
             updated_top = top_pnl
-            if pnl > 0:
+            if pnl > limit_pnl:
                 if pnl > top_pnl * 1.1:
                     self.client.position['top_pnl'] = pnl
                     # Target PnL for the whole position
