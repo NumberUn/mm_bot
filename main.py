@@ -187,7 +187,7 @@ class MMBot:
                     px = self.stop_loss_order['price']
                     stop_loss_price = entry_price + updated_top / max(size, 1e-12)
                     await self.replace_stop_loss(self.stop_loss_order['price'], size, 'sell')
-                    self.telegram.send_message(f"Updated sell stop loss {sz} => {size} | ", TG_Groups.Alerts)
+                    self.telegram.send_message(f"Updated sell stop loss {sz} => {size} | {px} => {stop_loss_price}", TG_Groups.Alerts)
                     return
         elif size < 0:
             price = orderbook['asks'][0][0]
@@ -209,7 +209,7 @@ class MMBot:
                     px = self.stop_loss_order['price']
                     stop_loss_price = entry_price - updated_top / max(abs(size), 1e-12)
                     await self.replace_stop_loss(stop_loss_price, abs(size), 'buy')
-                    self.telegram.send_message(f"Updated buy stop loss {sz} => {size} | {px} => {stop_loss_price}", TG_Groups.Alerts)
+                    self.telegram.send_message(f"Updated buy stop loss {sz} => {abs(size)} | {px} => {stop_loss_price}", TG_Groups.Alerts)
                     return
 
     @try_exc_async
