@@ -450,7 +450,7 @@ class MarketMakingSimulator:
             change = order.size
             to_print = f"pnl: {round(pnl, 2)} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
             to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(execution_price)}"
-            to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d')}"
+            to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')}"
             to_print += f" i {candle_index} vol {int(self.volume)}"
             # if order.is_algo_order:
             #     to_print = 'algo ' + to_print
@@ -477,7 +477,7 @@ class MarketMakingSimulator:
             change = -order.size
             to_print = f"pnl: {round(pnl, 2)} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
             to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(execution_price)}"
-            to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d')}"
+            to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')}"
             to_print += f" i {candle_index} vol {int(self.volume)}"
             # if order.is_algo_order:
             #     to_print = 'algo ' + to_print
@@ -520,7 +520,7 @@ class MarketMakingSimulator:
             # self.print(f"Position already closed, skipping")
             return
             
-        self.print(f"Closing position at {exit_price}")
+        # self.print(f"Closing position at {exit_price} {reason=}")
         
         # Calculate P&L
         pnl = position.get_pnl(exit_price)
@@ -798,7 +798,7 @@ class MarketMakingSimulator:
                 self.position.close_price = self.position.avg_entry_price - (self.position.avg_entry_price - price) * self.pnl_cream
         if self.position.top_pnl > 0 and pnl <= self.position.top_pnl * self.pnl_cream:
             close_price = self.position.close_price if self.position.close_price > 0 else price
-            self.print(f"{close_price=} {price=}")
+            # self.print(f"{close_price=} {price=}")
             self._close_position(self.position, close_price, timestamp, "top pnl reached")
             self.position.top_pnl = 0.0
             # self.position.close_price = price
@@ -948,7 +948,7 @@ class MarketMakingSimulator:
 ########################################################    
 
 def simulate_market_making(historical_data: pd.DataFrame, 
-                          start_balance: float = 10000.0,
+                          start_balance: float = 1000.0,
                           max_leverage: float = 3.0) -> TradingResult:
     """Run the complete market making simulation"""
     candles = []
