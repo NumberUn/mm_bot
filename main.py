@@ -93,8 +93,8 @@ class MMBot:
             self.ask_orders = []
         # Use current orderbook mid
         # ob = self.client.get_orderbook() # TODO: get orderbook from prediction module
-        if not new_candle:
-            return
+        # if not new_candle:
+        #     return
         ob = self.client.orderbook
         mid = (ob['bids'][0][0] + ob['asks'][0][0]) / 2
         pos = float(self.client.get_position())

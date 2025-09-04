@@ -364,7 +364,7 @@ class OKXClient:
             # self.print(f"{self.candles[0].volume=}")
             # self.print(f"{self.candles[0].open=}")
             # self.print(f"{self.candles[0].close=}\n")
-            if self.bot:
+            if self.bot and new:
                 # if new:
                 #     self.print(f"{self.unpack_prediction(self.last_prediction)}")
                 await self.bot.count_order_web(new)
