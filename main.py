@@ -170,7 +170,7 @@ class MMBot:
         top_pnl = position['top_pnl']
         if size > 0:
             price = orderbook['bids'][0][0]
-            limit_pnl = abs(size) * price * self.client.fee_taker * 2
+            limit_pnl = abs(size) * price * self.client.fee_taker
             pnl = max(0.0, (price - entry_price) * size)
             # Update top pnl if we made a new high
             updated_top = top_pnl
