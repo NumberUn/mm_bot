@@ -1116,7 +1116,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
     cache_path = f"{cache_name}.json"
     print(f"{cache_path=}")
     # Precompute predictions in parallel threads to utilize multiple CPU cores
-    sim_procs = max(1, (os.cpu_count() or 2) - 2)
+    sim_procs = max(1, (os.cpu_count() or 2) - 3)
     
     print(f"{sim_procs=}")
     lookback = prediction_module.lookback_size
@@ -1165,6 +1165,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
             with ProcessPoolExecutor(max_workers=procs, mp_context=ctx) as pool:
                 future_map = {pool.submit(compute_prediction_index, i): i for i in indices}
                 for fut, i in future_map.items():
+                    print(f"Process index {i} started")
                     try:
                         pr = fut.result()
                         precomputed_predictions[i] = pr
