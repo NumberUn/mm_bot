@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import List, Dict, Optional
 from prediction_module import PredictionModule, MarketRegime, PredictionResult
 from core.enums import Candle, OrderType, Order, TradingResult
+from core.telegram import Telegram, TG_Groups
 from clients.okx import OKXClient
 import datetime
 import inspect
@@ -29,6 +30,8 @@ import multiprocessing as mp
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
+
+telegram = Telegram()
 
 
 ########################################################
@@ -1060,6 +1063,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
         max_leverage=max_leverage,
         candles=candles
     )
+    telegram.send_message(f"Simulator initialized", TG_Groups.MainGroup)
     
     # Convert DataFrame to candles and initialize prediction module
     
@@ -1169,6 +1173,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
             with open(cache_path, 'w') as f:
                 json.dump({'meta': meta, 'predictions': serializable}, f)
             print(f"Saved {len(serializable)} predictions to {cache_path}")
+            telegram.send_message(f"Saved {len(serializable)} predictions to {cache_path}", TG_Groups.MainGroup)
         except Exception as e:
             print(f"Failed to save prediction cache {cache_path}: {e}")
     # Run simulation
@@ -1211,7 +1216,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 
 if __name__ == "__main__":
     # Load historical data
-    source_name = 'historical_1s_BTC_90d.csv'
+    source_name = 'historical_1s_BTC_3d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     
     # Run simulation
