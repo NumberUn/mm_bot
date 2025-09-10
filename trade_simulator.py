@@ -1085,7 +1085,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
     cache_path = f"{cache_name}.json"
     print(f"{cache_path=}")
     # Precompute predictions in parallel threads to utilize multiple CPU cores
-    sim_procs = max(1, (os.cpu_count() or 2) // 2)
+    sim_procs = max(1, (os.cpu_count() or 2) - 1)
     
     print(f"{sim_procs=}")
     lookback = prediction_module.lookback_size
@@ -1216,7 +1216,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 
 if __name__ == "__main__":
     # Load historical data
-    source_name = 'historical_1s_BTC_3d.csv'
+    source_name = 'historical_1s_BTC_90d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     
     # Run simulation
