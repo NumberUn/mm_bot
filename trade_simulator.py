@@ -27,12 +27,27 @@ import json
 from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 import multiprocessing as mp
+import platform
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
 
 telegram = Telegram()
 
+
+def optimize_df_dtypes(df: pd.DataFrame) -> pd.DataFrame:
+    """Downcast numeric dtypes to reduce memory: floats→float32, ints→best-int.
+    Keeps datetime index/columns unchanged.
+    """
+    # Work on a view to avoid copies where possible
+    for col in df.columns:
+        if pd.api.types.is_datetime64_any_dtype(df[col]):
+            continue
+        if pd.api.types.is_float_dtype(df[col]):
+            df[col] = df[col].astype(np.float32)
+        elif pd.api.types.is_integer_dtype(df[col]):
+            df[col] = pd.to_numeric(df[col], downcast='integer')
+    return df
 
 ########################################################
     # A C C U M U L A T I N G   P O S I T I O N S #
@@ -1043,17 +1058,19 @@ def simulate_market_making(historical_data: pd.DataFrame,
                           max_leverage: float = 3.0,
                           source_name: str = "") -> TradingResult:
     """Run the complete market making simulation"""
+    # ensure minimal memory usage for simulation dataframe
+    historical_data = optimize_df_dtypes(historical_data)
     candles = []
     for _, row in historical_data.iterrows():
         candle = Candle([
             row.name,
-            row['open'],
-            row['high'],
-            row['low'],
-            row['close'],
-            row['volume'],
-            row['volume_coin'],
-            row['volume_usd']
+            float(row['open']),
+            float(row['high']),
+            float(row['low']),
+            float(row['close']),
+            float(row['volume']),
+            float(row['volume_coin']),
+            float(row['volume_usd'])
         ])
         candles.append(candle)
     print(f"{len(candles)=}")
@@ -1074,6 +1091,20 @@ def simulate_market_making(historical_data: pd.DataFrame,
     # Prepare prediction module reference from simulator
     prediction_module = simulator.prediction_module
     print(f"{os.cpu_count()=}")
+    # Prefer 'fork' on Linux to share memory with workers and reduce per-process RAM
+    is_linux = platform.system() == 'Linux'
+    if is_linux:
+        try:
+            mp.set_start_method('fork', force=True)
+        except RuntimeError:
+            pass
+    # Cap BLAS/NumPy thread usage inside each process to avoid oversubscription
+    for _var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+        os.environ.setdefault(_var, "1")
+    # Expose prediction module to forked children so they reuse parent's memory pages
+    if is_linux:
+        global _PM
+        _PM = prediction_module
     # Build cache filename for precomputed predictions based on data source and settings
     timeframe = int(config['SETTINGS'].get('TIMEFRAME', 3))
     sec_mult = int(config['SETTINGS'].get('SEC_CANDLE_MULTIPLIER', 40))
@@ -1085,7 +1116,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
     cache_path = f"{cache_name}.json"
     print(f"{cache_path=}")
     # Precompute predictions in parallel threads to utilize multiple CPU cores
-    sim_procs = max(1, (os.cpu_count() or 2) - 1)
+    sim_procs = max(1, (os.cpu_count() or 2) - 2)
     
     print(f"{sim_procs=}")
     lookback = prediction_module.lookback_size
@@ -1127,23 +1158,28 @@ def simulate_market_making(historical_data: pd.DataFrame,
         except Exception as e:
             print(f"Failed to load prediction cache {cache_path}: {e}")
     if not cache_loaded and indices:
-        # Multiprocessing: shard indices and compute in separate processes, each with its own module
-        # Build shards
+        # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
         procs = max(1, sim_procs)
-        shard_size = max(1, len(indices) // procs)
-        shards = [indices[i:i + shard_size] for i in range(0, len(indices), shard_size)]
-        # Launch processes (use initializer to build one module per process)
-        ctx = mp.get_context("spawn")
-        
-        with ProcessPoolExecutor(max_workers=procs, mp_context=ctx, initializer=_init_prediction_worker, initargs=(candles, sys.argv[1])) as pool:
-            # Flatten map over all indices for better load balance
-            future_map = {pool.submit(compute_prediction_index, i): i for i in indices}
-            for fut, i in future_map.items():
-                try:
-                    pr = fut.result()
-                    precomputed_predictions[i] = pr
-                except Exception as e:
-                    print(f"Process index {i} failed: {e}")
+        if is_linux:
+            ctx = mp.get_context('fork')
+            with ProcessPoolExecutor(max_workers=procs, mp_context=ctx) as pool:
+                future_map = {pool.submit(compute_prediction_index, i): i for i in indices}
+                for fut, i in future_map.items():
+                    try:
+                        pr = fut.result()
+                        precomputed_predictions[i] = pr
+                    except Exception as e:
+                        print(f"Process index {i} failed: {e}")
+        else:
+            ctx = mp.get_context('spawn')
+            with ProcessPoolExecutor(max_workers=procs, mp_context=ctx, initializer=_init_prediction_worker, initargs=(candles, sys.argv[1])) as pool:
+                future_map = {pool.submit(compute_prediction_index, i): i for i in indices}
+                for fut, i in future_map.items():
+                    try:
+                        pr = fut.result()
+                        precomputed_predictions[i] = pr
+                    except Exception as e:
+                        print(f"Process index {i} failed: {e}")
         # Save cache to disk
         try:
             serializable = []
@@ -1218,6 +1254,7 @@ if __name__ == "__main__":
     # Load historical data
     source_name = 'historical_1s_BTC_90d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
+    df = optimize_df_dtypes(df)
     
     # Run simulation
     results = simulate_market_making(df, source_name=source_name)
