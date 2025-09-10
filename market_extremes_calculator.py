@@ -3,7 +3,7 @@ import pandas as pd
 from typing import Dict, List
 import configparser
 import sys
-from core.enums import Candle
+from core.enums import Candle, timeframes
 import datetime
 import inspect
 import traceback
@@ -20,24 +20,44 @@ class MarketExtremesCalculator:
     Calculates long-term market extremes for proper indicator normalization.
     Fetches 1 year of historical data and calculates percentiles for all indicators.
     """
-    
+    data_timespan = {'1s': 90,
+                    '1m': 365,
+                    '3m': 365,
+                    '5m': 365,
+                    '15m': 365,
+                    '30m': 365,
+                    '1H': 365,
+                    '2H': 365,
+                    '4H': 365,
+                    '8H': 365,
+                    '12H': 365,
+                    '1D': 365}
     def __init__(self, client):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.fetch_historical_data = client.data_fetcher.fetch_historical_data
         self.extremes = {}
-        self.lookback_days = 365  # 1 year
-        self.timeframe = 3
+        self.timeframe = int(config['SETTINGS']['TIMEFRAME'])
+        self.lookback_days = self.data_timespan[timeframes[self.timeframe]]  # 1 year
+        self.sec_candle_multiplier = int(settings['SEC_CANDLE_MULTIPLIER'])
         # Initialize counters for tracking normalization calls
         self.normalized_values = {}
         self.normalized_values_splashes = {}
         
         # Indicator parameters (same as prediction module)
-        self.indicators_params = {
-            'short': 20,
-            'medium': 60,
-            'long': 120,
-            'macd_signal': 9
-        }
+        if self.timeframe == 0:
+            self.indicators_params = {
+                'short': 20 * self.sec_candle_multiplier,
+                'medium': 60 * self.sec_candle_multiplier,
+                'long': 120 * self.sec_candle_multiplier,
+                'macd_signal': 9 * self.sec_candle_multiplier
+            }
+        else:
+            self.indicators_params = {
+                'short': 20,
+                'medium': 60,
+                'long': 120,
+                'macd_signal': 9
+            }
         
         # Timeframe weights (same as prediction module)
         self.timeframe_weights = {
@@ -51,7 +71,7 @@ class MarketExtremesCalculator:
         line_number = inspect.getframeinfo(caller_frame).lineno
         print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
 
-    def fetch_and_calculate_extremes(self, symbol: str = "BTC") -> Dict:
+    def fetch_and_calculate_extremes(self, symbol: str = "BTC", timeframe: str = "3m") -> Dict:
         """
         Fetch 1 year of historical data and calculate extremes for all indicators
         """
@@ -59,7 +79,7 @@ class MarketExtremesCalculator:
         import pandas as pd
         
         # Check if historical data file already exists
-        filename = f"historical_3m_{symbol}_{self.lookback_days}d.csv"
+        filename = f"historical_{timeframe}_{symbol}_{self.lookback_days}d.csv"
         
         if os.path.exists(filename):
             # Check file size first (empty or very small files indicate corruption)
@@ -90,15 +110,15 @@ class MarketExtremesCalculator:
                     
                     # Validate we have enough data (at least 300 days worth)
                     data_span_days = (df.index[-1] - df.index[0]).days
-                    if data_span_days < 300:
+                    if data_span_days < self.lookback_days:
                         raise ValueError(f"Insufficient data span: {data_span_days} days (need at least 300)")
                     
                     # Check if data is fresh (last candle should be within 2 weeks)
                     from datetime import datetime, timedelta
                     last_candle_time = df.index[-1]
-                    week_ago = datetime.now() - timedelta(weeks=1)
+                    lookback = datetime.now() - timedelta(days=7)
                     
-                    if last_candle_time.replace(tzinfo=None) < week_ago:
+                    if last_candle_time.replace(tzinfo=None) < lookback:
                         self.print(f"Data is stale (last candle: {last_candle_time}). Fetching fresh data...")
                         df = self._fetch_fresh_data(symbol)
                     else:
@@ -127,17 +147,54 @@ class MarketExtremesCalculator:
         
         self.print(f"Data metadata: {self.data_timespan_days} days span, from {self.data_start_date} to {self.data_end_date}")
         
-        # Add technical indicators
-        self._add_technical_indicators(df)
+        # Optional downsampling for 1s timeframe to speed up extremes calculation
+        # Use stride from config if provided
+        # if self.timeframe == 0:
+        #     try:
+        #         stride = int(settings.get('EXTREMES_STRIDE', 10))
+        #     except Exception:
+        #         stride = 10
+        #     df_work = df.iloc[::stride].copy()
+        # else:
+        df_work = df
+
+        # Downcast numeric columns to float32 to reduce memory and improve speed
+        for col in ['open', 'high', 'low', 'close', 'volume', 'volume_coin', 'volume_usd']:
+            if col in df_work.columns:
+                try:
+                    df_work[col] = df_work[col].astype('float32')
+                except Exception:
+                    pass
+
+        # Adjust indicator windows if 1s timeframe with stride to keep time horizons consistent
+        original_params = dict(self.indicators_params)
+        # if self.timeframe == 0:
+        #     # 1s base multiplier is 180 (to emulate 3m). With stride > 1, scale down windows.
+        #     try:
+        #         stride = int(settings.get('EXTREMES_STRIDE', 10))
+        #     except Exception:
+        #         stride = 10
+        #     effective_mult = max(1, int(round(180 / max(1, stride))))
+        #     self.indicators_params = {
+        #         'short': 20 * effective_mult,
+        #         'medium': 60 * effective_mult,
+        #         'long': 120 * effective_mult,
+        #         'macd_signal': 9 * effective_mult
+        #     }
+
+        # Add technical indicators on the working frame
+        self._add_technical_indicators(df_work)
         self.print(f"Added technical indicators")
         
         # Calculate extremes for all indicators
-        extremes = self._calculate_all_extremes(df)
+        extremes = self._calculate_all_extremes(df_work)
         self.print(f"Calculated extremes for {len(extremes)} indicator groups")
         
         self.extremes = extremes
         self.print(f"Calculated extremes for {len(extremes)} indicator groups")
         
+        # Restore original params for any subsequent usage
+        self.indicators_params = original_params
         return extremes
     
     def _fetch_fresh_data(self, symbol: str) -> pd.DataFrame:
@@ -162,7 +219,7 @@ class MarketExtremesCalculator:
             if isinstance(historical_candles, pd.DataFrame):
                 # Direct DataFrame
                 df = self._candles_to_dataframe_flexible(historical_candles)
-                self.print(f"Received {len(df)} {self.timeframe}m candles (DataFrame)")
+                self.print(f"Received {len(df)} {timeframes[self.timeframe]} candles (DataFrame)")
             elif isinstance(historical_candles, dict):
                 # Mapping timeframe -> DataFrame; pick the first (we requested a single timeframe)
                 if len(historical_candles) == 0:
@@ -170,7 +227,7 @@ class MarketExtremesCalculator:
                     return None
                 first_df = next(iter(historical_candles.values()))
                 df = self._candles_to_dataframe_flexible(first_df)
-                self.print(f"Received {len(df)} {self.timeframe}m candles (from mapping)")
+                self.print(f"Received {len(df)} {timeframes[self.timeframe]} candles (from mapping)")
             else:
                 # Assume list-like of candles
                 self.print(f"Received {len(historical_candles)} historical candles (list-like)")
@@ -182,7 +239,7 @@ class MarketExtremesCalculator:
         
         if df is not None and len(df) > 0:
             # Save to CSV for future use
-            filename = f"historical_3m_{symbol}_{self.lookback_days}d.csv"
+            filename = f"historical_{timeframes[self.timeframe]}_{symbol}_{self.lookback_days}d.csv"
             df.to_csv(filename)
             self.print(f"Saved {len(df)} candles to {filename}")
         
@@ -390,80 +447,46 @@ class MarketExtremesCalculator:
             )
         }
         
-        # 4. Price Acceleration Extremes (calculated on the fly)
-        accelerations_short = []
-        accelerations_medium = []
-        accelerations_long = []
-        
-        for i in range(self.indicators_params['long'] * 3, len(valid_df)):
-            # Calculate accelerations for this point
-            short_window = self.indicators_params['short'] * 3
-            medium_window = self.indicators_params['medium'] * 3
-            long_window = self.indicators_params['long'] * 3
-            
-            # Short acceleration
-            start_idx = max(0, i - short_window + 1)
-            prices = valid_df['close'].iloc[start_idx:i+1]
-            if len(prices) >= 3:
-                x = np.arange(len(prices))
-                acc = np.polyfit(x, prices.values, 2)[0] * 2
-                accelerations_short.append(acc)
-            
-            # Medium acceleration
-            start_idx = max(0, i - medium_window + 1)
-            prices = valid_df['close'].iloc[start_idx:i+1]
-            if len(prices) >= 3:
-                x = np.arange(len(prices))
-                acc = np.polyfit(x, prices.values, 2)[0] * 2
-                accelerations_medium.append(acc)
-            
-            # Long acceleration
-            start_idx = max(0, i - long_window + 1)
-            prices = valid_df['close'].iloc[start_idx:i+1]
-            if len(prices) >= 3:
-                x = np.arange(len(prices))
-                acc = np.polyfit(x, prices.values, 2)[0] * 2
-                accelerations_long.append(acc)
-        
+        # 4. Price Acceleration Extremes (vectorized second derivative of smoothed price)
+        def _vec_acc(series: pd.Series, window: int) -> pd.Series:
+            if window < 3:
+                window = 3
+            smoothed = series.rolling(window, min_periods=window).mean()
+            g1 = np.gradient(smoothed.to_numpy(), edge_order=1)
+            g2 = np.gradient(g1, edge_order=1)
+            return pd.Series(g2, index=series.index)
+
+        short_window = self.indicators_params['short'] * 3
+        medium_window = self.indicators_params['medium'] * 3
+        long_window = self.indicators_params['long'] * 3
+
+        acc_short = _vec_acc(valid_df['close'], short_window)
+        acc_medium = _vec_acc(valid_df['close'], medium_window)
+        acc_long = _vec_acc(valid_df['close'], long_window)
+
         extremes['acceleration'] = {
-            'short': self._get_percentiles(pd.Series(accelerations_short)),
-            'medium': self._get_percentiles(pd.Series(accelerations_medium)),
-            'long': self._get_percentiles(pd.Series(accelerations_long)),
+            'short': self._get_percentiles(acc_short.dropna()),
+            'medium': self._get_percentiles(acc_medium.dropna()),
+            'long': self._get_percentiles(acc_long.dropna()),
         }
+        weighted_acc = (
+            acc_short.fillna(0) * self.timeframe_weights['short'] +
+            acc_medium.fillna(0) * self.timeframe_weights['medium'] +
+            acc_long.fillna(0) * self.timeframe_weights['long']
+        )
+        extremes['acceleration']['weighted'] = self._get_percentiles(weighted_acc.dropna())
         
-        # Calculate weighted acceleration extremes
-        if accelerations_short and accelerations_medium and accelerations_long:
-            min_len = min(len(accelerations_short), len(accelerations_medium), len(accelerations_long))
-            weighted_acc = (
-                pd.Series(accelerations_short[:min_len]) * self.timeframe_weights['short'] +
-                pd.Series(accelerations_medium[:min_len]) * self.timeframe_weights['medium'] +
-                pd.Series(accelerations_long[:min_len]) * self.timeframe_weights['long']
-            )
-            extremes['acceleration']['weighted'] = self._get_percentiles(weighted_acc)
-        
-        # 5. MACD Components Extremes
-        macd_hist_trends = []
-        macd_momentums = []
-        
-        for i in range(self.indicators_params['macd_signal'] * 2, len(valid_df)):
-            # MACD histogram trend
-            start_idx = i - self.indicators_params['macd_signal'] + 1
-            hist_trend = valid_df['macd_histogram'].iloc[start_idx:i+1].diff().mean()
-            if not pd.isna(hist_trend):
-                macd_hist_trends.append(hist_trend)
-            
-            # MACD momentum
-            momentum_window = self.indicators_params['macd_signal'] * 2
-            if i >= momentum_window:
-                macd_current = valid_df['macd'].iloc[i]
-                macd_shifted = valid_df['macd'].iloc[i - momentum_window]
-                if abs(macd_shifted) > 0:
-                    momentum = (macd_current - macd_shifted) / abs(macd_shifted)
-                    macd_momentums.append(momentum)
-        
+        # 5. MACD Components Extremes (vectorized)
+        macd_signal_window = self.indicators_params['macd_signal']
+        mwin = macd_signal_window * 2
+        valid_df['macd_hist_trend'] = valid_df['macd_histogram'].diff().rolling(macd_signal_window).mean()
+        shifted = valid_df['macd'].shift(mwin)
+        macd_momentum = (valid_df['macd'] - shifted).div(shifted.abs())
+        macd_momentum = macd_momentum.replace([np.inf, -np.inf], np.nan).fillna(0)
+
         extremes['macd'] = {
-            'histogram_trend': self._get_percentiles(pd.Series(macd_hist_trends)),
-            'momentum': self._get_percentiles(pd.Series(macd_momentums))
+            'histogram_trend': self._get_percentiles(valid_df['macd_hist_trend'].dropna()),
+            'momentum': self._get_percentiles(macd_momentum.dropna())
         }
         
         # 6. RSI Level Extremes (RSI - 50)
@@ -683,10 +706,10 @@ class MarketExtremesCalculator:
             return self.extremes[indicator_group][timeframe]
         return {}
     
-    def save_extremes_to_file(self, filepath: str = "market_extremes.json"):
+    def save_extremes_to_file(self, filepath: str = "market_extremes.json", timeframe: str = "3m"):
         """Save calculated extremes to JSON file for persistence"""
         import json
-        
+        filepath = f"market_extremes_{timeframe}.json"
         # Add metadata about the data used for extremes calculation
         extremes_with_metadata = {
             'metadata': {
@@ -703,9 +726,9 @@ class MarketExtremesCalculator:
             json.dump(extremes_with_metadata, f, indent=2)
         self.print(f"Extremes with metadata saved to {filepath}")
     
-    def load_extremes_from_file(self, filepath: str = "market_extremes.json") -> bool:
+    def load_extremes_from_file(self, timeframe: str = "3m") -> bool:
         """Load extremes from JSON file and validate data quality"""
-        
+        filepath = f"market_extremes_{timeframe}.json"
         try:
             if not os.path.exists(filepath):
                 self.print(f"No extremes file found at {filepath}")
@@ -721,7 +744,7 @@ class MarketExtremesCalculator:
                 
                 # Validate data timespan (must be > 1 year)
                 data_timespan_days = metadata.get('data_timespan_days')
-                if data_timespan_days is None or data_timespan_days < 365:
+                if data_timespan_days is None or data_timespan_days < self.data_timespan[timeframe]:
                     self.print(f"WARNING: Extremes data timespan ({data_timespan_days} days) is less than 1 year")
                     return False
                 

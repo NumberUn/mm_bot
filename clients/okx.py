@@ -22,7 +22,6 @@ import pandas as pd
 
 from aiohttp.resolver import AsyncResolver
 from core.wrappers import try_exc_async, try_exc_regular
-
 asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
 
 
@@ -33,12 +32,12 @@ class OKXClient:
     BASE_URL = 'https://www.okx.com'
     EXCHANGE_NAME = 'OKX'
 
-    def __init__(self, config, symbol, leverage, bot = None):
+    def __init__(self, config, settings, bot = None, candles = None):
         self.bot = bot
-        self.leverage = leverage
+        self.leverage = settings['LEVERAGE']
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.queue = None
-        self.symbol = symbol
+        self.symbol = settings['COIN']
         self.api_key = config['api_key']
         self.api_secret = config['api_secret']
         self.api_passphrase = config['passphrase']
@@ -46,21 +45,26 @@ class OKXClient:
         self.telegram = Telegram()
         self.balance = self.get_http_balance()
         self.orderbook = {}
-        self.instrument = self.get_instrument(symbol)
+        self.instrument = self.get_instrument(self.symbol)
         self.position = self.get_http_position()
         self.fee_maker = 0.0002
         self.fee_taker = 0.0005
         self.orders = self._get_all_orders()
         self.restart_ws = False
         self.order_loop = asyncio.new_event_loop()
-        self.candles = self.get_candles(3, 1)
+        self.timeframe = int(settings['TIMEFRAME'])
+        if not candles:
+            self.candles = self.get_candles(self.timeframe, 1)
+        else:
+            self.candles = candles
         self.data_fetcher = DataFetcher(self)
         extremes_calc = MarketExtremesCalculator(self)
         self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
-        self.last_prediction = self.prediction_module.predict()[-1]
+        self.print(f"Prediction module initialized")
+        self.last_prediction = self.prediction_module.predict(self.candles[-1])
         self.new_candle = True
         self.rate_limit = 1 / 30
-        # self.print(f"{self.unpack_prediction(self.last_prediction)}")
+        self.print(f"{self.unpack_prediction(self.last_prediction)}")
         self.cancel_all_orders()
 
     def unpack_prediction(self, prediction):
@@ -746,18 +750,24 @@ class OKXClient:
 
     @try_exc_regular
     def get_candles(self, timeframe: int, days: float):
+        self.print(f"getting candles for {timeframe} {days}")
         """timeframe - minutes timeframe for candlesticks(1, 3, 5, 15, 30), int
         days - period to be fetched in days, float"""
         if timeframe >= 60:
             candle_type = str(int(timeframe / 60)) + 'H'
+            timeframe *= 60
+        elif timeframe == 0:
+            candle_type = '1s'
+            timeframe = 1
         else:
             candle_type = str(timeframe) + 'm'
+            timeframe *= 60
         days_to_seconds = days * 24 * 60 * 60 * 1000
         now = int(time.time() * 1000)
         limit_ts = now - days_to_seconds
         after = now
         pause = 2 / 10
-        step_in_seconds = timeframe * 60 * 1000 * 300
+        step_in_seconds = timeframe * 1000 * 300
         candles = list()
         candles = self._candles_request(candles, candle_type, after)
         while limit_ts <= after:
@@ -978,7 +988,21 @@ if __name__ == "__main__":
     import sys
     config = configparser.ConfigParser()
     config.read(sys.argv[1], "utf-8")
-    client = OKXClient(config['OKX'], 'BTC', 10)
+    df = pd.read_csv('historical_1s_BTC_3d.csv', index_col=0, parse_dates=True)
+    candles = []
+    for _, row in df.iterrows():
+        candle = Candle([
+            row.name,
+            row['open'],
+            row['high'],
+            row['low'],
+            row['close'],
+            row['volume'],
+            row['volume_coin'],
+            row['volume_usd']
+        ])
+        candles.append(candle)
+    client = OKXClient(config['OKX'], config['SETTINGS'], candles=candles)
     q = asyncio.Queue()
     client.run(q)
 
@@ -988,7 +1012,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=1)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=90)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)

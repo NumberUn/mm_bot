@@ -3,6 +3,21 @@ from dataclasses import dataclass
 from typing import Dict, Optional, List
 import pandas as pd
 
+# Timeframes for fetching historical data
+timeframes = {
+    0: '1s',
+    1: '1m',
+    3: '3m',
+    5: '5m',
+    15: '15m', 
+    30: '30m',
+    60: '1H',
+    120: '2H',
+    240: '4H',
+    480: '8H',
+    720: '12H',
+    1440: '1D'}
+
 
 class MarketRegime(Enum):
     FLAT = "flat"
@@ -97,3 +112,7 @@ class TradingResult:
     final_balance: float
     equity_curve: List[float]
     regime_performance: Dict[MarketRegime, Dict[str, float]]
+    trend_strength_exits: Dict[str, float]
+    stop_losses: Dict[str, float]
+    take_profits: Dict[str, float]
+    pnl_limits: Dict[str, float]

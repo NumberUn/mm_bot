@@ -3,7 +3,7 @@ import pandas as pd
 from typing import List, Dict
 import configparser
 import sys
-from core.enums import PredictionResult, MarketRegime, PredictionEvaluation, Candle
+from core.enums import PredictionResult, MarketRegime, PredictionEvaluation, Candle, timeframes
 import datetime
 import inspect
 import math
@@ -14,16 +14,26 @@ config.read(sys.argv[1], "utf-8")
 settings = config['SETTINGS']
 
 class PredictionModule:
-    indicators_params = {
-        'short': 20,
-        'medium': 60,
-        'long': 120,
-        'macd_signal': 9
-    }
  
     
     def __init__(self, candles: list[Candle], tests: bool = False, extremes_calculator=None):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
+        self.timeframe = int(settings['TIMEFRAME'])  # 3-minute candles
+        self.sec_candle_multiplier = int(settings['SEC_CANDLE_MULTIPLIER'])
+        if self.timeframe == 0:
+            self.indicators_params = {
+                'short': 20 * self.sec_candle_multiplier,
+                'medium': 60 * self.sec_candle_multiplier,
+                'long': 120 * self.sec_candle_multiplier,
+                'macd_signal': 9 * self.sec_candle_multiplier
+            }
+        else:
+            self.indicators_params = {
+                'short': 20,
+                'medium': 60,
+                'long': 120,
+                'macd_signal': 9
+            }
         self.candles_df = self.get_start_candles_dataframe(candles)
         self.last_prediction = None
         self.prediction_history = []
@@ -45,7 +55,6 @@ class PredictionModule:
             max_macd_momentum_window  # 18
         )
         # Single timeframe configuration - 3min candles only
-        self.timeframe_minutes = 3  # 3-minute candles
         self.timeframe_lookback = 1440  # 1 day worth of 3-min candles
         self.last_regime = None
         self.debug = False
@@ -53,7 +62,8 @@ class PredictionModule:
         # Market extremes for proper normalization
         self.extremes_calculator = extremes_calculator
         if self.extremes_calculator:
-            self._initialize_extremes()
+            self._initialize_extremes(self.timeframe)
+
         # Default indicator weights (can be optimized)
         self.indicator_weights = {
             'multi_timeframe': 0.30,
@@ -221,11 +231,11 @@ class PredictionModule:
         # Fill NaN values with reasonable defaults
         df = df.bfill()
     
-    def _initialize_extremes(self):
+    def _initialize_extremes(self, timeframe: int):
         """Initialize market extremes for normalization"""
         try:
             # Try to load existing extremes and validate their quality
-            if self.extremes_calculator.load_extremes_from_file():
+            if self.extremes_calculator.load_extremes_from_file(timeframe=timeframes[timeframe]):
                 self.print("Loaded existing valid market extremes from file")
                 return
             
@@ -233,12 +243,12 @@ class PredictionModule:
             self.print("No valid extremes found. Calculating fresh market extremes (this may take a moment)...")
             self.print("Requirements: >1 year data span, <1 week old data")
             
-            extremes = self.extremes_calculator.fetch_and_calculate_extremes("BTC")
+            extremes = self.extremes_calculator.fetch_and_calculate_extremes("BTC", timeframes[timeframe])
             
             if extremes:
                 self.print("Market extremes calculated successfully")
                 # Save for future use
-                self.extremes_calculator.save_extremes_to_file()
+                self.extremes_calculator.save_extremes_to_file(timeframe=timeframes[timeframe])
             else:
                 self.print("WARNING: Could not calculate market extremes. Using raw values.")
                 self.extremes_calculator = None
@@ -263,8 +273,25 @@ class PredictionModule:
             'volume_usd': float(new_candle.volume_usd) if hasattr(new_candle, 'volume_usd') else 0
         }])
         
-        # Convert timestamp
-        new_row['timestamp'] = pd.to_datetime(pd.to_numeric(new_row['timestamp']), unit='ms')
+        # Convert timestamp safely (detect datetime vs numeric and infer units)
+        ts_val = new_row['timestamp'].iloc[0]
+        try:
+            if isinstance(ts_val, (pd.Timestamp, datetime.datetime)):
+                new_row['timestamp'] = pd.to_datetime(new_row['timestamp'], errors='coerce')
+            else:
+                ts_num = pd.to_numeric(new_row['timestamp'], errors='coerce')
+                probe = float(ts_num.iloc[0]) if hasattr(ts_num, 'iloc') else float(ts_num)
+                # Infer unit by magnitude: ns ~1e18, ms ~1e12, s ~1e9
+                if probe > 1e16:
+                    unit = 'ns'
+                elif probe > 1e11:
+                    unit = 'ms'
+                else:
+                    unit = 's'
+                new_row['timestamp'] = pd.to_datetime(ts_num, unit=unit, errors='coerce')
+        except Exception:
+            # Fallback to robust conversion without forcing unit
+            new_row['timestamp'] = pd.to_datetime(new_row['timestamp'], errors='coerce')
         new_row.set_index('timestamp', inplace=True)
         
         

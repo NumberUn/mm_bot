@@ -17,8 +17,15 @@ import matplotlib.dates as mdates
 from matplotlib.gridspec import GridSpec
 import sys
 from market_extremes_calculator import MarketExtremesCalculator
+import time
 import configparser
 from order_web_counter import OrderWebCounter
+import os
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+from concurrent.futures import ProcessPoolExecutor
+import multiprocessing as mp
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -27,6 +34,34 @@ config.read(sys.argv[1], "utf-8")
 ########################################################
     # A C C U M U L A T I N G   P O S I T I O N S #
 ########################################################
+
+_PM = None
+
+def _init_prediction_worker(candles: list, config_path: str):
+    """Initializer to build a single PredictionModule per process."""
+    global _PM
+    try:
+        import configparser as _cp
+        _cfg = _cp.ConfigParser()
+        _cfg.read(config_path, "utf-8")
+    except Exception:
+        pass
+    from prediction_module import PredictionModule
+    from market_extremes_calculator import MarketExtremesCalculator
+    class _StubClient:
+        def __init__(self):
+            self.data_fetcher = type("DF", (), {"fetch_historical_data": lambda *a, **k: None})()
+    stub = _StubClient()
+    mex = MarketExtremesCalculator(stub)
+    _PM = PredictionModule(candles=candles, tests=True, extremes_calculator=mex)
+
+def compute_prediction_index(i: int):
+    """Compute a single prediction using the process-global PredictionModule."""
+    try:
+        pr = _PM._predict_single_candle(i)
+    except Exception:
+        pr = None
+    return pr
 
 @dataclass
 class AccumulatingPosition:
@@ -233,16 +268,23 @@ class MarketMakingSimulator:
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.stop_loss = float(settings['STOP_LOSS'])
         self.pnl_cream = float(settings['PNL_CREAM'])
+        self.pnl_step = float(settings['PNL_STEP'])
         self.volume = 0
+        self.stop_losses = {'i': 0, 'volume': 0, 'pnl': 0}
+        self.take_profits = {'i': 0, 'volume': 0, 'pnl': 0}
+        self.pnl_limits = {'i': 0, 'volume': 0, 'pnl': 0}
+        self.trend_strength_exits = {'i': 0, 'volume': 0, 'pnl': 0}
         
         # Prediction module
-        self.client = OKXClient(config['OKX'], config['SETTINGS']['COIN'], settings['LEVERAGE'])
+        self.client = OKXClient(config['OKX'], settings, candles=candles)
         self.extremes_calc = MarketExtremesCalculator(self.client)
+        self.print(f"Extremes calculator initialized")
         self.prediction_module = PredictionModule(
             candles=candles, 
             tests=True,
             extremes_calculator=self.extremes_calc
         )
+        self.print(f"Prediction module initialized")
         self.set_prediction_module(self.prediction_module)
         # Create settings dict for OrderWebCounter from config
         self.order_web_counter = OrderWebCounter(
@@ -253,7 +295,7 @@ class MarketMakingSimulator:
             min_size=0.0001,  # Default minimum size for simulation
             last_id=0  # Start with order ID 0 for simulation
         )
-        
+        self.print(f"Order web counter initialized")
         # Regime tracking for sustainable parameter calculation
         self.trade_params: Optional[Dict[str, float]] = None
         
@@ -426,30 +468,38 @@ class MarketMakingSimulator:
         order.execution_timestamp = execution_time
         
         # self.print(f"Executing {order.order_type.value} order {order.order_id} at {execution_price}")
-        
+        current_price = execution_price
         # Calculate fees
         trade_value = execution_price * order.size
         self.volume += trade_value
         if order.is_algo_order:
             fees = trade_value * self.exchange_fee_taker
+            if order.order_type == OrderType.BID:
+                execution_price *= (1 + self.exchange_fee_taker)
+            else:
+                execution_price *= (1 - self.exchange_fee_taker)
         else:
             fees = trade_value * self.exchange_fee_maker
+            if order.order_type == OrderType.BID:
+                execution_price *= (1 + self.exchange_fee_maker)
+            else:
+                execution_price *= (1 - self.exchange_fee_maker)
 
         if order.order_type == OrderType.BID:
             # Buying - deduct from balance
             
             # Add to long position
             self.position.add_long(order.size, execution_price, execution_time)
-            self.balance += self.position.realized_pnl - fees
+            self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change
-            pnl = self.position.get_pnl(execution_price)
+            pnl = self.position.get_pnl(current_price)
             balance = self.balance + pnl
             if balance < 0:
                 self.print(f"Balance is negative: {balance}")
                 quit()
             change = order.size
             to_print = f"pnl: {round(pnl, 2)} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
-            to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(execution_price)}"
+            to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(current_price)}"
             to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')}"
             to_print += f" i {candle_index} vol {int(self.volume)}"
             # if order.is_algo_order:
@@ -467,16 +517,16 @@ class MarketMakingSimulator:
             
             # Add to short position
             self.position.add_short(order.size, execution_price, execution_time)
-            self.balance += self.position.realized_pnl - fees
-            # Use updated unrealized PnL after position change
-            pnl = self.position.get_pnl(execution_price)
+            self.balance += self.position.realized_pnl
+            # Use updated unrealized PnL after position change (do not add to balance yet)
+            pnl = self.position.get_pnl(current_price)
             balance = self.balance + pnl
             if balance < 0:
                 self.print(f"Balance is negative: {balance}")
                 quit()
             change = -order.size
             to_print = f"pnl: {round(pnl, 2)} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
-            to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(execution_price)}"
+            to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(current_price)}"
             to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')}"
             to_print += f" i {candle_index} vol {int(self.volume)}"
             # if order.is_algo_order:
@@ -514,7 +564,8 @@ class MarketMakingSimulator:
     
     def _close_position(self, position: AccumulatingPosition, exit_price: float, exit_time: pd.Timestamp, reason: str):
         """Close a position and calculate P&L"""
-        
+        position.top_pnl = 0.0
+        position.close_price = 0
         # Prevent double-closing
         if position.is_flat():
             # self.print(f"Position already closed, skipping")
@@ -533,10 +584,26 @@ class MarketMakingSimulator:
         else:
             fees = trade_value * self.exchange_fee_taker
         pnl -= fees
-        
+        if reason == "stop_loss":
+            self.stop_losses['volume'] += trade_value
+            self.stop_losses['pnl'] += pnl
+            self.stop_losses['i'] += 1
+        elif reason == "take_profit":
+            self.take_profits['volume'] += trade_value
+            self.take_profits['pnl'] += pnl
+            self.take_profits['i'] += 1
+        elif reason == "top pnl reached":
+            self.pnl_limits['volume'] += trade_value
+            self.pnl_limits['pnl'] += pnl
+            self.pnl_limits['i'] += 1
+        elif reason == 'Trend Strength Below Threshold':
+            self.trend_strength_exits['volume'] += trade_value
+            self.trend_strength_exits['pnl'] += pnl
+            self.trend_strength_exits['i'] += 1
+
         # Update balance
         self.balance += pnl
-        self.print(f"Close pos {reason} sz {round(position.total_size, 5)} pnl {round(pnl, 2)} bal {int(self.balance)} px {round(exit_price, 2)} vol {int(self.volume)}")
+        self.print(f"Close pos {reason} sz {round(position.total_size, 5)} pnl {round(pnl, 2)} fee {round(fees, 2)} bal {int(self.balance)} px {round(exit_price, 2)} avpx {round(position.avg_entry_price, 2)} vol {int(self.volume)}")
         
         # # Circuit breaker - stop trading if losses exceed 50% of starting balance
         # if self.balance < self.start_balance * 0.5:
@@ -633,30 +700,37 @@ class MarketMakingSimulator:
             ax1.xaxis.set_major_locator(mdates.DayLocator(interval=1))
         plt.setp(ax1.xaxis.get_majorticklabels(), rotation=45)
         
-        # 2. Bitcoin Price Chart
+        # 2. Configuration settings from config.ini (sanitized)
         ax2 = fig.add_subplot(gs[1, :])
-        if btc_prices is not None and len(btc_prices) > 0:
-            ax2.plot(btc_timestamps, btc_prices, 'orange', linewidth=1.5, label='BTC Price')
-            ax2.set_title('Bitcoin Price Over Time', fontsize=14, fontweight='bold')
-            ax2.set_ylabel('BTC Price ($)', fontsize=12)
-            ax2.legend()
-            ax2.grid(True, alpha=0.3)
-            # Same date formatting as balance chart
-            data_span = (btc_timestamps[-1] - btc_timestamps[0]).days
-            if data_span > 60:  # More than 2 months
-                ax2.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-                ax2.xaxis.set_major_locator(mdates.WeekdayLocator(interval=1))
-            else:
-                ax2.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-                ax2.xaxis.set_major_locator(mdates.DayLocator(interval=2))
-            plt.setp(ax2.xaxis.get_majorticklabels(), rotation=45)
-            
-            # Add some debug info to see the actual price range
-            print(f"Debug: BTC price range: ${btc_prices.min():.2f} to ${btc_prices.max():.2f}")
-        else:
-            ax2.text(0.5, 0.5, 'Bitcoin price data not available', ha='center', va='center', transform=ax2.transAxes)
-            ax2.set_title('Bitcoin Price Over Time', fontsize=14, fontweight='bold')
-            print("Warning: No BTC price data available for chart")
+        ax2.axis('off')
+        # Build settings text from all sections
+        try:
+            def _mask_value(key: str, value: str) -> str:
+                k = (key or '').lower()
+                v = str(value)
+                if any(s in k for s in ['secret', 'passphrase', 'password', 'token', 'api_key', 'apikey', 'key']):
+                    # keep last 4 chars
+                    tail = v[-4:] if len(v) > 4 else ''
+                    return ('*' * max(6, len(v) - 4)) + tail
+                return v
+
+            cfg_lines = []
+            for section in config.sections():
+                cfg_lines.append(f"[{section}]")
+                for key, value in config[section].items():
+                    safe_val = _mask_value(key, value)
+                    cfg_lines.append(f"{key} = {safe_val}")
+                cfg_lines.append("")
+            settings_text = "\n".join(cfg_lines) if cfg_lines else "(no settings found)"
+        except Exception:
+            settings_text = "(failed to load config settings)"
+        ax2.set_title('Config settings (config.ini)', fontsize=14, fontweight='bold')
+        # Draw as a left-aligned monospaced block inside its own panel
+        ax2.set_xlim(0, 1)
+        ax2.set_ylim(0, 1)
+        ax2.text(0.02, 0.98, settings_text, ha='left', va='top', transform=ax2.transAxes,
+                 fontfamily='monospace', fontsize=9,
+                 bbox=dict(boxstyle='round,pad=0.4', facecolor='white', alpha=0.8))
         
         # 3. Drawdown
         ax3 = fig.add_subplot(gs[2, 0])
@@ -789,19 +863,24 @@ class MarketMakingSimulator:
     
     def check_top_pnl(self, price: float, timestamp: pd.Timestamp):
         pnl = self.position.get_pnl(price)
-        if pnl > self.position.top_pnl:
-            self.position.top_pnl = pnl
-            self.position.top_pnl_price = price
-            if self.position.is_long():
-                self.position.close_price = self.position.avg_entry_price + (price - self.position.avg_entry_price) * self.pnl_cream
-            else:
-                self.position.close_price = self.position.avg_entry_price - (self.position.avg_entry_price - price) * self.pnl_cream
-        if self.position.top_pnl > 0 and pnl <= self.position.top_pnl * self.pnl_cream:
-            close_price = self.position.close_price if self.position.close_price > 0 else price
-            # self.print(f"{close_price=} {price=}")
-            self._close_position(self.position, close_price, timestamp, "top pnl reached")
-            self.position.top_pnl = 0.0
-            # self.position.close_price = price
+        limit_pnl = abs(self.position.total_size) * price * self.exchange_fee_taker * self.pnl_step
+        if pnl > limit_pnl:
+            if pnl > self.position.top_pnl:
+                self.position.top_pnl = pnl
+                self.position.top_pnl_price = price
+                if self.position.is_long():
+                    self.position.close_price = self.position.avg_entry_price + (price - self.position.avg_entry_price) * self.pnl_cream
+                elif self.position.is_short():
+                    self.position.close_price = self.position.avg_entry_price - (self.position.avg_entry_price - price) * self.pnl_cream
+            if self.position.top_pnl > 0 and pnl <= self.position.top_pnl * self.pnl_cream:
+                close_price = self.position.close_price if self.position.close_price > 0 else price
+                # self.print(f"{close_price=} {price=}")
+                self._close_position(self.position, close_price, timestamp, "top pnl reached")
+                self.position.top_pnl = 0.0
+                self.position.close_price = 0
+                # self.position.close_price = price
+        else:
+            self.position.close_price = 0
 
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
@@ -824,12 +903,17 @@ class MarketMakingSimulator:
         if not self.prediction_module:
             self.print(f"No prediction module, WTF?")
             return
-        if prediction.trend_strength < self.order_web_counter.trend_treshold:
-            if self.position.total_size > 0:
-                self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
-        elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
-            if self.position.total_size < 0:
-                self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
+        # if self.position.total_size > 0:
+        #     if prediction.trend_strength < self.order_web_counter.trend_treshold:
+        #         self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
+        # elif self.position.total_size < 0:
+        #     if prediction.trend_strength > -self.order_web_counter.trend_treshold:
+        #         self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
+        # if prediction.trend_strength < self.order_web_counter.trend_treshold:
+        #         self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
+        # elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
+        #     if self.position.total_size < 0:
+        #         self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
         # Update market indicators
         self.order_web_counter.update_market_indicators(df, candle_index)
         
@@ -939,7 +1023,11 @@ class MarketMakingSimulator:
             sharpe_ratio=sharpe_ratio,
             final_balance=self.balance,
             equity_curve=self.equity_curve,
-            regime_performance={}  # Would need to be populated
+            regime_performance={},
+            stop_losses=self.stop_losses,
+            take_profits=self.take_profits,
+            pnl_limits=self.pnl_limits,
+            trend_strength_exits=self.trend_strength_exits  # Would need to be populated
         )
 
 
@@ -949,7 +1037,8 @@ class MarketMakingSimulator:
 
 def simulate_market_making(historical_data: pd.DataFrame, 
                           start_balance: float = 1000.0,
-                          max_leverage: float = 3.0) -> TradingResult:
+                          max_leverage: float = 3.0,
+                          source_name: str = "") -> TradingResult:
     """Run the complete market making simulation"""
     candles = []
     for _, row in historical_data.iterrows():
@@ -964,7 +1053,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
             row['volume_usd']
         ])
         candles.append(candle)
-
+    print(f"{len(candles)=}")
     # Initialize simulator
     simulator = MarketMakingSimulator(
         start_balance=start_balance,
@@ -980,15 +1069,127 @@ def simulate_market_making(historical_data: pd.DataFrame,
     
     # Prepare prediction module reference from simulator
     prediction_module = simulator.prediction_module
-
+    print(f"{os.cpu_count()=}")
+    # Build cache filename for precomputed predictions based on data source and settings
+    timeframe = int(config['SETTINGS'].get('TIMEFRAME', 3))
+    sec_mult = int(config['SETTINGS'].get('SEC_CANDLE_MULTIPLIER', 40))
+    base_name = Path(source_name).stem if source_name else f"candles_{len(historical_data)}"
+    tf_label = '1s' if timeframe == 0 else f"{timeframe}m" if timeframe < 60 else f"{timeframe//60}H"
+    cache_name = f"pred_cache_{base_name}_{tf_label}"
+    if timeframe == 0:
+        cache_name += f"_secx{sec_mult}"
+    cache_path = f"{cache_name}.json"
+    print(f"{cache_path=}")
+    # Precompute predictions in parallel threads to utilize multiple CPU cores
+    sim_procs = max(1, (os.cpu_count() or 2) // 2)
+    
+    print(f"{sim_procs=}")
+    lookback = prediction_module.lookback_size
+    indices = list(range(lookback, len(candles)))
+    precomputed_predictions: list[Optional[PredictionResult]] = [None] * len(candles)
+    # Try loading from cache first
+    cache_loaded = False
+    if os.path.exists(cache_path):
+        try:
+            with open(cache_path, 'r') as f:
+                cache = json.load(f)
+            meta = cache.get('meta', {})
+            if meta.get('num_candles') == len(candles) and meta.get('lookback') == lookback and meta.get('tf_label') == tf_label and meta.get('sec_mult') == (sec_mult if timeframe == 0 else None):
+                items = cache.get('predictions', [])
+                for item in items:
+                    i = int(item['i'])
+                    # Rebuild PredictionResult
+                    regime_str = item.get('regime')
+                    regime = MarketRegime(regime_str) if regime_str in [e.value for e in MarketRegime] else MarketRegime[regime_str]
+                    pr = PredictionResult(
+                        regime=regime,
+                        volatility_score=float(item['volatility_score']),
+                        trend_strength=float(item['trend_strength']),
+                        confidence=float(item['confidence']),
+                        recommended_action=item['recommended_action'],
+                        price_targets=item.get('price_targets', {}),
+                        timestamp=pd.to_datetime(item['timestamp']) if item.get('timestamp') else None,
+                        resistance=item.get('resistance'),
+                        support=item.get('support')
+                    )
+                    precomputed_predictions[i] = pr
+                num_predictions = len(candles) - lookback * 3
+                if num_predictions > len(indices) - lookback:
+                    cache_loaded = True
+                    print(f"Loaded {num_predictions} predictions from {cache_path}")
+                else:
+                    print(f"Loaded {num_predictions} predictions from {cache_path}, but expected {len(indices) - lookback}")
+                    print(f"Run caching again...")
+        except Exception as e:
+            print(f"Failed to load prediction cache {cache_path}: {e}")
+    if not cache_loaded and indices:
+        # Multiprocessing: shard indices and compute in separate processes, each with its own module
+        # Build shards
+        procs = max(1, sim_procs)
+        shard_size = max(1, len(indices) // procs)
+        shards = [indices[i:i + shard_size] for i in range(0, len(indices), shard_size)]
+        # Launch processes (use initializer to build one module per process)
+        ctx = mp.get_context("spawn")
+        
+        with ProcessPoolExecutor(max_workers=procs, mp_context=ctx, initializer=_init_prediction_worker, initargs=(candles, sys.argv[1])) as pool:
+            # Flatten map over all indices for better load balance
+            future_map = {pool.submit(compute_prediction_index, i): i for i in indices}
+            for fut, i in future_map.items():
+                try:
+                    pr = fut.result()
+                    precomputed_predictions[i] = pr
+                except Exception as e:
+                    print(f"Process index {i} failed: {e}")
+        # Save cache to disk
+        try:
+            serializable = []
+            for i in indices:
+                pred = precomputed_predictions[i]
+                if pred is None:
+                    continue
+                serializable.append({
+                    'i': i,
+                    'regime': pred.regime.value,
+                    'volatility_score': float(pred.volatility_score),
+                    'trend_strength': float(pred.trend_strength),
+                    'confidence': float(pred.confidence),
+                    'recommended_action': pred.recommended_action,
+                    'price_targets': pred.price_targets,
+                    'timestamp': pred.timestamp.isoformat() if pred.timestamp is not None else None,
+                    'resistance': pred.resistance,
+                    'support': pred.support
+                })
+            meta = {
+                'num_candles': len(candles),
+                'lookback': lookback,
+                'tf_label': tf_label,
+                'sec_mult': sec_mult if timeframe == 0 else None,
+                'source_name': base_name
+            }
+            with open(cache_path, 'w') as f:
+                json.dump({'meta': meta, 'predictions': serializable}, f)
+            print(f"Saved {len(serializable)} predictions to {cache_path}")
+        except Exception as e:
+            print(f"Failed to save prediction cache {cache_path}: {e}")
     # Run simulation
+    tot_len = len(candles)
+    percents = []
     for i, candle in enumerate(candles):
+        percent = (i / tot_len * 100) // 1 if i > 0 else 0
+        if percent not in percents:
+            percents.append(percent)
+            print(f"Progress: {percent}%")
+            print(f"Stop Losses: {simulator.stop_losses['i']} Volume: ${simulator.stop_losses['volume']:,.2f} PnL: ${simulator.stop_losses['pnl']:,.2f}")
+            print(f"Take Profits: {simulator.take_profits['i']} Volume: ${simulator.take_profits['volume']:,.2f} PnL: ${simulator.take_profits['pnl']:,.2f}")
+            print(f"PnL Limits: {simulator.pnl_limits['i']} Volume: ${simulator.pnl_limits['volume']:,.2f} PnL: ${simulator.pnl_limits['pnl']:,.2f}")
+            print(f"Trend Strength Exits: {simulator.trend_strength_exits['i']} Volume: ${simulator.trend_strength_exits['volume']:,.2f} PnL: ${simulator.trend_strength_exits['pnl']:,.2f}")
         if i < prediction_module.lookback_size:
             continue  # Skip initial candles for indicator calculation
-        
         # Get regime prediction
-        prediction = prediction_module._predict_single_candle(i)
-        
+        prediction = precomputed_predictions[i]
+        if prediction is None:
+            # Fallback (shouldn't happen)
+            prediction = prediction_module._predict_single_candle(i)
         # Track breakout statistics (compare current prediction with next candle)
         if i < len(candles) - 1:  # Make sure we have a next candle
             next_candle = candles[i + 1]
@@ -996,23 +1197,25 @@ def simulate_market_making(historical_data: pd.DataFrame,
         
         # Simulate trading for this candle
         simulator.simulate_candle(candle, prediction, prediction_module.candles_df, i)
-    
+
     # Plot performance visualization
     pnl = simulator.position.get_pnl(prediction_module.candles_df.iloc[-1].close)
     simulator.balance = simulator.balance + pnl
-    simulator.plot_performance()
+    filepath = f"trading_performance_{int(time.time() * 1000)}.png"
+    simulator.plot_performance(filepath)
     
     # Display breakout statistics
-    simulator.print_breakout_statistics()
+    # simulator.print_breakout_statistics()
     
     return simulator.get_results()
 
 if __name__ == "__main__":
     # Load historical data
-    df = pd.read_csv('historical_3m_BTC_365d.csv', index_col=0, parse_dates=True)
+    source_name = 'historical_1s_BTC_90d.csv'
+    df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     
     # Run simulation
-    results = simulate_market_making(df)
+    results = simulate_market_making(df, source_name=source_name)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")
@@ -1025,3 +1228,7 @@ if __name__ == "__main__":
     print(f"Average Loss: ${results.avg_loss:,.2f}")
     print(f"Max Drawdown: {results.max_drawdown:.2%}")
     print(f"Sharpe Ratio: {results.sharpe_ratio:.3f}") 
+    print(f"Stop Losses: {results.stop_losses['i']} Volume: ${results.stop_losses['volume']:,.2f} PnL: ${results.stop_losses['pnl']:,.2f}")
+    print(f"Take Profits: {results.take_profits['i']} Volume: ${results.take_profits['volume']:,.2f} PnL: ${results.take_profits['pnl']:,.2f}")
+    print(f"PnL Limits: {results.pnl_limits['i']} Volume: ${results.pnl_limits['volume']:,.2f} PnL: ${results.pnl_limits['pnl']:,.2f}")
+    print(f"Trend Strength Exits: {results.trend_strength_exits['i']} Volume: ${results.trend_strength_exits['volume']:,.2f} PnL: ${results.trend_strength_exits['pnl']:,.2f}")

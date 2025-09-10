@@ -1,4 +1,5 @@
 import pandas as pd
+from core.enums import timeframes
 # from clients.okx import OKXClient
 
 # import configparser
@@ -10,17 +11,6 @@ import pandas as pd
 
 
 class DataFetcher:
-    timeframes = {
-    3: '3m',
-    5: '5m',
-    15: '15m', 
-    30: '30m',
-    60: '1H',
-    120: '2H',
-    240: '4H',
-    480: '8H',
-    720: '12H',
-    1440: '1D'}
 
     def __init__(self, client, symbol='BTC', days=30):
         self.symbol = symbol
@@ -45,7 +35,7 @@ class DataFetcher:
         # Initialize OKX client
         
         
-        timeframe_name = self.timeframes[timeframe]
+        timeframe_name = timeframes[timeframe]
         all_data = {}
         
         try:
