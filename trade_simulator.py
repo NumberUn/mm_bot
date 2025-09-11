@@ -81,6 +81,19 @@ def compute_prediction_index(i: int):
         pr = None
     return pr
 
+def compute_prediction_chunk(start_idx: int, end_idx: int) -> list:
+    """Compute predictions for [start_idx, end_idx) using process-global module.
+    Returns a list aligned to the range, containing PredictionResult or None.
+    """
+    out: list = []
+    for i in range(start_idx, end_idx):
+        try:
+            pr = _PM._predict_single_candle(i)
+        except Exception:
+            pr = None
+        out.append(pr)
+    return out
+
 @dataclass
 class AccumulatingPosition:
     """Single accumulating position for market making"""
@@ -1159,28 +1172,31 @@ def simulate_market_making(historical_data: pd.DataFrame,
             print(f"Failed to load prediction cache {cache_path}: {e}")
     if not cache_loaded and indices:
         # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
-        procs = max(1, sim_procs)
+        # choose chunk size to limit task overhead while keeping load balanced
+        chunk = max(10000, len(indices) // max(1, sim_procs))
+        ranges = [(s, min(s + chunk, len(candles))) for s in range(lookback, len(candles), chunk)]
         if is_linux:
             ctx = mp.get_context('fork')
-            with ProcessPoolExecutor(max_workers=procs, mp_context=ctx) as pool:
-                future_map = {pool.submit(compute_prediction_index, i): i for i in indices}
-                for fut, i in future_map.items():
-                    print(f"Process index {i} started")
+            with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx) as pool:
+                futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
+                for s, e, fut in futures:
                     try:
-                        pr = fut.result()
-                        precomputed_predictions[i] = pr
+                        res_list = fut.result()
+                        for offset, pr in enumerate(res_list):
+                            precomputed_predictions[s + offset] = pr
                     except Exception as e:
-                        print(f"Process index {i} failed: {e}")
+                        print(f"Process chunk {s}-{e} failed: {e}")
         else:
             ctx = mp.get_context('spawn')
-            with ProcessPoolExecutor(max_workers=procs, mp_context=ctx, initializer=_init_prediction_worker, initargs=(candles, sys.argv[1])) as pool:
-                future_map = {pool.submit(compute_prediction_index, i): i for i in indices}
-                for fut, i in future_map.items():
+            with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx, initializer=_init_prediction_worker, initargs=(candles, sys.argv[1])) as pool:
+                futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
+                for s, e, fut in futures:
                     try:
-                        pr = fut.result()
-                        precomputed_predictions[i] = pr
+                        res_list = fut.result()
+                        for offset, pr in enumerate(res_list):
+                            precomputed_predictions[s + offset] = pr
                     except Exception as e:
-                        print(f"Process index {i} failed: {e}")
+                        print(f"Process chunk {s}-{e} failed: {e}")
         # Save cache to disk
         try:
             serializable = []
