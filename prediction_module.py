@@ -384,13 +384,13 @@ class PredictionModule:
         trend_strength = self.calculate_trend_strength(df, candle_index)
         
         # Determine regime
-        regime = self.determine_market_regime(df, volatility_score, trend_strength)
-        confidence = self.calculate_confidence(df, regime, candle_index)
-        recommended_action = self.get_recommended_action(regime)
+        # regime = self.determine_market_regime(df, volatility_score, trend_strength)
+        # confidence = self.calculate_confidence(df, regime, candle_index)
+        # recommended_action = self.get_recommended_action(regime)
         
         # Debug regime decision
-        if self.debug:
-            self.print(f"REGIME: {regime}, Confidence: {confidence:.3f}, Volatility: {volatility_score:.3f}, Trend: {trend_strength:.3f}")
+        # if self.debug:
+            # self.print(f"REGIME: {regime}, Confidence: {confidence:.3f}, Volatility: {volatility_score:.3f}, Trend: {trend_strength:.3f}")
         price_targets = self.calculate_price_targets(df, candle_index)
         
         # Get timestamp for this candle
@@ -398,11 +398,11 @@ class PredictionModule:
         
         # Create prediction result
         result = PredictionResult(
-            regime=regime,
+            # regime=regime,
             volatility_score=volatility_score,
             trend_strength=trend_strength,
-            confidence=confidence,
-            recommended_action=recommended_action,
+            # confidence=confidence,
+            # recommended_action=recommended_action,
             price_targets=price_targets,
             timestamp=current_timestamp,
             resistance=price_targets['resistance'],
@@ -564,11 +564,13 @@ class PredictionModule:
         else:
             slope = 0.0
         
-        # Normalize slope to -1 to 1 range
+        # Normalize slope to -1 to 1 range with guards
         price_range = recent_prices.max() - recent_prices.min()
-        normalized_slope = slope / (price_range / len(recent_prices))
-        
-        return normalized_slope
+        if price_range <= 1e-12 or len(recent_prices) <= 1:
+            return 0.0
+        denom = max(price_range / len(recent_prices), 1e-12)
+        normalized_slope = slope / denom
+        return float(normalized_slope) if np.isfinite(normalized_slope) else 0.0
     
     def _normalize_indicator(self, value: float, historical_values: pd.Series, method: str = 'zscore') -> float:
         """Normalize an indicator value to a standard scale without clipping"""
@@ -741,7 +743,7 @@ class PredictionModule:
         # MACD momentum (change over time)
         macd_momentum_window = self.indicators_params['macd_signal'] * 2  # 18 periods
         macd_shifted = df['macd'].iloc[candle_index - macd_momentum_window]
-        macd_momentum = (macd_current - macd_shifted) / abs(macd_shifted)
+        macd_momentum = 0.0 if abs(macd_shifted) <= 1e-12 else (macd_current - macd_shifted) / abs(macd_shifted)
         
         # Normalize using long-term market extremes if available
         if self.extremes_calculator and hasattr(self.extremes_calculator, 'extremes'):
@@ -1052,13 +1054,28 @@ class PredictionModule:
         max_score = max(regime_scores.values()) if regime_scores else 1.0
         
         if max_score > 0:
-            temperature = 2.0  # Reduced for more decisive selection
-            exp_scores = {regime: math.exp(score / temperature) for regime, score in regime_scores.items()}
-            sum_exp_scores = sum(exp_scores.values())
-            
-            # Normalize to probabilities - preserve full information
-            for regime in regime_scores:
-                regime_scores[regime] = exp_scores[regime] / sum_exp_scores
+            # Numerically stable softmax: shift by max, clamp exponent argument, and guard temperature
+            temperature = max(1e-6, 2.0)
+            shift = max_score
+            exp_scores = {}
+            for regime, score in regime_scores.items():
+                x = (score - shift) / temperature
+                # Clamp to avoid overflow/underflow in exp
+                x = max(-60.0, min(60.0, x))
+                try:
+                    exp_scores[regime] = math.exp(x)
+                except OverflowError:
+                    exp_scores[regime] = 0.0 if x < 0 else float('inf')
+            sum_exp_scores = sum(v for v in exp_scores.values() if np.isfinite(v))
+            # Normalize to probabilities
+            if sum_exp_scores <= 0 or not np.isfinite(sum_exp_scores):
+                n = len(regime_scores) if regime_scores else 1
+                for regime in regime_scores:
+                    regime_scores[regime] = 1.0 / n
+            else:
+                for regime in regime_scores:
+                    val = exp_scores.get(regime, 0.0) / sum_exp_scores
+                    regime_scores[regime] = float(val) if np.isfinite(val) else 0.0
         else:
             # If all scores are zero, give equal probability
             for regime in regime_scores:

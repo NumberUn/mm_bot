@@ -254,7 +254,6 @@ class MarketMakingSimulator:
     
     def __init__(self, 
                  start_balance: float = 10000.0,
-                 max_leverage: float = 3.0,
                  exchange_fee_maker: float = 0.0002,
                  exchange_fee_taker: float = 0.0005,
                  min_web_depth: int = 8,
@@ -276,7 +275,6 @@ class MarketMakingSimulator:
         self.start_balance = start_balance
         self.algo_mode = algo_mode
         self.balance = start_balance
-        self.max_leverage = max_leverage
         self.exchange_fee_maker = exchange_fee_maker
         self.exchange_fee_taker = exchange_fee_taker
         self.min_web_depth = min_web_depth
@@ -301,6 +299,7 @@ class MarketMakingSimulator:
         self.pnl_cream = float(settings['PNL_CREAM'])
         self.pnl_step = float(settings['PNL_STEP'])
         self.volume = 0
+        self.fees = 0
         self.stop_losses = {'i': 0, 'volume': 0, 'pnl': 0}
         self.take_profits = {'i': 0, 'volume': 0, 'pnl': 0}
         self.pnl_limits = {'i': 0, 'volume': 0, 'pnl': 0}
@@ -505,17 +504,10 @@ class MarketMakingSimulator:
         self.volume += trade_value
         if order.is_algo_order:
             fees = trade_value * self.exchange_fee_taker
-            if order.order_type == OrderType.BID:
-                execution_price *= (1 + self.exchange_fee_taker)
-            else:
-                execution_price *= (1 - self.exchange_fee_taker)
         else:
             fees = trade_value * self.exchange_fee_maker
-            if order.order_type == OrderType.BID:
-                execution_price *= (1 + self.exchange_fee_maker)
-            else:
-                execution_price *= (1 - self.exchange_fee_maker)
-
+        self.fees += fees
+        self.position.realized_pnl -= fees
         if order.order_type == OrderType.BID:
             # Buying - deduct from balance
             
@@ -614,7 +606,7 @@ class MarketMakingSimulator:
             fees = trade_value * self.exchange_fee_maker
         else:
             fees = trade_value * self.exchange_fee_taker
-        pnl -= fees
+        self.fees += fees
         if reason == "stop_loss":
             self.stop_losses['volume'] += trade_value
             self.stop_losses['pnl'] += pnl
@@ -633,7 +625,7 @@ class MarketMakingSimulator:
             self.trend_strength_exits['i'] += 1
 
         # Update balance
-        self.balance += pnl
+        self.balance += pnl - fees
         self.print(f"Close pos {reason} sz {round(position.total_size, 5)} pnl {round(pnl, 2)} fee {round(fees, 2)} bal {int(self.balance)} px {round(exit_price, 2)} avpx {round(position.avg_entry_price, 2)} vol {int(self.volume)}")
         
         # # Circuit breaker - stop trading if losses exceed 50% of starting balance
@@ -677,9 +669,9 @@ class MarketMakingSimulator:
     def plot_performance(self, save_path: str = "trading_performance.png"):
         """Plot trading performance visualization"""
         
-        # Create figure with subplots
-        fig = plt.figure(figsize=(15, 15))
-        gs = GridSpec(4, 2, figure=fig)
+        # Create figure with structured subplots (Equity | Drawdown/Returns | Summaries)
+        fig = plt.figure(figsize=(16, 12), constrained_layout=True)
+        gs = GridSpec(3, 2, figure=fig, height_ratios=[1.2, 1.0, 1.0])
         
         # Get Bitcoin data for proper timestamp alignment
         btc_data = None
@@ -707,64 +699,31 @@ class MarketMakingSimulator:
             print("Using artificial timestamps as fallback")
             btc_timestamps = pd.date_range(start='2025-06-01', periods=len(self.equity_curve), freq='3min')
         
-        # 1. Balance Curve
-        ax1 = fig.add_subplot(gs[0, :])
-        ax1.plot(btc_timestamps, self.equity_curve, 'b-', linewidth=1.5, label='Account Balance')
-        ax1.axhline(y=self.start_balance, color='r', linestyle='--', alpha=0.7, label='Starting Balance')
-        ax1.set_title('Account Balance Over Time', fontsize=14, fontweight='bold')
-        ax1.set_ylabel('Balance ($)', fontsize=12)
-        ax1.legend()
-        ax1.grid(True, alpha=0.3)
+        # 1. Balance Curve (top, full width)
+        ax_equity = fig.add_subplot(gs[0, :])
+        ax_equity.plot(btc_timestamps, self.equity_curve, 'b-', linewidth=1.5, label='Account Balance')
+        ax_equity.axhline(y=self.start_balance, color='r', linestyle='--', alpha=0.7, label='Starting Balance')
+        ax_equity.set_title('Account Balance Over Time', fontsize=14, fontweight='bold')
+        ax_equity.set_ylabel('Balance ($)', fontsize=12)
+        ax_equity.legend()
+        ax_equity.grid(True, alpha=0.3)
         
         # Format x-axis - adjust based on data span
         if btc_timestamps is not None and len(btc_timestamps) > 0:
             # Calculate the data span
             data_span = (btc_timestamps[-1] - btc_timestamps[0]).days
             if data_span > 60:  # More than 2 months
-                ax1.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-                ax1.xaxis.set_major_locator(mdates.WeekdayLocator(interval=1))
+                ax_equity.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+                ax_equity.xaxis.set_major_locator(mdates.WeekdayLocator(interval=1))
             else:
-                ax1.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-                ax1.xaxis.set_major_locator(mdates.DayLocator(interval=2))
+                ax_equity.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+                ax_equity.xaxis.set_major_locator(mdates.DayLocator(interval=2))
         else:
-            ax1.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-            ax1.xaxis.set_major_locator(mdates.DayLocator(interval=1))
-        plt.setp(ax1.xaxis.get_majorticklabels(), rotation=45)
-        
-        # 2. Configuration settings from config.ini (sanitized)
-        ax2 = fig.add_subplot(gs[1, :])
-        ax2.axis('off')
-        # Build settings text from all sections
-        try:
-            def _mask_value(key: str, value: str) -> str:
-                k = (key or '').lower()
-                v = str(value)
-                if any(s in k for s in ['secret', 'passphrase', 'password', 'token', 'api_key', 'apikey', 'key']):
-                    # keep last 4 chars
-                    tail = v[-4:] if len(v) > 4 else ''
-                    return ('*' * max(6, len(v) - 4)) + tail
-                return v
-
-            cfg_lines = []
-            for section in config.sections():
-                cfg_lines.append(f"[{section}]")
-                for key, value in config[section].items():
-                    safe_val = _mask_value(key, value)
-                    cfg_lines.append(f"{key} = {safe_val}")
-                cfg_lines.append("")
-            settings_text = "\n".join(cfg_lines) if cfg_lines else "(no settings found)"
-        except Exception:
-            settings_text = "(failed to load config settings)"
-        ax2.set_title('Config settings (config.ini)', fontsize=14, fontweight='bold')
-        # Draw as a left-aligned monospaced block inside its own panel
-        ax2.set_xlim(0, 1)
-        ax2.set_ylim(0, 1)
-        ax2.text(0.02, 0.98, settings_text, ha='left', va='top', transform=ax2.transAxes,
-                 fontfamily='monospace', fontsize=9,
-                 bbox=dict(boxstyle='round,pad=0.4', facecolor='white', alpha=0.8))
-        
-        # 3. Drawdown
-        ax3 = fig.add_subplot(gs[2, 0])
+            ax_equity.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+            ax_equity.xaxis.set_major_locator(mdates.DayLocator(interval=1))
+        plt.setp(ax_equity.xaxis.get_majorticklabels(), rotation=45)
+        # 2. Drawdown (middle-left)
+        ax_draw = fig.add_subplot(gs[1, 0])
         drawdown_series = []
         peak = self.start_balance
         for balance in self.equity_curve:
@@ -773,27 +732,26 @@ class MarketMakingSimulator:
             drawdown = (peak - balance) / peak * 100
             drawdown_series.append(drawdown)
         
-        ax3.fill_between(btc_timestamps, drawdown_series, 0, alpha=0.3, color='red')
-        ax3.plot(btc_timestamps, drawdown_series, 'r-', linewidth=1)
-        ax3.set_title('Drawdown (%)', fontsize=14, fontweight='bold')
-        ax3.set_ylabel('Drawdown (%)', fontsize=12)
-        ax3.grid(True, alpha=0.3)
+        ax_draw.fill_between(btc_timestamps, drawdown_series, 0, alpha=0.3, color='red')
+        ax_draw.plot(btc_timestamps, drawdown_series, 'r-', linewidth=1)
+        ax_draw.set_title('Drawdown (%)', fontsize=14, fontweight='bold')
+        ax_draw.set_ylabel('Drawdown (%)', fontsize=12)
+        ax_draw.grid(True, alpha=0.3)
         # Same date formatting as other charts
         if btc_timestamps is not None and len(btc_timestamps) > 0:
             data_span = (btc_timestamps[-1] - btc_timestamps[0]).days
             if data_span > 60:
-                ax3.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-                ax3.xaxis.set_major_locator(mdates.WeekdayLocator(interval=1))
+                ax_draw.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+                ax_draw.xaxis.set_major_locator(mdates.WeekdayLocator(interval=1))
             else:
-                ax3.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-                ax3.xaxis.set_major_locator(mdates.DayLocator(interval=2))
+                ax_draw.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+                ax_draw.xaxis.set_major_locator(mdates.DayLocator(interval=2))
         else:
-            ax3.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-            ax3.xaxis.set_major_locator(mdates.DayLocator(interval=1))
-        plt.setp(ax3.xaxis.get_majorticklabels(), rotation=45)
-        
-        # 4. Returns Distribution (excluding zeros)
-        ax4 = fig.add_subplot(gs[2, 1])
+            ax_draw.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
+            ax_draw.xaxis.set_major_locator(mdates.DayLocator(interval=1))
+        plt.setp(ax_draw.xaxis.get_majorticklabels(), rotation=45)
+        # 3. Returns Distribution (middle-right)
+        ax_ret = fig.add_subplot(gs[1, 1])
         returns = np.diff(self.equity_curve)
         # Filter out zero returns with a small threshold to avoid floating point issues
         threshold = 0.01  # Consider changes less than $0.01 as zero
@@ -802,26 +760,26 @@ class MarketMakingSimulator:
         if len(non_zero_returns) > 0:
             # Use fewer bins to better show the distribution
             bins = min(30, len(non_zero_returns) // 10) if len(non_zero_returns) > 50 else 10
-            ax4.hist(non_zero_returns, bins=bins, alpha=0.7, color='blue', edgecolor='black')
-            ax4.axvline(x=0, color='red', linestyle='--', alpha=0.7)
-            ax4.set_title(f'Returns Distribution (>{threshold:.2f}$)', fontsize=14, fontweight='bold')
-            ax4.set_xlabel('Return ($)', fontsize=12)
-            ax4.set_ylabel('Frequency', fontsize=12)
-            ax4.grid(True, alpha=0.3)
+            ax_ret.hist(non_zero_returns, bins=bins, alpha=0.7, color='blue', edgecolor='black')
+            ax_ret.axvline(x=0, color='red', linestyle='--', alpha=0.7)
+            ax_ret.set_title(f'Returns Distribution (>{threshold:.2f}$)', fontsize=14, fontweight='bold')
+            ax_ret.set_xlabel('Return ($)', fontsize=12)
+            ax_ret.set_ylabel('Frequency', fontsize=12)
+            ax_ret.grid(True, alpha=0.3)
             
             # Add some statistics on the plot
             mean_return = np.mean(non_zero_returns)
             std_return = np.std(non_zero_returns)
-            ax4.text(0.02, 0.98, f'Mean: ${mean_return:.2f}\nStd: ${std_return:.2f}\nCount: {len(non_zero_returns)}', 
-                    transform=ax4.transAxes, verticalalignment='top', fontsize=10,
+            ax_ret.text(0.02, 0.98, f'Mean: ${mean_return:.2f}\nStd: ${std_return:.2f}\nCount: {len(non_zero_returns)}', 
+                    transform=ax_ret.transAxes, verticalalignment='top', fontsize=10,
                     bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=0.8))
         else:
-            ax4.text(0.5, 0.5, 'No significant returns to display', ha='center', va='center', transform=ax4.transAxes)
-            ax4.set_title('Returns Distribution (Non-Zero)', fontsize=14, fontweight='bold')
+            ax_ret.text(0.5, 0.5, 'No significant returns to display', ha='center', va='center', transform=ax_ret.transAxes)
+            ax_ret.set_title('Returns Distribution (Non-Zero)', fontsize=14, fontweight='bold')
         
-        # 5. Performance Metrics
-        ax5 = fig.add_subplot(gs[3, :])
-        ax5.axis('off')
+        # 4a. Performance Metrics (bottom-left)
+        ax_summary = fig.add_subplot(gs[2, 0])
+        ax_summary.axis('off')
         
         # Calculate metrics
         total_return = (self.balance - self.start_balance) / self.start_balance * 100
@@ -857,11 +815,32 @@ class MarketMakingSimulator:
         Profit Factor: {abs(avg_win * winning_trades / (avg_loss * losing_trades)):.4f} (if avg_loss != 0)
         """
         
-        ax5.text(0.05, 0.95, summary_text, transform=ax5.transAxes, fontsize=12,
-                verticalalignment='top', fontfamily='monospace',
-                bbox=dict(boxstyle="round,pad=0.5", facecolor="lightgray", alpha=0.8))
+        ax_summary.text(0.05, 0.95, summary_text, transform=ax_summary.transAxes, fontsize=12,
+                        verticalalignment='top', fontfamily='monospace',
+                        bbox=dict(boxstyle="round,pad=0.5", facecolor="lightgray", alpha=0.8))
+
+        # 4b. Trading Stats + Fees + Key Settings (bottom-right)
+        ax_stats = fig.add_subplot(gs[2, 1])
+        ax_stats.axis('off')
+        stats_text = f"""
+        TRADING STATS
         
-        plt.tight_layout()
+        Stop Losses: {self.stop_losses['i']}  | Volume: ${self.stop_losses['volume']:,.2f}  | PnL: ${self.stop_losses['pnl']:,.2f}
+        Take Profits: {self.take_profits['i']}  | Volume: ${self.take_profits['volume']:,.2f}  | PnL: ${self.take_profits['pnl']:,.2f}
+        PnL Limits: {self.pnl_limits['i']}  | Volume: ${self.pnl_limits['volume']:,.2f}  | PnL: ${self.pnl_limits['pnl']:,.2f}
+        Trend Exits: {self.trend_strength_exits['i']}  | Volume: ${self.trend_strength_exits['volume']:,.2f}  | PnL: ${self.trend_strength_exits['pnl']:,.2f}
+        Fees Paid: ${self.fees:,.2f}
+        Total Volume, $: ${self.volume:,.2f}
+
+        SETTINGS
+
+        """
+        for key, value in config['SETTINGS'].items():
+            stats_text += f"\n{key}: {value}"
+        ax_stats.text(0.05, 0.95, stats_text, transform=ax_stats.transAxes, fontsize=11,
+                      verticalalignment='top', fontfamily='monospace',
+                      bbox=dict(boxstyle="round,pad=0.5", facecolor="white", alpha=0.8))
+        
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
         plt.show()
         
@@ -915,11 +894,11 @@ class MarketMakingSimulator:
 
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
-        message += f"Regime: {prediction.regime}\n"
+        # message += f"Regime: {prediction.regime}\n"
         message += f"Volatility score: {prediction.volatility_score}\n"
         message += f"Trend strength: {prediction.trend_strength}\n"
-        message += f"Confidence: {prediction.confidence}\n"
-        message += f"Recommended action: {prediction.recommended_action}\n"
+        # message += f"Confidence: {prediction.confidence}\n"
+        # message += f"Recommended action: {prediction.recommended_action}\n"
         message += f"Resistance: {prediction.price_targets['resistance']}\n"
         message += f"Support: {prediction.price_targets['support']}\n"
         message += f"BB upper: {prediction.price_targets['bb_upper']}\n"
@@ -1068,7 +1047,6 @@ class MarketMakingSimulator:
 
 def simulate_market_making(historical_data: pd.DataFrame, 
                           start_balance: float = 1000.0,
-                          max_leverage: float = 3.0,
                           source_name: str = "") -> TradingResult:
     """Run the complete market making simulation"""
     # ensure minimal memory usage for simulation dataframe
@@ -1090,10 +1068,12 @@ def simulate_market_making(historical_data: pd.DataFrame,
     # Initialize simulator
     simulator = MarketMakingSimulator(
         start_balance=start_balance,
-        max_leverage=max_leverage,
+        exchange_fee_maker=0.0002,
+        exchange_fee_taker=0.0005,
         candles=candles
     )
-    telegram.send_message(f"Simulator initialized", TG_Groups.MainGroup)
+    if config['SETTINGS']['ENV'] != 'TEST_MM_BOT_LOCAL':
+        telegram.send_message(f"Simulator initialized", TG_Groups.MainGroup)
     
     # Convert DataFrame to candles and initialize prediction module
     
@@ -1129,7 +1109,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
     cache_path = f"{cache_name}.json"
     print(f"{cache_path=}")
     # Precompute predictions in parallel threads to utilize multiple CPU cores
-    sim_procs = max(1, (os.cpu_count() or 2) - 3)
+    sim_procs = max(1, (os.cpu_count() or 2) - 2)
     
     print(f"{sim_procs=}")
     lookback = prediction_module.lookback_size
@@ -1147,21 +1127,21 @@ def simulate_market_making(historical_data: pd.DataFrame,
                 for item in items:
                     i = int(item['i'])
                     # Rebuild PredictionResult
-                    regime_str = item.get('regime')
-                    regime = MarketRegime(regime_str) if regime_str in [e.value for e in MarketRegime] else MarketRegime[regime_str]
+                    # regime_str = item.get('regime')
+                    # regime = MarketRegime(regime_str) if regime_str in [e.value for e in MarketRegime] else MarketRegime[regime_str]
                     pr = PredictionResult(
-                        regime=regime,
+                        # regime=regime,
                         volatility_score=float(item['volatility_score']),
                         trend_strength=float(item['trend_strength']),
-                        confidence=float(item['confidence']),
-                        recommended_action=item['recommended_action'],
+                        # confidence=float(item['confidence']),
+                        # recommended_action=item['recommended_action'],
                         price_targets=item.get('price_targets', {}),
                         timestamp=pd.to_datetime(item['timestamp']) if item.get('timestamp') else None,
                         resistance=item.get('resistance'),
                         support=item.get('support')
                     )
                     precomputed_predictions[i] = pr
-                num_predictions = len(candles) - lookback * 3
+                num_predictions = len(candles)
                 if num_predictions > len(indices) - lookback:
                     cache_loaded = True
                     print(f"Loaded {num_predictions} predictions from {cache_path}")
@@ -1206,11 +1186,11 @@ def simulate_market_making(historical_data: pd.DataFrame,
                     continue
                 serializable.append({
                     'i': i,
-                    'regime': pred.regime.value,
+                    # 'regime': pred.regime.value,
                     'volatility_score': float(pred.volatility_score),
                     'trend_strength': float(pred.trend_strength),
-                    'confidence': float(pred.confidence),
-                    'recommended_action': pred.recommended_action,
+                    # 'confidence': float(pred.confidence),
+                    # 'recommended_action': pred.recommended_action,
                     'price_targets': pred.price_targets,
                     'timestamp': pred.timestamp.isoformat() if pred.timestamp is not None else None,
                     'resistance': pred.resistance,
@@ -1241,6 +1221,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
             print(f"Take Profits: {simulator.take_profits['i']} Volume: ${simulator.take_profits['volume']:,.2f} PnL: ${simulator.take_profits['pnl']:,.2f}")
             print(f"PnL Limits: {simulator.pnl_limits['i']} Volume: ${simulator.pnl_limits['volume']:,.2f} PnL: ${simulator.pnl_limits['pnl']:,.2f}")
             print(f"Trend Strength Exits: {simulator.trend_strength_exits['i']} Volume: ${simulator.trend_strength_exits['volume']:,.2f} PnL: ${simulator.trend_strength_exits['pnl']:,.2f}")
+            print(f"Fees: ${simulator.fees:,.2f}")
         if i < prediction_module.lookback_size:
             continue  # Skip initial candles for indicator calculation
         # Get regime prediction
@@ -1269,7 +1250,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 
 if __name__ == "__main__":
     # Load historical data
-    source_name = 'historical_1s_BTC_90d.csv'
+    source_name = 'historical_1s_BTC_30d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     

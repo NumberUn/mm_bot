@@ -81,16 +81,16 @@ class MMBot:
             return [], []
         candle_index = len(df) - 1
         self.order_web_counter.update_market_indicators(df, candle_index)
-        prediction = self.client.last_prediction
+        # prediction = self.client.last_prediction
         # CLOSE POSITION ON WEAK TRENDS
-        if prediction.trend_strength < self.order_web_counter.trend_treshold:
-            await self.close_position(reason='Weak trend')
-            self.bid_orders = []
-            self.ask_orders = []
-        elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
-            await self.close_position(reason='Weak trend')
-            self.bid_orders = []
-            self.ask_orders = []
+        # if prediction.trend_strength < self.order_web_counter.trend_treshold:
+        #     await self.close_position(reason='Weak trend')
+        #     self.bid_orders = []
+        #     self.ask_orders = []
+        # elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
+        #     await self.close_position(reason='Weak trend')
+        #     self.bid_orders = []
+        #     self.ask_orders = []
         # Use current orderbook mid
         # ob = self.client.get_orderbook() # TODO: get orderbook from prediction module
         # if not new_candle:

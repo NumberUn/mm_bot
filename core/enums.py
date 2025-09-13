@@ -28,11 +28,11 @@ class MarketRegime(Enum):
 
 @dataclass
 class PredictionResult:
-    regime: MarketRegime
+    # regime: MarketRegime
     volatility_score: float  # 0-1, higher = more volatile
     trend_strength: float    # -1 to 1, negative = bearish, positive = bullish
-    confidence: float        # 0-1, how confident we are in the prediction
-    recommended_action: str  # "continue_mm", "reduce_spread", "close_positions", "wait"
+    # confidence: float        # 0-1, how confident we are in the prediction
+    # recommended_action: str  # "continue_mm", "reduce_spread", "close_positions", "wait"
     price_targets: Dict[str, float]  # Support/resistance levels
     timestamp: Optional[pd.Timestamp] = None  # When this prediction was made
     resistance: Optional[float] = None

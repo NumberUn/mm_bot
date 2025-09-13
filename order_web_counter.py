@@ -42,6 +42,7 @@ class OrderWebCounter:
         self.trend_treshold = float(settings['TREND_TRESHOLD'])
         self.stop_loss_treshold = float(settings['STOPLOSS_TRESHOLD'])
         self.volatility_boost = float(settings['VOLATILITY_BOOST'])
+        self.volatility_threshold = float(settings['VOLATILITY_THRESHOLD'])
             # Order management
         self.next_order_id = last_id + 1
         self.min_size = min_size
@@ -61,7 +62,7 @@ class OrderWebCounter:
 
     def calculate_trading_parameters(self, 
             current_price: float, 
-            regime: MarketRegime, 
+            # regime: MarketRegime, 
             volatility_score: float, 
             trend_strength: float,
             position: float,
@@ -373,7 +374,7 @@ class OrderWebCounter:
         """Create a new order web around the current price"""
         last_params = self.trade_params.copy() if self.trade_params else None
         self.calculate_trading_parameters(current_price,
-                                        prediction.regime,
+                                        # prediction.regime,
                                         prediction.volatility_score,
                                         prediction.trend_strength,
                                         position,
@@ -389,9 +390,10 @@ class OrderWebCounter:
         
         # Strong trend following strategy
         if abs(prediction.trend_strength) >= self.trend_treshold:
+            if prediction.volatility_score >= self.volatility_threshold:
             # if last_params and abs(last_params['trend_strength']) >= self.trend_treshold:
             #     return [], []
-            return self.create_trend_following_web(current_price, current_time, prediction, position)
+                return self.create_trend_following_web(current_price, current_time, prediction, position)
         return [], [] # TEMPORARILY DISABLED
         # Apply orderbook depth-based spread adjustment
         depth_multiplier = self.calculate_orderbook_depth_multiplier(current_price, orderbook_data)

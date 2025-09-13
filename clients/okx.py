@@ -69,11 +69,11 @@ class OKXClient:
 
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
-        message += f"Regime: {prediction.regime}\n"
+        # message += f"Regime: {prediction.regime}\n"
         message += f"Volatility score: {prediction.volatility_score}\n"
         message += f"Trend strength: {prediction.trend_strength}\n"
-        message += f"Confidence: {prediction.confidence}\n"
-        message += f"Recommended action: {prediction.recommended_action}\n"
+        # message += f"Confidence: {prediction.confidence}\n"
+        # message += f"Recommended action: {prediction.recommended_action}\n"
         message += f"Resistance: {prediction.price_targets['resistance']}\n"
         message += f"Support: {prediction.price_targets['support']}\n"
         message += f"BB upper: {prediction.price_targets['bb_upper']}\n"
@@ -787,9 +787,14 @@ class OKXClient:
             'after': after,
             'limit': 300
         }
-        data = requests.get(url=self.BASE_URL + way, headers=self.headers, params=params).json()
-        if not data['data']:
-            self.print(data)
+        success = False
+        while not success:
+            data = requests.get(url=self.BASE_URL + way, headers=self.headers, params=params).json()
+            if not data['data']:
+                self.print(data)
+                time.sleep(0.1)
+            else:
+                success = True
         for candle in data['data']:
             if candle[-1] == '1':
                 # self.print(datetime.datetime.fromtimestamp(float(candle[0]) / 1000, datetime.timezone.utc))
@@ -1012,7 +1017,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=90)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=30)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)
