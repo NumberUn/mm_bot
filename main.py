@@ -43,6 +43,7 @@ class MMBot:
         self.slippage_treshold = float(settings['SLIPPAGE_TRESHOLD'])
         self.pnl_step = float(settings['PNL_STEP'])
         self.stop_loss = float(settings['STOP_LOSS'])
+        self.base_fee = 0.0005
             # Order web counter (shared logic with simulator
         self.risk_widen = 1.0
             # Last executed order for web anchoring
@@ -174,7 +175,7 @@ class MMBot:
         top_pnl = position['top_pnl']
         if size > 0:
             price = orderbook['bids'][0][0]
-            limit_pnl = abs(size) * price * self.client.fee_taker * self.pnl_step
+            limit_pnl = abs(size) * price * self.base_fee * self.pnl_step
             pnl = max(0.0, (price - entry_price) * size)
             # Update top pnl if we made a new high
             updated_top = top_pnl
@@ -204,7 +205,7 @@ class MMBot:
                     return
         elif size < 0:
             price = orderbook['asks'][0][0]
-            limit_pnl = abs(size) * price * self.client.fee_taker * self.pnl_step
+            limit_pnl = abs(size) * price * self.base_fee * self.pnl_step
             pnl = max(0.0, (entry_price - price) * abs(size))
             # Update top pnl if we made a new high
             updated_top = top_pnl
@@ -233,7 +234,7 @@ class MMBot:
                     await self.replace_stop_loss(stop_loss_price, abs(size), 'buy')
                     self.telegram.send_message(f"Updated buy stop loss {sz} => {abs(size)} | {px} => {stop_loss_price}", TG_Groups.Alerts)
                     return
-                    
+
     @try_exc_async
     async def replace_stop_loss(self, price, size, side):
         if side == 'sell':
