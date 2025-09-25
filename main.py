@@ -164,8 +164,8 @@ class MMBot:
             message = f"Closed long position {self.client.get_position()} {client_id=} {reason=}"
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
-        if self.stop_loss_order['client_id']:
-            self.queue.put_nowait(('cancel_order', {'client_id': self.stop_loss_order['client_id']}))
+        if self.stop_loss_order['client_id'].get('client_id'):
+            self.queue.put_nowait(('cancel_order', {'client_id': self.stop_loss_order['client_id'].get('client_id')}))
             self.stop_loss_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
 
     @try_exc_async
@@ -188,7 +188,7 @@ class MMBot:
                     await self.replace_stop_loss(stop_loss_price, size, 'sell')
                     self.telegram.send_message(f"Replaced sell stop loss {pnl=} {stop_loss_price=} {entry_price=} {price=} {size=}", TG_Groups.Alerts)
                     return
-                elif self.stop_loss_order['size'] and abs(size) > self.stop_loss_order['size']:
+                elif self.stop_loss_order.get('size') and abs(size) > self.stop_loss_order['size']:
                     sz = self.stop_loss_order['size']
                     px = self.stop_loss_order['price']
                     stop_loss_price = entry_price + updated_top / max(size, 1e-12)
@@ -197,7 +197,8 @@ class MMBot:
                     return
             else:
                 stop_loss_price = (1 - self.stop_loss) * entry_price
-                if self.stop_loss_order and abs(size) != abs(self.stop_loss_order['size']):
+                last_size = self.stop_loss_order.get('size', 0)
+                if abs(size) != abs(last_size):
                     sz = self.stop_loss_order['size']
                     px = self.stop_loss_order['price']
                     await self.replace_stop_loss(stop_loss_price, abs(size), 'sell')
@@ -228,7 +229,8 @@ class MMBot:
                     return
             else:
                 stop_loss_price = (1 + self.stop_loss) * entry_price
-                if self.stop_loss_order and abs(size) != abs(self.stop_loss_order['size']):
+                last_size = self.stop_loss_order.get('size', 0)
+                if abs(size) != abs(last_size):
                     sz = self.stop_loss_order['size']
                     px = self.stop_loss_order['price']
                     await self.replace_stop_loss(stop_loss_price, abs(size), 'buy')
