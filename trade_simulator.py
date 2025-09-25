@@ -281,6 +281,7 @@ class MarketMakingSimulator:
         self.balance = start_balance
         self.exchange_fee_maker = exchange_fee_maker
         self.exchange_fee_taker = exchange_fee_taker
+        self.base_fee_taker = 0.0005
         self.min_web_depth = min_web_depth
         self.max_web_depth = max_web_depth
         self.last_executed_order = None
@@ -918,7 +919,7 @@ class MarketMakingSimulator:
     
     def check_top_pnl(self, price: float, timestamp: pd.Timestamp):
         pnl = self.position.get_pnl(price)
-        limit_pnl = abs(self.position.total_size) * price * self.exchange_fee_taker * self.pnl_step
+        limit_pnl = abs(self.position.total_size) * price * self.base_fee_taker * self.pnl_step
         if pnl > limit_pnl:
             if pnl > self.position.top_pnl:
                 self.position.top_pnl = pnl

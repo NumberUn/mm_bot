@@ -72,7 +72,8 @@ class Database:
             slippage = round((target_price - price) / price, 6)
         total_deals = self.cursor.execute(f"SELECT COUNT(*) FROM buy_deals").fetchone()[0]
         total_deals += self.cursor.execute(f"SELECT COUNT(*) FROM sell_deals").fetchone()[0]
-        reason = 'pnl limit reached' if order_type == 'limit' else reason
+        reason = 'pnl limit reached' if order_type == 'limit' and profit > 0 else reason
+        reason = 'stop loss' if order_type == 'limit' and profit < 0 else reason
         deal = {
             'order_type': order_type,
             'deal_number': total_deals,

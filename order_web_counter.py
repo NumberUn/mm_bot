@@ -19,6 +19,8 @@ class OrderWebCounter:
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.prediction_module = prediction_module
             # Base parameters
+        self.base_maker_fee = 0.0002
+        self.base_taker_fee = 0.0005
         self.exchange_fee_maker = maker_fee
         self.exchange_fee_taker = taker_fee
         self.max_leverage = float(settings['LEVERAGE'])
@@ -76,7 +78,7 @@ class OrderWebCounter:
         atr_relative = self.current_atr / current_price if self.current_atr > 0 else 0.001
 
         # Indicator-driven mode (no regimes)
-        base_spread = max(self.exchange_fee_maker * self.base_multiplier, atr_relative * self.atr_multiplier)
+        base_spread = max(self.base_maker_fee * self.base_multiplier, atr_relative * self.atr_multiplier)
         vol_boost = self.volatility_boost * min(4, volatility_score)
         base_spread *= vol_boost
         bid_spread = base_spread
@@ -102,7 +104,7 @@ class OrderWebCounter:
             bid_spread *= 1.0 + min(0.6, abs(bb_bias) * self.bb_spread_influence)
 
         # Ensure take-profit covers round trip fees; scale with volatility for better RR
-        profit_spread = max(base_spread, self.exchange_fee_maker * self.profit_multiplier)
+        profit_spread = max(base_spread, self.base_maker_fee * self.profit_multiplier)
 
         # Risk management: cap exposure
         max_position_value = balance * self.max_leverage * self.max_exposure_pct
