@@ -198,6 +198,7 @@ class MMBot:
             else:
                 stop_loss_price = (1 - self.stop_loss) * entry_price
                 last_size = self.stop_loss_order.get('size', 0)
+                last_size = 0 if last_size is None else last_size
                 if abs(size) != abs(last_size):
                     sz = self.stop_loss_order['size']
                     px = self.stop_loss_order['price']
@@ -230,6 +231,7 @@ class MMBot:
             else:
                 stop_loss_price = (1 + self.stop_loss) * entry_price
                 last_size = self.stop_loss_order.get('size', 0)
+                last_size = 0 if last_size is None else last_size
                 if abs(size) != abs(last_size):
                     sz = self.stop_loss_order['size']
                     px = self.stop_loss_order['price']
