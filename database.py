@@ -50,7 +50,7 @@ class Database:
         return profit
 
     @try_exc_async
-    async def insert_deal(self, order_result, position, balance, target_price):
+    async def insert_deal(self, order_result, position, balance, target_price, reason):
         timestamp = int(time.time() * 1000)
         side = order_result['side']
         price = order_result['factual_price']
@@ -72,6 +72,7 @@ class Database:
             slippage = round((target_price - price) / price, 6)
         total_deals = self.cursor.execute(f"SELECT COUNT(*) FROM buy_deals").fetchone()[0]
         total_deals += self.cursor.execute(f"SELECT COUNT(*) FROM sell_deals").fetchone()[0]
+        reason = 'pnl limit reached' if order_type == 'limit' else reason
         deal = {
             'order_type': order_type,
             'deal_number': total_deals,
@@ -86,7 +87,8 @@ class Database:
             'position': position['amount'],
             'pos_entry_price': entry_price,
             'balance': balance,
-            'client_id': client_id
+            'client_id': client_id,
+            'reason': reason
         }
         await self.telegram.send_deal(deal)
 

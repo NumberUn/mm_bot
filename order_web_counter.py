@@ -159,15 +159,18 @@ class OrderWebCounter:
         lookback_size = self.prediction_module.lookback_size if self.prediction_module else 120
         if candle_index < lookback_size:  # Need enough data for indicators
             return
-            
-        # Get ATR
-        self.current_atr = df['atr_long'].iloc[candle_index]
-        # self.print(f"ATR: {self.current_atr}")
-        
-        # Get Bollinger Bands
-        self.bb_upper = df['bb_upper_long'].iloc[candle_index]
-        self.bb_lower = df['bb_lower_long'].iloc[candle_index]
-        self.bb_middle = (self.bb_upper + self.bb_lower) / 2
+        # If DB-backed indicators are provided and flagged, skip recomputation
+        if getattr(self, 'prefer_db_indicators', False):
+            # Ensure derived fields are set when using cached indicators
+            if self.bb_upper and self.bb_lower:
+                self.bb_middle = (self.bb_upper + self.bb_lower) / 2
+        else:
+            # Get ATR
+            self.current_atr = df['atr_long'].iloc[candle_index]
+            # Get Bollinger Bands
+            self.bb_upper = df['bb_upper_long'].iloc[candle_index]
+            self.bb_lower = df['bb_lower_long'].iloc[candle_index]
+            self.bb_middle = (self.bb_upper + self.bb_lower) / 2
         
         # Get current price
         current_price = df['close'].iloc[candle_index]

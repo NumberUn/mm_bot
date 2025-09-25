@@ -28,6 +28,8 @@ from pathlib import Path
 from concurrent.futures import ProcessPoolExecutor
 import multiprocessing as mp
 import platform
+import sqlite3
+from contextlib import closing
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -259,7 +261,9 @@ class MarketMakingSimulator:
                  min_web_depth: int = 8,
                  max_web_depth: int = 24,
                  algo_mode: bool = True,
-                 candles: list[Candle] = None):
+                 candles: list[Candle] = None,
+                 lite_mode: bool = False,
+                 lookback_override: Optional[int] = None):
         """
         Initialize the market making simulator
         
@@ -304,28 +308,50 @@ class MarketMakingSimulator:
         self.take_profits = {'i': 0, 'volume': 0, 'pnl': 0}
         self.pnl_limits = {'i': 0, 'volume': 0, 'pnl': 0}
         self.trend_strength_exits = {'i': 0, 'volume': 0, 'pnl': 0}
+        # Realized PnL from implicit partial closes when flipping direction
+        self.reversals = {'i': 0, 'volume': 0, 'pnl': 0}
         
-        # Prediction module
-        self.client = OKXClient(config['OKX'], settings, candles=candles)
-        self.extremes_calc = MarketExtremesCalculator(self.client)
-        self.print(f"Extremes calculator initialized")
-        self.prediction_module = PredictionModule(
-            candles=candles, 
-            tests=True,
-            extremes_calculator=self.extremes_calc
-        )
-        self.print(f"Prediction module initialized")
-        self.set_prediction_module(self.prediction_module)
-        # Create settings dict for OrderWebCounter from config
-        self.order_web_counter = OrderWebCounter(
-            prediction_module=self.prediction_module,
-            settings=settings,
-            maker_fee=self.exchange_fee_maker,
-            taker_fee=self.exchange_fee_taker,
-            min_size=0.0001,  # Default minimum size for simulation
-            last_id=0  # Start with order ID 0 for simulation
-        )
-        self.print(f"Order web counter initialized")
+        # Prediction module (heavy) – skip in lite mode on local/macOS
+        if lite_mode:
+            # Minimal stub to provide lookback_size for OrderWebCounter
+            class _StubPM:
+                def __init__(self, lookback_size: int):
+                    self.lookback_size = lookback_size
+            self.client = None
+            self.extremes_calc = None
+            stub_pm = _StubPM(lookback_override if lookback_override is not None else 120)
+            # Use stub as prediction_module to satisfy checks in simulation
+            self.prediction_module = stub_pm
+            self.order_web_counter = OrderWebCounter(
+                prediction_module=stub_pm,
+                settings=settings,
+                maker_fee=self.exchange_fee_maker,
+                taker_fee=self.exchange_fee_taker,
+                min_size=0.0001,
+                last_id=0
+            )
+            self.print(f"Order web counter initialized (lite mode)")
+        else:
+            self.client = OKXClient(config['OKX'], settings, candles=candles)
+            self.extremes_calc = MarketExtremesCalculator(self.client)
+            self.print(f"Extremes calculator initialized")
+            self.prediction_module = PredictionModule(
+                candles=candles, 
+                tests=True,
+                extremes_calculator=self.extremes_calc
+            )
+            self.print(f"Prediction module initialized")
+            self.set_prediction_module(self.prediction_module)
+            # Create settings dict for OrderWebCounter from config
+            self.order_web_counter = OrderWebCounter(
+                prediction_module=self.prediction_module,
+                settings=settings,
+                maker_fee=self.exchange_fee_maker,
+                taker_fee=self.exchange_fee_taker,
+                min_size=0.0001,  # Default minimum size for simulation
+                last_id=0  # Start with order ID 0 for simulation
+            )
+            self.print(f"Order web counter initialized")
         # Regime tracking for sustainable parameter calculation
         self.trade_params: Optional[Dict[str, float]] = None
         
@@ -499,6 +525,9 @@ class MarketMakingSimulator:
         
         # self.print(f"Executing {order.order_type.value} order {order.order_id} at {execution_price}")
         current_price = execution_price
+        # Snapshot position and realized before execution to extract implicit close PnL
+        pos_size_before = self.position.total_size
+        realized_before = self.position.realized_pnl
         # Calculate fees
         trade_value = execution_price * order.size
         self.volume += trade_value
@@ -513,6 +542,14 @@ class MarketMakingSimulator:
             
             # Add to long position
             self.position.add_long(order.size, execution_price, execution_time)
+            # Compute implicit close metrics (excluding fees)
+            closed_size = min(order.size, abs(pos_size_before)) if pos_size_before < 0 else 0.0
+            delta_realized = self.position.realized_pnl - realized_before  # includes -fees
+            realized_from_close_ex_fee = delta_realized + fees
+            if closed_size > 0 and abs(realized_from_close_ex_fee) > 0:
+                self.reversals['i'] += 1
+                self.reversals['volume'] += execution_price * closed_size
+                self.reversals['pnl'] += realized_from_close_ex_fee
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change
             pnl = self.position.get_pnl(current_price)
@@ -540,6 +577,14 @@ class MarketMakingSimulator:
             
             # Add to short position
             self.position.add_short(order.size, execution_price, execution_time)
+            # Compute implicit close metrics (excluding fees)
+            closed_size = min(order.size, pos_size_before) if pos_size_before > 0 else 0.0
+            delta_realized = self.position.realized_pnl - realized_before  # includes -fees
+            realized_from_close_ex_fee = delta_realized + fees
+            if closed_size > 0 and abs(realized_from_close_ex_fee) > 0:
+                self.reversals['i'] += 1
+                self.reversals['volume'] += execution_price * closed_size
+                self.reversals['pnl'] += realized_from_close_ex_fee
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change (do not add to balance yet)
             pnl = self.position.get_pnl(current_price)
@@ -823,20 +868,20 @@ class MarketMakingSimulator:
         ax_stats = fig.add_subplot(gs[2, 1])
         ax_stats.axis('off')
         stats_text = f"""
-        TRADING STATS
-        
-        Stop Losses: {self.stop_losses['i']}  | Volume: ${self.stop_losses['volume']:,.2f}  | PnL: ${self.stop_losses['pnl']:,.2f}
-        Take Profits: {self.take_profits['i']}  | Volume: ${self.take_profits['volume']:,.2f}  | PnL: ${self.take_profits['pnl']:,.2f}
-        PnL Limits: {self.pnl_limits['i']}  | Volume: ${self.pnl_limits['volume']:,.2f}  | PnL: ${self.pnl_limits['pnl']:,.2f}
-        Trend Exits: {self.trend_strength_exits['i']}  | Volume: ${self.trend_strength_exits['volume']:,.2f}  | PnL: ${self.trend_strength_exits['pnl']:,.2f}
-        Fees Paid: ${self.fees:,.2f}
-        Total Volume, $: ${self.volume:,.2f}
+    TRADING STATS
+    
+    Stop Losses: {self.stop_losses['i']}  | Volume: ${self.stop_losses['volume']:,.2f}  | PnL: ${self.stop_losses['pnl']:,.2f}
+    Take Profits: {self.take_profits['i']}  | Volume: ${self.take_profits['volume']:,.2f}  | PnL: ${self.take_profits['pnl']:,.2f}
+    PnL Limits: {self.pnl_limits['i']}  | Volume: ${self.pnl_limits['volume']:,.2f}  | PnL: ${self.pnl_limits['pnl']:,.2f}
+    Trend Exits: {self.trend_strength_exits['i']}  | Volume: ${self.trend_strength_exits['volume']:,.2f}  | PnL: ${self.trend_strength_exits['pnl']:,.2f}
+    Reversals: {self.reversals['i']}  | Volume: ${self.reversals['volume']:,.2f}  | PnL: ${self.reversals['pnl']:,.2f}
+    Fees Paid: ${self.fees:,.2f}
+    Total Volume, $: ${self.volume:,.2f}
 
-        SETTINGS
-
-        """
+    SETTINGS
+    """
         for key, value in config['SETTINGS'].items():
-            stats_text += f"\n{key}: {value}"
+            stats_text += f"\n    {key}: {value}"
         ax_stats.text(0.05, 0.95, stats_text, transform=ax_stats.transAxes, fontsize=11,
                       verticalalignment='top', fontfamily='monospace',
                       bbox=dict(boxstyle="round,pad=0.5", facecolor="white", alpha=0.8))
@@ -899,12 +944,12 @@ class MarketMakingSimulator:
         message += f"Trend strength: {prediction.trend_strength}\n"
         # message += f"Confidence: {prediction.confidence}\n"
         # message += f"Recommended action: {prediction.recommended_action}\n"
-        message += f"Resistance: {prediction.price_targets['resistance']}\n"
-        message += f"Support: {prediction.price_targets['support']}\n"
-        message += f"BB upper: {prediction.price_targets['bb_upper']}\n"
-        message += f"BB lower: {prediction.price_targets['bb_lower']}\n"
-        message += f"ATR upper: {prediction.price_targets['atr_upper']}\n"
-        message += f"ATR lower: {prediction.price_targets['atr_lower']}\n\n"
+        message += f"Resistance: {prediction.resistance}\n"
+        message += f"Support: {prediction.support}\n"
+        message += f"BB upper: {prediction.bb_upper}\n"
+        message += f"BB lower: {prediction.bb_lower}\n"
+        message += f"ATR upper: {prediction.atr_upper}\n"
+        message += f"ATR lower: {prediction.atr_lower}\n\n"
         return message
 
     def simulate_candle(self, candle: Candle, prediction: PredictionResult, df: pd.DataFrame, candle_index: int):
@@ -1045,43 +1090,342 @@ class MarketMakingSimulator:
     # M A I N   F U N C T I O N #
 ########################################################    
 
+class PredictionCacheDB:
+    """Lightweight SQLite cache for predictions to avoid RAM accumulation.
+    Uses timestamp (epoch ms) as the primary key to make caches mergeable across files.
+    """
+    def __init__(self, db_path: str):
+        self.db_path = db_path
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA synchronous=NORMAL;")
+            conn.execute("PRAGMA temp_store=MEMORY;")
+            # Reduce mmap size on macOS to avoid excessive virtual memory mapping
+            try:
+                if platform.system() == 'Darwin':
+                    # 512 MB
+                    conn.execute("PRAGMA mmap_size=536870912;")
+                else:
+                    conn.execute("PRAGMA mmap_size=30000000000;")
+            except Exception:
+                pass
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS meta (
+                    key TEXT PRIMARY KEY,
+                    value TEXT
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS predictions (
+                    ts INTEGER PRIMARY KEY, -- epoch ms
+                    i INTEGER,              -- optional original index
+                    volatility_score REAL,
+                    trend_strength REAL,
+                    timestamp TEXT,
+                    resistance REAL,
+                    support REAL,
+                    bb_upper REAL,
+                    bb_lower REAL,
+                    atr_upper REAL,
+                    atr_lower REAL
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS indicators (
+                    ts INTEGER PRIMARY KEY, -- epoch ms
+                    i INTEGER,              -- optional original index
+                    atr_long REAL,
+                    bb_upper_long REAL,
+                    bb_lower_long REAL
+                )
+                """
+            )
+            # Ensure flexible payload column exists for storing ALL indicators compactly
+            try:
+                cur = conn.execute("PRAGMA table_info(indicators)")
+                cols = {row[1] for row in cur.fetchall()}
+                if 'payload' not in cols:
+                    conn.execute("ALTER TABLE indicators ADD COLUMN payload TEXT")
+            except Exception:
+                # If PRAGMA or ALTER fails, continue; we will operate without payload
+                pass
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_predictions_i ON predictions(i)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_indicators_i ON indicators(i)")
+
+    def read_meta(self) -> dict:
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.execute("SELECT key, value FROM meta")
+            return {k: v for k, v in cur.fetchall()}
+
+    def write_meta(self, meta: dict):
+        with sqlite3.connect(self.db_path) as conn:
+            conn.executemany(
+                "INSERT OR REPLACE INTO meta(key, value) VALUES(?, ?)",
+                list((str(k), str(v)) for k, v in meta.items())
+            )
+            conn.commit()
+
+    def count_predictions(self) -> int:
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.execute("SELECT COUNT(*) FROM predictions")
+            row = cur.fetchone()
+            return int(row[0]) if row else 0
+
+    def existing_keys(self) -> set:
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.execute("SELECT ts FROM predictions")
+            return {int(r[0]) for r in cur.fetchall()}
+
+    def insert_predictions(self, rows: list, conn: sqlite3.Connection):
+        if not rows:
+            return
+        conn.executemany(
+            """
+            INSERT OR REPLACE INTO predictions(
+                ts, i, volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            rows
+        )
+        conn.commit()
+
+    def existing_indicator_keys(self) -> set:
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.execute("SELECT ts FROM indicators")
+            return {int(r[0]) for r in cur.fetchall()}
+
+    def ensure_indicators_all_table(self, columns: list[str]):
+        """Ensure a wide indicators table exists with one column per indicator.
+        Columns are created as REAL. 'ts' (PRIMARY KEY) and 'i' are always present.
+        """
+        if not columns:
+            return
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS indicators_all (
+                    ts INTEGER PRIMARY KEY,
+                    i INTEGER
+                )
+                """
+            )
+            # Add any missing columns
+            cur = conn.execute("PRAGMA table_info(indicators_all)")
+            existing = {row[1] for row in cur.fetchall()}
+            for col in columns:
+                if col in ("ts", "i"):
+                    continue
+                if col not in existing:
+                    try:
+                        conn.execute(f"ALTER TABLE indicators_all ADD COLUMN {col} REAL")
+                    except Exception:
+                        # If creation fails (e.g., bad name), skip this column
+                        pass
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_indicators_all_i ON indicators_all(i)")
+
+    def insert_indicators_all(self, rows: list[tuple], columns: list[str], conn: sqlite3.Connection):
+        """Upsert rows into indicators_all with provided columns.
+        rows are tuples of (ts, i, values...) matching columns order.
+        """
+        if not rows or not columns:
+            return
+        # Build dynamic SQL
+        col_list = ", ".join(["ts", "i"] + columns)
+        placeholders = ", ".join(["?", "?"] + ["?"] * len(columns))
+        sql = f"INSERT OR REPLACE INTO indicators_all({col_list}) VALUES({placeholders})"
+        conn.executemany(sql, rows)
+        conn.commit()
+
+    def insert_indicators(self, rows: list, conn: sqlite3.Connection):
+        if not rows:
+            return
+        # Determine if payload column exists to decide insert shape
+        try:
+            cur = conn.execute("PRAGMA table_info(indicators)")
+            cols = {row[1] for row in cur.fetchall()}
+            has_payload = 'payload' in cols
+        except Exception:
+            has_payload = False
+        if has_payload:
+            conn.executemany(
+                """
+                INSERT OR REPLACE INTO indicators(
+                    ts, i, atr_long, bb_upper_long, bb_lower_long, payload
+                ) VALUES(?, ?, ?, ?, ?, ?)
+                """,
+                rows
+            )
+        else:
+            conn.executemany(
+                """
+                INSERT OR REPLACE INTO indicators(
+                    ts, i, atr_long, bb_upper_long, bb_lower_long
+                ) VALUES(?, ?, ?, ?, ?)
+                """,
+                [r[:5] for r in rows]
+            )
+        conn.commit()
+
+    def get_indicators_by_ts(self, ts_ms: int, conn: sqlite3.Connection) -> Optional[dict]:
+        # Try fetching including payload; fallback to legacy 3-column read
+        result: dict | None = None
+        try:
+            cur = conn.execute(
+                "SELECT atr_long, bb_upper_long, bb_lower_long, payload FROM indicators WHERE ts=?",
+                (int(ts_ms),)
+            )
+            row = cur.fetchone()
+            if row:
+                atr_long, bb_u_l, bb_l_l, payload = row
+                # Robust float coercion (handles bytes/str/np types)
+                def _to_float_safe(v):
+                    if v is None:
+                        return None
+                    try:
+                        if isinstance(v, (bytes, bytearray)):
+                            v = v.decode(errors='ignore')
+                        return float(v)
+                    except Exception:
+                        return None
+                result = {
+                    'atr_long': _to_float_safe(atr_long),
+                    'bb_upper_long': _to_float_safe(bb_u_l),
+                    'bb_lower_long': _to_float_safe(bb_l_l),
+                }
+                if payload:
+                    try:
+                        payload_dict = json.loads(payload)
+                        if isinstance(payload_dict, dict):
+                            # Merge without overriding explicit fields
+                            for k, v in payload_dict.items():
+                                if k not in result:
+                                    result[k] = v
+                    except Exception:
+                        pass
+        except Exception:
+            result = None
+        if result is None:
+            # Legacy schema
+            cur = conn.execute(
+                "SELECT atr_long, bb_upper_long, bb_lower_long FROM indicators WHERE ts=?",
+                (int(ts_ms),)
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            atr_long, bb_u_l, bb_l_l = row
+            def _to_float_safe(v):
+                if v is None:
+                    return None
+                try:
+                    if isinstance(v, (bytes, bytearray)):
+                        v = v.decode(errors='ignore')
+                    return float(v)
+                except Exception:
+                    return None
+            result = {
+                'atr_long': _to_float_safe(atr_long),
+                'bb_upper_long': _to_float_safe(bb_u_l),
+                'bb_lower_long': _to_float_safe(bb_l_l),
+            }
+        return result
+
+    def get_prediction_by_ts(self, ts_ms: int, conn: sqlite3.Connection) -> Optional[PredictionResult]:
+        cur = conn.execute(
+            "SELECT volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower FROM predictions WHERE ts=?",
+            (int(ts_ms),)
+        )
+        row = cur.fetchone()
+        if not row:
+            return None
+        vol, trend, ts, res, sup, bb_u, bb_l, atr_u, atr_l = row
+        ts_parsed = pd.to_datetime(ts) if ts else None
+        return PredictionResult(
+            volatility_score=float(vol) if vol is not None else 0.0,
+            trend_strength=float(trend) if trend is not None else 0.0,
+            timestamp=ts_parsed,
+            resistance=res,
+            support=sup,
+            bb_upper=bb_u,
+            bb_lower=bb_l,
+            atr_upper=atr_u,
+            atr_lower=atr_l
+        )
+
 def simulate_market_making(historical_data: pd.DataFrame, 
                           start_balance: float = 1000.0,
                           source_name: str = "") -> TradingResult:
     """Run the complete market making simulation"""
     # ensure minimal memory usage for simulation dataframe
     historical_data = optimize_df_dtypes(historical_data)
-    candles = []
-    for _, row in historical_data.iterrows():
-        candle = Candle([
-            row.name,
-            float(row['open']),
-            float(row['high']),
-            float(row['low']),
-            float(row['close']),
-            float(row['volume']),
-            float(row['volume_coin']),
-            float(row['volume_usd'])
-        ])
-        candles.append(candle)
-    print(f"{len(candles)=}")
-    # Initialize simulator
+    # Ensure datetime index
+    if not isinstance(historical_data.index, pd.DatetimeIndex):
+        historical_data.index = pd.to_datetime(historical_data.index)
+    total_rows = len(historical_data)
+    print(f"len_df={total_rows}")
+    # Derive indicator windows from config (mirror PredictionModule)
+    timeframe = int(config['SETTINGS'].get('TIMEFRAME', 3))
+    sec_mult = int(config['SETTINGS'].get('SEC_CANDLE_MULTIPLIER', 40))
+    if timeframe == 0:
+        short_w = 20 * sec_mult
+        med_w = 60 * sec_mult
+        long_w = 120 * sec_mult
+        macd_sig = 9 * sec_mult
+    else:
+        short_w = 20
+        med_w = 60
+        long_w = 120
+        macd_sig = 9
+    lookback_size = max(long_w * 3, med_w * 2, macd_sig * 2, short_w, med_w, long_w)
+    # Precompute minimal indicators once for simulation and caching
+    df_ind = pd.DataFrame(index=historical_data.index)
+    df_ind['close'] = historical_data['close'].astype(np.float32)
+    df_ind['high'] = historical_data['high'].astype(np.float32)
+    df_ind['low'] = historical_data['low'].astype(np.float32)
+    _hl = (df_ind['high'] - df_ind['low']).astype(np.float32)
+    _pc = df_ind['close'].shift(1)
+    _hc = (df_ind['high'] - _pc).abs().astype(np.float32)
+    _lc = (df_ind['low'] - _pc).abs().astype(np.float32)
+    _tr = np.maximum(_hl, np.maximum(_hc, _lc)).astype(np.float32)
+    df_ind['atr_long'] = _tr.rolling(window=long_w).mean().astype(np.float32)
+    _bb_mid = df_ind['close'].rolling(window=long_w).mean().astype(np.float32)
+    _bb_std = df_ind['close'].rolling(window=long_w).std().astype(np.float32)
+    df_ind['bb_upper_long'] = (_bb_mid + 2 * _bb_std).astype(np.float32)
+    df_ind['bb_lower_long'] = (_bb_mid - 2 * _bb_std).astype(np.float32)
+    # Initialize simulator in lite mode on macOS/local runs
+    lite_mode = (platform.system() == 'Darwin')
+    # Build Candle list only when not in lite mode (heavy memory)
+    sim_candles = None
+    if not lite_mode:
+        sim_candles = []
+        for ts, row in historical_data.iterrows():
+            sim_candles.append(Candle([
+                ts,
+                float(row['open']),
+                float(row['high']),
+                float(row['low']),
+                float(row['close']),
+                float(row.get('volume', 0.0)),
+                float(row.get('volume_coin', 0.0)),
+                float(row.get('volume_usd', 0.0)),
+            ]))
     simulator = MarketMakingSimulator(
         start_balance=start_balance,
         exchange_fee_maker=0.0002,
         exchange_fee_taker=0.0005,
-        candles=candles
+        candles=sim_candles,
+        lite_mode=lite_mode,
+        lookback_override=lookback_size
     )
     if config['SETTINGS']['ENV'] != 'TEST_MM_BOT_LOCAL':
         telegram.send_message(f"Simulator initialized", TG_Groups.MainGroup)
     
-    # Convert DataFrame to candles and initialize prediction module
-    
-    
-    # Initialize prediction module with extremes calculator for testing
-
-    
-    # Prepare prediction module reference from simulator
+    # For lite mode, we won't instantiate heavy prediction_module; use cached predictions
     prediction_module = simulator.prediction_module
     print(f"{os.cpu_count()=}")
     # Prefer 'fork' on Linux to share memory with workers and reduce per-process RAM
@@ -1101,144 +1445,352 @@ def simulate_market_making(historical_data: pd.DataFrame,
     # Build cache filename for precomputed predictions based on data source and settings
     timeframe = int(config['SETTINGS'].get('TIMEFRAME', 3))
     sec_mult = int(config['SETTINGS'].get('SEC_CANDLE_MULTIPLIER', 40))
-    base_name = Path(source_name).stem if source_name else f"candles_{len(historical_data)}"
     tf_label = '1s' if timeframe == 0 else f"{timeframe}m" if timeframe < 60 else f"{timeframe//60}H"
-    cache_name = f"pred_cache_{base_name}_{tf_label}"
+    # Cache name independent of source file, keyed by timeframe only
+    cache_name = f"pred_cache_{tf_label}"
     if timeframe == 0:
         cache_name += f"_secx{sec_mult}"
-    cache_path = f"{cache_name}.json"
-    print(f"{cache_path=}")
+    cache_db_path = f"{cache_name}.db"
+    print(f"cache_db_path='{cache_db_path}'")
     # Precompute predictions in parallel threads to utilize multiple CPU cores
     sim_procs = max(1, (os.cpu_count() or 2) - 2)
+    # sim_procs = 1
     
     print(f"{sim_procs=}")
-    lookback = prediction_module.lookback_size
-    indices = list(range(lookback, len(candles)))
-    precomputed_predictions: list[Optional[PredictionResult]] = [None] * len(candles)
-    # Try loading from cache first
+    lookback = lookback_size if prediction_module is None else prediction_module.lookback_size
+    indices = list(range(lookback, total_rows))
+    # Initialize SQLite prediction cache
+    cache_db = PredictionCacheDB(cache_db_path)
     cache_loaded = False
-    if os.path.exists(cache_path):
-        try:
-            with open(cache_path, 'r') as f:
-                cache = json.load(f)
-            meta = cache.get('meta', {})
-            if meta.get('num_candles') == len(candles) and meta.get('lookback') == lookback and meta.get('tf_label') == tf_label and meta.get('sec_mult') == (sec_mult if timeframe == 0 else None):
-                items = cache.get('predictions', [])
-                for item in items:
-                    i = int(item['i'])
-                    # Rebuild PredictionResult
-                    # regime_str = item.get('regime')
-                    # regime = MarketRegime(regime_str) if regime_str in [e.value for e in MarketRegime] else MarketRegime[regime_str]
-                    pr = PredictionResult(
-                        # regime=regime,
-                        volatility_score=float(item['volatility_score']),
-                        trend_strength=float(item['trend_strength']),
-                        # confidence=float(item['confidence']),
-                        # recommended_action=item['recommended_action'],
-                        price_targets=item.get('price_targets', {}),
-                        timestamp=pd.to_datetime(item['timestamp']) if item.get('timestamp') else None,
-                        resistance=item.get('resistance'),
-                        support=item.get('support')
-                    )
-                    precomputed_predictions[i] = pr
-                num_predictions = len(candles)
-                if num_predictions > len(indices) - lookback:
-                    cache_loaded = True
-                    print(f"Loaded {num_predictions} predictions from {cache_path}")
-                else:
-                    print(f"Loaded {num_predictions} predictions from {cache_path}, but expected {len(indices) - lookback}")
-                    print(f"Run caching again...")
-        except Exception as e:
-            print(f"Failed to load prediction cache {cache_path}: {e}")
-    if not cache_loaded and indices:
-        # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
-        # choose chunk size to limit task overhead while keeping load balanced
-        chunk = max(10000, len(indices) // max(1, sim_procs))
-        ranges = [(s, min(s + chunk, len(candles))) for s in range(lookback, len(candles), chunk)]
-        if is_linux:
-            ctx = mp.get_context('fork')
-            with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx) as pool:
-                futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
-                for s, e, fut in futures:
-                    try:
-                        res_list = fut.result()
-                        for offset, pr in enumerate(res_list):
-                            precomputed_predictions[s + offset] = pr
-                    except Exception as e:
-                        print(f"Process chunk {s}-{e} failed: {e}")
+    # Validate existing cache metadata if present
+    meta = {
+        'tf_label': tf_label,
+        'sec_mult': sec_mult if timeframe == 0 else None
+    }
+    try:
+        existing_meta = cache_db.read_meta()
+        valid = (
+            str(existing_meta.get('tf_label')) == str(meta['tf_label']) and
+            (str(existing_meta.get('sec_mult')) == str(meta['sec_mult']))
+        ) if existing_meta else False
+        print(f"{valid=}")
+        print(f"{existing_meta=}")
+        print(f"{meta=}")
+        if valid:
+            existing_count = cache_db.count_predictions()
+            print(f"Existing cache contains {existing_count} predictions in {cache_db_path}")
         else:
-            ctx = mp.get_context('spawn')
-            with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx, initializer=_init_prediction_worker, initargs=(candles, sys.argv[1])) as pool:
-                futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
-                for s, e, fut in futures:
-                    try:
-                        res_list = fut.result()
-                        for offset, pr in enumerate(res_list):
-                            precomputed_predictions[s + offset] = pr
-                    except Exception as e:
-                        print(f"Process chunk {s}-{e} failed: {e}")
-        # Save cache to disk
+            # Overwrite meta if mismatch
+            cache_db.write_meta(meta)
+    except Exception as e:
+        print(f"Failed to validate existing prediction cache {cache_db_path}: {e}")
         try:
-            serializable = []
-            for i in indices:
-                pred = precomputed_predictions[i]
-                if pred is None:
-                    continue
-                serializable.append({
-                    'i': i,
-                    # 'regime': pred.regime.value,
-                    'volatility_score': float(pred.volatility_score),
-                    'trend_strength': float(pred.trend_strength),
-                    # 'confidence': float(pred.confidence),
-                    # 'recommended_action': pred.recommended_action,
-                    'price_targets': pred.price_targets,
-                    'timestamp': pred.timestamp.isoformat() if pred.timestamp is not None else None,
-                    'resistance': pred.resistance,
-                    'support': pred.support
-                })
-            meta = {
-                'num_candles': len(candles),
-                'lookback': lookback,
-                'tf_label': tf_label,
-                'sec_mult': sec_mult if timeframe == 0 else None,
-                'source_name': base_name
-            }
-            with open(cache_path, 'w') as f:
-                json.dump({'meta': meta, 'predictions': serializable}, f)
-            print(f"Saved {len(serializable)} predictions to {cache_path}")
-            telegram.send_message(f"Saved {len(serializable)} predictions to {cache_path}", TG_Groups.MainGroup)
-        except Exception as e:
-            print(f"Failed to save prediction cache {cache_path}: {e}")
+            cache_db.write_meta(meta)
+        except Exception:
+            pass
+    if not cache_loaded and indices:
+        # Determine which indices are missing in the DB to compute only those
+        try:
+            have = cache_db.existing_keys()
+        except Exception:
+            have = set()
+        # Build map index->timestamp ms for keying
+        idx_to_ts = {}
+        for i in indices:
+            ts = historical_data.index[i]
+            ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
+            idx_to_ts[i] = ts_ms
+        to_compute = [i for i in indices if idx_to_ts[i] not in have]
+        if not to_compute:
+            cache_loaded = True
+            print(f"All {len(indices)} predictions already cached in {cache_db_path}")
+        else:
+            print(f"Computing {len(to_compute)} predictions")
+            # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
+            # choose chunk size to limit task overhead while keeping load balanced
+            def _ranges_from_sorted_list(sorted_list):
+                if not sorted_list:
+                    return []
+                ranges_local = []
+                start = prev = sorted_list[0]
+                for x in sorted_list[1:]:
+                    if x == prev + 1:
+                        prev = x
+                        continue
+                    ranges_local.append((start, prev + 1))
+                    start = prev = x
+                ranges_local.append((start, prev + 1))
+                return ranges_local
+            to_compute.sort()
+            chunk = max(10000, len(indices) // max(1, sim_procs * 100))
+            # Split contiguous ranges and then further chunk large ranges
+            contiguous = _ranges_from_sorted_list(to_compute)
+            ranges = []
+            for s, e in contiguous:
+                cur = s
+                while cur < e:
+                    ranges.append((cur, min(cur + chunk, e)))
+                    cur += chunk
+            if is_linux and prediction_module is not None:
+                with sqlite3.connect(cache_db_path) as conn:
+                    ctx = mp.get_context('fork')
+                    with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx) as pool:
+                        futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
+                        for s, e, fut in futures:
+                            try:
+                                res_list = fut.result()
+                                rows = []
+                                for offset, pr in enumerate(res_list):
+                                    if pr is None:
+                                        continue
+                                    idx = s + offset
+                                    ts_ms = idx_to_ts.get(idx)
+                                    rows.append(
+                                        (
+                                            ts_ms,
+                                            idx,
+                                            float(pr.volatility_score),
+                                            float(pr.trend_strength),
+                                            pr.timestamp.isoformat() if pr.timestamp is not None else None,
+                                            pr.resistance,
+                                            pr.support,
+                                            getattr(pr, 'bb_upper', None),
+                                            getattr(pr, 'bb_lower', None),
+                                            getattr(pr, 'atr_upper', None),
+                                            getattr(pr, 'atr_lower', None)
+                                        )
+                                    )
+                                cache_db.insert_predictions(rows, conn)
+                            except Exception as e:
+                                print(f"Process chunk {s}-{e} failed: {e}")
+            elif prediction_module is not None:
+                with sqlite3.connect(cache_db_path) as conn:
+                    ctx = mp.get_context('spawn')
+                    with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx, initializer=_init_prediction_worker, initargs=(sim_candles, sys.argv[1])) as pool:
+                        futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
+                        for s, e, fut in futures:
+                            try:
+                                res_list = fut.result()
+                                rows = []
+                                for offset, pr in enumerate(res_list):
+                                    if pr is None:
+                                        continue
+                                    idx = s + offset
+                                    ts_ms = idx_to_ts.get(idx)
+                                    rows.append(
+                                        (
+                                            ts_ms,
+                                            idx,
+                                            float(pr.volatility_score),
+                                            float(pr.trend_strength),
+                                            pr.timestamp.isoformat() if pr.timestamp is not None else None,
+                                            pr.resistance,
+                                            pr.support,
+                                            getattr(pr, 'bb_upper', None),
+                                            getattr(pr, 'bb_lower', None),
+                                            getattr(pr, 'atr_upper', None),
+                                            getattr(pr, 'atr_lower', None)
+                                        )
+                                    )
+                                cache_db.insert_predictions(rows, conn)
+                                print(f"Saved/updated {len(rows)} predictions to {cache_db_path}")
+                            except Exception as e:
+                                print(f"Process chunk {s}-{e} failed: {e}")
+            # Save meta and report
+            try:
+                cache_db.write_meta(meta)
+                total = cache_db.count_predictions()
+                print(f"Saved/updated {total} predictions to {cache_db_path}")
+                telegram.send_message(f"Saved/updated {total} predictions to {cache_db_path}", TG_Groups.MainGroup)
+            except Exception as e:
+                print(f"Failed to finalize prediction cache {cache_db_path}: {e}")
+    # Precompute and cache essential indicators (ATR long, BB long) by timestamp
+    try:
+        # Build idx->ts map for all indices we will simulate
+        idx_to_ts_ind = {}
+        for i in indices:
+            ts = historical_data.index[i]
+            ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
+            idx_to_ts_ind[i] = ts_ms
+        have_ind = set()
+        try:
+            have_ind = cache_db.existing_indicator_keys()
+        except Exception:
+            have_ind = set()
+        to_insert_ind = [i for i in indices if idx_to_ts_ind[i] not in have_ind]
+        if to_insert_ind:
+            rows_ind = []
+            # Compute minimal indicators directly on the historical df to save memory
+            df_ind = pd.DataFrame(index=historical_data.index)
+            df_ind['close'] = historical_data['close'].astype(np.float32)
+            df_ind['high'] = historical_data['high'].astype(np.float32)
+            df_ind['low'] = historical_data['low'].astype(np.float32)
+            # ATR long
+            high_low = (df_ind['high'] - df_ind['low']).astype(np.float32)
+            prev_close = df_ind['close'].shift(1)
+            high_close = (df_ind['high'] - prev_close).abs().astype(np.float32)
+            low_close = (df_ind['low'] - prev_close).abs().astype(np.float32)
+            true_range = np.maximum(high_low, np.maximum(high_close, low_close)).astype(np.float32)
+            df_ind['atr_long'] = true_range.rolling(window=long_w).mean().astype(np.float32)
+            # BB long
+            bb_mid = df_ind['close'].rolling(window=long_w).mean().astype(np.float32)
+            bb_std = df_ind['close'].rolling(window=long_w).std().astype(np.float32)
+            df_ind['bb_upper_long'] = (bb_mid + 2 * bb_std).astype(np.float32)
+            df_ind['bb_lower_long'] = (bb_mid - 2 * bb_std).astype(np.float32)
+            # Prepare wide-table columns for all numeric indicators
+            try:
+                numeric_cols = []
+                for col, dtype in df_ind.dtypes.items():
+                    try:
+                        if pd.api.types.is_numeric_dtype(dtype):
+                            numeric_cols.append(col)
+                    except Exception:
+                        # Fallback simple check
+                        if str(dtype) in ("float32", "float64", "int32", "int64"):
+                            numeric_cols.append(col)
+                # Ensure deterministic order
+                numeric_cols = [c for c in numeric_cols if c not in ("ts", "i")]
+                cache_db.ensure_indicators_all_table(numeric_cols)
+            except Exception:
+                numeric_cols = []
+            rows_all = []
+            for i in to_insert_ind:
+                ts_ms = idx_to_ts_ind[i]
+                row = df_ind.iloc[i]
+                atr_l = row.get('atr_long', None) if hasattr(row, 'get') else (row['atr_long'] if 'atr_long' in df_ind.columns else None)
+                bb_u_l = row.get('bb_upper_long', None) if hasattr(row, 'get') else (row['bb_upper_long'] if 'bb_upper_long' in df_ind.columns else None)
+                bb_l_l = row.get('bb_lower_long', None) if hasattr(row, 'get') else (row['bb_lower_long'] if 'bb_lower_long' in df_ind.columns else None)
+                # Build JSON payload with all indicator columns
+                payload_dict = {}
+                try:
+                    for col in df_ind.columns:
+                        try:
+                            val = row[col]
+                        except Exception:
+                            continue
+                        # Normalize NaNs and numpy types to JSON-friendly
+                        if pd.isna(val):
+                            payload_dict[col] = None
+                        elif isinstance(val, (np.floating, float)):
+                            payload_dict[col] = float(val)
+                        elif isinstance(val, (np.integer, int)):
+                            payload_dict[col] = int(val)
+                        else:
+                            # Leave as-is for simple types; skip complex types
+                            try:
+                                float_val = float(val)
+                                if np.isfinite(float_val):
+                                    payload_dict[col] = float_val
+                                else:
+                                    payload_dict[col] = None
+                            except Exception:
+                                # Non-numeric types are not stored
+                                pass
+                except Exception:
+                    payload_dict = {}
+                payload_json = None
+                try:
+                    payload_json = json.dumps(payload_dict)
+                except Exception:
+                    payload_json = None
+                rows_ind.append((ts_ms, i, float(atr_l) if atr_l is not None else None, bb_u_l, bb_l_l, payload_json))
+                # Build wide row for indicators_all
+                if numeric_cols:
+                    values = []
+                    for col in numeric_cols:
+                        try:
+                            val = row[col]
+                        except Exception:
+                            values.append(None)
+                            continue
+                        try:
+                            if pd.isna(val):
+                                values.append(None)
+                            elif isinstance(val, (np.floating, float)):
+                                values.append(float(val))
+                            elif isinstance(val, (np.integer, int)):
+                                values.append(int(val))
+                            else:
+                                values.append(float(val))
+                        except Exception:
+                            values.append(None)
+                    rows_all.append((ts_ms, i, *values))
+            with sqlite3.connect(cache_db_path) as _conn_ind:
+                cache_db.insert_indicators(rows_ind, _conn_ind)
+                if numeric_cols and rows_all:
+                    cache_db.insert_indicators_all(rows_all, numeric_cols, _conn_ind)
+            print(f"Saved/updated {len(rows_ind)} indicators to {cache_db_path}")
+    except Exception as e:
+        print(f"Failed to precompute indicator cache: {e}")
     # Run simulation
-    tot_len = len(candles)
+    tot_len = total_rows
     percents = []
-    for i, candle in enumerate(candles):
-        percent = (i / tot_len * 100) // 1 if i > 0 else 0
-        if percent not in percents:
-            percents.append(percent)
-            print(f"Progress: {percent}%")
-            print(f"Stop Losses: {simulator.stop_losses['i']} Volume: ${simulator.stop_losses['volume']:,.2f} PnL: ${simulator.stop_losses['pnl']:,.2f}")
-            print(f"Take Profits: {simulator.take_profits['i']} Volume: ${simulator.take_profits['volume']:,.2f} PnL: ${simulator.take_profits['pnl']:,.2f}")
-            print(f"PnL Limits: {simulator.pnl_limits['i']} Volume: ${simulator.pnl_limits['volume']:,.2f} PnL: ${simulator.pnl_limits['pnl']:,.2f}")
-            print(f"Trend Strength Exits: {simulator.trend_strength_exits['i']} Volume: ${simulator.trend_strength_exits['volume']:,.2f} PnL: ${simulator.trend_strength_exits['pnl']:,.2f}")
-            print(f"Fees: ${simulator.fees:,.2f}")
-        if i < prediction_module.lookback_size:
-            continue  # Skip initial candles for indicator calculation
-        # Get regime prediction
-        prediction = precomputed_predictions[i]
-        if prediction is None:
-            # Fallback (shouldn't happen)
-            prediction = prediction_module._predict_single_candle(i)
-        # Track breakout statistics (compare current prediction with next candle)
-        if i < len(candles) - 1:  # Make sure we have a next candle
-            next_candle = candles[i + 1]
-            simulator.track_breakout_statistics(candle, next_candle, prediction)
-        
-        # Simulate trading for this candle
-        simulator.simulate_candle(candle, prediction, prediction_module.candles_df, i)
+    with sqlite3.connect(cache_db_path) as conn:
+        for i in range(total_rows):
+            percent = (i / tot_len * 100) // 1 if i > 0 else 0
+            if percent not in percents:
+                percents.append(percent)
+                print(f"Progress: {percent}%")
+                print(f"Stop Losses: {simulator.stop_losses['i']} Volume: ${simulator.stop_losses['volume']:,.2f} PnL: ${simulator.stop_losses['pnl']:,.2f}")
+                print(f"Take Profits: {simulator.take_profits['i']} Volume: ${simulator.take_profits['volume']:,.2f} PnL: ${simulator.take_profits['pnl']:,.2f}")
+                print(f"PnL Limits: {simulator.pnl_limits['i']} Volume: ${simulator.pnl_limits['volume']:,.2f} PnL: ${simulator.pnl_limits['pnl']:,.2f}")
+                print(f"Trend Strength Exits: {simulator.trend_strength_exits['i']} Volume: ${simulator.trend_strength_exits['volume']:,.2f} PnL: ${simulator.trend_strength_exits['pnl']:,.2f}")
+                print(f"Reversals: {simulator.reversals['i']} Volume: ${simulator.reversals['volume']:,.2f} PnL: ${simulator.reversals['pnl']:,.2f}")
+                print(f"Fees: ${simulator.fees:,.2f}")
+            if i < lookback:
+                continue  # Skip initial candles for indicator calculation
+            # Get regime prediction (from SQLite cache by timestamp; compute on-demand if missing)
+            ts = historical_data.index[i]
+            ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
+            # Load indicators for this candle from DB if available, else fallback to DataFrame
+            ind = None
+            try:
+                ind = cache_db.get_indicators_by_ts(ts_ms, conn)
+            except Exception:
+                ind = None
+            if ind is not None and ind.get('bb_upper_long') is not None and ind.get('bb_lower_long') is not None:
+                # Provide DB-backed indicators to order web counter
+                def _flt(x):
+                    try:
+                        return float(x)
+                    except Exception:
+                        return 0.0
+                simulator.order_web_counter.current_atr = _flt(ind.get('atr_long'))
+                simulator.order_web_counter.bb_upper = _flt(ind.get('bb_upper_long'))
+                simulator.order_web_counter.bb_lower = _flt(ind.get('bb_lower_long'))
+                simulator.order_web_counter.bb_middle = (simulator.order_web_counter.bb_upper + simulator.order_web_counter.bb_lower) / 2
+                # Flag to avoid recomputation from DataFrame
+                setattr(simulator.order_web_counter, 'prefer_db_indicators', True)
+            else:
+                setattr(simulator.order_web_counter, 'prefer_db_indicators', False)
+            prediction = cache_db.get_prediction_by_ts(ts_ms, conn)
+            if prediction is None:
+                # No fallback computation in lite mode; skip this candle
+                continue
+            # Track breakout statistics (compare current prediction with next candle)
+            # if i < len(candles) - 1:  # Make sure we have a next candle
+            #     next_candle = candles[i + 1]
+            #     simulator.track_breakout_statistics(candle, next_candle, prediction)
+            
+            # Simulate trading for this candle
+            # Build a lightweight Candle for current row only
+            row = historical_data.iloc[i]
+            candle = Candle([
+                historical_data.index[i],
+                float(row['open']),
+                float(row['high']),
+                float(row['low']),
+                float(row['close']),
+                float(row.get('volume', 0.0)),
+                float(row.get('volume_coin', 0.0)),
+                float(row.get('volume_usd', 0.0)),
+            ])
+            # Pass minimal indicator df (df_ind) for update_market_indicators
+            simulator.simulate_candle(candle, prediction, df_ind, i)
 
     # Plot performance visualization
-    pnl = simulator.position.get_pnl(prediction_module.candles_df.iloc[-1].close)
+    # Finalize with last close from historical data
+    pnl = simulator.position.get_pnl(float(historical_data['close'].iloc[-1]))
     simulator.balance = simulator.balance + pnl
     filepath = f"trading_performance_{int(time.time() * 1000)}.png"
     simulator.plot_performance(filepath)
@@ -1250,7 +1802,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 
 if __name__ == "__main__":
     # Load historical data
-    source_name = 'historical_1s_BTC_30d.csv'
+    source_name = 'historical_1s_BTC_105d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     

@@ -403,10 +403,13 @@ class PredictionModule:
             trend_strength=trend_strength,
             # confidence=confidence,
             # recommended_action=recommended_action,
-            price_targets=price_targets,
             timestamp=current_timestamp,
             resistance=price_targets['resistance'],
-            support=price_targets['support']
+            support=price_targets['support'],
+            bb_upper=price_targets.get('bb_upper'),
+            bb_lower=price_targets.get('bb_lower'),
+            atr_upper=price_targets.get('atr_upper'),
+            atr_lower=price_targets.get('atr_lower')
         )
         return result
     

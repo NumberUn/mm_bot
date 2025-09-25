@@ -40,7 +40,7 @@ class MMBot:
         self.running = True
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.pnl_cream = float(settings['PNL_CREAM'])
-        self.slippage_treshold = 0.0001
+        self.slippage_treshold = 0.0003
             # Order web counter (shared logic with simulator
         self.risk_widen = 1.0
             # Last executed order for web anchoring
@@ -141,7 +141,8 @@ class MMBot:
             self.order_web_counter.next_order_id += 1
             self.client.position['top_pnl'] = 0
             # ord_id = await self.client.create_order(0, self.client.get_position(), 'sell', 'market')
-            self.sent_orders_exp_px[client_id] = exp_price
+            self.sent_orders_exp_px[client_id] = {'price': exp_price,
+                                        'reason': reason}
             message = f"Closing short position {self.client.get_position()} {client_id=} {reason=}"
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
@@ -155,7 +156,8 @@ class MMBot:
             self.order_web_counter.next_order_id += 1
             self.client.position['top_pnl'] = 0
             # ord_id = await self.client.create_order(0, abs(self.client.get_position()), 'buy', 'market')
-            self.sent_orders_exp_px[client_id] = exp_price
+            self.sent_orders_exp_px[client_id] = {'price': exp_price,
+                                            'reason': reason}
             message = f"Closed long position {self.client.get_position()} {client_id=} {reason=}"
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
@@ -282,7 +284,8 @@ class MMBot:
                                         'reduceOnly': False}))
                     # ord_id = await self.client.create_order(o.trigger_price, o.size, 'buy', 'market')
                     self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
-                    self.sent_orders_exp_px[o.client_id] = o.trigger_price
+                    self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
+                                        'reason': 'Trigger price reached'}
                     o.placed = True
                 else:
                     message = f"Trigger price missed for {o.order_type} {o.trigger_price}"
@@ -301,7 +304,8 @@ class MMBot:
                                             'reduceOnly': False}))
                     # ord_id = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
                     self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
-                    self.sent_orders_exp_px[o.client_id] = o.trigger_price
+                    self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
+                                        'reason': 'Trigger price reached'}
                     o.placed = True
                 else:
                     message = f"Trigger price missed for {o.order_type} {o.trigger_price}"

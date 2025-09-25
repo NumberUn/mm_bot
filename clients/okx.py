@@ -74,12 +74,12 @@ class OKXClient:
         message += f"Trend strength: {prediction.trend_strength}\n"
         # message += f"Confidence: {prediction.confidence}\n"
         # message += f"Recommended action: {prediction.recommended_action}\n"
-        message += f"Resistance: {prediction.price_targets['resistance']}\n"
-        message += f"Support: {prediction.price_targets['support']}\n"
-        message += f"BB upper: {prediction.price_targets['bb_upper']}\n"
-        message += f"BB lower: {prediction.price_targets['bb_lower']}\n"
-        message += f"ATR upper: {prediction.price_targets['atr_upper']}\n"
-        message += f"ATR lower: {prediction.price_targets['atr_lower']}\n\n"
+        message += f"Resistance: {prediction.resistance}\n"
+        message += f"Support: {prediction.support}\n"
+        message += f"BB upper: {prediction.bb_upper}\n"
+        message += f"BB lower: {prediction.bb_lower}\n"
+        message += f"ATR upper: {prediction.atr_upper}\n"
+        message += f"ATR lower: {prediction.atr_lower}\n\n"
         return message
 
     def print(self, *args, **kwargs):
@@ -729,13 +729,15 @@ class OKXClient:
                     to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
                     self.print(f"update executed order:\n{to_print}\n")
                     loop = asyncio.get_running_loop()
-                    expect_price = self.bot.sent_orders_exp_px.get(int(result['client_id']), 0)
-                    if expect_price == 0:
+                    sent_data = self.bot.sent_orders_exp_px.get(int(result['client_id']), {'price': 0, 'reason': 'Unknown'})
+                    expect_price = sent_data['price']
+                    reason = sent_data['reason']
+                    if expect_price == 0 or expect_price is None:
                         self.print(f"expect price is 0 for order {result['client_id']}")
                         # self.print(f"{self.bot.sent_orders_exp_px=}")
                         expect_price = result['expect_price']
                     loop.create_task(
-                        self.database.insert_deal(result, self.position, self.get_balance(), expect_price))
+                        self.database.insert_deal(result, self.position, self.get_balance(), expect_price, reason))
                     if self.bot:
                         await self.bot.update_order_web(result)
                     if result['status'] == OrderStatus.FULLY_EXECUTED:
@@ -993,7 +995,7 @@ if __name__ == "__main__":
     import sys
     config = configparser.ConfigParser()
     config.read(sys.argv[1], "utf-8")
-    df = pd.read_csv('historical_1s_BTC_3d.csv', index_col=0, parse_dates=True)
+    df = pd.read_csv('historical_1s_BTC_102d.csv', index_col=0, parse_dates=True)
     candles = []
     for _, row in df.iterrows():
         candle = Candle([
@@ -1017,7 +1019,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=30)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=6)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)

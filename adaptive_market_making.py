@@ -58,12 +58,12 @@ class AdaptiveMarketMaker:
         """Calculate adaptive order web based on prediction"""
         
         # Extract price targets
-        atr_upper = prediction.price_targets['atr_upper']
-        atr_lower = prediction.price_targets['atr_lower']
-        bb_upper = prediction.price_targets['bb_upper']
-        bb_lower = prediction.price_targets['bb_lower']
-        support = prediction.price_targets['support']
-        resistance = prediction.price_targets['resistance']
+        atr_upper = prediction.atr_upper
+        atr_lower = prediction.atr_lower
+        bb_upper = prediction.bb_upper
+        bb_lower = prediction.bb_lower
+        support = prediction.support
+        resistance = prediction.resistance
         
         # Calculate base ranges
         atr_center = (atr_upper + atr_lower) / 2
@@ -232,7 +232,7 @@ class AdaptiveMarketMaker:
         """Calculate dynamic spreads based on trend strength and volatility"""
         
         # Base spread calculation
-        atr_width = prediction.price_targets['atr_upper'] - prediction.price_targets['atr_lower']
+        atr_width = prediction.atr_upper - prediction.atr_lower
         base_spread = atr_width * 0.1  # 10% of ATR as base spread
         
         # Volatility adjustment (higher volatility = wider spread)
