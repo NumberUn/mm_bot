@@ -30,7 +30,7 @@ class MMBot:
         self.telegram = Telegram()
         self.bid_orders = []
         self.ask_orders = []
-        self.client = OKXClient(config['OKX'], settings['COIN'], settings['LEVERAGE'], self)
+        self.client = OKXClient(config['OKX'], settings, self)
         # Initialize prediction module with extremes calculator
         extremes_calc = MarketExtremesCalculator(self.client)
         self.prediction_module = PredictionModule(
@@ -40,7 +40,7 @@ class MMBot:
         self.running = True
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.pnl_cream = float(settings['PNL_CREAM'])
-        self.slippage_treshold = 0.0003
+        self.slippage_treshold = float(settings['SLIPPAGE_TRESHOLD'])
             # Order web counter (shared logic with simulator
         self.risk_widen = 1.0
             # Last executed order for web anchoring
