@@ -648,7 +648,7 @@ class MarketMakingSimulator:
         # Apply fees
         trade_value = exit_price * abs(position.total_size)
         self.volume += trade_value
-        if reason in ["stop_loss", "top pnl reached"]:
+        if reason == "take_profit":
             fees = trade_value * self.exchange_fee_maker
         else:
             fees = trade_value * self.exchange_fee_taker
@@ -1417,8 +1417,8 @@ def simulate_market_making(historical_data: pd.DataFrame,
             ]))
     simulator = MarketMakingSimulator(
         start_balance=start_balance,
-        exchange_fee_maker=0.0002,
-        exchange_fee_taker=0.0005,
+        exchange_fee_maker=0.0002 * 0.7,
+        exchange_fee_taker=0.0005 * 0.7,
         candles=sim_candles,
         lite_mode=lite_mode,
         lookback_override=lookback_size
