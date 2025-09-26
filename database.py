@@ -50,7 +50,7 @@ class Database:
         return profit
 
     @try_exc_async
-    async def insert_deal(self, order_result, position, balance, target_price, reason):
+    async def insert_deal(self, order_result, position, balance, target_price, reason='Unknown'):
         timestamp = int(time.time() * 1000)
         side = order_result['side']
         price = order_result['factual_price']
@@ -72,7 +72,8 @@ class Database:
             slippage = round((target_price - price) / price, 6)
         total_deals = self.cursor.execute(f"SELECT COUNT(*) FROM buy_deals").fetchone()[0]
         total_deals += self.cursor.execute(f"SELECT COUNT(*) FROM sell_deals").fetchone()[0]
-        reason = 'take profit' if order_type == 'limit' and profit > 0 else "WTF happened?"
+        if order_type == 'limit':
+            reason = 'take profit' if profit > 0 else reason
         deal = {
             'order_type': order_type,
             'deal_number': total_deals,

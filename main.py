@@ -64,6 +64,7 @@ class MMBot:
             min_size=self.client.get_min_size(),
             last_id=int(last_id))
         self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
+        self.stop_loss_price = None
         self.sent_orders_exp_px = {}
 
     def print(self, *args, **kwargs):
@@ -181,20 +182,20 @@ class MMBot:
                         # Target PnL for the whole position
                         target_pnl = self.pnl_cream * pnl
                         stop_loss_price = entry_price - target_pnl / max(size, 1e-12)
-                        position['stop_loss_price'] = stop_loss_price
+                        self.stop_loss_price = stop_loss_price
                         position['top_pnl'] = pnl
                         return
                 else:
-                    if price <= position['stop_loss_price']:
+                    if self.stop_loss_price and price <= self.stop_loss_price:
                         await self.close_position(reason='PNL limit reached')
-                        position['stop_loss_price'] = 0
+                        self.stop_loss_price = None
                         position['top_pnl'] = 0
                         return
             else:
                 stop_loss_price = (1 - self.stop_loss) * entry_price
                 if price <= stop_loss_price:
                     await self.close_position(reason='Stop loss reached')
-                    position['stop_loss_price'] = 0
+                    self.stop_loss_price = None
                     position['top_pnl'] = 0
                     return
         elif size < 0:
@@ -209,20 +210,20 @@ class MMBot:
                         # Target PnL for the whole position
                         target_pnl = self.pnl_cream * pnl
                         stop_loss_price = entry_price + target_pnl / max(abs(size), 1e-12)
-                        position['stop_loss_price'] = stop_loss_price
+                        self.stop_loss_price = stop_loss_price
                         position['top_pnl'] = pnl
                         return
                 else:
-                    if price >= position['stop_loss_price']:
+                    if self.stop_loss_price and price >= self.stop_loss_price:
                         await self.close_position(reason='PNL limit reached')
-                        position['stop_loss_price'] = 0
+                        self.stop_loss_price = None
                         position['top_pnl'] = 0
                         return
             else:
                 stop_loss_price = (1 + self.stop_loss) * entry_price
                 if price >= stop_loss_price:
                     await self.close_position(reason='Stop loss reached')
-                    position['stop_loss_price'] = 0
+                    self.stop_loss_price = None
                     position['top_pnl'] = 0
                     return
 
