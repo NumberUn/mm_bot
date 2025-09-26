@@ -862,7 +862,7 @@ class OKXClient:
     def set_leverage(self):
         way = '/api/v5/account/set-leverage'
         body = {"instId": self.instrument['instrument_id'],
-                "lever": self.leverage,
+                "lever": self.leverage * 2,
                 "mgnMode": "cross"}
         body_json = json.dumps(body)
         headers = self.get_private_headers('POST', way, body_json)
