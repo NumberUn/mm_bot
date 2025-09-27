@@ -1417,8 +1417,8 @@ def simulate_market_making(historical_data: pd.DataFrame,
             ]))
     simulator = MarketMakingSimulator(
         start_balance=start_balance,
-        exchange_fee_maker=0.0002 * 0.7,
-        exchange_fee_taker=0.0005 * 0.7,
+        exchange_fee_maker=0.0001 * 0.7,
+        exchange_fee_taker=0.0003 * 0.7,
         candles=sim_candles,
         lite_mode=lite_mode,
         lookback_override=lookback_size

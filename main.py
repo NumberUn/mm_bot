@@ -238,7 +238,7 @@ class MMBot:
                 client_id = self.order_web_counter.next_order_id
                 self.queue.put_nowait(('create_order', 
                                             {'price': take_profit_price, 
-                                            'size': size, 
+                                            'size': abs(size), 
                                             'side': 'buy',
                                             'client_id': client_id,
                                             'reduceOnly': True}))
@@ -249,7 +249,7 @@ class MMBot:
                     self.queue.put_nowait(('cancel_order', {'client_id': self.take_profit_order['client_id']}))
                 self.take_profit_order = {'client_id': client_id, 
                                         'price': take_profit_price, 
-                                        'size': size, 
+                                        'size': abs(size), 
                                         'side': 'buy'}
                 return client_id
         elif size > 0:
@@ -259,7 +259,7 @@ class MMBot:
                 client_id = self.order_web_counter.next_order_id
                 self.queue.put_nowait(('create_order', 
                                             {'price': take_profit_price, 
-                                            'size': size, 
+                                            'size': abs(size), 
                                             'side': 'sell', 
                                             'client_id': client_id,
                                             'reduceOnly': True}))
@@ -270,7 +270,7 @@ class MMBot:
                     self.queue.put_nowait(('cancel_order', {'client_id': self.take_profit_order['client_id']}))
                 self.take_profit_order = {'client_id': client_id, 
                                         'price': take_profit_price, 
-                                        'size': size, 
+                                        'size': abs(size), 
                                         'side': 'sell'}
                 return client_id
         return None
