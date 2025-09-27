@@ -746,6 +746,8 @@ class OKXClient:
                 if result['status'] == OrderStatus.NOT_EXECUTED:
                     if result['client_id'] != '':
                         self.print(f"order deleted: {result['expect_price']} {result['expect_amount_coin']} {result['side']}")
+                        if result['client_id'] == self.bot.take_profit_order['client_id']:
+                            self.bot.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
                     self.orders.pop(order['ordId'], None)
                     continue
                 self.orders.update({order['ordId']: result})
@@ -995,7 +997,7 @@ if __name__ == "__main__":
     import sys
     config = configparser.ConfigParser()
     config.read(sys.argv[1], "utf-8")
-    df = pd.read_csv('historical_1s_BTC_102d.csv', index_col=0, parse_dates=True)
+    df = pd.read_csv('historical_1s_BTC_105d.csv', index_col=0, parse_dates=True)
     candles = []
     for _, row in df.iterrows():
         candle = Candle([
@@ -1019,7 +1021,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=6)
+    client.data_fetcher.fetch_historical_data(symbol='ETH', timeframe=0, days=90)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)

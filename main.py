@@ -230,7 +230,6 @@ class MMBot:
     @try_exc_async
     async def check_take_profit(self, orderbook, position):
         size = position['amount']
-        price = orderbook['bids'][0][0] if size < 0 else orderbook['asks'][0][0]
         if size < 0:
             take_profit_price = position['entry_price'] * (1 - self.take_profit)
             take_profit_price = self.client.fit_price(take_profit_price)
