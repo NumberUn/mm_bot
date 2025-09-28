@@ -15,7 +15,7 @@ import string
 from core.telegram import Telegram, TG_Groups
 from database import Database
 from prediction_module import PredictionModule, PredictionResult, MarketRegime
-from core.enums import OrderType, Candle, OrderStatus, Order
+from core.enums import OrderType, Candle, OrderStatus, Order, timeframes
 from fetch_historical_data import DataFetcher
 from market_extremes_calculator import MarketExtremesCalculator
 import pandas as pd
@@ -301,7 +301,7 @@ class OKXClient:
                 await loop.create_task(self._login(ws))
                 await asyncio.sleep(3)
                 if connection_type == 'candles':
-                    await loop.create_task(self._subscribe_candles(3, ws))
+                    await loop.create_task(self._subscribe_candles(ws))
                 elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
                 else:
@@ -453,14 +453,11 @@ class OKXClient:
         await ws.send_json(msg)
 
     @try_exc_async
-    async def _subscribe_candles(self, timeframe: int, ws):
-        if timeframe >= 60:
-            candle_type = str(int(timeframe / 60)) + 'H'
-        else:
-            candle_type = str(timeframe) + 'm'
+    async def _subscribe_candles(self, ws):
+        timeframe = timeframes[self.timeframe]
         msg = {"id": self.id_generator(),
                 "op": "subscribe",
-                "args": [{"channel": "candle" + candle_type,
+                "args": [{"channel": "candle" + timeframe,
                         "instId": self.instrument['instrument_id']}]}
         await ws.send_json(msg)
 
@@ -746,9 +743,10 @@ class OKXClient:
                 if result['status'] == OrderStatus.NOT_EXECUTED:
                     if result['client_id'] != '':
                         self.print(f"order deleted: {result['client_id']} {result['expect_price']} {result['expect_amount_coin']} {result['side']}")
-                        self.print(f"{self.bot.take_profit_order=}")
-                        if result['client_id'] == str(self.bot.take_profit_order['client_id']):
-                            self.bot.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
+                        if self.bot:
+                            self.print(f"{self.bot.take_profit_order=}")
+                            if result['client_id'] == str(self.bot.take_profit_order['client_id']):
+                                self.bot.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
                     self.orders.pop(order['ordId'], None)
                     continue
                 self.orders.update({order['ordId']: result})
@@ -998,7 +996,7 @@ if __name__ == "__main__":
     import sys
     config = configparser.ConfigParser()
     config.read(sys.argv[1], "utf-8")
-    df = pd.read_csv('historical_1s_BTC_105d.csv', index_col=0, parse_dates=True)
+    df = pd.read_csv('historical_1s_BTC_111d.csv', index_col=0, parse_dates=True)
     candles = []
     for _, row in df.iterrows():
         candle = Candle([
@@ -1022,7 +1020,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='ETH', timeframe=0, days=90)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=3)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)

@@ -36,6 +36,7 @@ class MarketExtremesCalculator:
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.fetch_historical_data = client.data_fetcher.fetch_historical_data
         self.extremes = {}
+        self.coin = settings['COIN']
         self.timeframe = int(config['SETTINGS']['TIMEFRAME'])
         self.lookback_days = self.data_timespan[timeframes[self.timeframe]]  # 1 year
         self.sec_candle_multiplier = int(settings['SEC_CANDLE_MULTIPLIER'])
@@ -709,7 +710,7 @@ class MarketExtremesCalculator:
     def save_extremes_to_file(self, filepath: str = "market_extremes.json", timeframe: str = "3m"):
         """Save calculated extremes to JSON file for persistence"""
         import json
-        filepath = f"market_extremes_{timeframe}.json"
+        filepath = f"market_extremes_{self.coin}_{timeframe}.json"
         # Add metadata about the data used for extremes calculation
         extremes_with_metadata = {
             'metadata': {
@@ -728,7 +729,7 @@ class MarketExtremesCalculator:
     
     def load_extremes_from_file(self, timeframe: str = "3m") -> bool:
         """Load extremes from JSON file and validate data quality"""
-        filepath = f"market_extremes_{timeframe}.json"
+        filepath = f"market_extremes_{self.coin}_{timeframe}.json"
         try:
             if not os.path.exists(filepath):
                 self.print(f"No extremes file found at {filepath}")

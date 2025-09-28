@@ -672,7 +672,7 @@ class MarketMakingSimulator:
 
         # Update balance
         self.balance += pnl - fees
-        self.print(f"Close pos {reason} sz {round(position.total_size, 5)} pnl {round(pnl, 2)} fee {round(fees, 2)} bal {int(self.balance)} px {round(exit_price, 2)} avpx {round(position.avg_entry_price, 2)} vol {int(self.volume)}")
+        self.print(f"Close pos {reason} {datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} sz {round(position.total_size, 5)} pnl {round(pnl, 2)} fee {round(fees, 2)} bal {int(self.balance)} px {round(exit_price, 2)} avpx {round(position.avg_entry_price, 2)} vol {int(self.volume)}")
         
         # # Circuit breaker - stop trading if losses exceed 50% of starting balance
         # if self.balance < self.start_balance * 0.5:
@@ -1359,7 +1359,7 @@ class PredictionCacheDB:
         )
 
 def simulate_market_making(historical_data: pd.DataFrame, 
-                          start_balance: float = 1000.0,
+                          start_balance: float = 65.7,
                           source_name: str = "") -> TradingResult:
     """Run the complete market making simulation"""
     # ensure minimal memory usage for simulation dataframe
@@ -1399,7 +1399,8 @@ def simulate_market_making(historical_data: pd.DataFrame,
     df_ind['bb_upper_long'] = (_bb_mid + 2 * _bb_std).astype(np.float32)
     df_ind['bb_lower_long'] = (_bb_mid - 2 * _bb_std).astype(np.float32)
     # Initialize simulator in lite mode on macOS/local runs
-    lite_mode = (platform.system() == 'Darwin')
+    # lite_mode = (platform.system() == 'Darwin')
+    lite_mode = False
     # Build Candle list only when not in lite mode (heavy memory)
     sim_candles = None
     if not lite_mode:
@@ -1417,8 +1418,8 @@ def simulate_market_making(historical_data: pd.DataFrame,
             ]))
     simulator = MarketMakingSimulator(
         start_balance=start_balance,
-        exchange_fee_maker=0.0001 * 0.7,
-        exchange_fee_taker=0.0003 * 0.7,
+        exchange_fee_maker=0.0002,# * 0.7,
+        exchange_fee_taker=0.0005,# * 0.7,
         candles=sim_candles,
         lite_mode=lite_mode,
         lookback_override=lookback_size
@@ -1448,7 +1449,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
     sec_mult = int(config['SETTINGS'].get('SEC_CANDLE_MULTIPLIER', 40))
     tf_label = '1s' if timeframe == 0 else f"{timeframe}m" if timeframe < 60 else f"{timeframe//60}H"
     # Cache name independent of source file, keyed by timeframe only
-    cache_name = f"pred_cache_{tf_label}"
+    cache_name = f"pred_cache_{config['SETTINGS']['COIN']}_{tf_label}"
     if timeframe == 0:
         cache_name += f"_secx{sec_mult}"
     cache_db_path = f"{cache_name}.db"
@@ -1803,7 +1804,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 
 if __name__ == "__main__":
     # Load historical data
-    source_name = 'historical_1s_BTC_105d.csv'
+    source_name = 'historical_1s_BTC_3d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     
