@@ -20,7 +20,7 @@ class MarketExtremesCalculator:
     Calculates long-term market extremes for proper indicator normalization.
     Fetches 1 year of historical data and calculates percentiles for all indicators.
     """
-    data_timespan = {'1s': 105,
+    data_timespan = {'1s': 111,
                     '1m': 365,
                     '3m': 365,
                     '5m': 365,
@@ -755,7 +755,7 @@ class MarketExtremesCalculator:
                     try:
                         data_end_date = datetime.datetime.fromisoformat(data_end_date_str.replace('Z', '+00:00'))
                         days_old = (datetime.datetime.now() - data_end_date.replace(tzinfo=None)).days
-                        if days_old > 7:
+                        if days_old > 14:
                             self.print(f"WARNING: Extremes data is {days_old} days old (last record: {data_end_date_str})")
                             return False
                     except (ValueError, TypeError) as e:
