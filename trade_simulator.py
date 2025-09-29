@@ -902,8 +902,8 @@ class MarketMakingSimulator:
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index)
                 ask_order.executed = True
-            self.last_executed_order = ask_order
-            self.ask_orders.remove(ask_order)
+                self.last_executed_order = ask_order
+                self.ask_orders.remove(ask_order)
         self.check_top_pnl(price, timestamp)
     
     def check_bids(self, price, timestamp, candle_index):
@@ -914,8 +914,8 @@ class MarketMakingSimulator:
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index)
                 bid_order.executed = True
-            self.last_executed_order = bid_order
-            self.bid_orders.remove(bid_order)
+                self.last_executed_order = bid_order
+                self.bid_orders.remove(bid_order)
         self.check_top_pnl(price, timestamp)
     
     def check_top_pnl(self, price: float, timestamp: pd.Timestamp):
@@ -978,6 +978,21 @@ class MarketMakingSimulator:
         # Indicator-only mode: recalc spreads/sizes and rebuild web EVERY candle
         # Skip order placement during BREAKOUT only in regime-mode
 
+        # Create/refresh order web BEFORE simulating intrabar price path so triggers can fire
+        current_price_for_web = candle.open
+        bid_orders, ask_orders = self.order_web_counter.create_order_web(
+                                                            current_price_for_web,
+                                                            candle.timestamp, 
+                                                            self.last_executed_order,
+                                                            self.position.total_size,
+                                                            self.balance,
+                                                            prediction,
+                                                            self.risk_widen,
+                                                            None)  # No orderbook data in simulation
+        if bid_orders or ask_orders:
+            self.bid_orders = bid_orders
+            self.ask_orders = ask_orders
+
         # Get current market conditions
         # Create order web only if we don't have any orders
         # Execute orders that are triggered by the candle
@@ -1003,19 +1018,6 @@ class MarketMakingSimulator:
             # self.check_bids(candle.close, candle.timestamp)
             self.check_asks(candle.close, candle.timestamp, candle_index)
         
-        current_price = candle.close
-        bid_orders, ask_orders = self.order_web_counter.create_order_web(
-                                                            current_price,
-                                                            candle.timestamp, 
-                                                            self.last_executed_order,
-                                                            self.position.total_size,
-                                                            self.balance,
-                                                            prediction,
-                                                            self.risk_widen,
-                                                            None)  # No orderbook data in simulation
-        if bid_orders or ask_orders:
-            self.bid_orders = bid_orders
-            self.ask_orders = ask_orders
         # self.print(f"New order web:")
         # self.print(f"{self.unpack_prediction(prediction)}")
         # for o in self.bid_orders:
@@ -1023,9 +1025,6 @@ class MarketMakingSimulator:
         # for o in self.ask_orders:
         #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
         # print('\n\n')
-        if not self.ask_orders and not self.bid_orders:
-            # self.print(f"No orders, WTF? {self.ask_orders=} {self.bid_orders=}")
-            return
 
     def get_results(self) -> TradingResult:
         """Calculate and return final trading results"""
@@ -1805,13 +1804,13 @@ def simulate_market_making(historical_data: pd.DataFrame,
 
 if __name__ == "__main__":
     # Load historical data
-    source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    # source_name = 'historical_1s_BTC_111d.csv'
+    # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
+    source_name = 'historical_1s_BTC_1d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     
     # Run simulation
-    results = simulate_market_making(df, source_name=source_name, start_balance=1000000)
+    results = simulate_market_making(df, source_name=source_name, start_balance=65)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")

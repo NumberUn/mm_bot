@@ -57,7 +57,7 @@ class OKXClient:
             self.candles = self.get_candles(self.timeframe, 1)
         else:
             self.candles = candles
-        self.data_fetcher = DataFetcher(self)
+        self.data_fetcher = DataFetcher(self, self.symbol, 1)
         extremes_calc = MarketExtremesCalculator(self)
         self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
         self.print(f"Prediction module initialized")
@@ -358,7 +358,7 @@ class OKXClient:
         for candle in obj['data']:
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
             new = False
-            if self.candles[0].timestamp == candle[0]:
+            if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
                 self.candles[0] = Candle(candle)
             else:
                 self.candles.insert(0, Candle(candle))
@@ -752,7 +752,7 @@ class OKXClient:
                 self.orders.update({order['ordId']: result})
 
     @try_exc_regular
-    def get_candles(self, timeframe: int, days: float):
+    def get_candles(self, timeframe: int, days: float, symbol: str = None):
         self.print(f"getting candles for {timeframe} {days}")
         """timeframe - minutes timeframe for candlesticks(1, 3, 5, 15, 30), int
         days - period to be fetched in days, float"""
@@ -772,20 +772,22 @@ class OKXClient:
         pause = 2 / 10
         step_in_seconds = timeframe * 1000 * 300
         candles = list()
-        candles = self._candles_request(candles, candle_type, after)
+        candles = self._candles_request(candles, candle_type, after, symbol)
         while limit_ts <= after:
             time.sleep(pause)
             after -= step_in_seconds
-            candles = self._candles_request(candles, candle_type, after)
+            candles = self._candles_request(candles, candle_type, after, symbol)
         return candles
 
     def _candles_request(self, 
                         candles: list,
                         candle_type: str, 
-                        after: int):
+                        after: int,
+                        symbol: str = None):
+        symbol = symbol + '-SWAP' if symbol else self.instrument['instrument_id']
         way = f'/api/v5/market/history-candles'
         params = {
-            'instId': self.instrument['instrument_id'],
+            'instId': symbol,
             'bar': candle_type,
             'after': after,
             'limit': 300
@@ -996,7 +998,7 @@ if __name__ == "__main__":
     import sys
     config = configparser.ConfigParser()
     config.read(sys.argv[1], "utf-8")
-    df = pd.read_csv('historical_1s_BTC_111d.csv', index_col=0, parse_dates=True)
+    df = pd.read_csv('historical_1s_BTC_3d.csv', index_col=0, parse_dates=True)
     candles = []
     for _, row in df.iterrows():
         candle = Candle([
@@ -1020,7 +1022,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=3)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=1)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)
