@@ -50,7 +50,7 @@ class Database:
         return profit
 
     @try_exc_async
-    async def insert_deal(self, order_result, position, balance, target_price, reason='Unknown'):
+    async def insert_deal(self, order_result, position, balance, target_price, ping, reason='Unknown'):
         timestamp = int(time.time() * 1000)
         side = order_result['side']
         price = order_result['factual_price']
@@ -78,6 +78,7 @@ class Database:
             'order_type': order_type,
             'deal_number': total_deals,
             'timestamp': timestamp,
+            'ping seconds': ping,
             'price': price,
             'target_price': target_price,
             'slippage': slippage,

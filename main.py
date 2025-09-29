@@ -241,7 +241,8 @@ class MMBot:
             self.client.position['top_pnl'] = 0
             # ord_id = await self.client.create_order(0, self.client.get_position(), 'sell', 'market')
             self.sent_orders_exp_px[client_id] = {'price': exp_price,
-                                        'reason': reason}
+                                        'reason': reason,
+                                        'timestamp': time.time()}
             message = f"Closing short position {self.client.get_position()} {client_id=} {reason=}"
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
@@ -256,7 +257,8 @@ class MMBot:
             self.client.position['top_pnl'] = 0
             # ord_id = await self.client.create_order(0, abs(self.client.get_position()), 'buy', 'market')
             self.sent_orders_exp_px[client_id] = {'price': exp_price,
-                                            'reason': reason}
+                                            'reason': reason,
+                                            'timestamp': time.time()}
             message = f"Closed long position {self.client.get_position()} {client_id=} {reason=}"
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
@@ -405,7 +407,8 @@ class MMBot:
                 # ord_id = await self.client.create_order(o.trigger_price, o.size, 'buy', 'market')
                 self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
                 self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
-                                    'reason': 'Trigger price reached'}
+                                    'reason': 'Trigger price reached',
+                                    'timestamp': time.time()}
                 o.placed = True
                 # else:
                 #     message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
@@ -425,7 +428,8 @@ class MMBot:
                 # ord_id = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
                 self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
                 self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
-                                    'reason': 'Trigger price reached'}
+                                    'reason': 'Trigger price reached',
+                                    'timestamp': time.time()}
                 o.placed = True
                 # else:
                 #     message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"

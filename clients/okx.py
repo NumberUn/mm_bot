@@ -697,6 +697,7 @@ class OKXClient:
         return {
             'datetime_exchange': datetime.datetime.fromtimestamp(int(order['uTime']) / 1000, datetime.timezone.utc),
             'timestamp': pd.Timestamp(int(order['uTime'])),
+            'timestamp_ms': float(order['uTime']) / 1000,
             'local_timestamp': pd.Timestamp.now(),
             'order_id': order['ordId'],
             'status': status,
@@ -735,15 +736,16 @@ class OKXClient:
                     to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
                     self.print(f"update executed order:\n{to_print}\n")
                     loop = asyncio.get_running_loop()
-                    sent_data = self.bot.sent_orders_exp_px.get(int(result['client_id']), {'price': 0, 'reason': 'Unknown'})
+                    sent_data = self.bot.sent_orders_exp_px.get(int(result['client_id']), {'price': 0, 'reason': 'Unknown', 'timestamp': 0})
                     expect_price = sent_data['price']
                     reason = sent_data['reason']
+                    ping = result['timestamp_ms'] - sent_data['timestamp']
                     if expect_price == 0 or expect_price is None:
                         self.print(f"expect price is 0 for order {result['client_id']}")
                         # self.print(f"{self.bot.sent_orders_exp_px=}")
                         expect_price = result['expect_price']
                     loop.create_task(
-                        self.database.insert_deal(result, self.position, self.get_balance(), expect_price, reason))
+                        self.database.insert_deal(result, self.position, self.get_balance(), expect_price, ping, reason))
                     if self.bot:
                         await self.bot.update_order_web(result)
                     if result['status'] == OrderStatus.FULLY_EXECUTED:
