@@ -1805,12 +1805,12 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_1d.csv'
+    source_name = 'historical_1s_BTC_111d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     
     # Run simulation
-    results = simulate_market_making(df, source_name=source_name, start_balance=65)
+    results = simulate_market_making(df, source_name=source_name, start_balance=1000)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")

@@ -54,7 +54,14 @@ class OKXClient:
         self.order_loop = asyncio.new_event_loop()
         self.timeframe = int(settings['TIMEFRAME'])
         if not candles:
-            self.candles = self.get_candles(self.timeframe, 1)
+            fetched = None
+            while not fetched:
+                try:
+                    fetched = self.get_candles(self.timeframe, 1)
+                except Exception as e:
+                    self.print(f"Error getting candles: {e}")
+                    time.sleep(1)
+            self.candles = fetched
         else:
             self.candles = candles
         self.data_fetcher = DataFetcher(self, self.symbol, 1)
@@ -362,12 +369,13 @@ class OKXClient:
                 self.candles[0] = Candle(candle)
             else:
                 self.candles.insert(0, Candle(candle))
+                # self.print(f"{self.candles[0].timestamp=}")
+                # self.print(f"{self.candles[0].volume=}")
+                # self.print(f"{self.candles[0].open=}")
+                # self.print(f"{self.candles[0].close=}\n")
                 new = True
             self.last_prediction = self.prediction_module.predict(Candle(candle))
-            # self.print(f"{self.candles[0].timestamp=}")
-            # self.print(f"{self.candles[0].volume=}")
-            # self.print(f"{self.candles[0].open=}")
-            # self.print(f"{self.candles[0].close=}\n")
+
             if self.bot and new:
                 # if new:
                 #     self.print(f"{self.unpack_prediction(self.last_prediction)}")
@@ -998,7 +1006,7 @@ if __name__ == "__main__":
     import sys
     config = configparser.ConfigParser()
     config.read(sys.argv[1], "utf-8")
-    df = pd.read_csv('historical_1s_BTC_3d.csv', index_col=0, parse_dates=True)
+    df = pd.read_csv('historical_1s_BTC_1d.csv', index_col=0, parse_dates=True)
     candles = []
     for _, row in df.iterrows():
         candle = Candle([

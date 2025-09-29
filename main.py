@@ -13,6 +13,8 @@ import time
 import signal
 import atexit
 from core.wrappers import try_exc_async, try_exc_regular
+import sqlite3
+import os
 from core.telegram import Telegram, TG_Groups
 from database import Database
 from market_extremes_calculator import MarketExtremesCalculator
@@ -34,9 +36,14 @@ class MMBot:
         # Initialize prediction module with extremes calculator
         extremes_calc = MarketExtremesCalculator(self.client)
         self.prediction_module = PredictionModule(
-            candles=self.client.get_candles(3, 1),
+            candles=self.client.candles,
             extremes_calculator=extremes_calc
         )
+        # One-off: compare last-day cached predictions vs freshly computed
+        try:
+            self._compare_cached_predictions_last_day()
+        except Exception as e:
+            self.print(f"Initial cache compare skipped: {e}")
         self.running = True
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.pnl_cream = float(settings['PNL_CREAM'])
@@ -75,6 +82,94 @@ class MMBot:
     @try_exc_regular
     def get_prediction(self, candle: Candle = None):
         return self.prediction_module.predict(candle)
+
+    # =========================
+    # Cached predictions compare (last 1 day)
+    # =========================
+    def _cache_db_path(self) -> str:
+        tf = int(settings['TIMEFRAME'])
+        sec_mult = int(settings['SEC_CANDLE_MULTIPLIER'])
+        tf_label = '1s' if tf == 0 else (f"{tf}m" if tf < 60 else f"{tf//60}H")
+        name = f"pred_cache_{settings['COIN']}_{tf_label}"
+        if tf == 0:
+            name += f"_secx{sec_mult}"
+        return f"{name}.db"
+
+    def _compare_cached_predictions_last_day(self, log_limit: int = 10):
+        df = getattr(self.prediction_module, 'candles_df', None)
+        if df is None or df.empty:
+            return
+        cache_path = self._cache_db_path()
+        if not os.path.exists(cache_path):
+            self.print(f"Prediction cache not found: {cache_path}")
+            return
+        cutoff = df.index[-1] - pd.Timedelta(days=1)
+        # Find first index within last day
+        try:
+            start_idx = df.index.searchsorted(cutoff)
+        except Exception:
+            start_idx = max(0, len(df) - 500)  # fallback ~ last day for 3m tf
+        # Ensure enough history for indicators
+        start_idx = max(start_idx, self.prediction_module.lookback_size)
+        total = 0
+        matched = 0
+        missing = 0
+        mismatches = 0
+        logs = []
+        with sqlite3.connect(cache_path) as conn:
+            for i in range(start_idx, len(df)):
+                try:
+                    pred = self.prediction_module._predict_single_candle(i)
+                except Exception:
+                    continue
+                ts = df.index[i]
+                ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
+                row = None
+                try:
+                    cur = conn.execute(
+                        "SELECT volatility_score, trend_strength, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower FROM predictions WHERE ts=?",
+                        (ts_ms,)
+                    )
+                    row = cur.fetchone()
+                except Exception:
+                    row = None
+                total += 1
+                if not row:
+                    missing += 1
+                    if len(logs) < log_limit:
+                        logs.append(f"{ts} missing in cache")
+                    continue
+                vol, trend, res, sup, bb_u, bb_l, atr_u, atr_l = row
+                diffs = []
+                def _d(name, a, b, tol):
+                    try:
+                        af = float(a) if a is not None else None
+                        bf = float(b) if b is not None else None
+                    except Exception:
+                        af, bf = a, b
+                    if af is None or bf is None:
+                        if af != bf:
+                            diffs.append(f"{name}:{af}!={bf}")
+                        return
+                    if abs(af - bf) > tol:
+                        diffs.append(f"{name}:{af:.6f}!={bf:.6f}")
+                _d('vol', pred.volatility_score, vol, 1e-6)
+                _d('trend', pred.trend_strength, trend, 1e-6)
+                _d('res', getattr(pred, 'resistance', None), res, 1e-4)
+                _d('sup', getattr(pred, 'support', None), sup, 1e-4)
+                _d('bbu', getattr(pred, 'bb_upper', None), bb_u, 1e-4)
+                _d('bbl', getattr(pred, 'bb_lower', None), bb_l, 1e-4)
+                _d('atru', getattr(pred, 'atr_upper', None), atr_u, 1e-4)
+                _d('atrl', getattr(pred, 'atr_lower', None), atr_l, 1e-4)
+                if diffs:
+                    mismatches += 1
+                    if len(logs) < log_limit:
+                        logs.append(f"{ts}: " + ", ".join(diffs))
+                else:
+                    matched += 1
+        self.print(f"Cache compare (last 1d): total={total} matched={matched} mismatches={mismatches} missing={missing}")
+        for line in logs:
+            self.print(f"  {line}")
 
     @try_exc_async
     async def count_order_web(self, new_candle: bool = False):
