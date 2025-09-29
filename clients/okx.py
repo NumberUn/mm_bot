@@ -57,7 +57,7 @@ class OKXClient:
             fetched = None
             while not fetched:
                 try:
-                    fetched = self.get_candles(self.timeframe, 1)
+                    fetched = self.get_candles(self.timeframe, 2)
                 except Exception as e:
                     self.print(f"Error getting candles: {e}")
                     time.sleep(1)
@@ -349,6 +349,7 @@ class OKXClient:
         orderbook = obj['data'][0]
         ts_ms = time.time()
         ts_ob = float(orderbook['ts']) / 1000
+        self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
         self.orderbook = {'asks': [[float(x[0]), x[1]] for x in orderbook['asks']],
                         'bids': [[float(x[0]), x[1]] for x in orderbook['bids']],
                         'timestamp': ts_ob,
