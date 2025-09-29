@@ -394,10 +394,11 @@ class MMBot:
         pos = position.get('amount', 0)
         if not self.bid_orders and not self.ask_orders and pos == 0:
             return
+        price = orderbook['asks'][0][0]
         for o in self.bid_orders:
-            price = orderbook['asks'][0][0]
             if o.trigger_price <= price and not o.placed:
                 # if price * (1 - self.slippage_treshold) < o.trigger_price:
+                o.placed = True
                 self.queue.put_nowait(('create_order', 
                                     {'price': 0, 
                                     'size': o.size, 
@@ -409,16 +410,16 @@ class MMBot:
                 self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
                                     'reason': 'Trigger price reached',
                                     'timestamp': time.time()}
-                o.placed = True
                 # else:
                 #     message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
                 #     self.telegram.send_message(message, TG_Groups.Alerts)
                 #     self.print(message)
                 self.bid_orders.remove(o)
+        price = orderbook['bids'][0][0]
         for o in self.ask_orders:
-            price = orderbook['bids'][0][0]
             if o.trigger_price >= price and not o.placed:
                 # if price * (1 + self.slippage_treshold) > o.trigger_price and not o.placed:
+                o.placed = True
                 self.queue.put_nowait(('create_order', 
                                         {'price': 0, 
                                         'size': o.size, 
@@ -430,7 +431,6 @@ class MMBot:
                 self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
                                     'reason': 'Trigger price reached',
                                     'timestamp': time.time()}
-                o.placed = True
                 # else:
                 #     message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
                 #     self.telegram.send_message(message, TG_Groups.Alerts)
