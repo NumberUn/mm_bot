@@ -299,43 +299,43 @@ class MMBot:
             return
         for o in self.bid_orders:
             price = orderbook['asks'][0][0]
-            if o.trigger_price <= price:
-                if price * (1 - self.slippage_treshold) < o.trigger_price and not o.placed:
-                    self.queue.put_nowait(('create_order', 
-                                        {'price': 0, 
-                                        'size': o.size, 
-                                        'side': 'buy', 
-                                        'client_id': o.client_id,
-                                        'reduceOnly': False}))
-                    # ord_id = await self.client.create_order(o.trigger_price, o.size, 'buy', 'market')
-                    self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
-                    self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
-                                        'reason': 'Trigger price reached'}
-                    o.placed = True
-                else:
-                    message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
-                    self.telegram.send_message(message, TG_Groups.Alerts)
-                    self.print(message)
+            if o.trigger_price <= price and not o.placed:
+                # if price * (1 - self.slippage_treshold) < o.trigger_price:
+                self.queue.put_nowait(('create_order', 
+                                    {'price': 0, 
+                                    'size': o.size, 
+                                    'side': 'buy', 
+                                    'client_id': o.client_id,
+                                    'reduceOnly': False}))
+                # ord_id = await self.client.create_order(o.trigger_price, o.size, 'buy', 'market')
+                self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
+                self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
+                                    'reason': 'Trigger price reached'}
+                o.placed = True
+                # else:
+                #     message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
+                #     self.telegram.send_message(message, TG_Groups.Alerts)
+                #     self.print(message)
                 self.bid_orders.remove(o)
         for o in self.ask_orders:
             price = orderbook['bids'][0][0]
-            if o.trigger_price >= price:
-                if price * (1 + self.slippage_treshold) > o.trigger_price and not o.placed:
-                    self.queue.put_nowait(('create_order', 
-                                           {'price': 0, 
-                                            'size': o.size, 
-                                            'side': 'sell', 
-                                            'client_id': o.client_id,
-                                            'reduceOnly': False}))
-                    # ord_id = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
-                    self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
-                    self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
-                                        'reason': 'Trigger price reached'}
-                    o.placed = True
-                else:
-                    message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
-                    self.telegram.send_message(message, TG_Groups.Alerts)
-                    self.print(message)
+            if o.trigger_price >= price and not o.placed:
+                # if price * (1 + self.slippage_treshold) > o.trigger_price and not o.placed:
+                self.queue.put_nowait(('create_order', 
+                                        {'price': 0, 
+                                        'size': o.size, 
+                                        'side': 'sell', 
+                                        'client_id': o.client_id,
+                                        'reduceOnly': False}))
+                # ord_id = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
+                self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
+                self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
+                                    'reason': 'Trigger price reached'}
+                o.placed = True
+                # else:
+                #     message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
+                #     self.telegram.send_message(message, TG_Groups.Alerts)
+                #     self.print(message)
                 self.ask_orders.remove(o)
         await self.check_take_profit(orderbook, position)
 
