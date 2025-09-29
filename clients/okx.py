@@ -357,9 +357,9 @@ class OKXClient:
                         'timestamp': ts_ob,
                         'ts_ms': ts_ms}
 
-        self.print(f"ask: {self.orderbook['asks'][0][0]}")
-        self.print(f"bid: {self.orderbook['bids'][0][0]}")
-        self.print(f"ping: {ts_ms - ts_ob}\n")
+        # self.print(f"ask: {self.orderbook['asks'][0][0]}")
+        # self.print(f"bid: {self.orderbook['bids'][0][0]}")
+        # self.print(f"ping: {ts_ms - ts_ob}\n")
         if self.bot:
             if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
                 await self.bot.check_for_triggers(self.orderbook, self.position)
