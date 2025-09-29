@@ -20,6 +20,7 @@ class PredictionModule:
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.timeframe = int(settings['TIMEFRAME'])  # 3-minute candles
         self.sec_candle_multiplier = int(settings['SEC_CANDLE_MULTIPLIER'])
+        self.coin = settings['COIN']
         if self.timeframe == 0:
             self.indicators_params = {
                 'short': 20 * self.sec_candle_multiplier,
@@ -243,7 +244,7 @@ class PredictionModule:
             self.print("No valid extremes found. Calculating fresh market extremes (this may take a moment)...")
             self.print("Requirements: >1 year data span, <1 week old data")
             
-            extremes = self.extremes_calculator.fetch_and_calculate_extremes("BTC", timeframes[timeframe])
+            extremes = self.extremes_calculator.fetch_and_calculate_extremes(self.coin, timeframes[timeframe])
             
             if extremes:
                 self.print("Market extremes calculated successfully")

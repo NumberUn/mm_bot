@@ -20,7 +20,7 @@ class MarketExtremesCalculator:
     Calculates long-term market extremes for proper indicator normalization.
     Fetches 1 year of historical data and calculates percentiles for all indicators.
     """
-    data_timespan = {'1s': 105,
+    data_timespan = {'1s': 90,
                     '1m': 365,
                     '3m': 365,
                     '5m': 365,

@@ -233,7 +233,7 @@ class MMBot:
         if size < 0:
             take_profit_price = position['entry_price'] * (1 - self.take_profit)
             take_profit_price = self.client.fit_price(take_profit_price)
-            if take_profit_price != self.take_profit_order['price']:
+            if take_profit_price != self.take_profit_order['price'] or abs(size) != self.take_profit_order['size']:
                 client_id = self.order_web_counter.next_order_id
                 self.queue.put_nowait(('create_order', 
                                             {'price': take_profit_price, 
@@ -254,7 +254,7 @@ class MMBot:
         elif size > 0:
             take_profit_price = position['entry_price'] * (1 + self.take_profit)
             take_profit_price = self.client.fit_price(take_profit_price)
-            if take_profit_price != self.take_profit_order['price']:
+            if take_profit_price != self.take_profit_order['price'] or abs(size) != self.take_profit_order['size']:
                 client_id = self.order_web_counter.next_order_id
                 self.queue.put_nowait(('create_order', 
                                             {'price': take_profit_price, 

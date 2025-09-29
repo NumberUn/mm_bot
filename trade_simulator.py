@@ -523,6 +523,7 @@ class MarketMakingSimulator:
         order.executed = True
         order.execution_price = execution_price
         order.execution_timestamp = execution_time
+        order.size = self.client.fit_size(order.size)
         
         # self.print(f"Executing {order.order_type.value} order {order.order_id} at {execution_price}")
         current_price = execution_price
@@ -1359,7 +1360,7 @@ class PredictionCacheDB:
         )
 
 def simulate_market_making(historical_data: pd.DataFrame, 
-                          start_balance: float = 65.7,
+                          start_balance: float = 1000,
                           source_name: str = "") -> TradingResult:
     """Run the complete market making simulation"""
     # ensure minimal memory usage for simulation dataframe
@@ -1418,8 +1419,8 @@ def simulate_market_making(historical_data: pd.DataFrame,
             ]))
     simulator = MarketMakingSimulator(
         start_balance=start_balance,
-        exchange_fee_maker=0.0002,# * 0.7,
-        exchange_fee_taker=0.0005,# * 0.7,
+        exchange_fee_maker=float(config['SETTINGS']['FEE_MAKER']) * (1 - float(config['SETTINGS']['FEE_DISCOUNT'])),# * 0.7,
+        exchange_fee_taker=float(config['SETTINGS']['FEE_TAKER']) * (1 - float(config['SETTINGS']['FEE_DISCOUNT'])),# * 0.7,
         candles=sim_candles,
         lite_mode=lite_mode,
         lookback_override=lookback_size
@@ -1804,12 +1805,13 @@ def simulate_market_making(historical_data: pd.DataFrame,
 
 if __name__ == "__main__":
     # Load historical data
-    source_name = 'historical_1s_BTC_3d.csv'
+    source_name = 'historical_1s_ETH_90d_part1_30d.csv'
+    # source_name = 'historical_1s_BTC_111d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     
     # Run simulation
-    results = simulate_market_making(df, source_name=source_name)
+    results = simulate_market_making(df, source_name=source_name, start_balance=1000000)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")
