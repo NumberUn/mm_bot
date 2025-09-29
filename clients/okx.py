@@ -349,8 +349,8 @@ class OKXClient:
         orderbook = obj['data'][0]
         ts_ms = time.time()
         ts_ob = float(orderbook['ts']) / 1000
-        last_ask = self.orderbook['asks'][0][0].copy()
-        last_bid = self.orderbook['bids'][0][0].copy()
+        last_ask = self.orderbook.get('asks', [[None]])[0][0]
+        last_bid = self.orderbook.get('bids', [[None]])[0][0]
         # self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
         self.orderbook = {'asks': [[float(x[0]), x[1]] for x in orderbook['asks']],
                         'bids': [[float(x[0]), x[1]] for x in orderbook['bids']],
