@@ -349,13 +349,16 @@ class OKXClient:
         orderbook = obj['data'][0]
         ts_ms = time.time()
         ts_ob = float(orderbook['ts']) / 1000
-        self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
+        last_ask = self.orderbook['asks'][0][0].copy()
+        last_bid = self.orderbook['bids'][0][0].copy()
+        # self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
         self.orderbook = {'asks': [[float(x[0]), x[1]] for x in orderbook['asks']],
                         'bids': [[float(x[0]), x[1]] for x in orderbook['bids']],
                         'timestamp': ts_ob,
                         'ts_ms': ts_ms}
         if self.bot:
-            await self.bot.check_for_triggers(self.orderbook, self.position)
+            if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
+                await self.bot.check_for_triggers(self.orderbook, self.position)
     
 
     @try_exc_async
@@ -376,7 +379,8 @@ class OKXClient:
                 # self.print(f"{self.candles[0].close=}\n")
                 new = True
             self.last_prediction = self.prediction_module.predict(Candle(candle))
-
+            self.print(f"{self.get_current_price()=}")
+            self.print(f"{self.unpack_prediction(self.last_prediction)}\n")
             if self.bot and new:
                 # if new:
                 #     self.print(f"{self.unpack_prediction(self.last_prediction)}")
