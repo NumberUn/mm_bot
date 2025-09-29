@@ -383,8 +383,8 @@ class OKXClient:
                 # self.print(f"{self.candles[0].close=}\n")
                 new = True
             self.last_prediction = self.prediction_module.predict(Candle(candle))
-            # self.print(f"{self.get_current_price()=}")
-            # self.print(f"{self.unpack_prediction(self.last_prediction)}\n")
+            self.print(f"{self.get_current_price()=}")
+            self.print(f"{self.unpack_prediction(self.last_prediction)}\n")
             if self.bot and new:
                 # if new:
                 #     self.print(f"{self.unpack_prediction(self.last_prediction)}")
