@@ -313,7 +313,7 @@ class MMBot:
                                         'reason': 'Trigger price reached'}
                     o.placed = True
                 else:
-                    message = f"Trigger price missed for {o.order_type} {o.trigger_price}"
+                    message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
                     self.telegram.send_message(message, TG_Groups.Alerts)
                     self.print(message)
                 self.bid_orders.remove(o)
@@ -333,7 +333,7 @@ class MMBot:
                                         'reason': 'Trigger price reached'}
                     o.placed = True
                 else:
-                    message = f"Trigger price missed for {o.order_type} {o.trigger_price}"
+                    message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
                     self.telegram.send_message(message, TG_Groups.Alerts)
                     self.print(message)
                 self.ask_orders.remove(o)
