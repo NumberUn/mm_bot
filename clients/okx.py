@@ -356,6 +356,10 @@ class OKXClient:
                         'bids': [[float(x[0]), x[1]] for x in orderbook['bids']],
                         'timestamp': ts_ob,
                         'ts_ms': ts_ms}
+
+        self.print(f"ask: {self.orderbook['asks'][0][0]}")
+        self.print(f"bid: {self.orderbook['bids'][0][0]}")
+        self.print(f"ping: {ts_ms - ts_ob}\n")
         if self.bot:
             if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
                 await self.bot.check_for_triggers(self.orderbook, self.position)
@@ -379,8 +383,8 @@ class OKXClient:
                 # self.print(f"{self.candles[0].close=}\n")
                 new = True
             self.last_prediction = self.prediction_module.predict(Candle(candle))
-            self.print(f"{self.get_current_price()=}")
-            self.print(f"{self.unpack_prediction(self.last_prediction)}\n")
+            # self.print(f"{self.get_current_price()=}")
+            # self.print(f"{self.unpack_prediction(self.last_prediction)}\n")
             if self.bot and new:
                 # if new:
                 #     self.print(f"{self.unpack_prediction(self.last_prediction)}")
