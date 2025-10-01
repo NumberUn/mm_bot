@@ -318,7 +318,7 @@ class MarketMakingSimulator:
             class _StubPM:
                 def __init__(self, lookback_size: int):
                     self.lookback_size = lookback_size
-            self.client = None
+            self.client = OKXClient(config['OKX'], settings, lite_mode=True)
             self.extremes_calc = None
             stub_pm = _StubPM(lookback_override if lookback_override is not None else 120)
             # Use stub as prediction_module to satisfy checks in simulation
@@ -1360,7 +1360,8 @@ class PredictionCacheDB:
 
 def simulate_market_making(historical_data: pd.DataFrame, 
                           start_balance: float = 1000,
-                          source_name: str = "") -> TradingResult:
+                          source_name: str = "",
+                          lite_mode: bool = True) -> TradingResult:
     """Run the complete market making simulation"""
     # ensure minimal memory usage for simulation dataframe
     historical_data = optimize_df_dtypes(historical_data)
@@ -1400,7 +1401,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
     df_ind['bb_lower_long'] = (_bb_mid - 2 * _bb_std).astype(np.float32)
     # Initialize simulator in lite mode on macOS/local runs
     # lite_mode = (platform.system() == 'Darwin')
-    lite_mode = False
+    # lite_mode = False
     # Build Candle list only when not in lite mode (heavy memory)
     sim_candles = None
     if not lite_mode:
@@ -1805,12 +1806,33 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_111d.csv'
+    source_name = 'historical_1s_BTC_1d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
-    
+    print(f"{len(df)=}")
+
+    print(f"{df.index[0]=}")
+    print(f"{df.index[1]=}")
+    print(f"{df.index[2]=}")
+    print(f"{df.index[3]=}")
+    print(f"{df.index[4]=}")
+    print(f"{df.index[5]=}")
+    print(f"{df.index[6]=}")
+    print(f"{df.index[7]=}")
+    print(f"{df.index[8]=}")
+    print(f"{df.index[-1]=}")
+    print(f"{df.index[-2]=}")
+    print(f"{df.index[-3]=}")
+    print(f"{df.index[-4]=}")
+    print(f"{df.index[-5]=}")
+    print(f"{df.index[-6]=}")
+    print(f"{df.index[-7]=}")
+    print(f"{df.index[-8]=}")
     # Run simulation
-    results = simulate_market_making(df, source_name=source_name, start_balance=1000)
+    results = simulate_market_making(df, 
+                                    source_name=source_name, 
+                                    start_balance=67, 
+                                    lite_mode=False)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")

@@ -32,7 +32,7 @@ class OKXClient:
     BASE_URL = 'https://www.okx.com'
     EXCHANGE_NAME = 'OKX'
 
-    def __init__(self, config, settings, bot = None, candles = None):
+    def __init__(self, config, settings, bot = None, candles = None, lite_mode = False):
         self.bot = bot
         self.leverage = settings['LEVERAGE']
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
@@ -53,26 +53,29 @@ class OKXClient:
         self.restart_ws = False
         self.order_loop = asyncio.new_event_loop()
         self.timeframe = int(settings['TIMEFRAME'])
-        if not candles:
-            fetched = None
-            while not fetched:
-                try:
-                    fetched = self.get_candles(self.timeframe, 1)
-                except Exception as e:
-                    self.print(f"Error getting candles: {e}")
-                    time.sleep(1)
-            self.candles = fetched
-        else:
-            self.candles = candles
-        self.data_fetcher = DataFetcher(self, self.symbol, 1)
-        extremes_calc = MarketExtremesCalculator(self)
-        self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
-        self.print(f"Prediction module initialized")
-        self.last_prediction = self.prediction_module.predict(self.candles[-1])
-        self.new_candle = True
-        self.rate_limit = 1 / 30
-        self.print(f"{self.unpack_prediction(self.last_prediction)}")
-        self.cancel_all_orders()
+        if not lite_mode:
+            if not candles:
+                fetched = None
+                while not fetched:
+                    try:
+                        fetched = self.get_candles(self.timeframe, 0.2)
+                    except Exception as e:
+                        self.print(f"Error getting candles: {e}")
+                        time.sleep(1)
+                self.candles = fetched
+            else:
+                self.candles = candles
+            
+
+            self.data_fetcher = DataFetcher(self, self.symbol, 0.2)
+            extremes_calc = MarketExtremesCalculator(self)
+            self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
+            self.print(f"Prediction module initialized")
+            self.last_prediction = self.prediction_module.predict(self.candles[-1])
+            self.new_candle = True
+            self.rate_limit = 1 / 30
+            self.print(f"{self.unpack_prediction(self.last_prediction)}")
+            self.cancel_all_orders()
 
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
@@ -382,13 +385,12 @@ class OKXClient:
                 # self.print(f"{self.candles[0].open=}")
                 # self.print(f"{self.candles[0].close=}\n")
                 new = True
-            self.last_prediction = self.prediction_module.predict(Candle(candle))
             # self.print(f"{self.get_current_price()=}")
             # self.print(f"{self.unpack_prediction(self.last_prediction)}\n")
             if self.bot and new:
                 # if new:
                 #     self.print(f"{self.unpack_prediction(self.last_prediction)}")
-                await self.bot.count_order_web(new)
+                await self.bot.count_order_web(Candle(candle))
 
     @try_exc_async
     async def _update_positions(self, obj):
@@ -415,7 +417,11 @@ class OKXClient:
                 else: 
                     amount_usd = -float(position['notionalUsd'])
                 ob = self.orderbook
-                if float(position['pos']) > 0:
+                # Check if orderbook has required keys before accessing
+                if not ob or 'bids' not in ob or 'asks' not in ob or not ob['bids'] or not ob['asks']:
+                    # Fallback to markPx if orderbook not available
+                    real_pnl = float(position.get('upl', 0))
+                elif float(position['pos']) > 0:
                     real_pnl = (ob['bids'][0][0] - float(position['avgPx'])) * float(position['pos'])
                 else:
                     real_pnl = (float(position['avgPx']) - ob['asks'][0][0]) * abs(float(position['pos']))
@@ -744,7 +750,12 @@ class OKXClient:
                     to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
                     self.print(f"update executed order:\n{to_print}\n")
                     loop = asyncio.get_running_loop()
-                    sent_data = self.bot.sent_orders_exp_px.get(int(result['client_id']), {'price': 0, 'reason': 'Unknown', 'timestamp': 0})
+                    # Handle empty client_id (e.g., exchange-triggered stop loss/take profit)
+                    try:
+                        client_id_int = int(result['client_id']) if result['client_id'] else None
+                        sent_data = self.bot.sent_orders_exp_px.get(client_id_int, {'price': 0, 'reason': 'Unknown', 'timestamp': 0}) if client_id_int else {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
+                    except (ValueError, TypeError):
+                        sent_data = {'price': 0, 'reason': 'Invalid client_id', 'timestamp': 0}
                     expect_price = sent_data['price']
                     reason = sent_data['reason']
                     ping = result['timestamp_ms'] - sent_data['timestamp']

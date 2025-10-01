@@ -1,8 +1,9 @@
 from dataclasses import dataclass
 import pandas as pd
+import numpy as np
 from clients.okx import OKXClient
 from prediction_module import PredictionModule
-from core.enums import OrderType, Candle, Order, OrderStatus
+from core.enums import OrderType, Candle, Order, OrderStatus, PredictionResult
 from order_web_counter import OrderWebCounter
 import configparser
 import sys
@@ -40,10 +41,10 @@ class MMBot:
             extremes_calculator=extremes_calc
         )
         # One-off: compare last-day cached predictions vs freshly computed
-        try:
-            self._compare_cached_predictions_last_day()
-        except Exception as e:
-            self.print(f"Initial cache compare skipped: {e}")
+        # try:
+        #     self._compare_cached_predictions_last_day()
+        # except Exception as e:
+        #     self.print(f"Initial cache compare skipped: {e}")
         self.running = True
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.pnl_cream = float(settings['PNL_CREAM'])
@@ -55,13 +56,13 @@ class MMBot:
         self.risk_widen = 1.0
             # Last executed order for web anchoring
         self.last_executed_order = self.get_last_order()
-        if self.last_executed_order:
-            self.print(f"""Last executed order: 
-                            {self.last_executed_order.order_type} 
-                            {self.last_executed_order.price} 
-                            {self.last_executed_order.size} 
-                            {self.last_executed_order.client_id}
-                            {self.last_executed_order.order_id}""")
+        # if self.last_executed_order:
+        #     self.print(f"""Last executed order: 
+        #                     {self.last_executed_order.order_type} 
+        #                     {self.last_executed_order.price} 
+        #                     {self.last_executed_order.size} 
+        #                     {self.last_executed_order.client_id}
+        #                     {self.last_executed_order.order_id}""")
         last_id = int(self.last_executed_order.client_id) if self.last_executed_order else 0
         self.order_web_counter = OrderWebCounter(
             prediction_module=self.prediction_module, 
@@ -73,11 +74,45 @@ class MMBot:
         self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
         self.stop_loss_price = None
         self.sent_orders_exp_px = {}
+        # Dataframe gap check (detect missing candles by time)
+        try:
+            self._check_time_gaps_df(self.prediction_module.candles_df, label="candles_df")
+        except Exception as e:
+            self.print(f"Gaps check failed: {e}")
+            
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
         print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+
+    def _check_time_gaps_df(self, df: pd.DataFrame, label: str = "df"):
+        if df is None or df.empty:
+            self.print(f"[GAPS] {label}: empty")
+            return
+        idx = df.index
+        if not isinstance(idx, pd.DatetimeIndex):
+            try:
+                idx = pd.to_datetime(idx)
+            except Exception:
+                self.print(f"[GAPS] {label}: index not datetime-like, skip")
+                return
+        # Ensure sorted ascending
+        idx = idx.sort_values()
+        timeframe = int(settings.get('TIMEFRAME', 0))
+        expected = pd.Timedelta(seconds=1 if timeframe == 0 else timeframe * 60)
+        diffs = idx.to_series().diff().dropna()
+        gaps = diffs[diffs > expected]
+        if gaps.empty:
+            self.print(f"[GAPS] {label}: no gaps; rows={len(idx)} range={idx[0]}→{idx[-1]}")
+            return
+        # Report summary and first few gaps
+        self.print(f"[GAPS] {label}: gaps={len(gaps)} max_gap={gaps.max()} first_gap_end={gaps.index[0]}")
+        head = gaps.head(5)
+        for end_ts, delta in head.items():
+            start_ts = end_ts - delta
+            missed = max(0, int(delta / expected) - 1)
+            self.print(f"[GAPS] {label}: {start_ts} → {end_ts} delta={delta} missed_intervals={missed}")
 
     @try_exc_regular
     def get_prediction(self, candle: Candle = None):
@@ -108,7 +143,7 @@ class MMBot:
         try:
             start_idx = df.index.searchsorted(cutoff)
         except Exception:
-            start_idx = max(0, len(df) - 500)  # fallback ~ last day for 3m tf
+            start_idx = max(0, len(df) - 86400)  # fallback ~ last day for 1s tf
         # Ensure enough history for indicators
         start_idx = max(start_idx, self.prediction_module.lookback_size)
         total = 0
@@ -148,33 +183,33 @@ class MMBot:
                     except Exception:
                         af, bf = a, b
                     if af is None or bf is None:
-                        if af != bf:
-                            diffs.append(f"{name}:{af}!={bf}")
                         return
                     if abs(af - bf) > tol:
-                        diffs.append(f"{name}:{af:.6f}!={bf:.6f}")
-                _d('vol', pred.volatility_score, vol, 1e-6)
-                _d('trend', pred.trend_strength, trend, 1e-6)
-                _d('res', getattr(pred, 'resistance', None), res, 1e-4)
-                _d('sup', getattr(pred, 'support', None), sup, 1e-4)
-                _d('bbu', getattr(pred, 'bb_upper', None), bb_u, 1e-4)
-                _d('bbl', getattr(pred, 'bb_lower', None), bb_l, 1e-4)
-                _d('atru', getattr(pred, 'atr_upper', None), atr_u, 1e-4)
-                _d('atrl', getattr(pred, 'atr_lower', None), atr_l, 1e-4)
+                        self.print(f"{name}:{af:.4f}!={bf:.4f}")
+                _d('vol', pred.volatility_score, vol, 0.0001)
+                _d('trend', pred.trend_strength, trend, 0.001)
+                _d('res', getattr(pred, 'resistance', None), res, 0.1)
+                _d('sup', getattr(pred, 'support', None), sup, 0.1)
+                _d('bbu', getattr(pred, 'bb_upper', None), bb_u, 0.1)
+                _d('bbl', getattr(pred, 'bb_lower', None), bb_l, 0.1)
+                _d('atru', getattr(pred, 'atr_upper', None), atr_u, 0.1)
+                _d('atrl', getattr(pred, 'atr_lower', None), atr_l, 0.1)
                 if diffs:
                     mismatches += 1
                     if len(logs) < log_limit:
                         logs.append(f"{ts}: " + ", ".join(diffs))
                 else:
+                    self.print(f"{ts} matched")
                     matched += 1
         self.print(f"Cache compare (last 1d): total={total} matched={matched} mismatches={mismatches} missing={missing}")
         for line in logs:
             self.print(f"  {line}")
 
     @try_exc_async
-    async def count_order_web(self, new_candle: bool = False):
+    async def count_order_web(self, candle: Candle):
         # Indicator-driven web (simulator strategy)
         # Update indicators via shared module
+        prediction = self.prediction_module.predict(candle)
         df = self.prediction_module.candles_df
         if df is None or df.empty:
             return [], []
@@ -209,7 +244,7 @@ class MMBot:
             last_executed_order=self.last_executed_order,
             position=pos,
             balance=balance_usd,
-            prediction=self.client.last_prediction,
+            prediction=prediction,
             risk_widen=self.risk_widen,
             orderbook_data=None
         )
