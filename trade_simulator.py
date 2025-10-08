@@ -18,6 +18,7 @@ import matplotlib.dates as mdates
 from matplotlib.gridspec import GridSpec
 import sys
 from market_extremes_calculator import MarketExtremesCalculator
+from prediction_cache import PredictionCacheManager, PredictionCacheDB
 import time
 import configparser
 from order_web_counter import OrderWebCounter
@@ -334,7 +335,9 @@ class MarketMakingSimulator:
             self.print(f"Order web counter initialized (lite mode)")
         else:
             self.client = OKXClient(config['OKX'], settings, candles=candles)
+            print(f"Client initialized")
             self.extremes_calc = MarketExtremesCalculator(self.client)
+            print(f"Extremes calculator initialized")
             self.print(f"Extremes calculator initialized")
             self.prediction_module = PredictionModule(
                 candles=candles, 
@@ -371,6 +374,21 @@ class MarketMakingSimulator:
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
         print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+
+    def unpack_prediction(self, prediction):
+        message = f"\nPrediction: {prediction.timestamp}\n"
+        # message += f"Regime: {prediction.regime}\n"
+        message += f"Volatility score: {prediction.volatility_score}\n"
+        message += f"Trend strength: {prediction.trend_strength}\n"
+        # message += f"Confidence: {prediction.confidence}\n"
+        # message += f"Recommended action: {prediction.recommended_action}\n"
+        message += f"Resistance: {prediction.resistance}\n"
+        message += f"Support: {prediction.support}\n"
+        message += f"BB upper: {prediction.bb_upper}\n"
+        message += f"BB lower: {prediction.bb_lower}\n"
+        message += f"ATR upper: {prediction.atr_upper}\n"
+        message += f"ATR lower: {prediction.atr_lower}\n\n"
+        return message
 
     def should_order_execute(self, order: Order, current_price: float) -> tuple[bool, float]:
         """Check if order should execute and return execution price"""
@@ -513,7 +531,7 @@ class MarketMakingSimulator:
                 self._close_position(self.position, take_profit_price, current_time, "take_profit")
             
     
-    def execute_order(self, order: Order, execution_price: float, execution_time: pd.Timestamp, candle_index: int):
+    def execute_order(self, order: Order, execution_price: float, execution_time: pd.Timestamp, candle_index: int, df: pd.DataFrame):
         """Execute an order at the given price"""
         
         # Prevent double execution
@@ -607,7 +625,7 @@ class MarketMakingSimulator:
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance)
             # Calculate stop loss based on average entry price (2x ATR above avg entry)
-        
+        self.order_web_counter.update_market_indicators(df, candle_index)
         # Remove executed order from active orders
         # self.orders = [o for o in self.orders if not o.executed]
         self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(order.order_type, 
@@ -894,25 +912,25 @@ class MarketMakingSimulator:
         print(f"Performance chart saved to: {save_path}")
         print(summary_text)
 
-    def check_asks(self, price, timestamp, candle_index):
+    def check_asks(self, price, timestamp, candle_index, df):
         if self.algo_mode:
             self.check_triggers(price, timestamp)
         for ask_order in list(self.ask_orders):
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
-                self.execute_order(ask_order, execution_price, timestamp, candle_index)
+                self.execute_order(ask_order, execution_price, timestamp, candle_index, df)
                 ask_order.executed = True
                 self.last_executed_order = ask_order
                 self.ask_orders.remove(ask_order)
         self.check_top_pnl(price, timestamp)
     
-    def check_bids(self, price, timestamp, candle_index):
+    def check_bids(self, price, timestamp, candle_index, df):
         if self.algo_mode:
             self.check_triggers(price, timestamp)
         for bid_order in list(self.bid_orders):
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
-                self.execute_order(bid_order, execution_price, timestamp, candle_index)
+                self.execute_order(bid_order, execution_price, timestamp, candle_index, df)
                 bid_order.executed = True
                 self.last_executed_order = bid_order
                 self.bid_orders.remove(bid_order)
@@ -957,9 +975,6 @@ class MarketMakingSimulator:
     def simulate_candle(self, candle: Candle, prediction: PredictionResult, df: pd.DataFrame, candle_index: int):
         """Simulate trading for a single candle"""
         
-        if not self.prediction_module:
-            self.print(f"No prediction module, WTF?")
-            return
         # if self.position.total_size > 0:
         #     if prediction.trend_strength < self.order_web_counter.trend_treshold:
         #         self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
@@ -972,6 +987,32 @@ class MarketMakingSimulator:
         #     if self.position.total_size < 0:
         #         self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
         # Update market indicators
+
+        # Get current market conditions
+        # Create order web only if we don't have any orders
+        # Execute orders that are triggered by the candle
+        # IF OPEN IS HIGHER THAN CLOSE:
+        if candle.open >= candle.close:
+        # FIRST MOVE FROM OPEN TO HIGH (ASKS)
+            # self.check_asks(candle.high, candle.timestamp)
+            self.check_bids(candle.high, candle.timestamp, candle_index, df)
+        # SECOND MOVE FROM HIGH TO LOW (BIDS)
+            # self.check_bids(candle.low, candle.timestamp)
+            self.check_asks(candle.low, candle.timestamp, candle_index, df)
+            # LAST MOVE FROM LOW TO CLOSE (ASKS)
+            # self.check_asks(candle.close, candle.timestamp)
+            self.check_bids(candle.close, candle.timestamp, candle_index, df)
+        elif candle.open <= candle.close:
+            # FIRST MOVE FROM OPEN TO LOW (BIDS)
+            # self.check_bids(candle.low, candle.timestamp)
+            self.check_asks(candle.low, candle.timestamp, candle_index, df)
+            # SECOND MOVE FROM LOW TO HIGH (ASKS)
+            # self.check_asks(candle.high, candle.timestamp)
+            self.check_bids(candle.high, candle.timestamp, candle_index, df)
+            # LAST MOVE FROM HIGH TO CLOSE (BIDS)
+            # self.check_bids(candle.close, candle.timestamp)
+            self.check_asks(candle.close, candle.timestamp, candle_index, df)
+        
         self.order_web_counter.update_market_indicators(df, candle_index)
         
         # Indicator-driven recalculation each candle (no regime) or on regime change
@@ -979,7 +1020,7 @@ class MarketMakingSimulator:
         # Skip order placement during BREAKOUT only in regime-mode
 
         # Create/refresh order web BEFORE simulating intrabar price path so triggers can fire
-        current_price_for_web = candle.open
+        current_price_for_web = candle.close
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
                                                             current_price_for_web,
                                                             candle.timestamp, 
@@ -989,35 +1030,24 @@ class MarketMakingSimulator:
                                                             prediction,
                                                             self.risk_widen,
                                                             None)  # No orderbook data in simulation
+        # self.print(f"New order web for candle:")
+        # self.print(f"{candle.timestamp=}")
+        # self.print(f"{candle.open=}")
+        # self.print(f"{candle.high=}")
+        # self.print(f"{candle.low=}")
+        # self.print(f"{candle.close=}")
+        # self.print(f"{candle.volume=}")
+        # self.print(f"{candle.volume_coin=}")
+        # self.print(f"{candle.volume_usd=}\n")
+        # self.print(f"{self.unpack_prediction(prediction)}")
+        # for o in bid_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        # for o in ask_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        # print('\n\n')
         if bid_orders or ask_orders:
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
-
-        # Get current market conditions
-        # Create order web only if we don't have any orders
-        # Execute orders that are triggered by the candle
-        # IF OPEN IS HIGHER THAN CLOSE:
-        if candle.open > candle.close:
-        # FIRST MOVE FROM OPEN TO HIGH (ASKS)
-            # self.check_asks(candle.high, candle.timestamp)
-            self.check_bids(candle.high, candle.timestamp, candle_index)
-        # SECOND MOVE FROM HIGH TO LOW (BIDS)
-            # self.check_bids(candle.low, candle.timestamp)
-            self.check_asks(candle.low, candle.timestamp, candle_index)
-            # LAST MOVE FROM LOW TO CLOSE (ASKS)
-            # self.check_asks(candle.close, candle.timestamp)
-            self.check_bids(candle.close, candle.timestamp, candle_index)
-        elif candle.open < candle.close:
-            # FIRST MOVE FROM OPEN TO LOW (BIDS)
-            # self.check_bids(candle.low, candle.timestamp)
-            self.check_asks(candle.low, candle.timestamp, candle_index)
-            # SECOND MOVE FROM LOW TO HIGH (ASKS)
-            # self.check_asks(candle.high, candle.timestamp)
-            self.check_bids(candle.high, candle.timestamp, candle_index)
-            # LAST MOVE FROM HIGH TO CLOSE (BIDS)
-            # self.check_bids(candle.close, candle.timestamp)
-            self.check_asks(candle.close, candle.timestamp, candle_index)
-        
         # self.print(f"New order web:")
         # self.print(f"{self.unpack_prediction(prediction)}")
         # for o in self.bid_orders:
@@ -1399,6 +1429,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
     _bb_std = df_ind['close'].rolling(window=long_w).std().astype(np.float32)
     df_ind['bb_upper_long'] = (_bb_mid + 2 * _bb_std).astype(np.float32)
     df_ind['bb_lower_long'] = (_bb_mid - 2 * _bb_std).astype(np.float32)
+    print(f"Indicators added")
     # Initialize simulator in lite mode on macOS/local runs
     # lite_mode = (platform.system() == 'Darwin')
     # lite_mode = False
@@ -1417,6 +1448,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
                 float(row.get('volume_coin', 0.0)),
                 float(row.get('volume_usd', 0.0)),
             ]))
+    print(f"Candles added")
     simulator = MarketMakingSimulator(
         start_balance=start_balance,
         exchange_fee_maker=float(config['SETTINGS']['FEE_MAKER']) * (1 - float(config['SETTINGS']['FEE_DISCOUNT'])),# * 0.7,
@@ -1425,6 +1457,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
         lite_mode=lite_mode,
         lookback_override=lookback_size
     )
+    print(f"Simulator initialized")
     if config['SETTINGS']['ENV'] != 'TEST_MM_BOT_LOCAL':
         telegram.send_message(f"Simulator initialized", TG_Groups.MainGroup)
     
@@ -1455,6 +1488,12 @@ def simulate_market_making(historical_data: pd.DataFrame,
         cache_name += f"_secx{sec_mult}"
     cache_db_path = f"{cache_name}.db"
     print(f"cache_db_path='{cache_db_path}'")
+    # Ensure cache up to date using common manager
+    # try:
+    #     pcm = PredictionCacheManager(simulator.prediction_module, simulator.client, config['SETTINGS'], cache_db_path)
+    #     pcm.ensure_up_to_date(historical_data)
+    # except Exception as e:
+    #     print(f"Failed to update prediction cache: {e}")
     # Precompute predictions in parallel threads to utilize multiple CPU cores
     sim_procs = max(1, (os.cpu_count() or 2) - 2)
     # sim_procs = 1
@@ -1806,7 +1845,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_1d.csv'
+    source_name = 'historical_1s_BTC_119d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -1831,8 +1870,8 @@ if __name__ == "__main__":
     # Run simulation
     results = simulate_market_making(df, 
                                     source_name=source_name, 
-                                    start_balance=67, 
-                                    lite_mode=False)
+                                    start_balance=100000, 
+                                    lite_mode=True)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")

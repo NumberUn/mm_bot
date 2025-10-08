@@ -14,7 +14,7 @@ import random
 import string
 from core.telegram import Telegram, TG_Groups
 from database import Database
-from prediction_module import PredictionModule, PredictionResult, MarketRegime
+# from prediction_module import PredictionModule, PredictionResult, MarketRegime
 from core.enums import OrderType, Candle, OrderStatus, Order, timeframes
 from fetch_historical_data import DataFetcher
 from market_extremes_calculator import MarketExtremesCalculator
@@ -58,7 +58,7 @@ class OKXClient:
                 fetched = None
                 while not fetched:
                     try:
-                        fetched = self.get_candles(self.timeframe, 0.2)
+                        fetched = self.get_candles(self.timeframe, 1)
                     except Exception as e:
                         self.print(f"Error getting candles: {e}")
                         time.sleep(1)
@@ -68,13 +68,13 @@ class OKXClient:
             
 
             self.data_fetcher = DataFetcher(self, self.symbol, 0.2)
-            extremes_calc = MarketExtremesCalculator(self)
-            self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
-            self.print(f"Prediction module initialized")
-            self.last_prediction = self.prediction_module.predict(self.candles[-1])
+            # extremes_calc = MarketExtremesCalculator(self)
+            # self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
+            # self.print(f"Prediction module initialized")
+            # self.last_prediction = self.prediction_module.predict(self.candles[-1])
             self.new_candle = True
             self.rate_limit = 1 / 30
-            self.print(f"{self.unpack_prediction(self.last_prediction)}")
+            # self.print(f"{self.unpack_prediction(self.last_prediction)}")
             self.cancel_all_orders()
 
     def unpack_prediction(self, prediction):
@@ -200,6 +200,7 @@ class OKXClient:
                 min_size = float(instrument['minSz']) / contract_value
                 quantity_precision = len(str(step_size).split('.')[1]) if '.' in str(step_size) else 1
                 price_precision = self.get_price_precision(float(instrument['tickSz']))
+                self.print(f"Instrument: {instrument['instId']}")
                 return {'instrument_id': instrument['instId'],
                         'coin': instrument['ctValCcy'],
                         'state': instrument['state'],
@@ -1028,7 +1029,7 @@ if __name__ == "__main__":
     import sys
     config = configparser.ConfigParser()
     config.read(sys.argv[1], "utf-8")
-    df = pd.read_csv('historical_1s_BTC_1d.csv', index_col=0, parse_dates=True)
+    df = pd.read_csv('historical_1s_BTC_0.3d.csv', index_col=0, parse_dates=True)
     candles = []
     for _, row in df.iterrows():
         candle = Candle([
@@ -1052,7 +1053,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=1)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=4)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)

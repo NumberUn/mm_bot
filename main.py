@@ -20,6 +20,7 @@ from core.telegram import Telegram, TG_Groups
 from database import Database
 from market_extremes_calculator import MarketExtremesCalculator
 from math import isfinite
+from prediction_cache import PredictionCacheDB, PredictionCacheManager
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -79,7 +80,21 @@ class MMBot:
             self._check_time_gaps_df(self.prediction_module.candles_df, label="candles_df")
         except Exception as e:
             self.print(f"Gaps check failed: {e}")
-            
+        # self.check_order_web()
+
+        # Initialize prediction cache and precompute up to latest df
+        try:
+            cache_path = self._cache_db_path()
+            self.cache_manager = PredictionCacheManager(self.prediction_module, self.client, settings, cache_path)
+            # Ensure cache is up to date using live candles
+            self.cache_manager.ensure_up_to_date()
+        except Exception as e:
+            self.print(f"Prediction cache init failed: {e}")
+
+    def check_order_web(self):
+        lookback = 3 * 120 * 40
+        for i in self.client.candles[-lookback:]:
+            self.count_order_web(i)
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -129,6 +144,9 @@ class MMBot:
         if tf == 0:
             name += f"_secx{sec_mult}"
         return f"{name}.db"
+
+    def _precompute_predictions_cache(self):
+        pass
 
     def _compare_cached_predictions_last_day(self, log_limit: int = 10):
         df = getattr(self.prediction_module, 'candles_df', None)
@@ -208,8 +226,9 @@ class MMBot:
     @try_exc_async
     async def count_order_web(self, candle: Candle):
         # Indicator-driven web (simulator strategy)
-        # Update indicators via shared module
-        prediction = self.prediction_module.predict(candle)
+        # Try to fetch prediction from cache by timestamp
+
+        prediction = self.cache_manager.get_prediction_for_candle(candle)
         df = self.prediction_module.candles_df
         if df is None or df.empty:
             return [], []
@@ -229,8 +248,6 @@ class MMBot:
         # ob = self.client.get_orderbook() # TODO: get orderbook from prediction module
         # if not new_candle:
         #     return
-        ob = self.client.orderbook
-        mid = (ob['bids'][0][0] + ob['asks'][0][0]) / 2
         pos = float(self.client.get_position())
         # if pos > 0:
         #     await self.check_for_takeprofit(ob['bids'][0][0], self.client.position['entry_price'], pos)
@@ -239,7 +256,7 @@ class MMBot:
         balance_usd = self.client.get_balance()
 
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
-            current_price=mid,
+            current_price=float(candle.close),
             current_time=pd.Timestamp.now(),
             last_executed_order=self.last_executed_order,
             position=pos,
@@ -248,12 +265,21 @@ class MMBot:
             risk_widen=self.risk_widen,
             orderbook_data=None
         )
-        # self.print(f"New order web:")
-        # for o in bid_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        # for o in ask_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        # print('\n\n')
+        self.print(f"New order web for candle:")
+        self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
+        self.print(f"{candle.open=}")
+        self.print(f"{candle.high=}")
+        self.print(f"{candle.low=}")
+        self.print(f"{candle.close=}")
+        self.print(f"{candle.volume=}")
+        self.print(f"{candle.volume_coin=}")
+        self.print(f"{candle.volume_usd=}\n")
+        self.print(f"{self.unpack_prediction(prediction)}")
+        for o in bid_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        for o in ask_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        print('\n\n')
         if bid_orders or ask_orders:
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
@@ -472,6 +498,21 @@ class MMBot:
                 #     self.print(message)
                 self.ask_orders.remove(o)
         await self.check_take_profit(orderbook, position)
+    
+    def unpack_prediction(self, prediction):
+        message = f"\nPrediction: {prediction.timestamp}\n"
+        # message += f"Regime: {prediction.regime}\n"
+        message += f"Volatility score: {prediction.volatility_score}\n"
+        message += f"Trend strength: {prediction.trend_strength}\n"
+        # message += f"Confidence: {prediction.confidence}\n"
+        # message += f"Recommended action: {prediction.recommended_action}\n"
+        message += f"Resistance: {prediction.resistance}\n"
+        message += f"Support: {prediction.support}\n"
+        message += f"BB upper: {prediction.bb_upper}\n"
+        message += f"BB lower: {prediction.bb_lower}\n"
+        message += f"ATR upper: {prediction.atr_upper}\n"
+        message += f"ATR lower: {prediction.atr_lower}\n\n"
+        return message
 
     @try_exc_regular
     def get_last_order(self):
@@ -498,8 +539,12 @@ class MMBot:
     async def update_order_web(self, deal):
         # Anchor last executed order for shared web logic
         side = OrderType.BID if deal['side'] == 'buy' else OrderType.ASK
+        if deal['client_id'] == '':
+            client_id = 0
+        else:
+            int(deal['client_id'])
         self.last_executed_order = Order(
-            client_id=int(deal['client_id']),
+            client_id=client_id,
             order_id=deal['order_id'],
             order_type=side,
             price=deal['expect_price'],

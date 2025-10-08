@@ -133,8 +133,8 @@ class OrderWebCounter:
         ask_size_mult = max(0.1, 1.0 - short_bias * size_bias + long_bias * size_bias)
 
         # If already at exposure limit on a side, stop adding orders that increase exposure
-        disable_bids = long_bias >= 0.98
-        disable_asks = short_bias >= 0.98
+        # disable_bids = long_bias >= 0.98
+        # disable_asks = short_bias >= 0.98
 
         web_depth = self.calculate_dynamic_web_depth(volatility_score, trend_strength)
         bid_size = max(self.min_size, base_bid_size * bid_size_mult)

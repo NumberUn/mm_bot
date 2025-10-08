@@ -1,0 +1,232 @@
+import sqlite3
+import pandas as pd
+import numpy as np
+import os
+from typing import Optional, List, Tuple
+from core.enums import PredictionResult, Candle
+
+
+class PredictionCacheDB:
+    def __init__(self, db_path: str):
+        self.db_path = db_path
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA synchronous=NORMAL;")
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS predictions (
+                    ts INTEGER PRIMARY KEY, -- epoch ms
+                    i INTEGER,
+                    volatility_score REAL,
+                    trend_strength REAL,
+                    timestamp TEXT,
+                    resistance REAL,
+                    support REAL,
+                    bb_upper REAL,
+                    bb_lower REAL,
+                    atr_upper REAL,
+                    atr_lower REAL
+                )
+                """
+            )
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_predictions_i ON predictions(i)")
+
+    def existing_keys(self) -> set:
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.execute("SELECT ts FROM predictions")
+            return {int(r[0]) for r in cur.fetchall()}
+
+    def last_ts(self) -> Optional[int]:
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.execute("SELECT MAX(ts) FROM predictions")
+            row = cur.fetchone()
+            return int(row[0]) if row and row[0] is not None else None
+
+    def load_last_n(self, n: int) -> List[Tuple]:
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.execute(
+                "SELECT ts,i,volatility_score,trend_strength,timestamp,resistance,support,bb_upper,bb_lower,atr_upper,atr_lower "
+                "FROM predictions ORDER BY ts DESC LIMIT ?",
+                (int(n),)
+            )
+            return cur.fetchall()
+
+    def get_prediction_by_ts(self, ts_ms: int, conn: Optional[sqlite3.Connection] = None) -> Optional[PredictionResult]:
+        close_conn = False
+        if conn is None:
+            conn = sqlite3.connect(self.db_path)
+            close_conn = True
+        try:
+            cur = conn.execute(
+                "SELECT volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower FROM predictions WHERE ts=?",
+                (int(ts_ms),)
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            vol, trend, ts, res, sup, bb_u, bb_l, atr_u, atr_l = row
+            ts_parsed = pd.to_datetime(ts) if ts else None
+            return PredictionResult(
+                volatility_score=float(vol) if vol is not None else 0.0,
+                trend_strength=float(trend) if trend is not None else 0.0,
+                timestamp=ts_parsed,
+                resistance=res,
+                support=sup,
+                bb_upper=bb_u,
+                bb_lower=bb_l,
+                atr_upper=atr_u,
+                atr_lower=atr_l
+            )
+        finally:
+            if close_conn:
+                conn.close()
+
+    def insert_predictions(self, rows: list, conn: sqlite3.Connection):
+        if not rows:
+            return
+        conn.executemany(
+            """
+            INSERT OR REPLACE INTO predictions(
+                ts, i, volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            rows
+        )
+        conn.commit()
+
+
+class PredictionCacheManager:
+    def __init__(self, prediction_module, okx_client, settings, db_path: str):
+        self.prediction_module = prediction_module
+        self.okx_client = okx_client
+        self.settings = settings
+        self.db = PredictionCacheDB(db_path)
+
+    def _ts_ms(self, ts) -> int:
+        return int(pd.Timestamp(ts).value // 1_000_000)
+
+    def _db_last_ts(self) -> Optional[int]:
+        return self.db.last_ts()
+
+    def _lookback_size(self) -> int:
+        return getattr(self.prediction_module, 'lookback_size', 120)
+
+    def _ensure_candles(self, start_ts: pd.Timestamp, end_ts: pd.Timestamp, historical_df: Optional[pd.DataFrame] = None):
+        # Prefer provided historical_df (simulator) otherwise fetch from OKX
+        if historical_df is not None:
+            df = historical_df
+            # Ensure index is datetime
+            if not isinstance(df.index, pd.DatetimeIndex):
+                df.index = pd.to_datetime(df.index)
+            need = df[(df.index >= start_ts) & (df.index <= end_ts)]
+            if len(need) == 0:
+                # fallback to OKX
+                historical_df = None
+            else:
+                # Extend PM candles df with missing tail if any
+                for ts, row in need.iterrows():
+                    candle = Candle([
+                        ts,
+                        float(row['open']),
+                        float(row['high']),
+                        float(row['low']),
+                        float(row['close']),
+                        float(row.get('volume', 0.0)),
+                        float(row.get('volume_coin', 0.0)),
+                        float(row.get('volume_usd', 0.0)),
+                    ])
+                    self.prediction_module.extend_dataframe_with_candle(candle)
+                return
+
+        # Fetch from OKX by days span
+        timeframe = int(self.settings.get('TIMEFRAME', 0))
+        sec_mult = int(self.settings.get('SEC_CANDLE_MULTIPLIER', 40))
+        sec = 1 if timeframe == 0 else timeframe * 60
+        span_s = max(1, int((end_ts.value - start_ts.value) // 1_000_000_000))
+        days = max(0.001, span_s / 86400.0)
+        candles = self.okx_client.get_candles(timeframe=timeframe, days=days, symbol=self.settings.get('COIN', 'BTC'))
+        # Sort by timestamp ascending and extend PM df
+        candles_sorted = sorted(candles, key=lambda c: c.timestamp)
+        for c in candles_sorted:
+            self.prediction_module.extend_dataframe_with_candle(c)
+
+    def ensure_up_to_date(self, historical_df: Optional[pd.DataFrame] = None):
+        df = getattr(self.prediction_module, 'candles_df', None)
+        if df is None or df.empty:
+            return
+        lookback = self._lookback_size()
+        last_db_ts = self._db_last_ts()
+        end_ts = df.index[-1]
+        # If no DB data, start from earliest with lookback
+        if last_db_ts is None:
+            start_ts = df.index[max(0, len(df) - lookback - 1)]
+        else:
+            last_dt = pd.to_datetime(last_db_ts, unit='ms')
+            start_ts = last_dt - pd.Timedelta(seconds=lookback)
+        # Ensure we have candles for [start_ts, end_ts]
+        self._ensure_candles(start_ts, end_ts, historical_df)
+        # Precompute missing predictions between last_db_ts and end
+        df = self.prediction_module.candles_df
+        # Determine start index to compute
+        if last_db_ts is None:
+            start_i = lookback
+        else:
+            last_dt = pd.to_datetime(last_db_ts, unit='ms')
+            start_i = int(df.index.searchsorted(last_dt))
+            start_i = max(start_i, lookback)
+        rows = []
+        for i in range(start_i, len(df)):
+            try:
+                pr = self.prediction_module._predict_single_candle(i)
+            except Exception:
+                continue
+            ts_ms = self._ts_ms(df.index[i])
+            rows.append(
+                (
+                    ts_ms,
+                    i,
+                    float(pr.volatility_score),
+                    float(pr.trend_strength),
+                    pr.timestamp.isoformat() if pr.timestamp is not None else None,
+                    pr.resistance,
+                    pr.support,
+                    getattr(pr, 'bb_upper', None),
+                    getattr(pr, 'bb_lower', None),
+                    getattr(pr, 'atr_upper', None),
+                    getattr(pr, 'atr_lower', None)
+                )
+            )
+        if rows:
+            with sqlite3.connect(self.db.db_path) as conn:
+                self.db.insert_predictions(rows, conn)
+
+    def get_prediction_for_candle(self, candle: Candle) -> PredictionResult:
+        # Try cache first
+        try:
+            ts_ms = int(pd.Timestamp(candle.timestamp).value // 1_000_000)
+            with sqlite3.connect(self.db.db_path) as conn:
+                pr = self.db.get_prediction_by_ts(ts_ms, conn)
+            if pr is not None:
+                return pr
+        except Exception:
+            pr = None
+        # Fallback: compute and upsert
+        pr = self.prediction_module.predict(candle)
+        row = [(
+            int(pd.Timestamp(pr.timestamp).value // 1_000_000),
+            None,
+            float(pr.volatility_score),
+            float(pr.trend_strength),
+            pr.timestamp.isoformat() if pr.timestamp is not None else None,
+            pr.resistance,
+            pr.support,
+            getattr(pr, 'bb_upper', None),
+            getattr(pr, 'bb_lower', None),
+            getattr(pr, 'atr_upper', None),
+            getattr(pr, 'atr_lower', None)
+        )]
+        with sqlite3.connect(self.db.db_path) as conn:
+            self.db.insert_predictions(row, conn)
+        return pr
+
+
