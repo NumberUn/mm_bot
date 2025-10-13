@@ -41,6 +41,8 @@ class MMBot:
             candles=self.client.candles,
             extremes_calculator=extremes_calc
         )
+        self.close_on_weak_trend = True if settings['CLOSE_ON_WEAK_TREND'] == "1" else False
+
         # One-off: compare last-day cached predictions vs freshly computed
         # try:
         #     self._compare_cached_predictions_last_day()
@@ -52,9 +54,11 @@ class MMBot:
         self.slippage_treshold = float(settings['SLIPPAGE_TRESHOLD'])
         self.pnl_step = float(settings['PNL_STEP'])
         self.stop_loss = float(settings['STOP_LOSS'])
+        self.spread_threshold = float(settings['SPREAD_TRESHOLD'])
         self.base_fee = 0.0005
             # Order web counter (shared logic with simulator
         self.risk_widen = 1.0
+        self.last_sent_order = None
             # Last executed order for web anchoring
         self.last_executed_order = self.get_last_order()
         # if self.last_executed_order:
@@ -236,14 +240,15 @@ class MMBot:
         self.order_web_counter.update_market_indicators(df, candle_index)
         # prediction = self.client.last_prediction
         # CLOSE POSITION ON WEAK TRENDS
-        # if prediction.trend_strength < self.order_web_counter.trend_treshold:
-        #     await self.close_position(reason='Weak trend')
-        #     self.bid_orders = []
-        #     self.ask_orders = []
-        # elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
-        #     await self.close_position(reason='Weak trend')
-        #     self.bid_orders = []
-        #     self.ask_orders = []
+        if self.close_on_weak_trend:
+            if prediction.trend_strength < self.order_web_counter.trend_treshold:
+                await self.close_position(reason='Weak trend')
+                self.bid_orders = []
+                self.ask_orders = []
+            elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
+                await self.close_position(reason='Weak trend')
+                self.bid_orders = []
+                self.ask_orders = []
         # Use current orderbook mid
         # ob = self.client.get_orderbook() # TODO: get orderbook from prediction module
         # if not new_candle:
@@ -456,8 +461,14 @@ class MMBot:
         if not self.bid_orders and not self.ask_orders and pos == 0:
             return
         price = orderbook['asks'][0][0]
+        bid_spread = self.order_web_counter.trade_params['bid_spread'] * self.spread_threshold
         for o in self.bid_orders:
+            if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
+                if self.last_sent_order.price * (1 + bid_spread) >= o.price:
+                    if pos > 0:
+                        continue
             if o.trigger_price <= price and not o.placed:
+                self.last_sent_order = o
                 # if price * (1 - self.slippage_treshold) < o.trigger_price:
                 o.placed = True
                 self.queue.put_nowait(('create_order', 
@@ -477,9 +488,15 @@ class MMBot:
                 #     self.print(message)
                 self.bid_orders.remove(o)
         price = orderbook['bids'][0][0]
+        ask_spread = self.order_web_counter.trade_params['ask_spread'] * self.spread_threshold
         for o in self.ask_orders:
+            if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
+                if self.last_sent_order.price * (1 - ask_spread) <= o.price:
+                    if pos < 0:
+                        continue
             if o.trigger_price >= price and not o.placed:
                 # if price * (1 + self.slippage_treshold) > o.trigger_price and not o.placed:
+                self.last_sent_order = o
                 o.placed = True
                 self.queue.put_nowait(('create_order', 
                                         {'price': 0, 

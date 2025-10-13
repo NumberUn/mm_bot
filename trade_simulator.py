@@ -285,7 +285,7 @@ class MarketMakingSimulator:
         self.base_fee_taker = 0.0005
         self.min_web_depth = min_web_depth
         self.max_web_depth = max_web_depth
-        self.last_executed_order = None
+        self.last_sent_order = None
 
         # Trading state
         self.bid_orders: List[Order] = []
@@ -304,6 +304,8 @@ class MarketMakingSimulator:
         self.stop_loss = float(settings['STOP_LOSS'])
         self.pnl_cream = float(settings['PNL_CREAM'])
         self.pnl_step = float(settings['PNL_STEP'])
+        self.spread_threshold = float(settings['SPREAD_TRESHOLD'])
+        self.close_on_weak_trend = True if settings['CLOSE_ON_WEAK_TREND'] == "1" else False
         self.volume = 0
         self.fees = 0
         self.stop_losses = {'i': 0, 'volume': 0, 'pnl': 0}
@@ -312,7 +314,7 @@ class MarketMakingSimulator:
         self.trend_strength_exits = {'i': 0, 'volume': 0, 'pnl': 0}
         # Realized PnL from implicit partial closes when flipping direction
         self.reversals = {'i': 0, 'volume': 0, 'pnl': 0}
-        
+        self.last_sent_order = None
         # Prediction module (heavy) – skip in lite mode on local/macOS
         if lite_mode:
             # Minimal stub to provide lookback_size for OrderWebCounter
@@ -542,7 +544,6 @@ class MarketMakingSimulator:
         order.execution_price = execution_price
         order.execution_timestamp = execution_time
         order.size = self.client.fit_size(order.size)
-        
         # self.print(f"Executing {order.order_type.value} order {order.order_id} at {execution_price}")
         current_price = execution_price
         # Snapshot position and realized before execution to extract implicit close PnL
@@ -625,6 +626,7 @@ class MarketMakingSimulator:
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance)
             # Calculate stop loss based on average entry price (2x ATR above avg entry)
+        self.last_sent_order = order
         self.order_web_counter.update_market_indicators(df, candle_index)
         # Remove executed order from active orders
         # self.orders = [o for o in self.orders if not o.executed]
@@ -684,7 +686,7 @@ class MarketMakingSimulator:
             self.pnl_limits['volume'] += trade_value
             self.pnl_limits['pnl'] += pnl
             self.pnl_limits['i'] += 1
-        elif reason == 'Trend Strength Below Threshold':
+        elif reason == 'Weak trend':
             self.trend_strength_exits['volume'] += trade_value
             self.trend_strength_exits['pnl'] += pnl
             self.trend_strength_exits['i'] += 1
@@ -912,27 +914,35 @@ class MarketMakingSimulator:
         print(f"Performance chart saved to: {save_path}")
         print(summary_text)
 
-    def check_asks(self, price, timestamp, candle_index, df):
+    def check_asks(self, price, timestamp, candle_index, df, ask_spread):
         if self.algo_mode:
             self.check_triggers(price, timestamp)
         for ask_order in list(self.ask_orders):
+            if self.last_sent_order and self.last_sent_order.order_type == ask_order.order_type:
+                if self.last_sent_order.price * (1 - ask_spread * self.spread_threshold) <= ask_order.price:
+                    if self.position.total_size < 0:
+                        continue
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, df)
                 ask_order.executed = True
-                self.last_executed_order = ask_order
+                self.last_sent_order = ask_order
                 self.ask_orders.remove(ask_order)
         self.check_top_pnl(price, timestamp)
     
-    def check_bids(self, price, timestamp, candle_index, df):
+    def check_bids(self, price, timestamp, candle_index, df, bid_spread):
         if self.algo_mode:
             self.check_triggers(price, timestamp)
         for bid_order in list(self.bid_orders):
+            if self.last_sent_order and self.last_sent_order.order_type == bid_order.order_type:
+                if self.position.total_size > 0:
+                    if self.last_sent_order.price * (1 + bid_spread * self.spread_threshold) >= bid_order.price:
+                        continue
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, df)
                 bid_order.executed = True
-                self.last_executed_order = bid_order
+                self.last_sent_order = bid_order
                 self.bid_orders.remove(bid_order)
         self.check_top_pnl(price, timestamp)
     
@@ -974,44 +984,41 @@ class MarketMakingSimulator:
 
     def simulate_candle(self, candle: Candle, prediction: PredictionResult, df: pd.DataFrame, candle_index: int):
         """Simulate trading for a single candle"""
-        
-        # if self.position.total_size > 0:
-        #     if prediction.trend_strength < self.order_web_counter.trend_treshold:
-        #         self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
-        # elif self.position.total_size < 0:
-        #     if prediction.trend_strength > -self.order_web_counter.trend_treshold:
-        #         self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
-        # if prediction.trend_strength < self.order_web_counter.trend_treshold:
-        #         self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
-        # elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
-        #     if self.position.total_size < 0:
-        #         self._close_position(self.position, candle.open, candle.timestamp, "Trend Strength Below Threshold")
-        # Update market indicators
+        if self.close_on_weak_trend:
+            if self.position.total_size > 0:
+                if prediction.trend_strength < self.order_web_counter.trend_treshold:
+                    self._close_position(self.position, candle.open, candle.timestamp, "Weak trend")
+            elif self.position.total_size < 0:
+                if prediction.trend_strength > -self.order_web_counter.trend_treshold:
+                    self._close_position(self.position, candle.open, candle.timestamp, "Weak trend")
 
         # Get current market conditions
         # Create order web only if we don't have any orders
         # Execute orders that are triggered by the candle
         # IF OPEN IS HIGHER THAN CLOSE:
-        if candle.open >= candle.close:
-        # FIRST MOVE FROM OPEN TO HIGH (ASKS)
-            # self.check_asks(candle.high, candle.timestamp)
-            self.check_bids(candle.high, candle.timestamp, candle_index, df)
-        # SECOND MOVE FROM HIGH TO LOW (BIDS)
-            # self.check_bids(candle.low, candle.timestamp)
-            self.check_asks(candle.low, candle.timestamp, candle_index, df)
-            # LAST MOVE FROM LOW TO CLOSE (ASKS)
-            # self.check_asks(candle.close, candle.timestamp)
-            self.check_bids(candle.close, candle.timestamp, candle_index, df)
-        elif candle.open <= candle.close:
-            # FIRST MOVE FROM OPEN TO LOW (BIDS)
-            # self.check_bids(candle.low, candle.timestamp)
-            self.check_asks(candle.low, candle.timestamp, candle_index, df)
-            # SECOND MOVE FROM LOW TO HIGH (ASKS)
-            # self.check_asks(candle.high, candle.timestamp)
-            self.check_bids(candle.high, candle.timestamp, candle_index, df)
-            # LAST MOVE FROM HIGH TO CLOSE (BIDS)
-            # self.check_bids(candle.close, candle.timestamp)
-            self.check_asks(candle.close, candle.timestamp, candle_index, df)
+        if self.order_web_counter.trade_params:
+            ask_spread = self.order_web_counter.trade_params['ask_spread']
+            bid_spread = self.order_web_counter.trade_params['bid_spread']
+            if candle.open >= candle.close:
+            # FIRST MOVE FROM OPEN TO HIGH (ASKS)
+                # self.check_asks(candle.high, candle.timestamp)
+                self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
+            # SECOND MOVE FROM HIGH TO LOW (BIDS)
+                # self.check_bids(candle.low, candle.timestamp)
+                self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
+                # LAST MOVE FROM LOW TO CLOSE (ASKS)
+                # self.check_asks(candle.close, candle.timestamp)
+                self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread)
+            elif candle.open <= candle.close:
+                # FIRST MOVE FROM OPEN TO LOW (BIDS)
+                # self.check_bids(candle.low, candle.timestamp)
+                self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
+                # SECOND MOVE FROM LOW TO HIGH (ASKS)
+                # self.check_asks(candle.high, candle.timestamp)
+                self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
+                # LAST MOVE FROM HIGH TO CLOSE (BIDS)
+                # self.check_bids(candle.close, candle.timestamp)
+                self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread)
         
         self.order_web_counter.update_market_indicators(df, candle_index)
         
@@ -1024,7 +1031,7 @@ class MarketMakingSimulator:
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
                                                             current_price_for_web,
                                                             candle.timestamp, 
-                                                            self.last_executed_order,
+                                                            self.last_sent_order,
                                                             self.position.total_size,
                                                             self.balance,
                                                             prediction,

@@ -708,7 +708,7 @@ class OKXClient:
             usd_size = float(order['fillSz']) / contract_value * float(order['avgPx'])
             real_fee = abs(float(order['fee'])) / usd_size if usd_size else 0
         fact_price = float(order['avgPx']) if order['avgPx'] else 0
-        expect_price = float(order['px']) if order['px'] else fact_price
+        expect_price = float(order['px']) if order['px'] else 0
         return {
             'datetime_exchange': datetime.datetime.fromtimestamp(int(order['uTime']) / 1000, datetime.timezone.utc),
             'timestamp': pd.Timestamp(int(order['uTime'])),
