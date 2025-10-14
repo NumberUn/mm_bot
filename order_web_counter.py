@@ -248,6 +248,15 @@ class OrderWebCounter:
         except (KeyError, TypeError, ZeroDivisionError):
             return 1.0  # Default on any error
 
+    def calculate_gradient_order_size(self, base_size, gradient_step, i) -> float:
+        if self.gradient_factor == 2:
+            order_size = 2 * base_size - (i * gradient_step)
+        elif self.gradient_factor == 0:
+            order_size = gradient_step + (i * gradient_step)
+        else:
+            order_size = base_size
+        return order_size
+
     def create_trend_open_close_web(self, current_price: float, current_time: pd.Timestamp, 
                                  prediction: PredictionResult, position: float = 0.0):
         params = self.trade_params
@@ -257,6 +266,8 @@ class OrderWebCounter:
         support = prediction.support
         total_size = params['max_position']
         web_depth = params['web_depth']
+        base_size = total_size / web_depth
+        gradient_step = 2 * base_size / web_depth
         if prediction.trend_strength >= self.trend_treshold:  # Strong uptrend
             # Create bid orders above resistance to ride the trend
             resistance_price = resistance if resistance else current_price * 1.001
@@ -280,14 +291,10 @@ class OrderWebCounter:
                 bids.append(open_order)
                 self.next_order_id += 1
             take_profit_price = slipped_price * (1 + self.take_profit)
-            base_ask_size = total_size / web_depth / self.gradient_factor
             for i in range(web_depth):
                 spread = self.take_profit / web_depth * self.close_start_treshold
                 order_price = take_profit_price * (1 - i * spread)
-                if self.gradient_factor == 1:
-                    order_size = base_ask_size
-                else:
-                    order_size = (i+1) / web_depth * base_ask_size
+                order_size = self.calculate_gradient_order_size(base_size, gradient_step, i)
                 ask_order = Order(
                     client_id=self.next_order_id,
                     order_type=OrderType.ASK,
@@ -324,14 +331,10 @@ class OrderWebCounter:
                 asks.append(open_order)
                 self.next_order_id += 1
             take_profit_price = slipped_price * (1 - self.take_profit)
-            base_bid_size = total_size / web_depth / self.gradient_factor
             for i in range(web_depth):
                 spread = self.take_profit / web_depth * self.close_start_treshold
                 order_price = take_profit_price * (1 + i * spread) # Small premium to ensure execution
-                if self.gradient_factor == 1:
-                    order_size = base_bid_size
-                else:
-                    order_size = (i+1) / web_depth * base_bid_size
+                order_size = self.calculate_gradient_order_size(base_size, gradient_step, i)
                 bid_order = Order(
                     client_id=self.next_order_id,
                     order_type=OrderType.BID,
