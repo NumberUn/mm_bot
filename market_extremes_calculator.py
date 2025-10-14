@@ -20,7 +20,7 @@ class MarketExtremesCalculator:
     Calculates long-term market extremes for proper indicator normalization.
     Fetches 1 year of historical data and calculates percentiles for all indicators.
     """
-    data_timespan = {'1s': 119,
+    data_timespan = {'1s': 111,
                     '1m': 365,
                     '3m': 365,
                     '5m': 365,
@@ -117,7 +117,7 @@ class MarketExtremesCalculator:
                     # Check if data is fresh (last candle should be within 2 weeks)
                     from datetime import datetime, timedelta
                     last_candle_time = df.index[-1]
-                    lookback = datetime.now() - timedelta(days=7)
+                    lookback = datetime.now() - timedelta(days=30)
                     
                     if last_candle_time.replace(tzinfo=None) < lookback:
                         self.print(f"Data is stale (last candle: {last_candle_time}). Fetching fresh data...")
@@ -755,7 +755,7 @@ class MarketExtremesCalculator:
                     try:
                         data_end_date = datetime.datetime.fromisoformat(data_end_date_str.replace('Z', '+00:00'))
                         days_old = (datetime.datetime.now() - data_end_date.replace(tzinfo=None)).days
-                        if days_old > 14:
+                        if days_old > 30:
                             self.print(f"WARNING: Extremes data is {days_old} days old (last record: {data_end_date_str})")
                             return False
                     except (ValueError, TypeError) as e:

@@ -55,6 +55,7 @@ class MMBot:
         self.pnl_step = float(settings['PNL_STEP'])
         self.stop_loss = float(settings['STOP_LOSS'])
         self.spread_threshold = float(settings['SPREAD_TRESHOLD'])
+        self.web_close_mode = True if settings['WEB_CLOSE_MODE'] == "1" else False
         self.base_fee = 0.0005
             # Order web counter (shared logic with simulator
         self.risk_widen = 1.0
@@ -259,7 +260,11 @@ class MMBot:
         # elif pos < 0:
         #     await self.check_for_takeprofit(ob['asks'][0][0], self.client.position['entry_price'], pos)
         balance_usd = self.client.get_balance()
-
+        if self.web_close_mode:
+            if prediction.trend_strength >= self.order_web_counter.trend_treshold and pos > 0:
+                return
+            elif prediction.trend_strength <= -self.order_web_counter.trend_treshold and pos < 0:
+                return
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
             current_price=float(candle.close),
             current_time=pd.Timestamp.now(),
@@ -514,6 +519,8 @@ class MMBot:
                 #     self.telegram.send_message(message, TG_Groups.Alerts)
                 #     self.print(message)
                 self.ask_orders.remove(o)
+        if self.web_close_mode:
+            return
         await self.check_take_profit(orderbook, position)
     
     def unpack_prediction(self, prediction):

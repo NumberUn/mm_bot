@@ -306,6 +306,7 @@ class MarketMakingSimulator:
         self.pnl_step = float(settings['PNL_STEP'])
         self.spread_threshold = float(settings['SPREAD_TRESHOLD'])
         self.close_on_weak_trend = True if settings['CLOSE_ON_WEAK_TREND'] == "1" else False
+        self.web_close_mode = True if settings['WEB_CLOSE_MODE'] == "1" else False
         self.volume = 0
         self.fees = 0
         self.stop_losses = {'i': 0, 'volume': 0, 'pnl': 0}
@@ -519,7 +520,7 @@ class MarketMakingSimulator:
             if current_price <= stop_loss_price:
                 # self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop_loss")
-            elif current_price >= take_profit_price:
+            elif current_price >= take_profit_price and not self.web_close_mode:
                 # self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
                 self._close_position(self.position, take_profit_price, current_time, "take_profit")
         else:  # SHORT
@@ -528,7 +529,7 @@ class MarketMakingSimulator:
             if current_price >= stop_loss_price:
                 # self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop_loss")
-            elif current_price <= take_profit_price:
+            elif current_price <= take_profit_price and not self.web_close_mode:
                 # self.print(f"Closing SHORT position at take profit: {current_price} <= {take_profit_price}")
                 self._close_position(self.position, take_profit_price, current_time, "take_profit")
             
@@ -909,7 +910,7 @@ class MarketMakingSimulator:
                       bbox=dict(boxstyle="round,pad=0.5", facecolor="white", alpha=0.8))
         
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
-        plt.show()
+        # plt.show()
         
         print(f"Performance chart saved to: {save_path}")
         print(summary_text)
@@ -918,10 +919,11 @@ class MarketMakingSimulator:
         if self.algo_mode:
             self.check_triggers(price, timestamp)
         for ask_order in list(self.ask_orders):
-            if self.last_sent_order and self.last_sent_order.order_type == ask_order.order_type:
-                if self.last_sent_order.price * (1 - ask_spread * self.spread_threshold) <= ask_order.price:
-                    if self.position.total_size < 0:
-                        continue
+            if ask_order.is_algo_order:
+                if self.last_sent_order and self.last_sent_order.order_type == ask_order.order_type:
+                    if self.last_sent_order.price * (1 - ask_spread * self.spread_threshold) <= ask_order.price:
+                        if self.position.total_size < 0:
+                            continue
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, df)
@@ -934,10 +936,11 @@ class MarketMakingSimulator:
         if self.algo_mode:
             self.check_triggers(price, timestamp)
         for bid_order in list(self.bid_orders):
-            if self.last_sent_order and self.last_sent_order.order_type == bid_order.order_type:
-                if self.position.total_size > 0:
-                    if self.last_sent_order.price * (1 + bid_spread * self.spread_threshold) >= bid_order.price:
-                        continue
+            if bid_order.is_algo_order:
+                if self.last_sent_order and self.last_sent_order.order_type == bid_order.order_type:
+                    if self.position.total_size > 0:
+                        if self.last_sent_order.price * (1 + bid_spread * self.spread_threshold) >= bid_order.price:
+                            continue
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, df)
@@ -1028,6 +1031,11 @@ class MarketMakingSimulator:
 
         # Create/refresh order web BEFORE simulating intrabar price path so triggers can fire
         current_price_for_web = candle.close
+        if self.web_close_mode:
+            if prediction.trend_strength >= self.order_web_counter.trend_treshold and self.position.total_size > 0:
+                return
+            elif prediction.trend_strength <= -self.order_web_counter.trend_treshold and self.position.total_size < 0:
+                return
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
                                                             current_price_for_web,
                                                             candle.timestamp, 
@@ -1502,8 +1510,8 @@ def simulate_market_making(historical_data: pd.DataFrame,
     # except Exception as e:
     #     print(f"Failed to update prediction cache: {e}")
     # Precompute predictions in parallel threads to utilize multiple CPU cores
-    sim_procs = max(1, (os.cpu_count() or 2) - 2)
-    # sim_procs = 1
+    # sim_procs = max(1, (os.cpu_count() or 2) - 2)
+    sim_procs = 1
     
     print(f"{sim_procs=}")
     lookback = lookback_size if prediction_module is None else prediction_module.lookback_size
@@ -1852,7 +1860,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_119d.csv'
+    source_name = 'historical_1s_BTC_118d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")

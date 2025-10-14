@@ -45,6 +45,9 @@ class OrderWebCounter:
         self.stop_loss_treshold = float(settings['STOPLOSS_TRESHOLD'])
         self.volatility_boost = float(settings['VOLATILITY_BOOST'])
         self.volatility_threshold = float(settings['VOLATILITY_THRESHOLD'])
+        self.web_close_mode = True if settings['WEB_CLOSE_MODE'] == '1' else False
+        self.close_start_treshold = float(settings['CLOSE_START_TRESHOLD'])
+        self.gradient_factor = float(settings['GRADIENT_FACTOR'])
             # Order management
         self.next_order_id = last_id + 1
         self.min_size = min_size
@@ -108,6 +111,7 @@ class OrderWebCounter:
 
         # Risk management: cap exposure
         max_position_value = balance * self.max_leverage * self.max_exposure_pct
+        max_position_coin = max_position_value / current_price
         current_exposure_value = position * current_price
         remaining_exposure_value = max_position_value - abs(current_exposure_value)
         # base_order_size = remaining_exposure_value / current_price / max(1, self.max_web_depth)
@@ -153,7 +157,8 @@ class OrderWebCounter:
             'bid_size': bid_size,
             'ask_size': ask_size,
             'web_depth': web_depth,
-            'trend_strength': trend_strength
+            'trend_strength': trend_strength,
+            'max_position': max_position_coin
         }
     
     def update_market_indicators(self, df: pd.DataFrame, candle_index: int):
@@ -243,6 +248,105 @@ class OrderWebCounter:
         except (KeyError, TypeError, ZeroDivisionError):
             return 1.0  # Default on any error
 
+    def create_trend_open_close_web(self, current_price: float, current_time: pd.Timestamp, 
+                                 prediction: PredictionResult, position: float = 0.0):
+        params = self.trade_params
+        asks = []
+        bids = []
+        resistance = prediction.resistance
+        support = prediction.support
+        total_size = params['max_position']
+        web_depth = params['web_depth']
+        if prediction.trend_strength >= self.trend_treshold:  # Strong uptrend
+            # Create bid orders above resistance to ride the trend
+            resistance_price = resistance if resistance else current_price * 1.001
+            # self.print(f"Strong uptrend detected. Creating bid web above resistance: {base_price}")
+            
+            # Close any existing short position first
+            distance = resistance_price - current_price
+            base_price = current_price + distance * self.stop_loss_treshold
+            slipped_price = base_price * (1 + self.slippage)
+            if position <= 0:
+                open_order = Order(
+                    client_id=self.next_order_id,
+                    order_type=OrderType.BID,
+                    price=slipped_price,  # Market buy to close short
+                    size=abs(position) + total_size,
+                    timestamp=current_time,
+                    trigger_price=base_price,
+                    order_subtype="trigger",
+                    is_algo_order=True
+                )
+                bids.append(open_order)
+                self.next_order_id += 1
+            take_profit_price = slipped_price * (1 + self.take_profit)
+            base_ask_size = total_size / web_depth / self.gradient_factor
+            for i in range(web_depth):
+                spread = self.take_profit / web_depth * self.close_start_treshold
+                order_price = take_profit_price * (1 - i * spread)
+                if self.gradient_factor == 1:
+                    order_size = base_ask_size
+                else:
+                    order_size = (i+1) / web_depth * base_ask_size
+                ask_order = Order(
+                    client_id=self.next_order_id,
+                    order_type=OrderType.ASK,
+                    price=order_price,
+                    size=order_size,
+                    timestamp=current_time,
+                    # OKX algo order fields
+                    order_subtype="take_profit",  # OKX algo trigger order
+                    is_algo_order=False
+                )
+                asks.append(ask_order)
+                self.next_order_id += 1
+            return bids, asks
+        elif prediction.trend_strength <= -self.trend_treshold:  # Strong downtrend
+            # Create ask orders below support to ride the trend down
+            support_price = support if support else current_price * 0.999
+            # self.print(f"Strong downtrend detected. Creating ask web below support: {base_price}")
+            
+            # Close any existing long position first
+            distance = current_price - support_price
+            base_price = current_price - distance * self.stop_loss_treshold
+            slipped_price = base_price * (1 - self.slippage)
+            if position >= 0:
+                open_order = Order(
+                    client_id=self.next_order_id,
+                    order_type=OrderType.ASK,
+                    price=slipped_price,  # Market sell to open long
+                    size=position + total_size,
+                    timestamp=current_time,
+                    trigger_price=base_price,
+                    order_subtype="trigger",
+                    is_algo_order=True
+                )
+                asks.append(open_order)
+                self.next_order_id += 1
+            take_profit_price = slipped_price * (1 - self.take_profit)
+            base_bid_size = total_size / web_depth / self.gradient_factor
+            for i in range(web_depth):
+                spread = self.take_profit / web_depth * self.close_start_treshold
+                order_price = take_profit_price * (1 + i * spread) # Small premium to ensure execution
+                if self.gradient_factor == 1:
+                    order_size = base_bid_size
+                else:
+                    order_size = (i+1) / web_depth * base_bid_size
+                bid_order = Order(
+                    client_id=self.next_order_id,
+                    order_type=OrderType.BID,
+                    price=order_price,
+                    size=order_size,
+                    timestamp=current_time,
+                    # OKX algo order fields
+                    order_subtype="take_profit",  # OKX algo trigger order
+                    is_algo_order=False
+                )
+                bids.append(bid_order)
+                self.next_order_id += 1
+            return bids, asks
+        return [], []
+
     def create_trend_following_web(self, current_price: float, current_time: pd.Timestamp, 
                                  prediction: PredictionResult, position: float = 0.0):
         """Create one-sided order web for strong trends"""
@@ -251,7 +355,7 @@ class OrderWebCounter:
         bids = []
         resistance = prediction.resistance
         support = prediction.support
-        if prediction.trend_strength > self.trend_treshold:  # Strong uptrend
+        if prediction.trend_strength >= self.trend_treshold:
             # Create bid orders above resistance to ride the trend
             resistance_price = resistance if resistance else current_price * 1.001
             # self.print(f"Strong uptrend detected. Creating bid web above resistance: {base_price}")
@@ -288,7 +392,7 @@ class OrderWebCounter:
             #     self.next_order_id += 1
             
             # Create trend-following conditional bid orders (buy stops above resistance)
-            for i in range(params['web_depth'] * 2):
+            for i in range(params['web_depth']):
                 trigger_price = base_price * (1 + i * params['bid_spread'])
                 order_price = trigger_price * (1 + self.slippage)  # Small premium to ensure execution
                 
@@ -309,7 +413,7 @@ class OrderWebCounter:
             return bids, asks  # Only bids, no asks
             
         elif prediction.trend_strength < -self.trend_treshold:  # Strong downtrend
-            # Create ask orders below support to ride the trend down
+        # Create ask orders below support to ride the trend down
             support_price = support if support else current_price * 0.999
             # self.print(f"Strong downtrend detected. Creating ask web below support: {base_price}")
             
@@ -344,7 +448,7 @@ class OrderWebCounter:
             #     bids.append(take_profit_order)
             #     self.next_order_id += 1
             # Create trend-following conditional ask orders (sell stops below support)
-            for i in range(params['web_depth'] * 2):
+            for i in range(params['web_depth']):
                 trigger_price = base_price * (1 - i * params['ask_spread'])
                 order_price = trigger_price * (1 - self.slippage)  # Small discount to ensure execution
                 
@@ -363,8 +467,8 @@ class OrderWebCounter:
                 self.next_order_id += 1
             
             return bids, asks  # Only asks, no bids
-        
-        # Should not reach here, but fallback to empty
+            
+            # Should not reach here, but fallback to empty
         return [], []
 
     def create_order_web(self, 
@@ -398,7 +502,10 @@ class OrderWebCounter:
             if prediction.volatility_score >= self.volatility_threshold:
             # if last_params and abs(last_params['trend_strength']) >= self.trend_treshold:
             #     return [], []
-                return self.create_trend_following_web(current_price, current_time, prediction, position)
+                if self.web_close_mode:
+                    return self.create_trend_open_close_web(current_price, current_time, prediction, position)
+                else:
+                    return self.create_trend_following_web(current_price, current_time, prediction, position)
         return [], [] # TEMPORARILY DISABLED
         # Apply orderbook depth-based spread adjustment
         depth_multiplier = self.calculate_orderbook_depth_multiplier(current_price, orderbook_data)
@@ -524,7 +631,8 @@ class OrderWebCounter:
                         ask_orders: list[Order],
                         is_algo_order: bool):
         """Add new orders to expand the web on the specified side"""
-        
+        if self.web_close_mode:
+            return bid_orders, ask_orders
         # Get current parameters
         params = self._get_current_params()
         
