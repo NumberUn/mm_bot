@@ -14,7 +14,6 @@ from clients.okx import OKXClient
 import datetime
 import inspect
 import matplotlib.pyplot as plt
-import matplotlib.dates as mdates
 from matplotlib.gridspec import GridSpec
 import sys
 from market_extremes_calculator import MarketExtremesCalculator
@@ -313,6 +312,7 @@ class MarketMakingSimulator:
         self.take_profits = {'i': 0, 'volume': 0, 'pnl': 0}
         self.pnl_limits = {'i': 0, 'volume': 0, 'pnl': 0}
         self.trend_strength_exits = {'i': 0, 'volume': 0, 'pnl': 0}
+        self.slippage = float(settings['SLIPPAGE'])
         # Realized PnL from implicit partial closes when flipping direction
         self.reversals = {'i': 0, 'volume': 0, 'pnl': 0}
         self.last_sent_order = None
@@ -741,55 +741,20 @@ class MarketMakingSimulator:
         fig = plt.figure(figsize=(16, 12), constrained_layout=True)
         gs = GridSpec(3, 2, figure=fig, height_ratios=[1.2, 1.0, 1.0])
         
-        # Get Bitcoin data for proper timestamp alignment
-        btc_data = None
-        btc_timestamps = None
-        btc_prices = None
-        
-        if hasattr(self, 'prediction_module') and self.prediction_module and hasattr(self.prediction_module, 'candles_df'):
-            btc_data = self.prediction_module.candles_df
-            
-            # Use actual BTC timestamps, starting from the lookback offset where simulation starts
-            lookback_offset = getattr(self.prediction_module, 'lookback_size', 0)
-            
-            if len(btc_data) >= lookback_offset + len(self.equity_curve):
-                # Get the actual timestamps and prices for the simulation period
-                btc_timestamps = btc_data.index[lookback_offset:lookback_offset + len(self.equity_curve)]
-                btc_prices = btc_data['close'].iloc[lookback_offset:lookback_offset + len(self.equity_curve)]
-                
-                print(f"Debug: BTC data shape: {btc_data.shape}, equity curve length: {len(self.equity_curve)}")
-                print(f"Debug: Lookback offset: {lookback_offset}, BTC timestamps range: {btc_timestamps[0]} to {btc_timestamps[-1]}")
-            else:
-                print(f"Warning: Insufficient BTC data. BTC data length: {len(btc_data)}, needed: {lookback_offset + len(self.equity_curve)}")
-        
-        # Fallback to artificial timestamps if real ones aren't available
-        if btc_timestamps is None:
-            print("Using artificial timestamps as fallback")
-            btc_timestamps = pd.date_range(start='2025-06-01', periods=len(self.equity_curve), freq='3min')
+        # X-axis as percentage of dataset progress (0..100)
+        progress_pct = np.linspace(0, 100, len(self.equity_curve))
         
         # 1. Balance Curve (top, full width)
         ax_equity = fig.add_subplot(gs[0, :])
-        ax_equity.plot(btc_timestamps, self.equity_curve, 'b-', linewidth=1.5, label='Account Balance')
+        ax_equity.plot(progress_pct, self.equity_curve, 'b-', linewidth=1.5, label='Account Balance')
         ax_equity.axhline(y=self.start_balance, color='r', linestyle='--', alpha=0.7, label='Starting Balance')
         ax_equity.set_title('Account Balance Over Time', fontsize=14, fontweight='bold')
         ax_equity.set_ylabel('Balance ($)', fontsize=12)
+        ax_equity.set_xlabel('Dataset Progress (%)', fontsize=12)
         ax_equity.legend()
         ax_equity.grid(True, alpha=0.3)
-        
-        # Format x-axis - adjust based on data span
-        if btc_timestamps is not None and len(btc_timestamps) > 0:
-            # Calculate the data span
-            data_span = (btc_timestamps[-1] - btc_timestamps[0]).days
-            if data_span > 60:  # More than 2 months
-                ax_equity.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-                ax_equity.xaxis.set_major_locator(mdates.WeekdayLocator(interval=1))
-            else:
-                ax_equity.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-                ax_equity.xaxis.set_major_locator(mdates.DayLocator(interval=2))
-        else:
-            ax_equity.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-            ax_equity.xaxis.set_major_locator(mdates.DayLocator(interval=1))
-        plt.setp(ax_equity.xaxis.get_majorticklabels(), rotation=45)
+        ax_equity.set_xlim(0, 100)
+        ax_equity.set_xticks(np.linspace(0, 100, 11))
         # 2. Drawdown (middle-left)
         ax_draw = fig.add_subplot(gs[1, 0])
         drawdown_series = []
@@ -800,24 +765,14 @@ class MarketMakingSimulator:
             drawdown = (peak - balance) / peak * 100
             drawdown_series.append(drawdown)
         
-        ax_draw.fill_between(btc_timestamps, drawdown_series, 0, alpha=0.3, color='red')
-        ax_draw.plot(btc_timestamps, drawdown_series, 'r-', linewidth=1)
+        ax_draw.fill_between(progress_pct, drawdown_series, 0, alpha=0.3, color='red')
+        ax_draw.plot(progress_pct, drawdown_series, 'r-', linewidth=1)
         ax_draw.set_title('Drawdown (%)', fontsize=14, fontweight='bold')
         ax_draw.set_ylabel('Drawdown (%)', fontsize=12)
+        ax_draw.set_xlabel('Dataset Progress (%)', fontsize=12)
         ax_draw.grid(True, alpha=0.3)
-        # Same date formatting as other charts
-        if btc_timestamps is not None and len(btc_timestamps) > 0:
-            data_span = (btc_timestamps[-1] - btc_timestamps[0]).days
-            if data_span > 60:
-                ax_draw.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-                ax_draw.xaxis.set_major_locator(mdates.WeekdayLocator(interval=1))
-            else:
-                ax_draw.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-                ax_draw.xaxis.set_major_locator(mdates.DayLocator(interval=2))
-        else:
-            ax_draw.xaxis.set_major_formatter(mdates.DateFormatter('%m-%d'))
-            ax_draw.xaxis.set_major_locator(mdates.DayLocator(interval=1))
-        plt.setp(ax_draw.xaxis.get_majorticklabels(), rotation=45)
+        ax_draw.set_xlim(0, 100)
+        ax_draw.set_xticks(np.linspace(0, 100, 11))
         # 3. Returns Distribution (middle-right)
         ax_ret = fig.add_subplot(gs[1, 1])
         returns = np.diff(self.equity_curve)
@@ -960,15 +915,17 @@ class MarketMakingSimulator:
                     self.position.close_price = self.position.avg_entry_price + (price - self.position.avg_entry_price) * self.pnl_cream
                 elif self.position.is_short():
                     self.position.close_price = self.position.avg_entry_price - (self.position.avg_entry_price - price) * self.pnl_cream
-            if self.position.top_pnl > 0 and pnl <= self.position.top_pnl * self.pnl_cream:
-                close_price = self.position.close_price if self.position.close_price > 0 else price
-                # self.print(f"{close_price=} {price=}")
-                self._close_position(self.position, close_price, timestamp, "top pnl reached")
-                self.position.top_pnl = 0.0
-                self.position.close_price = 0
-                # self.position.close_price = price
         else:
             self.position.close_price = 0
+        if self.position.top_pnl > 0 and pnl <= self.position.top_pnl * self.pnl_cream:
+            close_price = self.position.close_price if self.position.close_price > 0 else price
+            # self.print(f"{close_price=} {price=}")
+            if self.position.total_size > 0:
+                close_price = close_price * (1 - self.slippage)
+            elif self.position.total_size < 0:
+                close_price = close_price * (1 + self.slippage)
+            self._close_position(self.position, close_price, timestamp, "top pnl reached")
+            # self.position.close_price = price
 
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"

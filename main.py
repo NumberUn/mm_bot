@@ -301,15 +301,15 @@ class MMBot:
     @try_exc_async
     async def close_position(self, reason: str = 'Unknown'):
         exp_price = self.client.get_current_price()
+        self.client.position['top_pnl'] = 0
+        self.stop_loss_price = None
+        client_id = self.order_web_counter.next_order_id
         if self.client.get_position() > 0:
-            client_id = self.order_web_counter.next_order_id
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': self.client.get_position(), 
                                                     'side': 'sell', 
                                                     'client_id': client_id,
                                                     'reduceOnly': True}))
-            self.order_web_counter.next_order_id += 1
-            self.client.position['top_pnl'] = 0
             # ord_id = await self.client.create_order(0, self.client.get_position(), 'sell', 'market')
             self.sent_orders_exp_px[client_id] = {'price': exp_price,
                                         'reason': reason,
@@ -318,14 +318,11 @@ class MMBot:
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
         elif self.client.get_position() < 0:
-            client_id = self.order_web_counter.next_order_id
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': abs(self.client.get_position()), 
                                                     'side': 'buy', 
                                                     'client_id': client_id,
                                                     'reduceOnly': True}))
-            self.order_web_counter.next_order_id += 1
-            self.client.position['top_pnl'] = 0
             # ord_id = await self.client.create_order(0, abs(self.client.get_position()), 'buy', 'market')
             self.sent_orders_exp_px[client_id] = {'price': exp_price,
                                             'reason': reason,
@@ -333,7 +330,8 @@ class MMBot:
             message = f"Closed long position {self.client.get_position()} {client_id=} {reason=}"
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
-
+        self.order_web_counter.next_order_id += 1
+        
     @try_exc_async
     async def check_stop_loss(self, orderbook, position):
         entry_price = position['entry_price']
@@ -341,35 +339,33 @@ class MMBot:
         top_pnl = position['top_pnl']
         if size > 0:
             price = orderbook['bids'][0][0]
-            limit_pnl = abs(size) * price * self.base_fee * self.pnl_step
             pnl = max(0.0, (price - entry_price) * size)
+            if self.stop_loss_price and price <= self.stop_loss_price:
+                await self.close_position(reason='PNL limit reached')
+                return True
+            limit_pnl = abs(size) * price * self.base_fee * self.pnl_step
             # Update top pnl if we made a new high
             if pnl > 0:
                 if pnl > limit_pnl:
                     if pnl > top_pnl:
+                        self.client.position['top_pnl'] = pnl
                         # Target PnL for the whole position
                         target_pnl = self.pnl_cream * pnl
                         stop_loss_price = entry_price - target_pnl / max(size, 1e-12)
                         self.stop_loss_price = stop_loss_price
-                        position['top_pnl'] = pnl
-                        return
-                else:
-                    if self.stop_loss_price and price <= self.stop_loss_price:
-                        await self.close_position(reason='PNL limit reached')
-                        self.stop_loss_price = None
-                        position['top_pnl'] = 0
-                        return
+                        return False
             else:
                 stop_loss_price = (1 - self.stop_loss) * entry_price
                 if price <= stop_loss_price:
                     await self.close_position(reason='Stop loss reached')
-                    self.stop_loss_price = None
-                    position['top_pnl'] = 0
-                    return
+                    return True
         elif size < 0:
             price = orderbook['asks'][0][0]
             limit_pnl = abs(size) * price * self.base_fee * self.pnl_step
             pnl = max(0.0, (entry_price - price) * abs(size))
+            if self.stop_loss_price and price >= self.stop_loss_price:
+                await self.close_position(reason='PNL limit reached')
+                return True
             # Update top pnl if we made a new high
             if pnl > 0:
                 if pnl > limit_pnl:
@@ -379,21 +375,13 @@ class MMBot:
                         target_pnl = self.pnl_cream * pnl
                         stop_loss_price = entry_price + target_pnl / max(abs(size), 1e-12)
                         self.stop_loss_price = stop_loss_price
-                        position['top_pnl'] = pnl
-                        return
-                else:
-                    if self.stop_loss_price and price >= self.stop_loss_price:
-                        await self.close_position(reason='PNL limit reached')
-                        self.stop_loss_price = None
-                        position['top_pnl'] = 0
-                        return
+                        return False
             else:
                 stop_loss_price = (1 + self.stop_loss) * entry_price
                 if price >= stop_loss_price:
                     await self.close_position(reason='Stop loss reached')
-                    self.stop_loss_price = None
-                    position['top_pnl'] = 0
-                    return
+                    return True
+        return False
 
     @try_exc_async
     async def check_take_profit(self, orderbook, position):

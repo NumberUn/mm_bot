@@ -46,7 +46,6 @@ class OrderWebCounter:
         self.volatility_boost = float(settings['VOLATILITY_BOOST'])
         self.volatility_threshold = float(settings['VOLATILITY_THRESHOLD'])
         self.web_close_mode = True if settings['WEB_CLOSE_MODE'] == '1' else False
-        self.close_start_treshold = float(settings['CLOSE_START_TRESHOLD'])
         self.gradient_factor = float(settings['GRADIENT_FACTOR'])
             # Order management
         self.next_order_id = last_id + 1
@@ -55,6 +54,8 @@ class OrderWebCounter:
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.stop_loss = float(settings['STOP_LOSS'])
         self.slippage = float(settings['SLIPPAGE'])
+        self.close_start_treshold = 1 - (self.base_maker_fee + self.base_taker_fee) / self.take_profit
+
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
