@@ -56,8 +56,6 @@ class PredictionModule:
             max_macd_momentum_window  # 18
         )
         # Single timeframe configuration - 3min candles only
-        self.timeframe_lookback = 1440  # 1 day worth of 3-min candles
-        self.last_regime = None
         self.debug = False
         
         # Market extremes for proper normalization

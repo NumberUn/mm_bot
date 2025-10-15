@@ -395,14 +395,20 @@ class MarketMakingSimulator:
 
     def should_order_execute(self, order: Order, current_price: float) -> tuple[bool, float]:
         """Check if order should execute and return execution price"""
-        if order.is_algo_order and order.order_subtype == "trigger":
+        if order.is_algo_order and order.order_subtype.startswith("trigger"):
             if order.order_type == OrderType.BID:
                 # Trigger buy: execute when price hits trigger_price from below (breakout above resistance)
                 if order.trigger_price and current_price >= order.trigger_price:
+                    if order.order_subtype == "trigger_reversion":
+                        self.position.close_price = 0
+                        self.position.top_pnl = 0
                     return True, order.price
             elif order.order_type == OrderType.ASK:
                 # Trigger sell: execute when price hits trigger_price from above (breakdown below support)
                 if order.trigger_price and current_price <= order.trigger_price:
+                    if order.order_subtype == "trigger_reversion":
+                        self.position.close_price = 0
+                        self.position.top_pnl = 0
                     return True, order.price
         else:
             # Regular limit orders
@@ -514,9 +520,10 @@ class MarketMakingSimulator:
         # Only check if there's an open position
         if self.position.is_flat():
             return
+        avg_entry_price = self.position.avg_entry_price
         if self.position.is_long():
-            stop_loss_price = self.position.avg_entry_price - self.stop_loss * self.position.avg_entry_price
-            take_profit_price = self.position.avg_entry_price + self.take_profit * self.position.avg_entry_price
+            stop_loss_price = (1 - self.stop_loss) * avg_entry_price
+            take_profit_price = (1 + self.take_profit) * avg_entry_price
             if current_price <= stop_loss_price:
                 # self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop_loss")
@@ -524,8 +531,8 @@ class MarketMakingSimulator:
                 # self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
                 self._close_position(self.position, take_profit_price, current_time, "take_profit")
         else:  # SHORT
-            stop_loss_price = self.position.avg_entry_price + self.stop_loss * self.position.avg_entry_price
-            take_profit_price = self.position.avg_entry_price - self.take_profit * self.position.avg_entry_price
+            stop_loss_price = (1 + self.stop_loss) * avg_entry_price
+            take_profit_price = (1 - self.take_profit) * avg_entry_price
             if current_price >= stop_loss_price:
                 # self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop_loss")
@@ -655,7 +662,7 @@ class MarketMakingSimulator:
     
     def _close_position(self, position: AccumulatingPosition, exit_price: float, exit_time: pd.Timestamp, reason: str):
         """Close a position and calculate P&L"""
-        self.position.top_pnl = 0.0
+        self.position.top_pnl = 0
         self.position.close_price = 0
         # Prevent double-closing
         if position.is_flat():
@@ -916,13 +923,12 @@ class MarketMakingSimulator:
                 elif self.position.is_short():
                     self.position.close_price = self.position.avg_entry_price - (self.position.avg_entry_price - price) * self.pnl_cream
         if self.position.top_pnl > 0 and pnl <= self.position.top_pnl * self.pnl_cream:
-            close_price = self.position.close_price if self.position.close_price > 0 else price
-            # self.print(f"{close_price=} {price=}")
+            self.print(f"{self.position.close_price=} {price=}")
             if self.position.total_size > 0:
                 close_price = close_price * (1 - self.slippage)
             elif self.position.total_size < 0:
                 close_price = close_price * (1 + self.slippage)
-            self._close_position(self.position, close_price, timestamp, "top pnl reached")
+            self._close_position(self.position, self.position.close_price, timestamp, "top pnl reached")
             # self.position.close_price = price
 
     def unpack_prediction(self, prediction):
@@ -954,29 +960,29 @@ class MarketMakingSimulator:
         # Create order web only if we don't have any orders
         # Execute orders that are triggered by the candle
         # IF OPEN IS HIGHER THAN CLOSE:
-        if self.order_web_counter.trade_params:
-            ask_spread = self.order_web_counter.trade_params['ask_spread']
-            bid_spread = self.order_web_counter.trade_params['bid_spread']
-            if candle.open >= candle.close:
-            # FIRST MOVE FROM OPEN TO HIGH (ASKS)
-                # self.check_asks(candle.high, candle.timestamp)
-                self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
-            # SECOND MOVE FROM HIGH TO LOW (BIDS)
-                # self.check_bids(candle.low, candle.timestamp)
-                self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
-                # LAST MOVE FROM LOW TO CLOSE (ASKS)
-                # self.check_asks(candle.close, candle.timestamp)
-                self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread)
-            elif candle.open <= candle.close:
-                # FIRST MOVE FROM OPEN TO LOW (BIDS)
-                # self.check_bids(candle.low, candle.timestamp)
-                self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
-                # SECOND MOVE FROM LOW TO HIGH (ASKS)
-                # self.check_asks(candle.high, candle.timestamp)
-                self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
-                # LAST MOVE FROM HIGH TO CLOSE (BIDS)
-                # self.check_bids(candle.close, candle.timestamp)
-                self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread)
+        ask_spread = self.order_web_counter.trade_params.get('ask_spread', 0)
+        bid_spread = self.order_web_counter.trade_params.get('bid_spread', 0)
+        if candle.open >= candle.close:
+        # FIRST MOVE FROM OPEN TO HIGH (ASKS)
+            # self.check_asks(candle.high, candle.timestamp)
+            
+            self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
+        # SECOND MOVE FROM HIGH TO LOW (BIDS)
+            # self.check_bids(candle.low, candle.timestamp)
+            self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
+            # LAST MOVE FROM LOW TO CLOSE (ASKS)
+            # self.check_asks(candle.close, candle.timestamp)
+            self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread)
+        elif candle.open <= candle.close:
+            # FIRST MOVE FROM OPEN TO LOW (BIDS)
+            # self.check_bids(candle.low, candle.timestamp)
+            self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
+            # SECOND MOVE FROM LOW TO HIGH (ASKS)
+            # self.check_asks(candle.high, candle.timestamp)
+            self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
+            # LAST MOVE FROM HIGH TO CLOSE (BIDS)
+            # self.check_bids(candle.close, candle.timestamp)
+            self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread)
         
         self.order_web_counter.update_market_indicators(df, candle_index)
         
@@ -1000,21 +1006,21 @@ class MarketMakingSimulator:
                                                             prediction,
                                                             self.risk_widen,
                                                             None)  # No orderbook data in simulation
-        # self.print(f"New order web for candle:")
-        # self.print(f"{candle.timestamp=}")
-        # self.print(f"{candle.open=}")
-        # self.print(f"{candle.high=}")
-        # self.print(f"{candle.low=}")
-        # self.print(f"{candle.close=}")
-        # self.print(f"{candle.volume=}")
-        # self.print(f"{candle.volume_coin=}")
-        # self.print(f"{candle.volume_usd=}\n")
-        # self.print(f"{self.unpack_prediction(prediction)}")
-        # for o in bid_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2) if o.trigger_price else ''}")
-        # for o in ask_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2) if o.trigger_price else ''}")
-        # print('\n\n')
+        self.print(f"New order web for candle:")
+        self.print(f"{candle.timestamp=}")
+        self.print(f"{candle.open=}")
+        self.print(f"{candle.high=}")
+        self.print(f"{candle.low=}")
+        self.print(f"{candle.close=}")
+        self.print(f"{candle.volume=}")
+        self.print(f"{candle.volume_coin=}")
+        self.print(f"{candle.volume_usd=}\n")
+        self.print(f"{self.unpack_prediction(prediction)}")
+        for o in bid_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
+        for o in ask_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
+        print('\n\n')
         if bid_orders or ask_orders:
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders

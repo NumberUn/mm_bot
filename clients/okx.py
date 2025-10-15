@@ -815,7 +815,7 @@ class OKXClient:
                         candle_type: str, 
                         after: int,
                         symbol: str = None):
-        symbol = symbol + '-SWAP' if symbol else self.instrument['instrument_id']
+        symbol = symbol + '-SWAP' if symbol != None else self.instrument['instrument_id']
         way = f'/api/v5/market/history-candles'
         params = {
             'instId': symbol,

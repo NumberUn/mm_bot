@@ -142,9 +142,13 @@ class PredictionCacheManager:
         timeframe = int(self.settings.get('TIMEFRAME', 0))
         sec_mult = int(self.settings.get('SEC_CANDLE_MULTIPLIER', 40))
         sec = 1 if timeframe == 0 else timeframe * 60
-        span_s = max(1, int((end_ts.value - start_ts.value) // 1_000_000_000))
+        span_s = max(1, int((end_ts.value - start_ts.value) // 1_000_000_000) + self.prediction_module.lookback_size)
         days = max(0.001, span_s / 86400.0)
-        candles = self.okx_client.get_candles(timeframe=timeframe, days=days, symbol=self.settings.get('COIN', 'BTC'))
+        if days < 1:
+            candles = self.okx_client.candles
+        else:
+            print(f"PREDICTION CACHE: fetching candles from OKX")
+            candles = self.okx_client.get_candles(timeframe=timeframe, days=days)
         # Sort by timestamp ascending and extend PM df
         candles_sorted = sorted(candles, key=lambda c: c.timestamp)
         for c in candles_sorted:

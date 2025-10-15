@@ -32,7 +32,7 @@ class OrderWebCounter:
         self.bb_lower = 0.0
         self.bb_middle = 0.0
         self.bb_position = 0.0
-        self.trade_params = None
+        self.trade_params = {}
             # Indicator-driven mode configuration
         self.max_exposure_pct = float(settings['MAX_EXPOSURE_PCT'])
         self.inventory_skew_strength = float(settings['INVENTORY_SKEW_STRENGTH'])
@@ -286,7 +286,7 @@ class OrderWebCounter:
                     size=abs(position) + total_size,
                     timestamp=current_time,
                     trigger_price=base_price,
-                    order_subtype="trigger",
+                    order_subtype="trigger_reversion",
                     is_algo_order=True
                 )
                 bids.append(open_order)
@@ -326,7 +326,7 @@ class OrderWebCounter:
                     size=position + total_size,
                     timestamp=current_time,
                     trigger_price=base_price,
-                    order_subtype="trigger",
+                    order_subtype="trigger_reversion",
                     is_algo_order=True
                 )
                 asks.append(open_order)
