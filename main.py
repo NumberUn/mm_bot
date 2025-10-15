@@ -291,11 +291,13 @@ class MMBot:
             self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
         print('\n\n')
         if bid_orders or ask_orders:
+            self.client.cancel_all_orders()
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
-        else:
-            self.bid_orders = []
-            self.ask_orders = []
+            await self.place_orders()
+        elif not bid_orders and not ask_orders:
+            if self.client.get_position() == 0:
+                self.client.cancel_all_orders()
             # self.client.cancel_all_orders()
 
     @try_exc_async
@@ -331,6 +333,7 @@ class MMBot:
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
         self.order_web_counter.next_order_id += 1
+        self.client.cancel_all_orders()
         
     @try_exc_async
     async def check_stop_loss(self, orderbook, position):
@@ -450,57 +453,59 @@ class MMBot:
         price = orderbook['asks'][0][0]
         bid_spread = self.order_web_counter.trade_params['bid_spread'] * self.spread_threshold
         for o in self.bid_orders:
-            if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
-                if self.last_sent_order.price * (1 + bid_spread) >= o.price:
-                    if pos > 0:
-                        continue
-            if o.trigger_price <= price and not o.placed:
-                self.last_sent_order = o
-                # if price * (1 - self.slippage_treshold) < o.trigger_price:
-                o.placed = True
-                self.queue.put_nowait(('create_order', 
-                                    {'price': 0, 
-                                    'size': o.size, 
-                                    'side': 'buy', 
-                                    'client_id': o.client_id,
-                                    'reduceOnly': False}))
-                # ord_id = await self.client.create_order(o.trigger_price, o.size, 'buy', 'market')
-                self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
-                self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
-                                    'reason': 'Trigger price reached',
-                                    'timestamp': time.time()}
-                # else:
-                #     message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
-                #     self.telegram.send_message(message, TG_Groups.Alerts)
-                #     self.print(message)
-                self.bid_orders.remove(o)
+            if o.is_algo_order:
+                if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
+                    if self.last_sent_order.price * (1 + bid_spread) >= o.price:
+                        if pos > 0:
+                            continue
+                if o.trigger_price <= price and not o.placed:
+                    self.last_sent_order = o
+                    # if price * (1 - self.slippage_treshold) < o.trigger_price:
+                    o.placed = True
+                    self.queue.put_nowait(('create_order', 
+                                        {'price': 0, 
+                                        'size': o.size, 
+                                        'side': 'buy', 
+                                        'client_id': o.client_id,
+                                        'reduceOnly': False}))
+                    # ord_id = await self.client.create_order(o.trigger_price, o.size, 'buy', 'market')
+                    self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
+                    self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
+                                        'reason': 'Trigger price reached',
+                                        'timestamp': time.time()}
+                    # else:
+                    #     message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
+                    #     self.telegram.send_message(message, TG_Groups.Alerts)
+                    #     self.print(message)
+                    self.bid_orders.remove(o)
         price = orderbook['bids'][0][0]
         ask_spread = self.order_web_counter.trade_params['ask_spread'] * self.spread_threshold
         for o in self.ask_orders:
-            if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
-                if self.last_sent_order.price * (1 - ask_spread) <= o.price:
-                    if pos < 0:
-                        continue
-            if o.trigger_price >= price and not o.placed:
-                # if price * (1 + self.slippage_treshold) > o.trigger_price and not o.placed:
-                self.last_sent_order = o
-                o.placed = True
-                self.queue.put_nowait(('create_order', 
-                                        {'price': 0, 
-                                        'size': o.size, 
-                                        'side': 'sell', 
-                                        'client_id': o.client_id,
-                                        'reduceOnly': False}))
-                # ord_id = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
-                self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
-                self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
-                                    'reason': 'Trigger price reached',
-                                    'timestamp': time.time()}
-                # else:
-                #     message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
-                #     self.telegram.send_message(message, TG_Groups.Alerts)
-                #     self.print(message)
-                self.ask_orders.remove(o)
+            if o.is_algo_order:
+                if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
+                    if self.last_sent_order.price * (1 - ask_spread) <= o.price:
+                        if pos < 0:
+                            continue
+                if o.trigger_price >= price and not o.placed:
+                    # if price * (1 + self.slippage_treshold) > o.trigger_price and not o.placed:
+                    self.last_sent_order = o
+                    o.placed = True
+                    self.queue.put_nowait(('create_order', 
+                                            {'price': 0, 
+                                            'size': o.size, 
+                                            'side': 'sell', 
+                                            'client_id': o.client_id,
+                                            'reduceOnly': False}))
+                    # ord_id = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
+                    self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
+                    self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
+                                        'reason': 'Trigger price reached',
+                                        'timestamp': time.time()}
+                    # else:
+                    #     message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
+                    #     self.telegram.send_message(message, TG_Groups.Alerts)
+                    #     self.print(message)
+                    self.ask_orders.remove(o)
         if self.web_close_mode:
             return
         await self.check_take_profit(orderbook, position)
@@ -543,6 +548,8 @@ class MMBot:
 
     @try_exc_async
     async def update_order_web(self, deal):
+        if self.web_close_mode:
+            return
         # Anchor last executed order for shared web logic
         side = OrderType.BID if deal['side'] == 'buy' else OrderType.ASK
         if deal['client_id'] == '':
@@ -593,91 +600,79 @@ class MMBot:
         # for o in self.ask_orders:
         #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
         # print('\n\n')
-    # @try_exc_async
-    # async def place_orders_mm(self):
-    #     # 1) Separate regular orders from algo orders
-    #     regular_orders: list[Order] = []
-    #     algo_orders: list[Order] = []
+    @try_exc_async
+    async def place_orders(self):
+        # 1) Separate regular orders from algo orders
+        orders: list[Order] = []
         
-    #     for o in self.bid_orders + self.ask_orders:
-    #         if not o.placed:
-    #             o.price = self.client.fit_price(o.price)
-    #             if o.is_algo_order:
-    #                 algo_orders.append(o)
-    #             else:
-    #                 regular_orders.append(o)
+        for o in self.bid_orders + self.ask_orders:
+            if not o.placed and not o.is_algo_order:
+                o.price = self.client.fit_price(o.price)
+                orders.append(o)
 
-    #     response = []
+        response = []
         
-    #     # Place regular orders in batches
-    #     while regular_orders:
-    #         chunk = regular_orders[:20]
-    #         regular_orders = regular_orders[20:]
-    #         data = await self.client.place_batch_orders(chunk)
-    #         response.extend(data)
+        # Place regular orders in batches
+        while orders:
+            chunk = orders[:20]
+            orders = orders[20:]
+            data = await self.client.place_batch_orders(chunk)
+            response.extend(data)
             
-    #     # Place algo orders individually (OKX algo endpoint)
-    #     for algo_order in algo_orders:
-    #         try:
-    #             data = await self.client.place_algo_order(algo_order)
-    #             response.append(data)
-    #         except Exception as e:
-    #             self.print(f"Failed to place algo order: {e}")
-    #             response.append({'sCode': '1', 'error': str(e), 'clOrdId': str(algo_order.client_id)})
+        # Place algo orders individually (OKX algo endpoint)
+        self.update_new_orders(response)
 
-    #     self.update_new_orders(response)
+        # 2) Then cancel any marked-for-deletion orders to avoid race with placement
+        for o in list(self.bid_orders):
+            if o.placed and o.to_delete:
+                self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
+                self.bid_orders.remove(o)
+        for o in list(self.ask_orders):
+            if o.placed and o.to_delete:
+                self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
+                self.ask_orders.remove(o)
 
-    #     # 2) Then cancel any marked-for-deletion orders to avoid race with placement
-    #     for o in list(self.bid_orders):
-    #         if o.placed and o.to_delete:
-    #             self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
-    #             self.bid_orders.remove(o)
-    #     for o in list(self.ask_orders):
-    #         if o.placed and o.to_delete:
-    #             self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
-    #             self.ask_orders.remove(o)
+        self.new_orders_check_up()
 
-    #     self.new_orders_check_up()
+    def update_new_orders(self, response):
+        for order in response:
+            if order['sCode'] == '0':
+                for o in self.bid_orders:
+                    if str(o.client_id) == order['clOrdId']:
+                        o.placed = True
+                        self.print(f"Order {o.order_type} {o.price} {o.size} placed")
+                        o.order_id = order['ordId']
+                        o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
+                        break
+                for o in self.ask_orders:
+                    if str(o.client_id) == order['clOrdId']:
+                        o.placed = True
+                        self.print(f"Order {o.order_type} {o.price} {o.size} placed")
+                        o.order_id = order['ordId']
+                        o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
+                        break
+            else:
+                self.print(f"Error placing order: {order}")
+            if order['side'] == 'buy' and order['status'] in [OrderStatus.NEW, OrderStatus.PROCESSING]:
+                for o in self.bid_orders:
+                    if o.price == order['expect_price']:
+                        o.placed = True
+                        o.order_id = order['order_id']
+                        break
+            elif order['side'] == 'sell' and order['status'] in [OrderStatus.NEW, OrderStatus.PROCESSING]:
+                for o in self.ask_orders:
+                    if o.price == order['expect_price']:
+                        o.placed = True
+                        o.order_id = order['order_id']
+                        break
 
-    # def update_new_orders(self, response):
-    #     for order in response:
-    #         if order['sCode'] == '0':
-    #             for o in self.bid_orders:
-    #                 if str(o.client_id) == order['clOrdId']:
-    #                     o.placed = True
-    #                     self.print(f"Order {o.order_type} {o.price} {o.size} placed")
-    #                     o.order_id = order['ordId']
-    #                     o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
-    #                     break
-    #             for o in self.ask_orders:
-    #                 if str(o.client_id) == order['clOrdId']:
-    #                     o.placed = True
-    #                     self.print(f"Order {o.order_type} {o.price} {o.size} placed")
-    #                     o.order_id = order['ordId']
-    #                     o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
-    #                     break
-    #         else:
-    #             self.print(f"Error placing order: {order}")
-            # if order['side'] == 'buy' and order['status'] in [OrderStatus.NEW, OrderStatus.PROCESSING]:
-            #     for o in self.bid_orders:
-            #         if o.price == order['expect_price']:
-            #             o.placed = True
-            #             o.order_id = order['order_id']
-            #             break
-            # elif order['side'] == 'sell' and order['status'] in [OrderStatus.NEW, OrderStatus.PROCESSING]:
-            #     for o in self.ask_orders:
-            #         if o.price == order['expect_price']:
-            #             o.placed = True
-            #             o.order_id = order['order_id']
-            #             break
-
-    # def new_orders_check_up(self):
-    #     for o in self.bid_orders:
-    #         if not o.placed:
-    #             self.print(f"Order {o.order_type} {o.price} {o.size} not placed")
-    #     for o in self.ask_orders:
-    #         if not o.placed:
-    #             self.print(f"Order {o.order_type} {o.price} {o.size} not placed")
+    def new_orders_check_up(self):
+        for o in self.bid_orders:
+            if not o.placed:
+                self.print(f"Order {o.order_type} {o.price} {o.size} not placed")
+        for o in self.ask_orders:
+            if not o.placed:
+                self.print(f"Order {o.order_type} {o.price} {o.size} not placed")
 
     def cleanup(self, exit_reason="Unknown"):
         """Cleanup function that runs on exit"""

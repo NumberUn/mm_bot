@@ -902,27 +902,27 @@ class OKXClient:
         headers = self.get_private_headers('POST', way, body_json)
         requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
 
-    # @try_exc_async
-    # async def place_batch_orders(self, orders: list[Order]):
-    #     way = '/api/v5/trade/batch-orders'
-    #     body = []
-    #     contract_value = self.get_contract_value()
-    #     for order in orders:
-    #         body.append({
-    #             "instId": self.instrument['instrument_id'],
-    #             "tdMode": "cross",
-    #             "ordType": "limit",
-    #             "clOrdId": str(order.client_id),
-    #             "side": 'sell' if order.order_type == OrderType.ASK else 'buy',
-    #             "sz": round(order.size * contract_value, 2),
-    #             "px": order.price
-    #         })
-    #     body_json = json.dumps(body)
-    #     headers = self.get_private_headers('POST', way, body_json)
-    #     resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
-    #     if resp['code'] != '0':
-    #         self.print(f"error place batch orders: {resp['msg']}")
-    #     return resp['data']
+    @try_exc_async
+    async def place_batch_orders(self, orders: list[Order]):
+        way = '/api/v5/trade/batch-orders'
+        body = []
+        contract_value = self.get_contract_value()
+        for order in orders:
+            body.append({
+                "instId": self.instrument['instrument_id'],
+                "tdMode": "cross",
+                "ordType": "limit",
+                "clOrdId": str(order.client_id),
+                "side": 'sell' if order.order_type == OrderType.ASK else 'buy',
+                "sz": round(order.size * contract_value, 2),
+                "px": order.price
+            })
+        body_json = json.dumps(body)
+        headers = self.get_private_headers('POST', way, body_json)
+        resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+        if resp['code'] != '0':
+            self.print(f"error place batch orders: {resp['msg']}")
+        return resp['data']
 
     # @try_exc_regular
     # def test_orders(self):
