@@ -655,8 +655,8 @@ class MarketMakingSimulator:
     
     def _close_position(self, position: AccumulatingPosition, exit_price: float, exit_time: pd.Timestamp, reason: str):
         """Close a position and calculate P&L"""
-        position.top_pnl = 0.0
-        position.close_price = 0
+        self.position.top_pnl = 0.0
+        self.position.close_price = 0
         # Prevent double-closing
         if position.is_flat():
             # self.print(f"Position already closed, skipping")
@@ -915,8 +915,6 @@ class MarketMakingSimulator:
                     self.position.close_price = self.position.avg_entry_price + (price - self.position.avg_entry_price) * self.pnl_cream
                 elif self.position.is_short():
                     self.position.close_price = self.position.avg_entry_price - (self.position.avg_entry_price - price) * self.pnl_cream
-        else:
-            self.position.close_price = 0
         if self.position.top_pnl > 0 and pnl <= self.position.top_pnl * self.pnl_cream:
             close_price = self.position.close_price if self.position.close_price > 0 else price
             # self.print(f"{close_price=} {price=}")
@@ -1468,7 +1466,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
     #     print(f"Failed to update prediction cache: {e}")
     # Precompute predictions in parallel threads to utilize multiple CPU cores
     # sim_procs = max(1, (os.cpu_count() or 2) - 2)
-    sim_procs = 1
+    sim_procs = 6
     
     print(f"{sim_procs=}")
     lookback = lookback_size if prediction_module is None else prediction_module.lookback_size
@@ -1817,7 +1815,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_118d.csv'
+    source_name = 'historical_1s_BTC_4d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -1843,7 +1841,7 @@ if __name__ == "__main__":
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=True)
+                                    lite_mode=False)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")
