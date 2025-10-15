@@ -4,3 +4,4 @@ venv/
 *.db-shm
 *.db-wal
 *.ini
+*.pyc
