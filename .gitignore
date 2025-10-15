@@ -3,4 +3,4 @@ venv/
 *.csv
 *.db-shm
 *.db-wal
-
+*.ini
