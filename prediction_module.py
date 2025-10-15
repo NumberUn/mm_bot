@@ -334,7 +334,6 @@ class PredictionModule:
             result = self._predict_single_candle(len(self.candles_df) - 1)
             # Store the prediction
             self.last_prediction = result
-            self.prediction_history.append(result)
             return result
         else:
             # Mode 2: Predict for each row (for backtesting)

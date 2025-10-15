@@ -116,6 +116,7 @@ class PredictionCacheManager:
 
     def _ensure_candles(self, start_ts: pd.Timestamp, end_ts: pd.Timestamp, historical_df: Optional[pd.DataFrame] = None):
         # Prefer provided historical_df (simulator) otherwise fetch from OKX
+        print(f"PREDICTION CACHE: ensuring candles")
         if historical_df is not None:
             df = historical_df
             # Ensure index is datetime
@@ -145,17 +146,16 @@ class PredictionCacheManager:
         timeframe = int(self.settings.get('TIMEFRAME', 0))
         span_s = max(1, int((end_ts.value - start_ts.value) // 1_000_000_000 + self._lookback_size()))
         days = max(0.001, span_s / 86400.0)
-        if days < 1:
-            candles = self.okx_client.candles
-        else:
+        if days > 1:
             print(f"PREDICTION CACHE: fetching candles from OKX")
             candles = self.okx_client.get_candles(timeframe=timeframe, days=days)
         # Sort by timestamp ascending and extend PM df
-        candles_sorted = sorted(candles, key=lambda c: c.timestamp)
-        for c in candles_sorted:
-            self.prediction_module.extend_dataframe_with_candle(c)
+            candles_sorted = sorted(candles, key=lambda c: c.timestamp)
+            self.prediction_module.candles_df = self.prediction_module.get_start_candles_dataframe(candles_sorted)
+        print(f"PREDICTION CACHE: done ensuring candles")
 
     def ensure_up_to_date(self, historical_df: Optional[pd.DataFrame] = None):
+        print(f"PREDICTION CACHE: ensuring up to date")
         df = getattr(self.prediction_module, 'candles_df', None)
         if df is None or df.empty:
             return
@@ -195,7 +195,8 @@ class PredictionCacheManager:
                             getattr(pr, 'bb_lower', None),
                             getattr(pr, 'atr_upper', None),
                             getattr(pr, 'atr_lower', None))
-                self.db.insert_predictions([pred], conn)
+                    self.db.insert_predictions([pred], conn)
+        print(f"PREDICTION CACHE: done ensuring up to date")
 
     def get_prediction_for_candle(self, candle: Candle) -> PredictionResult:
         # Try cache first
