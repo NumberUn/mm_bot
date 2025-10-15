@@ -1006,31 +1006,24 @@ class MarketMakingSimulator:
                                                             prediction,
                                                             self.risk_widen,
                                                             None)  # No orderbook data in simulation
-        self.print(f"New order web for candle:")
-        self.print(f"{candle.timestamp=}")
-        self.print(f"{candle.open=}")
-        self.print(f"{candle.high=}")
-        self.print(f"{candle.low=}")
-        self.print(f"{candle.close=}")
-        self.print(f"{candle.volume=}")
-        self.print(f"{candle.volume_coin=}")
-        self.print(f"{candle.volume_usd=}\n")
-        self.print(f"{self.unpack_prediction(prediction)}")
-        for o in bid_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
-        for o in ask_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
-        print('\n\n')
+        # self.print(f"New order web for candle:")
+        # self.print(f"{candle.timestamp=}")
+        # self.print(f"{candle.open=}")
+        # self.print(f"{candle.high=}")
+        # self.print(f"{candle.low=}")
+        # self.print(f"{candle.close=}")
+        # self.print(f"{candle.volume=}")
+        # self.print(f"{candle.volume_coin=}")
+        # self.print(f"{candle.volume_usd=}\n")
+        # self.print(f"{self.unpack_prediction(prediction)}")
+        # for o in bid_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
+        # for o in ask_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
+        # print('\n\n')
         if bid_orders or ask_orders:
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
-        # self.print(f"New order web:")
-        # self.print(f"{self.unpack_prediction(prediction)}")
-        # for o in self.bid_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        # for o in self.ask_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        # print('\n\n')
 
     def get_results(self) -> TradingResult:
         """Calculate and return final trading results"""
