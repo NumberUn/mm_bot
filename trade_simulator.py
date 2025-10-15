@@ -925,9 +925,9 @@ class MarketMakingSimulator:
         if self.position.top_pnl > 0 and pnl <= self.position.top_pnl * self.pnl_cream:
             self.print(f"{self.position.close_price=} {price=}")
             if self.position.total_size > 0:
-                close_price = close_price * (1 - self.slippage)
+                close_price = self.position.close_price * (1 - self.slippage)
             elif self.position.total_size < 0:
-                close_price = close_price * (1 + self.slippage)
+                close_price = self.position.close_price * (1 + self.slippage)
             self._close_position(self.position, self.position.close_price, timestamp, "top pnl reached")
             # self.position.close_price = price
 
