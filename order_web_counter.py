@@ -281,24 +281,25 @@ class OrderWebCounter:
             distance = resistance_price - current_price
             base_price = current_price + distance * self.stop_loss_treshold
             slipped_price = base_price * (1 + self.slippage)
-            if position >= self.min_size * 10:
-                # close_order = Order(
-                #     client_id=self.next_order_id,
-                #     order_type=OrderType.BID,
-                #     price=current_price,  # Market buy to close short
-                #     size=abs(position) + 3 * self.min_size,
-                #     timestamp=current_time,
-                #     trigger_price=base_price,
-                #     order_subtype="trigger",
-                #     is_algo_order=True
-                # )
-                # bids.append(close_order)
-                # self.next_order_id += 1
+            if position <= self.min_size * 10:
+                if position < 0:
+                    close_order = Order(
+                        client_id=self.next_order_id,
+                        order_type=OrderType.BID,
+                        price=current_price,  # Market buy to close short
+                        size=abs(position) + self.min_size,
+                        timestamp=current_time,
+                        trigger_price=base_price,
+                        order_subtype="trigger",
+                        is_algo_order=True
+                    )
+                    bids.append(close_order)
+                    self.next_order_id += 1
                 open_order = Order(
                     client_id=self.next_order_id,
                     order_type=OrderType.BID,
                     price=slipped_price,  # Market buy to close short
-                    size=total_size + abs(position),
+                    size=total_size,
                     timestamp=current_time,
                     trigger_price=base_price,
                     order_subtype="trigger_reversion",
@@ -320,7 +321,7 @@ class OrderWebCounter:
                             client_id=self.next_order_id,
                             order_type=OrderType.ASK,
                             price=order_price,
-                            size=order_size,
+                            size=size,
                             timestamp=current_time,
                             # OKX algo order fields
                             order_subtype="take_profit",  # OKX algo trigger order
@@ -341,23 +342,24 @@ class OrderWebCounter:
             base_price = current_price - distance * self.stop_loss_treshold
             slipped_price = base_price * (1 - self.slippage)
             if position >= -self.min_size * 10:
-                # close_order = Order(
-                #     client_id=self.next_order_id,
-                #     order_type=OrderType.ASK,
-                #     price=slipped_price,  # Market sell to close long
-                #     size=abs(position) + 3 * self.min_size,
-                #     timestamp=current_time,
-                #     trigger_price=current_price,
-                #     order_subtype="trigger",
-                #     is_algo_order=True
-                # )
-                # asks.append(close_order)
-                # self.next_order_id += 1
+                if position > 0:
+                    close_order = Order(
+                        client_id=self.next_order_id,
+                        order_type=OrderType.ASK,
+                        price=slipped_price,  # Market sell to close long
+                        size=abs(position) + self.min_size,
+                        timestamp=current_time,
+                        trigger_price=current_price,
+                        order_subtype="trigger",
+                        is_algo_order=True
+                    )
+                    asks.append(close_order)
+                    self.next_order_id += 1
                 open_order = Order(
                     client_id=self.next_order_id,
                     order_type=OrderType.ASK,
                     price=slipped_price,  # Market sell to open long
-                    size=total_size + position,
+                    size=total_size,
                     timestamp=current_time,
                     trigger_price=base_price,
                     order_subtype="trigger_reversion",
@@ -379,7 +381,7 @@ class OrderWebCounter:
                             client_id=self.next_order_id,
                             order_type=OrderType.BID,
                             price=order_price,
-                            size=order_size,
+                            size=size,
                             timestamp=current_time,
                             # OKX algo order fields
                             order_subtype="take_profit",  # OKX algo trigger order

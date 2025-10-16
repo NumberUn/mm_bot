@@ -403,6 +403,7 @@ class MarketMakingSimulator:
                 if order.trigger_price and current_price >= order.trigger_price:
                     if order.order_subtype == "trigger_reversion":
                         self.print(f"Reversing position at {order.price}")
+                        self.print(f"Top PNL erased: {self.position.close_price=} {self.position.top_pnl=}")
                         self.position.close_price = 0
                         self.position.top_pnl = 0
                     return True, order.price
@@ -411,6 +412,7 @@ class MarketMakingSimulator:
                 if order.trigger_price and current_price <= order.trigger_price:
                     if order.order_subtype == "trigger_reversion":
                         self.print(f"Reversing position at {order.price}")
+                        self.print(f"Top PNL erased: {self.position.close_price=} {self.position.top_pnl=}")
                         self.position.close_price = 0
                         self.position.top_pnl = 0
                     return True, order.price
@@ -665,6 +667,7 @@ class MarketMakingSimulator:
     
     def _close_position(self, position: AccumulatingPosition, exit_price: float, exit_time: pd.Timestamp, reason: str):
         """Close a position and calculate P&L"""
+        self.print(f"Top PNL erased: {self.position.close_price=} {self.position.top_pnl=}")
         self.position.top_pnl = 0
         self.position.close_price = 0
         # Prevent double-closing
@@ -920,11 +923,11 @@ class MarketMakingSimulator:
         if pnl > limit_pnl:
             if pnl > self.position.top_pnl:
                 self.position.top_pnl = pnl
-                self.position.top_pnl_price = price
                 if self.position.is_long():
                     self.position.close_price = self.position.avg_entry_price + (price - self.position.avg_entry_price) * self.pnl_cream
                 elif self.position.is_short():
                     self.position.close_price = self.position.avg_entry_price - (self.position.avg_entry_price - price) * self.pnl_cream
+                self.print(f"Top PNL updated: {self.position.close_price=} {self.position.top_pnl=}")
         if self.position.top_pnl > 0 and pnl <= self.position.top_pnl * self.pnl_cream:
             self.print(f"{self.position.close_price=} {price=}")
             if self.position.total_size > 0:
