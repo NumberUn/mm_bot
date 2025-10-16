@@ -270,7 +270,7 @@ class OrderWebCounter:
         base_size = total_size / web_depth
         gradient_step = 2 * base_size / web_depth
         if prediction.trend_strength >= self.trend_treshold:  # Strong uptrend
-            if position > 0:
+            if position > self.min_size * 5:
                 return bids, asks
             # Create bid orders above resistance to ride the trend
             resistance_price = resistance if resistance else current_price * 1.001
@@ -285,7 +285,7 @@ class OrderWebCounter:
                     client_id=self.next_order_id,
                     order_type=OrderType.BID,
                     price=current_price,  # Market buy to close short
-                    size=abs(position) * 1.01,
+                    size=abs(position),
                     timestamp=current_time,
                     trigger_price=base_price,
                     order_subtype="trigger",
@@ -324,7 +324,7 @@ class OrderWebCounter:
                 self.next_order_id += 1
             return bids, asks
         elif prediction.trend_strength <= -self.trend_treshold:  # Strong downtrend
-            if position < 0:
+            if position < -self.min_size * 5:
                 return bids, asks
             # Create ask orders below support to ride the trend down
             support_price = support if support else current_price * 0.999
@@ -339,7 +339,7 @@ class OrderWebCounter:
                     client_id=self.next_order_id,
                     order_type=OrderType.ASK,
                     price=slipped_price,  # Market sell to close long
-                    size=abs(position) * 1.01,
+                    size=abs(position),
                     timestamp=current_time,
                     trigger_price=current_price,
                     order_subtype="trigger",
