@@ -333,7 +333,8 @@ class MarketMakingSimulator:
                 maker_fee=self.exchange_fee_maker,
                 taker_fee=self.exchange_fee_taker,
                 min_size=0.0001,
-                last_id=0
+                last_id=0,
+                client=self.client
             )
             self.print(f"Order web counter initialized (lite mode)")
         else:
@@ -356,7 +357,8 @@ class MarketMakingSimulator:
                 maker_fee=self.exchange_fee_maker,
                 taker_fee=self.exchange_fee_taker,
                 min_size=0.0001,  # Default minimum size for simulation
-                last_id=0  # Start with order ID 0 for simulation
+                last_id=0,  # Start with order ID 0 for simulation
+                client=self.client
             )
             self.print(f"Order web counter initialized")
         # Regime tracking for sustainable parameter calculation
@@ -1809,7 +1811,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_129d.csv'
+    source_name = 'historical_1s_BTC_0.5d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -1834,8 +1836,8 @@ if __name__ == "__main__":
     # Run simulation
     results = simulate_market_making(df, 
                                     source_name=source_name, 
-                                    start_balance=100000, 
-                                    lite_mode=True)
+                                    start_balance=962, 
+                                    lite_mode=False)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")

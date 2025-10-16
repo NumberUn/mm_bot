@@ -15,12 +15,14 @@ class OrderWebCounter:
                  maker_fee: float,
                  taker_fee: float,
                  min_size: float,
-                 last_id: int):
+                 last_id: int,
+                 client):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.prediction_module = prediction_module
             # Base parameters
         self.base_maker_fee = 0.0002
         self.base_taker_fee = 0.0005
+        self.client = client
         self.exchange_fee_maker = maker_fee
         self.exchange_fee_taker = taker_fee
         self.max_leverage = float(settings['LEVERAGE'])
@@ -55,7 +57,6 @@ class OrderWebCounter:
         self.stop_loss = float(settings['STOP_LOSS'])
         self.slippage = float(settings['SLIPPAGE'])
         self.close_start_treshold = 1 - (self.base_maker_fee + self.base_taker_fee) / self.take_profit
-
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -280,31 +281,31 @@ class OrderWebCounter:
             distance = resistance_price - current_price
             base_price = current_price + distance * self.stop_loss_treshold
             slipped_price = base_price * (1 + self.slippage)
-            if position < 0:
-                close_order = Order(
+            if position <= -self.min_size * 10:
+                # close_order = Order(
+                #     client_id=self.next_order_id,
+                #     order_type=OrderType.BID,
+                #     price=current_price,  # Market buy to close short
+                #     size=abs(position) + 3 * self.min_size,
+                #     timestamp=current_time,
+                #     trigger_price=base_price,
+                #     order_subtype="trigger",
+                #     is_algo_order=True
+                # )
+                # bids.append(close_order)
+                # self.next_order_id += 1
+                open_order = Order(
                     client_id=self.next_order_id,
                     order_type=OrderType.BID,
-                    price=current_price,  # Market buy to close short
-                    size=abs(position) + 3 * self.min_size,
+                    price=slipped_price,  # Market buy to close short
+                    size=total_size + abs(position),
                     timestamp=current_time,
                     trigger_price=base_price,
-                    order_subtype="trigger",
+                    order_subtype="trigger_reversion",
                     is_algo_order=True
                 )
-                bids.append(close_order)
+                bids.append(open_order)
                 self.next_order_id += 1
-            open_order = Order(
-                client_id=self.next_order_id,
-                order_type=OrderType.BID,
-                price=slipped_price,  # Market buy to close short
-                size=total_size,
-                timestamp=current_time,
-                trigger_price=base_price,
-                order_subtype="trigger_reversion",
-                is_algo_order=True
-            )
-            bids.append(open_order)
-            self.next_order_id += 1
             take_profit_price = slipped_price * (1 + self.take_profit)
             extra_size = 0
             for i in range(web_depth):
@@ -339,31 +340,31 @@ class OrderWebCounter:
             distance = current_price - support_price
             base_price = current_price - distance * self.stop_loss_treshold
             slipped_price = base_price * (1 - self.slippage)
-            if position > 0:
-                close_order = Order(
+            if position >= self.min_size * 10:
+                # close_order = Order(
+                #     client_id=self.next_order_id,
+                #     order_type=OrderType.ASK,
+                #     price=slipped_price,  # Market sell to close long
+                #     size=abs(position) + 3 * self.min_size,
+                #     timestamp=current_time,
+                #     trigger_price=current_price,
+                #     order_subtype="trigger",
+                #     is_algo_order=True
+                # )
+                # asks.append(close_order)
+                # self.next_order_id += 1
+                open_order = Order(
                     client_id=self.next_order_id,
                     order_type=OrderType.ASK,
-                    price=slipped_price,  # Market sell to close long
-                    size=abs(position) + 3 * self.min_size,
+                    price=slipped_price,  # Market sell to open long
+                    size=total_size + position,
                     timestamp=current_time,
-                    trigger_price=current_price,
-                    order_subtype="trigger",
+                    trigger_price=base_price,
+                    order_subtype="trigger_reversion",
                     is_algo_order=True
                 )
-                asks.append(close_order)
+                asks.append(open_order)
                 self.next_order_id += 1
-            open_order = Order(
-                client_id=self.next_order_id,
-                order_type=OrderType.ASK,
-                price=slipped_price,  # Market sell to open long
-                size=total_size,
-                timestamp=current_time,
-                trigger_price=base_price,
-                order_subtype="trigger_reversion",
-                is_algo_order=True
-            )
-            asks.append(open_order)
-            self.next_order_id += 1
             take_profit_price = slipped_price * (1 - self.take_profit)
             extra_size = 0
             for i in range(web_depth):

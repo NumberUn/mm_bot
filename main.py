@@ -76,7 +76,8 @@ class MMBot:
             maker_fee=self.client.fee_maker,
             taker_fee=self.client.fee_taker,
             min_size=self.client.get_min_size(),
-            last_id=int(last_id))
+            last_id=int(last_id),
+            client=self.client)
         self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
         self.stop_loss_price = None
         self.sent_orders_exp_px = {}
