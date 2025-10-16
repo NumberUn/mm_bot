@@ -363,6 +363,7 @@ class MarketMakingSimulator:
             self.print(f"Order web counter initialized")
         # Regime tracking for sustainable parameter calculation
         self.trade_params: Optional[Dict[str, float]] = None
+        self.min_size = self.client.get_min_size()
         
         # Breakout statistics tracking
         self.trend_thresholds = [0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0]
@@ -1028,7 +1029,7 @@ class MarketMakingSimulator:
         #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
         # print('\n\n')
         if bid_orders or ask_orders:
-            if self.position.total_size != 0:
+            if abs(self.position.total_size) > self.min_size:
                 self.print('ALARM')
                 self.print(f"Position size: {self.position.total_size}")
                 self.print(f"Position close price: {self.position.close_price}")

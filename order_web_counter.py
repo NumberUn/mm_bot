@@ -287,7 +287,7 @@ class OrderWebCounter:
                         client_id=self.next_order_id,
                         order_type=OrderType.BID,
                         price=current_price,  # Market buy to close short
-                        size=abs(position) + self.min_size,
+                        size=abs(position),
                         timestamp=current_time,
                         trigger_price=current_price,
                         order_subtype="trigger",
@@ -314,6 +314,13 @@ class OrderWebCounter:
                     order_size += extra_size
                     if order_size > self.min_size:
                         size = self.client.fit_size(order_size)
+                        if total_size == 0:
+                            break
+                        if size > total_size:
+                            size = total_size
+                            total_size = 0
+                        else:
+                            total_size -= size
                         extra_size = order_size - size
                         spread = self.take_profit / web_depth * self.close_start_treshold
                         order_price = take_profit_price * (1 - i * spread)
@@ -347,7 +354,7 @@ class OrderWebCounter:
                         client_id=self.next_order_id,
                         order_type=OrderType.ASK,
                         price=current_price,  # Market sell to close long
-                        size=abs(position) + self.min_size,
+                        size=abs(position),
                         timestamp=current_time,
                         trigger_price=current_price,
                         order_subtype="trigger",
@@ -374,6 +381,13 @@ class OrderWebCounter:
                     order_size += extra_size
                     if order_size > self.min_size:
                         size = self.client.fit_size(order_size)
+                        if total_size == 0:
+                            break
+                        if size >= total_size:
+                            size = total_size
+                            total_size = 0
+                        else:
+                            total_size -= size
                         extra_size = order_size - size
                         spread = self.take_profit / web_depth * self.close_start_treshold
                         order_price = take_profit_price * (1 + i * spread) # Small premium to ensure execution
