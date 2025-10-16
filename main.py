@@ -42,7 +42,7 @@ class MMBot:
             extremes_calculator=extremes_calc
         )
         self.close_on_weak_trend = True if settings['CLOSE_ON_WEAK_TREND'] == "1" else False
-
+        self.min_size = self.client.get_min_size()
         # One-off: compare last-day cached predictions vs freshly computed
         # try:
         #     self._compare_cached_predictions_last_day()
@@ -292,7 +292,7 @@ class MMBot:
             self.ask_orders = ask_orders
             await self.place_orders()
         elif not bid_orders and not ask_orders:
-            if self.client.get_position() == 0:
+            if self.min_size * 3 < abs(self.client.get_position()) < -self.min_size * 3:
                 self.client.cancel_all_orders()
             # self.client.cancel_all_orders()
 
