@@ -94,7 +94,7 @@ class PredictionCacheDB:
             """,
             rows
         )
-        print(f"Inserted/updated {len(rows)} predictions to {self.db_path}")
+        # print(f"Inserted/updated {len(rows)} predictions to {self.db_path}")
         conn.commit()
 
 

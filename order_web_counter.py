@@ -280,19 +280,31 @@ class OrderWebCounter:
             distance = resistance_price - current_price
             base_price = current_price + distance * self.stop_loss_treshold
             slipped_price = base_price * (1 + self.slippage)
-            if position <= 0:
-                open_order = Order(
+            if position < 0:
+                close_order = Order(
                     client_id=self.next_order_id,
                     order_type=OrderType.BID,
-                    price=slipped_price,  # Market buy to close short
-                    size=abs(position) + total_size,
+                    price=current_price,  # Market buy to close short
+                    size=abs(position),
                     timestamp=current_time,
                     trigger_price=base_price,
-                    order_subtype="trigger_reversion",
+                    order_subtype="trigger",
                     is_algo_order=True
                 )
-                bids.append(open_order)
+                bids.append(close_order)
                 self.next_order_id += 1
+            open_order = Order(
+                client_id=self.next_order_id,
+                order_type=OrderType.BID,
+                price=slipped_price,  # Market buy to close short
+                size=total_size,
+                timestamp=current_time,
+                trigger_price=base_price,
+                order_subtype="trigger_reversion",
+                is_algo_order=True
+            )
+            bids.append(open_order)
+            self.next_order_id += 1
             take_profit_price = slipped_price * (1 + self.take_profit)
             for i in range(web_depth):
                 spread = self.take_profit / web_depth * self.close_start_treshold
@@ -322,19 +334,31 @@ class OrderWebCounter:
             distance = current_price - support_price
             base_price = current_price - distance * self.stop_loss_treshold
             slipped_price = base_price * (1 - self.slippage)
-            if position >= 0:
-                open_order = Order(
+            if position > 0:
+                close_order = Order(
                     client_id=self.next_order_id,
                     order_type=OrderType.ASK,
-                    price=slipped_price,  # Market sell to open long
-                    size=position + total_size,
+                    price=slipped_price,  # Market sell to close long
+                    size=abs(position),
                     timestamp=current_time,
-                    trigger_price=base_price,
-                    order_subtype="trigger_reversion",
+                    trigger_price=current_price,
+                    order_subtype="trigger",
                     is_algo_order=True
                 )
-                asks.append(open_order)
+                asks.append(close_order)
                 self.next_order_id += 1
+            open_order = Order(
+                client_id=self.next_order_id,
+                order_type=OrderType.ASK,
+                price=slipped_price,  # Market sell to open long
+                size=total_size,
+                timestamp=current_time,
+                trigger_price=base_price,
+                order_subtype="trigger_reversion",
+                is_algo_order=True
+            )
+            asks.append(open_order)
+            self.next_order_id += 1
             take_profit_price = slipped_price * (1 - self.take_profit)
             for i in range(web_depth):
                 spread = self.take_profit / web_depth * self.close_start_treshold
