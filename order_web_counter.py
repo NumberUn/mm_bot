@@ -306,22 +306,27 @@ class OrderWebCounter:
             bids.append(open_order)
             self.next_order_id += 1
             take_profit_price = slipped_price * (1 + self.take_profit)
+            extra_size = 0
             for i in range(web_depth):
-                spread = self.take_profit / web_depth * self.close_start_treshold
-                order_price = take_profit_price * (1 - i * spread)
                 order_size = self.calculate_gradient_order_size(base_size, gradient_step, i)
-                ask_order = Order(
-                    client_id=self.next_order_id,
-                    order_type=OrderType.ASK,
-                    price=order_price,
-                    size=order_size,
-                    timestamp=current_time,
-                    # OKX algo order fields
-                    order_subtype="take_profit",  # OKX algo trigger order
-                    is_algo_order=False
-                )
-                asks.append(ask_order)
-                self.next_order_id += 1
+                order_size += extra_size
+                if order_size > self.min_size:
+                    size = self.client.fit_size(order_size)
+                    extra_size = order_size - size
+                    spread = self.take_profit / web_depth * self.close_start_treshold
+                    order_price = take_profit_price * (1 - i * spread)
+                    ask_order = Order(
+                        client_id=self.next_order_id,
+                        order_type=OrderType.ASK,
+                        price=order_price,
+                        size=order_size,
+                        timestamp=current_time,
+                        # OKX algo order fields
+                        order_subtype="take_profit",  # OKX algo trigger order
+                        is_algo_order=False
+                    )
+                    asks.append(ask_order)
+                    self.next_order_id += 1
             return bids, asks
         elif prediction.trend_strength <= -self.trend_treshold:  # Strong downtrend
             if position < -self.min_size * 10:
@@ -360,22 +365,29 @@ class OrderWebCounter:
             asks.append(open_order)
             self.next_order_id += 1
             take_profit_price = slipped_price * (1 - self.take_profit)
+            extra_size = 0
             for i in range(web_depth):
-                spread = self.take_profit / web_depth * self.close_start_treshold
-                order_price = take_profit_price * (1 + i * spread) # Small premium to ensure execution
                 order_size = self.calculate_gradient_order_size(base_size, gradient_step, i)
-                bid_order = Order(
-                    client_id=self.next_order_id,
-                    order_type=OrderType.BID,
-                    price=order_price,
-                    size=order_size,
-                    timestamp=current_time,
-                    # OKX algo order fields
-                    order_subtype="take_profit",  # OKX algo trigger order
-                    is_algo_order=False
-                )
-                bids.append(bid_order)
-                self.next_order_id += 1
+                order_size += extra_size
+                if order_size > self.min_size:
+                    size = self.client.fit_size(order_size)
+                    extra_size = order_size - size
+                    spread = self.take_profit / web_depth * self.close_start_treshold
+                    order_price = take_profit_price * (1 + i * spread) # Small premium to ensure execution
+                    bid_order = Order(
+                        client_id=self.next_order_id,
+                        order_type=OrderType.BID,
+                        price=order_price,
+                        size=order_size,
+                        timestamp=current_time,
+                        # OKX algo order fields
+                        order_subtype="take_profit",  # OKX algo trigger order
+                        is_algo_order=False
+                    )
+                    bids.append(bid_order)
+                    self.next_order_id += 1
+                else:
+                    extra_size += order_size
             return bids, asks
         return [], []
 
