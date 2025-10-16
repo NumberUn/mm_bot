@@ -106,6 +106,54 @@ class PredictionCacheManager:
         self.db = PredictionCacheDB(db_path)
 
     def _ts_ms(self, ts) -> int:
+        return self._to_epoch_ms(ts)
+
+    def _to_epoch_ms(self, ts) -> int:
+        """Coerce many timestamp representations to epoch milliseconds.
+
+        Handles:
+        - pd.Timestamp / np.datetime64 / datetime
+        - integer/str epoch in seconds, milliseconds, or nanoseconds
+        - ISO8601-like strings
+        """
+        if ts is None:
+            raise ValueError("Timestamp is None")
+        # Fast paths for pandas/np datetime
+        if isinstance(ts, pd.Timestamp):
+            return int(ts.value // 1_000_000)
+        if isinstance(ts, np.datetime64):
+            return int(pd.Timestamp(ts).value // 1_000_000)
+        # Numeric-like inputs
+        if isinstance(ts, (int, np.integer)):
+            v = int(ts)
+            # Detect seconds/ms/ns by magnitude
+            if v >= 10**15:  # nanoseconds
+                return v // 1_000_000
+            if v >= 10**12:  # milliseconds
+                return v
+            # assume seconds
+            return v * 1000
+        if isinstance(ts, (float,)):
+            v = float(ts)
+            # Heuristic similar to int case
+            if v >= 10**15:
+                return int(v // 1_000_000)
+            if v >= 10**12:
+                return int(v)
+            return int(v * 1000)
+        if isinstance(ts, str):
+            s = ts.strip()
+            # If purely digits, treat as epoch with magnitude heuristic
+            if s.isdigit():
+                v = int(s)
+                if v >= 10**15:
+                    return v // 1_000_000
+                if v >= 10**12:
+                    return v
+                return v * 1000
+            # Fallback to parsing datetime string
+            return int(pd.to_datetime(s).value // 1_000_000)
+        # Fallback generic
         return int(pd.Timestamp(ts).value // 1_000_000)
 
     def _db_last_ts(self) -> Optional[int]:
@@ -200,7 +248,7 @@ class PredictionCacheManager:
 
     def get_prediction_for_candle(self, candle: Candle) -> PredictionResult:
         # Try cache first
-        ts_ms = int(pd.Timestamp(candle.timestamp).value // 1_000_000)
+        ts_ms = self._to_epoch_ms(candle.timestamp)
         with sqlite3.connect(self.db.db_path) as conn:
             pr = self.db.get_prediction_by_ts(ts_ms, conn)
         if pr is not None:
@@ -208,7 +256,7 @@ class PredictionCacheManager:
         # Fallback: compute and upsert
         pr = self.prediction_module.predict(candle)
         row = [(
-            int(pd.Timestamp(pr.timestamp).value // 1_000_000),
+            self._to_epoch_ms(pr.timestamp),
             None,
             float(pr.volatility_score),
             float(pr.trend_strength),
