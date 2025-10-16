@@ -402,6 +402,7 @@ class MarketMakingSimulator:
                 # Trigger buy: execute when price hits trigger_price from below (breakout above resistance)
                 if order.trigger_price and current_price >= order.trigger_price:
                     if order.order_subtype == "trigger_reversion":
+                        self.print(f"Reversing position at {order.price}")
                         self.position.close_price = 0
                         self.position.top_pnl = 0
                     return True, order.price
@@ -409,6 +410,7 @@ class MarketMakingSimulator:
                 # Trigger sell: execute when price hits trigger_price from above (breakdown below support)
                 if order.trigger_price and current_price <= order.trigger_price:
                     if order.order_subtype == "trigger_reversion":
+                        self.print(f"Reversing position at {order.price}")
                         self.position.close_price = 0
                         self.position.top_pnl = 0
                     return True, order.price
@@ -964,27 +966,33 @@ class MarketMakingSimulator:
         # IF OPEN IS HIGHER THAN CLOSE:
         ask_spread = self.order_web_counter.trade_params.get('ask_spread', 0)
         bid_spread = self.order_web_counter.trade_params.get('bid_spread', 0)
-        if candle.open >= candle.close:
+        # if candle.open >= candle.close:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
             # self.check_asks(candle.high, candle.timestamp)
-            
-            self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
-        # SECOND MOVE FROM HIGH TO LOW (BIDS)
-            # self.check_bids(candle.low, candle.timestamp)
-            self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
-            # LAST MOVE FROM LOW TO CLOSE (ASKS)
-            # self.check_asks(candle.close, candle.timestamp)
-            self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread)
-        elif candle.open <= candle.close:
-            # FIRST MOVE FROM OPEN TO LOW (BIDS)
-            # self.check_bids(candle.low, candle.timestamp)
-            self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
-            # SECOND MOVE FROM LOW TO HIGH (ASKS)
-            # self.check_asks(candle.high, candle.timestamp)
-            self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
-            # LAST MOVE FROM HIGH TO CLOSE (BIDS)
-            # self.check_bids(candle.close, candle.timestamp)
-            self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread)
+        
+        self.check_asks(candle.open, candle.timestamp, candle_index, df, ask_spread)
+        self.check_bids(candle.open, candle.timestamp, candle_index, df, bid_spread)
+
+        self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
+        self.check_asks(candle.high, candle.timestamp, candle_index, df, ask_spread)
+    # SECOND MOVE FROM HIGH TO LOW (BIDS)
+        # self.check_bids(candle.low, candle.timestamp)
+        self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
+        self.check_bids(candle.low, candle.timestamp, candle_index, df, bid_spread)
+        # LAST MOVE FROM LOW TO CLOSE (ASKS)
+        # self.check_asks(candle.close, candle.timestamp)
+        self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread)
+        self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread)
+        # elif candle.open <= candle.close:
+        #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
+        #     # self.check_bids(candle.low, candle.timestamp)
+        #     self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
+        #     # SECOND MOVE FROM LOW TO HIGH (ASKS)
+        #     # self.check_asks(candle.high, candle.timestamp)
+        #     self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
+        #     # LAST MOVE FROM HIGH TO CLOSE (BIDS)
+        #     # self.check_bids(candle.close, candle.timestamp)
+        #     self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread)
         
         self.order_web_counter.update_market_indicators(df, candle_index)
         
@@ -1837,7 +1845,7 @@ if __name__ == "__main__":
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=962, 
-                                    lite_mode=False)
+                                    lite_mode=True)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")

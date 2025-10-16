@@ -281,7 +281,7 @@ class OrderWebCounter:
             distance = resistance_price - current_price
             base_price = current_price + distance * self.stop_loss_treshold
             slipped_price = base_price * (1 + self.slippage)
-            if position <= -self.min_size * 10:
+            if position >= self.min_size * 10:
                 # close_order = Order(
                 #     client_id=self.next_order_id,
                 #     order_type=OrderType.BID,
@@ -340,7 +340,7 @@ class OrderWebCounter:
             distance = current_price - support_price
             base_price = current_price - distance * self.stop_loss_treshold
             slipped_price = base_price * (1 - self.slippage)
-            if position >= self.min_size * 10:
+            if position >= -self.min_size * 10:
                 # close_order = Order(
                 #     client_id=self.next_order_id,
                 #     order_type=OrderType.ASK,
