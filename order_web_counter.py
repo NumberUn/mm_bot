@@ -270,6 +270,8 @@ class OrderWebCounter:
         base_size = total_size / web_depth
         gradient_step = 2 * base_size / web_depth
         if prediction.trend_strength >= self.trend_treshold:  # Strong uptrend
+            if position > 0:
+                return bids, asks
             # Create bid orders above resistance to ride the trend
             resistance_price = resistance if resistance else current_price * 1.001
             # self.print(f"Strong uptrend detected. Creating bid web above resistance: {base_price}")
@@ -310,6 +312,8 @@ class OrderWebCounter:
                 self.next_order_id += 1
             return bids, asks
         elif prediction.trend_strength <= -self.trend_treshold:  # Strong downtrend
+            if position < 0:
+                return bids, asks
             # Create ask orders below support to ride the trend down
             support_price = support if support else current_price * 0.999
             # self.print(f"Strong downtrend detected. Creating ask web below support: {base_price}")

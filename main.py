@@ -260,11 +260,6 @@ class MMBot:
         # elif pos < 0:
         #     await self.check_for_takeprofit(ob['asks'][0][0], self.client.position['entry_price'], pos)
         balance_usd = self.client.get_balance()
-        if self.web_close_mode:
-            if prediction.trend_strength >= self.order_web_counter.trend_treshold and pos > 0:
-                return
-            elif prediction.trend_strength <= -self.order_web_counter.trend_treshold and pos < 0:
-                return
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
             current_price=float(candle.close),
             current_time=pd.Timestamp.now(),
@@ -634,7 +629,9 @@ class MMBot:
 
         self.new_orders_check_up()
 
+    @try_exc_regular
     def update_new_orders(self, response):
+        self.print(response)
         for order in response:
             if order['sCode'] == '0':
                 for o in self.bid_orders:
@@ -653,18 +650,18 @@ class MMBot:
                         break
             else:
                 self.print(f"Error placing order: {order}")
-            if order['side'] == 'buy' and order['status'] in [OrderStatus.NEW, OrderStatus.PROCESSING]:
-                for o in self.bid_orders:
-                    if o.price == order['expect_price']:
-                        o.placed = True
-                        o.order_id = order['order_id']
-                        break
-            elif order['side'] == 'sell' and order['status'] in [OrderStatus.NEW, OrderStatus.PROCESSING]:
-                for o in self.ask_orders:
-                    if o.price == order['expect_price']:
-                        o.placed = True
-                        o.order_id = order['order_id']
-                        break
+            # if order['side'] == 'buy' and order['status'] in [OrderStatus.NEW, OrderStatus.PROCESSING]:
+            #     for o in self.bid_orders:
+            #         if o.price == order['expect_price']:
+            #             o.placed = True
+            #             o.order_id = order['order_id']
+            #             break
+            # elif order['side'] == 'sell' and order['status'] in [OrderStatus.NEW, OrderStatus.PROCESSING]:
+            #     for o in self.ask_orders:
+            #         if o.price == order['expect_price']:
+            #             o.placed = True
+            #             o.order_id = order['order_id']
+            #             break
 
     def new_orders_check_up(self):
         for o in self.bid_orders:

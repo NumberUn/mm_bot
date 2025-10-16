@@ -992,11 +992,6 @@ class MarketMakingSimulator:
 
         # Create/refresh order web BEFORE simulating intrabar price path so triggers can fire
         current_price_for_web = candle.close
-        if self.web_close_mode:
-            if prediction.trend_strength >= self.order_web_counter.trend_treshold and self.position.total_size > 0:
-                return
-            elif prediction.trend_strength <= -self.order_web_counter.trend_treshold and self.position.total_size < 0:
-                return
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
                                                             current_price_for_web,
                                                             candle.timestamp, 
