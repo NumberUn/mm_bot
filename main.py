@@ -287,6 +287,8 @@ class MMBot:
         #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
         # print('\n\n')
         if bid_orders or ask_orders:
+            if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
+                return
             self.client.cancel_all_orders()
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
