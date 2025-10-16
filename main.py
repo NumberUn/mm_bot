@@ -270,21 +270,21 @@ class MMBot:
             risk_widen=self.risk_widen,
             orderbook_data=None
         )
-        self.print(f"New order web for candle:")
-        self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
-        self.print(f"{candle.open=}")
-        self.print(f"{candle.high=}")
-        self.print(f"{candle.low=}")
-        self.print(f"{candle.close=}")
-        self.print(f"{candle.volume=}")
-        self.print(f"{candle.volume_coin=}")
-        self.print(f"{candle.volume_usd=}\n")
-        self.print(f"{self.unpack_prediction(prediction)}")
-        for o in bid_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
-        for o in ask_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
-        print('\n\n')
+        # self.print(f"New order web for candle:")
+        # self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
+        # self.print(f"{candle.open=}")
+        # self.print(f"{candle.high=}")
+        # self.print(f"{candle.low=}")
+        # self.print(f"{candle.close=}")
+        # self.print(f"{candle.volume=}")
+        # self.print(f"{candle.volume_coin=}")
+        # self.print(f"{candle.volume_usd=}\n")
+        # self.print(f"{self.unpack_prediction(prediction)}")
+        # for o in bid_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
+        # for o in ask_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
+        # print('\n\n')
         if bid_orders or ask_orders:
             self.client.cancel_all_orders()
             self.bid_orders = bid_orders
@@ -631,7 +631,6 @@ class MMBot:
 
     @try_exc_regular
     def update_new_orders(self, response):
-        self.print(response)
         for order in response:
             if order['sCode'] == '0':
                 for o in self.bid_orders:

@@ -1001,21 +1001,21 @@ class MarketMakingSimulator:
                                                             prediction,
                                                             self.risk_widen,
                                                             None)  # No orderbook data in simulation
-        # self.print(f"New order web for candle:")
-        # self.print(f"{candle.timestamp=}")
-        # self.print(f"{candle.open=}")
-        # self.print(f"{candle.high=}")
-        # self.print(f"{candle.low=}")
-        # self.print(f"{candle.close=}")
-        # self.print(f"{candle.volume=}")
-        # self.print(f"{candle.volume_coin=}")
-        # self.print(f"{candle.volume_usd=}\n")
-        # self.print(f"{self.unpack_prediction(prediction)}")
-        # for o in bid_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
-        # for o in ask_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
-        # print('\n\n')
+        self.print(f"New order web for candle:")
+        self.print(f"{candle.timestamp=}")
+        self.print(f"{candle.open=}")
+        self.print(f"{candle.high=}")
+        self.print(f"{candle.low=}")
+        self.print(f"{candle.close=}")
+        self.print(f"{candle.volume=}")
+        self.print(f"{candle.volume_coin=}")
+        self.print(f"{candle.volume_usd=}\n")
+        self.print(f"{self.unpack_prediction(prediction)}")
+        for o in bid_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
+        for o in ask_orders:
+            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
+        print('\n\n')
         if bid_orders or ask_orders:
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
@@ -1460,7 +1460,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
     #     print(f"Failed to update prediction cache: {e}")
     # Precompute predictions in parallel threads to utilize multiple CPU cores
     # sim_procs = max(1, (os.cpu_count() or 2) - 2)
-    sim_procs = 6
+    sim_procs = 2
     
     print(f"{sim_procs=}")
     lookback = lookback_size if prediction_module is None else prediction_module.lookback_size
@@ -1809,7 +1809,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_129d.csv'
+    source_name = 'historical_1s_BTC_1d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -1834,8 +1834,8 @@ if __name__ == "__main__":
     # Run simulation
     results = simulate_market_making(df, 
                                     source_name=source_name, 
-                                    start_balance=100000, 
-                                    lite_mode=True)
+                                    start_balance=960, 
+                                    lite_mode=False)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")
