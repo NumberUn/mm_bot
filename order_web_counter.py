@@ -285,7 +285,7 @@ class OrderWebCounter:
                     client_id=self.next_order_id,
                     order_type=OrderType.BID,
                     price=current_price,  # Market buy to close short
-                    size=abs(position),
+                    size=abs(position) * 1.01,
                     timestamp=current_time,
                     trigger_price=base_price,
                     order_subtype="trigger",
@@ -339,7 +339,7 @@ class OrderWebCounter:
                     client_id=self.next_order_id,
                     order_type=OrderType.ASK,
                     price=slipped_price,  # Market sell to close long
-                    size=abs(position),
+                    size=abs(position) * 1.01,
                     timestamp=current_time,
                     trigger_price=current_price,
                     order_subtype="trigger",
