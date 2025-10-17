@@ -403,8 +403,8 @@ class MarketMakingSimulator:
                 # Trigger buy: execute when price hits trigger_price from below (breakout above resistance)
                 if order.trigger_price and current_price >= order.trigger_price:
                     if order.order_subtype == "trigger_reversion":
-                        self.print(f"Reversing position at {order.price}")
-                        self.print(f"Top PNL erased: cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
+                        # self.print(f"Reversing position at {order.price}")
+                        # self.print(f"Top PNL erased: cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
                         self.position.close_price = 0
                         self.position.top_pnl = 0
                     return True, order.price
@@ -412,8 +412,8 @@ class MarketMakingSimulator:
                 # Trigger sell: execute when price hits trigger_price from above (breakdown below support)
                 if order.trigger_price and current_price <= order.trigger_price:
                     if order.order_subtype == "trigger_reversion":
-                        self.print(f"Reversing position at {order.price}")
-                        self.print(f"Top PNL erased cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
+                        # self.print(f"Reversing position at {order.price}")
+                        # self.print(f"Top PNL erased cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
                         self.position.close_price = 0
                         self.position.top_pnl = 0
                     return True, order.price
@@ -677,7 +677,7 @@ class MarketMakingSimulator:
     
     def _close_position(self, position: AccumulatingPosition, exit_price: float, exit_time: pd.Timestamp, reason: str):
         """Close a position and calculate P&L"""
-        self.print(f"Top PNL erased: cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
+        # self.print(f"Top PNL erased: cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
         self.position.top_pnl = 0
         self.position.close_price = 0
         # Prevent double-closing
@@ -931,7 +931,7 @@ class MarketMakingSimulator:
                     self.position.close_price = self.position.avg_entry_price + (price - self.position.avg_entry_price) * self.pnl_cream
                 elif self.position.is_short():
                     self.position.close_price = self.position.avg_entry_price - (self.position.avg_entry_price - price) * self.pnl_cream
-                self.print(f"Top PNL upd px:{price} cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
+                # self.print(f"Top PNL upd px:{price} cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
         if self.position.top_pnl > 0 and pnl <= self.position.top_pnl * self.pnl_cream:
             if self.position.total_size > 0:
                 close_price = self.position.close_price * (1 - self.slippage)
