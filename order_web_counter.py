@@ -250,11 +250,11 @@ class OrderWebCounter:
         except (KeyError, TypeError, ZeroDivisionError):
             return 1.0  # Default on any error
 
-    def calculate_gradient_order_size(self, base_size, gradient_step, i) -> float:
+    def calculate_gradient_order_size(self, base_size, gradient_step, i, web_depth) -> float:
         if self.gradient_factor == 2:
-            order_size = 2 * base_size - (i * gradient_step)
+            order_size = 2 * base_size - ((web_depth - i) * gradient_step)
         elif self.gradient_factor == 0:
-            order_size = gradient_step + (i * gradient_step)
+            order_size = gradient_step + ((web_depth - i) * gradient_step)
         else:
             order_size = base_size
         return order_size
@@ -310,8 +310,14 @@ class OrderWebCounter:
                 take_profit_price = slipped_price * (1 + self.take_profit)
                 extra_size = 0
                 spread_abs = (take_profit_price - slipped_price) / web_depth * self.close_start_treshold
+                # self.print(f"Spread absolute: {spread_abs}")
+                # self.print(f"Take profit price: {take_profit_price}")
+                # self.print(f"Slipped price: {slipped_price}")
+                # self.print(f"Web depth: {web_depth}")
+                # self.print(f"Diff: {take_profit_price - slipped_price}")
+                # self.print(f"Gradient size: {gradient_step}")
                 for i in range(web_depth):
-                    order_size = self.calculate_gradient_order_size(base_size, gradient_step, i)
+                    order_size = self.calculate_gradient_order_size(base_size, gradient_step, i, web_depth)
                     order_size += extra_size
                     if order_size >= self.min_size:
                         size = self.client.fit_size(order_size)
@@ -320,10 +326,14 @@ class OrderWebCounter:
                         if size > total_size:
                             size = total_size
                             total_size = 0
+                        elif i+1 == web_depth:
+                            size = total_size
+                            total_size = 0
                         else:
                             total_size -= size
-                            extra_size = 0
-                        order_price = take_profit_price - i * spread_abs
+                            extra_size = order_size - size
+                        order_price = take_profit_price - (web_depth - i) * spread_abs
+                        # self.print(f"ASK. OrdPx: {round(order_price, 8)} sz: {round(size, 4)}, total sz: {round(total_size, 4)} I: {i}")
                         ask_order = Order(
                             client_id=self.next_order_id,
                             order_type=OrderType.ASK,
@@ -377,8 +387,14 @@ class OrderWebCounter:
                 take_profit_price = slipped_price * (1 - self.take_profit)
                 extra_size = 0
                 spread_abs = (slipped_price - take_profit_price) / web_depth * self.close_start_treshold
+                # self.print(f"Spread absolute: {spread_abs}")
+                # self.print(f"Take profit price: {take_profit_price}")
+                # self.print(f"Slipped price: {slipped_price}")
+                # self.print(f"Web depth: {web_depth}")
+                # self.print(f"Diff: {slipped_price - take_profit_price}")
+                # self.print(f"Gradient size: {gradient_step}")
                 for i in range(web_depth):
-                    order_size = self.calculate_gradient_order_size(base_size, gradient_step, i)
+                    order_size = self.calculate_gradient_order_size(base_size, gradient_step, i, web_depth)
                     order_size += extra_size
                     if order_size >= self.min_size:
                         size = self.client.fit_size(order_size)
@@ -387,10 +403,14 @@ class OrderWebCounter:
                         if size >= total_size:
                             size = total_size
                             total_size = 0
+                        elif i+1 == web_depth:
+                            size = total_size
+                            total_size = 0
                         else:
                             total_size -= size
-                            extra_size = 0
-                        order_price = take_profit_price + i * spread_abs # Small premium to ensure execution
+                            extra_size = order_size - size
+                        order_price = take_profit_price + (web_depth - i) * spread_abs # Small premium to ensure execution
+                        # self.print(f"BID. OrdPx: {order_price} sz: {round(size, 4)}, total sz: {round(total_size, 4)} I: {i}")
                         bid_order = Order(
                             client_id=self.next_order_id,
                             order_type=OrderType.BID,

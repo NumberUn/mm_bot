@@ -1006,9 +1006,8 @@ class MarketMakingSimulator:
         # Skip order placement during BREAKOUT only in regime-mode
 
         # Create/refresh order web BEFORE simulating intrabar price path so triggers can fire
-        current_price_for_web = candle.close
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
-                                                            current_price_for_web,
+                                                            candle.close,
                                                             candle.timestamp, 
                                                             self.last_sent_order,
                                                             self.position.total_size,
