@@ -56,7 +56,7 @@ class OrderWebCounter:
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.stop_loss = float(settings['STOP_LOSS'])
         self.slippage = float(settings['SLIPPAGE'])
-        self.close_start_treshold = 1 - (self.base_maker_fee + self.base_taker_fee) / self.take_profit
+        self.close_start_treshold = float(settings['CLOSE_START_TRESHOLD'])
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -270,6 +270,7 @@ class OrderWebCounter:
         web_depth = params['web_depth']
         base_size = total_size / web_depth
         gradient_step = 2 * base_size / web_depth
+        spread = self.take_profit / web_depth * self.close_start_treshold
         if prediction.trend_strength >= self.trend_treshold:  # Strong uptrend
             if position > self.min_size * 10:
                 return [], []
@@ -322,7 +323,6 @@ class OrderWebCounter:
                         else:
                             total_size -= size
                             extra_size = 0
-                        spread = self.take_profit / web_depth * self.close_start_treshold
                         order_price = take_profit_price * (1 - i * spread)
                         ask_order = Order(
                             client_id=self.next_order_id,
@@ -389,7 +389,6 @@ class OrderWebCounter:
                         else:
                             total_size -= size
                             extra_size = 0
-                        spread = self.take_profit / web_depth * self.close_start_treshold
                         order_price = take_profit_price * (1 + i * spread) # Small premium to ensure execution
                         bid_order = Order(
                             client_id=self.next_order_id,

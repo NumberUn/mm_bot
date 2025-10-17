@@ -348,6 +348,7 @@ class MMBot:
             # Update top pnl if we made a new high
             if pnl > limit_pnl and pnl > top_pnl:
                 self.client.position['top_pnl'] = pnl
+                self.print(f"Top PNL upd: pnl:{round(pnl, 2)} px:{round(price, 2)}")
                 # Target PnL for the whole position
                 target_pnl = self.pnl_cream * pnl
                 stop_loss_price = entry_price - target_pnl / max(size, 1e-12)
