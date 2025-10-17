@@ -310,6 +310,7 @@ class OrderWebCounter:
                 self.next_order_id += 1
                 take_profit_price = slipped_price * (1 + self.take_profit)
                 extra_size = 0
+                spread_abs = (take_profit_price - slipped_price) / web_depth * self.close_start_treshold
                 for i in range(web_depth):
                     order_size = self.calculate_gradient_order_size(base_size, gradient_step, i)
                     order_size += extra_size
@@ -323,7 +324,7 @@ class OrderWebCounter:
                         else:
                             total_size -= size
                             extra_size = 0
-                        order_price = take_profit_price * (1 - i * spread)
+                        order_price = take_profit_price + i * spread_abs
                         ask_order = Order(
                             client_id=self.next_order_id,
                             order_type=OrderType.ASK,
@@ -376,6 +377,7 @@ class OrderWebCounter:
                 self.next_order_id += 1
                 take_profit_price = slipped_price * (1 - self.take_profit)
                 extra_size = 0
+                spread_abs = (slipped_price -take_profit_price) / web_depth * self.close_start_treshold
                 for i in range(web_depth):
                     order_size = self.calculate_gradient_order_size(base_size, gradient_step, i)
                     order_size += extra_size
@@ -389,7 +391,7 @@ class OrderWebCounter:
                         else:
                             total_size -= size
                             extra_size = 0
-                        order_price = take_profit_price * (1 + i * spread) # Small premium to ensure execution
+                        order_price = take_profit_price + i * spread_abs # Small premium to ensure execution
                         bid_order = Order(
                             client_id=self.next_order_id,
                             order_type=OrderType.BID,
