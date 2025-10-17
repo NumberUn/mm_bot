@@ -252,9 +252,9 @@ class OrderWebCounter:
 
     def calculate_gradient_order_size(self, base_size, gradient_step, i, web_depth) -> float:
         if self.gradient_factor == 2:
-            order_size = 2 * base_size - ((web_depth - i) * gradient_step)
+            order_size = 2 * base_size - ((web_depth - (i+1)) * gradient_step)
         elif self.gradient_factor == 0:
-            order_size = gradient_step + ((web_depth - i) * gradient_step)
+            order_size = gradient_step + ((web_depth - (i+1)) * gradient_step)
         else:
             order_size = base_size
         return order_size
