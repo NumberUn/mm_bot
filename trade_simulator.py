@@ -398,7 +398,7 @@ class MarketMakingSimulator:
 
     def should_order_execute(self, order: Order, current_price: float) -> tuple[bool, float]:
         """Check if order should execute and return execution price"""
-        if order.is_algo_order and order.order_subtype.startswith("trigger"):
+        if order.is_algo_order and order.trigger_price:
             if order.order_type == OrderType.BID:
                 # Trigger buy: execute when price hits trigger_price from below (breakout above resistance)
                 if order.trigger_price and current_price >= order.trigger_price:
@@ -419,10 +419,14 @@ class MarketMakingSimulator:
                     return True, order.price
         else:
             # Regular limit orders
-            if order.order_type == OrderType.BID and order.price >= current_price:
-                return True, order.price
-            elif order.order_type == OrderType.ASK and order.price <= current_price:
-                return True, order.price
+            if order.order_type == OrderType.BID:
+                if order.price >= current_price:
+                    return True, order.price
+            elif order.order_type == OrderType.ASK:
+                if order.price <= current_price:
+                    return True, order.price
+            else:
+                self.print(f"ALARM: Unknown order type: {order.order_type}")
         return False, 0.0
 
     def track_breakout_statistics(self, current_candle: Candle, next_candle: Candle, 
@@ -604,6 +608,8 @@ class MarketMakingSimulator:
             self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance)
+            self.bid_orders.remove(order)
+
             # Calculate stop loss based on average entry price (2x ATR below avg entry)
             
         else:  # ASK
@@ -639,7 +645,9 @@ class MarketMakingSimulator:
             self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance)
+            self.ask_orders.remove(order)
             # Calculate stop loss based on average entry price (2x ATR above avg entry)
+        order.executed = True
         self.last_sent_order = order
         self.order_web_counter.update_market_indicators(df, candle_index)
         # Remove executed order from active orders
@@ -651,12 +659,13 @@ class MarketMakingSimulator:
                                                                                   self.bid_orders,
                                                                                   self.ask_orders,
                                                                                   order.is_algo_order)
-        for o in self.bid_orders:
-            if o.to_delete:
-                self.bid_orders.remove(o)
-        for o in self.ask_orders:
-            if o.to_delete:
-                self.ask_orders.remove(o)
+        if not self.web_close_mode:
+            for o in self.bid_orders:
+                if o.to_delete:
+                    self.bid_orders.remove(o)
+            for o in self.ask_orders:
+                if o.to_delete:
+                    self.ask_orders.remove(o)
         # self.print(f"Updated order web:")
         # for o in self.bid_orders:
         #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
@@ -888,7 +897,7 @@ class MarketMakingSimulator:
         if self.algo_mode:
             self.check_triggers(price, timestamp)
         for ask_order in list(self.ask_orders):
-            if ask_order.is_algo_order:
+            if ask_order.is_algo_order and not self.web_close_mode:
                 if self.last_sent_order and self.last_sent_order.order_type == ask_order.order_type:
                     if self.last_sent_order.price * (1 - ask_spread * self.spread_threshold) <= ask_order.price:
                         if self.position.total_size < 0:
@@ -896,16 +905,13 @@ class MarketMakingSimulator:
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, df)
-                ask_order.executed = True
-                self.last_sent_order = ask_order
-                self.ask_orders.remove(ask_order)
         self.check_top_pnl(price, timestamp)
     
     def check_bids(self, price, timestamp, candle_index, df, bid_spread):
         if self.algo_mode:
             self.check_triggers(price, timestamp)
         for bid_order in list(self.bid_orders):
-            if bid_order.is_algo_order:
+            if bid_order.is_algo_order and not self.web_close_mode:
                 if self.last_sent_order and self.last_sent_order.order_type == bid_order.order_type:
                     if self.position.total_size > 0:
                         if self.last_sent_order.price * (1 + bid_spread * self.spread_threshold) >= bid_order.price:
@@ -913,9 +919,6 @@ class MarketMakingSimulator:
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, df)
-                bid_order.executed = True
-                self.last_sent_order = bid_order
-                self.bid_orders.remove(bid_order)
         self.check_top_pnl(price, timestamp)
     
     def check_top_pnl(self, price: float, timestamp: pd.Timestamp):
