@@ -270,7 +270,6 @@ class OrderWebCounter:
         web_depth = params['web_depth']
         base_size = total_size / web_depth
         gradient_step = 2 * base_size / web_depth
-        spread = self.take_profit / web_depth * self.close_start_treshold
         if prediction.trend_strength >= self.trend_treshold:  # Strong uptrend
             if position > self.min_size * 10:
                 return [], []
@@ -324,7 +323,7 @@ class OrderWebCounter:
                         else:
                             total_size -= size
                             extra_size = 0
-                        order_price = take_profit_price + i * spread_abs
+                        order_price = take_profit_price - i * spread_abs
                         ask_order = Order(
                             client_id=self.next_order_id,
                             order_type=OrderType.ASK,
@@ -377,7 +376,7 @@ class OrderWebCounter:
                 self.next_order_id += 1
                 take_profit_price = slipped_price * (1 - self.take_profit)
                 extra_size = 0
-                spread_abs = (slipped_price -take_profit_price) / web_depth * self.close_start_treshold
+                spread_abs = (slipped_price - take_profit_price) / web_depth * self.close_start_treshold
                 for i in range(web_depth):
                     order_size = self.calculate_gradient_order_size(base_size, gradient_step, i)
                     order_size += extra_size
