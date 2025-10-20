@@ -1047,13 +1047,13 @@ if __name__ == "__main__":
     q = asyncio.Queue()
     client.run(q)
 
-    q.put_nowait(('create_order', {'price': 0, 
-                                   'size': 0.004, 
-                                   'side': 'buy',
-                                   'client_id': '1',
-                                   'reduceOnly': False}))
+    # q.put_nowait(('create_order', {'price': 0, 
+    #                                'size': 0.004, 
+    #                                'side': 'buy',
+    #                                'client_id': '1',
+    #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=0.5)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=2)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)

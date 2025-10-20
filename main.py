@@ -452,12 +452,13 @@ class MMBot:
         price = orderbook['asks'][0][0]
         for o in self.bid_orders:
             if o.is_algo_order:
-                if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
-                    if self.order_web_counter.trade_params:
-                        bid_spread = self.order_web_counter.trade_params['bid_spread'] * self.spread_threshold
-                        if self.last_sent_order.price * (1 + bid_spread) >= o.price:
-                            if pos > 0:
-                                continue
+                if not self.web_close_mode:
+                    if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
+                        if self.order_web_counter.trade_params:
+                            bid_spread = self.order_web_counter.trade_params['bid_spread'] * self.spread_threshold
+                            if self.last_sent_order.price * (1 + bid_spread) >= o.price:
+                                if pos > 0:
+                                    continue
                 if o.trigger_price <= price and not o.placed:
                     self.last_sent_order = o
                     # if price * (1 - self.slippage_treshold) < o.trigger_price:
@@ -478,15 +479,18 @@ class MMBot:
                     #     self.telegram.send_message(message, TG_Groups.Alerts)
                     #     self.print(message)
                     self.bid_orders.remove(o)
+                    if o.order_subtype.startswith('trigger'):
+                        self.client.position['top_pnl'] = 0
         price = orderbook['bids'][0][0]
         for o in self.ask_orders:
             if o.is_algo_order:
-                if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
-                    if self.order_web_counter.trade_params:
-                        ask_spread = self.order_web_counter.trade_params['ask_spread'] * self.spread_threshold
-                        if self.last_sent_order.price * (1 - ask_spread) <= o.price:
-                            if pos < 0:
-                                continue
+                if not self.web_close_mode:
+                    if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
+                        if self.order_web_counter.trade_params:
+                            ask_spread = self.order_web_counter.trade_params['ask_spread'] * self.spread_threshold
+                            if self.last_sent_order.price * (1 - ask_spread) <= o.price:
+                                if pos < 0:
+                                    continue
                 if o.trigger_price >= price and not o.placed:
                     # if price * (1 + self.slippage_treshold) > o.trigger_price and not o.placed:
                     self.last_sent_order = o
@@ -507,6 +511,8 @@ class MMBot:
                     #     self.telegram.send_message(message, TG_Groups.Alerts)
                     #     self.print(message)
                     self.ask_orders.remove(o)
+                    if o.order_subtype.startswith('trigger'):
+                        self.client.position['top_pnl'] = 0
         if self.web_close_mode:
             return
         await self.check_take_profit(orderbook, position)

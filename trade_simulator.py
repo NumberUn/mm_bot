@@ -536,19 +536,19 @@ class MarketMakingSimulator:
             take_profit_price = (1 + self.take_profit) * avg_entry_price
             if current_price <= stop_loss_price:
                 # self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
-                self._close_position(self.position, stop_loss_price, current_time, "stop_loss")
+                self._close_position(self.position, stop_loss_price, current_time, "stop loss")
             elif current_price >= take_profit_price and not self.web_close_mode:
                 # self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
-                self._close_position(self.position, take_profit_price, current_time, "take_profit")
+                self._close_position(self.position, take_profit_price, current_time, "take profit")
         else:  # SHORT
             stop_loss_price = (1 + self.stop_loss) * avg_entry_price
             take_profit_price = (1 - self.take_profit) * avg_entry_price
             if current_price >= stop_loss_price:
                 # self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
-                self._close_position(self.position, stop_loss_price, current_time, "stop_loss")
+                self._close_position(self.position, stop_loss_price, current_time, "stop loss")
             elif current_price <= take_profit_price and not self.web_close_mode:
                 # self.print(f"Closing SHORT position at take profit: {current_price} <= {take_profit_price}")
-                self._close_position(self.position, take_profit_price, current_time, "take_profit")
+                self._close_position(self.position, take_profit_price, current_time, "take profit")
             
     
     def execute_order(self, order: Order, execution_price: float, execution_time: pd.Timestamp, candle_index: int, df: pd.DataFrame):
@@ -603,7 +603,7 @@ class MarketMakingSimulator:
             to_print += f" i {candle_index} vol {int(self.volume)}"
             # if order.is_algo_order:
             #     to_print = 'algo ' + to_print
-            # if order.order_subtype == "take_profit":
+            # if order.order_subtype == "take profit":
             #     to_print = 'TAKE PROFIT ' + to_print
             self.print(to_print)
             self.position.realized_pnl = 0.0
@@ -640,7 +640,7 @@ class MarketMakingSimulator:
             to_print += f" i {candle_index} vol {int(self.volume)}"
             # if order.is_algo_order:
             #     to_print = 'algo ' + to_print
-            # if order.order_subtype == "take_profit":
+            # if order.order_subtype == "take profit":
             #     to_print = 'TAKE PROFIT ' + to_print
             self.print(to_print)
             self.position.realized_pnl = 0.0
@@ -693,20 +693,20 @@ class MarketMakingSimulator:
         # Apply fees
         trade_value = exit_price * abs(position.total_size)
         self.volume += trade_value
-        if reason == "take_profit":
+        if reason == "take profit":
             fees = trade_value * self.exchange_fee_maker
         else:
             fees = trade_value * self.exchange_fee_taker
         self.fees += fees
-        if reason == "stop_loss":
+        if reason == "stop loss":
             self.stop_losses['volume'] += trade_value
             self.stop_losses['pnl'] += pnl
             self.stop_losses['i'] += 1
-        elif reason == "take_profit":
+        elif reason == "take profit":
             self.take_profits['volume'] += trade_value
             self.take_profits['pnl'] += pnl
             self.take_profits['i'] += 1
-        elif reason == "top pnl reached":
+        elif reason == "top pnl":
             self.pnl_limits['volume'] += trade_value
             self.pnl_limits['pnl'] += pnl
             self.pnl_limits['i'] += 1
@@ -717,7 +717,7 @@ class MarketMakingSimulator:
 
         # Update balance
         self.balance += pnl - fees
-        self.print(f"Close pos {reason} {datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} sz {round(position.total_size, 5)} pnl {round(pnl, 2)} fee {round(fees, 2)} bal {int(self.balance)} px {round(exit_price, 2)} avpx {round(position.avg_entry_price, 2)} vol {int(self.volume)}")
+        self.print(f"{reason} {datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} sz {round(position.total_size, 5)} pnl {round(pnl, 2)} fee {round(fees, 2)} bal {int(self.balance)} px {round(exit_price, 2)} avpx {round(position.avg_entry_price, 2)} vol {int(self.volume)}")
         
         # # Circuit breaker - stop trading if losses exceed 50% of starting balance
         # if self.balance < self.start_balance * 0.5:
@@ -777,7 +777,7 @@ class MarketMakingSimulator:
         ax_equity.legend()
         ax_equity.grid(True, alpha=0.3)
         ax_equity.set_xlim(0, 100)
-        ax_equity.set_xticks(np.linspace(0, 100, 11))
+        ax_equity.set_xticks(np.arange(0, 101, 2))
         # 2. Drawdown (middle-left)
         ax_draw = fig.add_subplot(gs[1, 0])
         drawdown_series = []
@@ -795,7 +795,7 @@ class MarketMakingSimulator:
         ax_draw.set_xlabel('Dataset Progress (%)', fontsize=12)
         ax_draw.grid(True, alpha=0.3)
         ax_draw.set_xlim(0, 100)
-        ax_draw.set_xticks(np.linspace(0, 100, 11))
+        ax_draw.set_xticks(np.arange(0, 101, 10))
         # 3. Returns Distribution (middle-right)
         ax_ret = fig.add_subplot(gs[1, 1])
         returns = np.diff(self.equity_curve)
@@ -924,7 +924,7 @@ class MarketMakingSimulator:
     def check_top_pnl(self, price: float, timestamp: pd.Timestamp):
         pnl = self.position.get_pnl(price)
         limit_pnl = abs(self.position.total_size) * price * self.base_fee_taker * self.pnl_step
-        if pnl > limit_pnl:
+        if pnl >= limit_pnl:
             if pnl > self.position.top_pnl:
                 self.position.top_pnl = pnl
                 if self.position.is_long():
@@ -933,11 +933,11 @@ class MarketMakingSimulator:
                     self.position.close_price = self.position.avg_entry_price - (self.position.avg_entry_price - price) * self.pnl_cream
                 # self.print(f"Top PNL upd px:{price} cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
         if self.position.top_pnl > 0 and pnl <= self.position.top_pnl * self.pnl_cream:
-            if self.position.total_size > 0:
+            if self.position.total_size >= 0:
                 close_price = self.position.close_price * (1 - self.slippage)
-            elif self.position.total_size < 0:
+            elif self.position.total_size <= 0:
                 close_price = self.position.close_price * (1 + self.slippage)
-            self._close_position(self.position, close_price, timestamp, "top pnl reached")
+            self._close_position(self.position, close_price, timestamp, "top pnl")
             # self.position.close_price = price
 
     def unpack_prediction(self, prediction):
@@ -971,24 +971,37 @@ class MarketMakingSimulator:
         # IF OPEN IS HIGHER THAN CLOSE:
         ask_spread = self.order_web_counter.trade_params.get('ask_spread', 0)
         bid_spread = self.order_web_counter.trade_params.get('bid_spread', 0)
-        # if candle.open >= candle.close:
+        if candle.open >= candle.close:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
             # self.check_asks(candle.high, candle.timestamp)
         
-        self.check_asks(candle.open, candle.timestamp, candle_index, df, ask_spread)
-        self.check_bids(candle.open, candle.timestamp, candle_index, df, bid_spread)
+            self.check_asks(candle.open, candle.timestamp, candle_index, df, ask_spread)
+            self.check_bids(candle.open, candle.timestamp, candle_index, df, bid_spread)
 
-        self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
-        self.check_asks(candle.high, candle.timestamp, candle_index, df, ask_spread)
-    # SECOND MOVE FROM HIGH TO LOW (BIDS)
-        # self.check_bids(candle.low, candle.timestamp)
-        self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
-        self.check_bids(candle.low, candle.timestamp, candle_index, df, bid_spread)
-        # LAST MOVE FROM LOW TO CLOSE (ASKS)
-        # self.check_asks(candle.close, candle.timestamp)
-        self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread)
-        self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread)
-        # elif candle.open <= candle.close:
+            self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
+            self.check_asks(candle.high, candle.timestamp, candle_index, df, ask_spread)
+        # SECOND MOVE FROM HIGH TO LOW (BIDS)
+            # self.check_bids(candle.low, candle.timestamp)
+            self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
+            self.check_bids(candle.low, candle.timestamp, candle_index, df, bid_spread)
+            # LAST MOVE FROM LOW TO CLOSE (ASKS)
+            # self.check_asks(candle.close, candle.timestamp)
+            self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread)
+            self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread)
+        elif candle.open <= candle.close:
+            self.check_asks(candle.open, candle.timestamp, candle_index, df, ask_spread)
+            self.check_bids(candle.open, candle.timestamp, candle_index, df, bid_spread)
+
+            self.check_bids(candle.low, candle.timestamp, candle_index, df, bid_spread)
+            self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
+        # SECOND MOVE FROM HIGH TO LOW (BIDS)
+            # self.check_bids(candle.low, candle.timestamp)
+            self.check_asks(candle.high, candle.timestamp, candle_index, df, ask_spread)
+            self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
+            # LAST MOVE FROM LOW TO CLOSE (ASKS)
+            # self.check_asks(candle.close, candle.timestamp)
+            self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread)
+            self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread)
         #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
         #     # self.check_bids(candle.low, candle.timestamp)
         #     self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
@@ -1480,7 +1493,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
     #     print(f"Failed to update prediction cache: {e}")
     # Precompute predictions in parallel threads to utilize multiple CPU cores
     # sim_procs = max(1, (os.cpu_count() or 2) - 2)
-    sim_procs = 2
+    sim_procs = 7
     
     print(f"{sim_procs=}")
     lookback = lookback_size if prediction_module is None else prediction_module.lookback_size
@@ -1829,28 +1842,14 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_129d.csv'
+    source_name = 'historical_1s_BTC_133d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
 
-    print(f"{df.index[0]=}")
-    print(f"{df.index[1]=}")
-    print(f"{df.index[2]=}")
-    print(f"{df.index[3]=}")
-    print(f"{df.index[4]=}")
-    print(f"{df.index[5]=}")
-    print(f"{df.index[6]=}")
-    print(f"{df.index[7]=}")
-    print(f"{df.index[8]=}")
-    print(f"{df.index[-1]=}")
-    print(f"{df.index[-2]=}")
-    print(f"{df.index[-3]=}")
-    print(f"{df.index[-4]=}")
-    print(f"{df.index[-5]=}")
-    print(f"{df.index[-6]=}")
-    print(f"{df.index[-7]=}")
-    print(f"{df.index[-8]=}")
+    print(f"==CONFIG==")
+    for key, value in config['SETTINGS'].items():
+        print(f"    {key}: {value}")
     # Run simulation
     results = simulate_market_making(df, 
                                     source_name=source_name, 
