@@ -271,16 +271,16 @@ class MMBot:
             risk_widen=self.risk_widen,
             orderbook_data=None
         )
-        self.print(f"New order web for candle:")
-        self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
-        self.print(f"{candle.open=}")
-        self.print(f"{candle.high=}")
-        self.print(f"{candle.low=}")
-        self.print(f"{candle.close=}")
-        self.print(f"{candle.volume=}")
-        self.print(f"{candle.volume_coin=}")
-        self.print(f"{candle.volume_usd=}\n")
-        self.print(f"{self.unpack_prediction(prediction)}")
+        # self.print(f"New order web for candle:")
+        # self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
+        # self.print(f"{candle.open=}")
+        # self.print(f"{candle.high=}")
+        # self.print(f"{candle.low=}")
+        # self.print(f"{candle.close=}")
+        # self.print(f"{candle.volume=}")
+        # self.print(f"{candle.volume_coin=}")
+        # self.print(f"{candle.volume_usd=}\n")
+        # self.print(f"{self.unpack_prediction(prediction)}")
         # for o in bid_orders:
         #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
         # for o in ask_orders:
