@@ -1370,6 +1370,120 @@ class PredictionCacheDB:
             atr_lower=atr_l
         )
 
+def compute_predictions(df: pd.DataFrame, to_compute: list[int], prediction_module: PredictionModule, indices: list[int],
+                    idx_to_ts: dict[int, int], cache_db: PredictionCacheDB, cache_db_path: str, meta: dict):
+    print(f"Computing {len(to_compute)} predictions")
+            # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
+            # choose chunk size to limit task overhead while keeping load balanced
+    sim_procs = os.cpu_count() - 2
+    sim_procs = 7
+    print(f"{sim_procs=}")
+    is_linux = platform.system() == 'Linux'
+    if is_linux:
+        try:
+            mp.set_start_method('fork', force=True)
+        except RuntimeError:
+            pass
+    if is_linux:
+        global _PM
+        _PM = prediction_module
+    def _ranges_from_sorted_list(sorted_list):
+        if not sorted_list:
+            return []
+        ranges_local = []
+        start = prev = sorted_list[0]
+        for x in sorted_list[1:]:
+            if x == prev + 1:
+                prev = x
+                continue
+            ranges_local.append((start, prev + 1))
+            start = prev = x
+        ranges_local.append((start, prev + 1))
+        return ranges_local
+    to_compute.sort()
+    chunk = max(10000, len(indices) // max(1, sim_procs * 100))
+    # Split contiguous ranges and then further chunk large ranges
+    contiguous = _ranges_from_sorted_list(to_compute)
+    ranges = []
+    for s, e in contiguous:
+        cur = s
+        while cur < e:
+            ranges.append((cur, min(cur + chunk, e)))
+            cur += chunk
+    if is_linux and prediction_module is not None:
+        with sqlite3.connect(cache_db_path) as conn:
+            ctx = mp.get_context('fork')
+            with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx) as pool:
+                futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
+                for s, e, fut in futures:
+                    try:
+                        res_list = fut.result()
+                        rows = []
+                        for offset, pr in enumerate(res_list):
+                            if pr is None:
+                                continue
+                            idx = s + offset
+                            ts_ms = idx_to_ts.get(idx)
+                            rows.append(
+                                (
+                                    ts_ms,
+                                    idx,
+                                    float(pr.volatility_score),
+                                    float(pr.trend_strength),
+                                    pr.timestamp.isoformat() if pr.timestamp is not None else None,
+                                    pr.resistance,
+                                    pr.support,
+                                    getattr(pr, 'bb_upper', None),
+                                    getattr(pr, 'bb_lower', None),
+                                    getattr(pr, 'atr_upper', None),
+                                    getattr(pr, 'atr_lower', None)
+                                )
+                            )
+                        cache_db.insert_predictions(rows, conn)
+                    except Exception as e:
+                        print(f"Process chunk {s}-{e} failed: {e}")
+    elif prediction_module is not None:
+        with sqlite3.connect(cache_db_path) as conn:
+            ctx = mp.get_context('spawn')
+            with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx, initializer=_init_prediction_worker, initargs=(sim_candles, sys.argv[1])) as pool:
+                futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
+                for s, e, fut in futures:
+                    try:
+                        res_list = fut.result()
+                        rows = []
+                        for offset, pr in enumerate(res_list):
+                            if pr is None:
+                                continue
+                            idx = s + offset
+                            ts_ms = idx_to_ts.get(idx)
+                            rows.append(
+                                (
+                                    ts_ms,
+                                    idx,
+                                    float(pr.volatility_score),
+                                    float(pr.trend_strength),
+                                    pr.timestamp.isoformat() if pr.timestamp is not None else None,
+                                    pr.resistance,
+                                    pr.support,
+                                    getattr(pr, 'bb_upper', None),
+                                    getattr(pr, 'bb_lower', None),
+                                    getattr(pr, 'atr_upper', None),
+                                    getattr(pr, 'atr_lower', None)
+                                )
+                            )
+                        cache_db.insert_predictions(rows, conn)
+                        print(f"Saved/updated {len(rows)} predictions to {cache_db_path}")
+                    except Exception as e:
+                        print(f"Process chunk {s}-{e} failed: {e}")
+    # Save meta and report
+    try:
+        cache_db.write_meta(meta)
+        total = cache_db.count_predictions()
+        print(f"Saved/updated {total} predictions to {cache_db_path}")
+        telegram.send_message(f"Saved/updated {total} predictions to {cache_db_path}", TG_Groups.MainGroup)
+    except Exception as e:
+        print(f"Failed to finalize prediction cache {cache_db_path}: {e}")
+        
 def simulate_market_making(historical_data: pd.DataFrame, 
                           start_balance: float = 1000,
                           source_name: str = "",
@@ -1445,21 +1559,14 @@ def simulate_market_making(historical_data: pd.DataFrame,
     
     # For lite mode, we won't instantiate heavy prediction_module; use cached predictions
     prediction_module = simulator.prediction_module
-    print(f"{os.cpu_count()=}")
+    # print(f"{os.cpu_count()=}")
     # Prefer 'fork' on Linux to share memory with workers and reduce per-process RAM
-    is_linux = platform.system() == 'Linux'
-    if is_linux:
-        try:
-            mp.set_start_method('fork', force=True)
-        except RuntimeError:
-            pass
+
     # Cap BLAS/NumPy thread usage inside each process to avoid oversubscription
     for _var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
         os.environ.setdefault(_var, "1")
     # Expose prediction module to forked children so they reuse parent's memory pages
-    if is_linux:
-        global _PM
-        _PM = prediction_module
+
     # Build cache filename for precomputed predictions based on data source and settings
     timeframe = int(config['SETTINGS'].get('TIMEFRAME', 3))
     sec_mult = int(config['SETTINGS'].get('SEC_CANDLE_MULTIPLIER', 40))
@@ -1478,9 +1585,6 @@ def simulate_market_making(historical_data: pd.DataFrame,
     #     print(f"Failed to update prediction cache: {e}")
     # Precompute predictions in parallel threads to utilize multiple CPU cores
     # sim_procs = max(1, (os.cpu_count() or 2) - 2)
-    sim_procs = 7
-    
-    print(f"{sim_procs=}")
     lookback = lookback_size if prediction_module is None else prediction_module.lookback_size
     indices = list(range(lookback, total_rows))
     # Initialize SQLite prediction cache
@@ -1522,105 +1626,8 @@ def simulate_market_making(historical_data: pd.DataFrame,
             cache_loaded = True
             print(f"All {len(indices)} predictions already cached in {cache_db_path}")
         else:
-            print(f"Computing {len(to_compute)} predictions")
-            # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
-            # choose chunk size to limit task overhead while keeping load balanced
-            def _ranges_from_sorted_list(sorted_list):
-                if not sorted_list:
-                    return []
-                ranges_local = []
-                start = prev = sorted_list[0]
-                for x in sorted_list[1:]:
-                    if x == prev + 1:
-                        prev = x
-                        continue
-                    ranges_local.append((start, prev + 1))
-                    start = prev = x
-                ranges_local.append((start, prev + 1))
-                return ranges_local
-            to_compute.sort()
-            chunk = max(10000, len(indices) // max(1, sim_procs * 100))
-            # Split contiguous ranges and then further chunk large ranges
-            contiguous = _ranges_from_sorted_list(to_compute)
-            ranges = []
-            for s, e in contiguous:
-                cur = s
-                while cur < e:
-                    ranges.append((cur, min(cur + chunk, e)))
-                    cur += chunk
-            if is_linux and prediction_module is not None:
-                with sqlite3.connect(cache_db_path) as conn:
-                    ctx = mp.get_context('fork')
-                    with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx) as pool:
-                        futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
-                        for s, e, fut in futures:
-                            try:
-                                res_list = fut.result()
-                                rows = []
-                                for offset, pr in enumerate(res_list):
-                                    if pr is None:
-                                        continue
-                                    idx = s + offset
-                                    ts_ms = idx_to_ts.get(idx)
-                                    rows.append(
-                                        (
-                                            ts_ms,
-                                            idx,
-                                            float(pr.volatility_score),
-                                            float(pr.trend_strength),
-                                            pr.timestamp.isoformat() if pr.timestamp is not None else None,
-                                            pr.resistance,
-                                            pr.support,
-                                            getattr(pr, 'bb_upper', None),
-                                            getattr(pr, 'bb_lower', None),
-                                            getattr(pr, 'atr_upper', None),
-                                            getattr(pr, 'atr_lower', None)
-                                        )
-                                    )
-                                cache_db.insert_predictions(rows, conn)
-                            except Exception as e:
-                                print(f"Process chunk {s}-{e} failed: {e}")
-            elif prediction_module is not None:
-                with sqlite3.connect(cache_db_path) as conn:
-                    ctx = mp.get_context('spawn')
-                    with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx, initializer=_init_prediction_worker, initargs=(sim_candles, sys.argv[1])) as pool:
-                        futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
-                        for s, e, fut in futures:
-                            try:
-                                res_list = fut.result()
-                                rows = []
-                                for offset, pr in enumerate(res_list):
-                                    if pr is None:
-                                        continue
-                                    idx = s + offset
-                                    ts_ms = idx_to_ts.get(idx)
-                                    rows.append(
-                                        (
-                                            ts_ms,
-                                            idx,
-                                            float(pr.volatility_score),
-                                            float(pr.trend_strength),
-                                            pr.timestamp.isoformat() if pr.timestamp is not None else None,
-                                            pr.resistance,
-                                            pr.support,
-                                            getattr(pr, 'bb_upper', None),
-                                            getattr(pr, 'bb_lower', None),
-                                            getattr(pr, 'atr_upper', None),
-                                            getattr(pr, 'atr_lower', None)
-                                        )
-                                    )
-                                cache_db.insert_predictions(rows, conn)
-                                print(f"Saved/updated {len(rows)} predictions to {cache_db_path}")
-                            except Exception as e:
-                                print(f"Process chunk {s}-{e} failed: {e}")
-            # Save meta and report
-            try:
-                cache_db.write_meta(meta)
-                total = cache_db.count_predictions()
-                print(f"Saved/updated {total} predictions to {cache_db_path}")
-                telegram.send_message(f"Saved/updated {total} predictions to {cache_db_path}", TG_Groups.MainGroup)
-            except Exception as e:
-                print(f"Failed to finalize prediction cache {cache_db_path}: {e}")
+            compute_predictions(historical_data, to_compute, prediction_module, indices,
+                    idx_to_ts, cache_db, cache_db_path, meta)
     # Precompute and cache essential indicators (ATR long, BB long) by timestamp
     try:
         # Build idx->ts map for all indices we will simulate

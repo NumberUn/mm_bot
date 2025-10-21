@@ -1,3 +1,4 @@
+from numpy import False_
 import requests
 import json
 import datetime
@@ -156,8 +157,15 @@ class OKXClient:
 
     @try_exc_regular
     def request_instruments(self):
+        success = False
         way = f'/api/v5/public/instruments?instType=SWAP'
-        resp = requests.get(url=self.BASE_URL + way, headers=self.headers).json()
+        while not success:
+            try:
+                resp = requests.get(url=self.BASE_URL + way, headers=self.headers).json()
+                success = True
+            except Exception as e:
+                self.print(f"error getting instruments: {e}")
+                time.sleep(0.1)
         return resp['data']
     
     @try_exc_regular
@@ -165,7 +173,14 @@ class OKXClient:
         way = '/api/v5/account/balance?ccy=USDT'
         headers = self.get_private_headers('GET', way)
         headers.update(self.headers)
-        resp = requests.get(url=self.BASE_URL + way, headers=headers).json()
+        success = False
+        while not success:
+            try:
+                resp = requests.get(url=self.BASE_URL + way, headers=headers).json()
+                success = True
+            except Exception as e:
+                self.print(f"error getting balance: {e}")
+                time.sleep(0.1)
         if resp.get('code') == '0':
             return  {'free': float(resp['data'][0]['details'][0]['availBal']),
                     'total': float(resp['data'][0]['details'][0]['eq']),
@@ -178,7 +193,13 @@ class OKXClient:
     @try_exc_regular
     def get_orderbook_http(self):
         way = f'/api/v5/market/books?instId={self.instrument["instrument_id"]}&sz=10'
-        resp = requests.get(url=self.BASE_URL + way, headers=self.headers).json()
+        success = False
+        while not success:
+            try:
+                resp = requests.get(url=self.BASE_URL + way, headers=self.headers).json()
+                success = True
+            except Exception as e:
+                self.print()
         orderbook = resp['data'][0]
         contract = self.instrument['contract_value']
         new_asks = [[float(ask[0]), float(ask[1]) * contract] for ask in orderbook['asks']]
@@ -353,8 +374,8 @@ class OKXClient:
         orderbook = obj['data'][0]
         ts_ms = time.time()
         ts_ob = float(orderbook['ts']) / 1000
-        last_ask = self.orderbook.get('asks', [[None]])[0][0]
-        last_bid = self.orderbook.get('bids', [[None]])[0][0]
+        # last_ask = self.orderbook.get('asks', [[None]])[0][0]
+        # last_bid = self.orderbook.get('bids', [[None]])[0][0]
         # self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
         self.orderbook = {'asks': [[float(x[0]), x[1]] for x in orderbook['asks']],
                         'bids': [[float(x[0]), x[1]] for x in orderbook['bids']],
@@ -365,14 +386,15 @@ class OKXClient:
         # self.print(f"bid: {self.orderbook['bids'][0][0]}")
         # self.print(f"ping: {ts_ms - ts_ob}\n")
         if self.bot:
-            if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
-                await self.bot.check_for_triggers(self.orderbook, self.position)
+            # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
+            await self.bot.check_for_triggers(self.orderbook, self.position)
     
 
     @try_exc_async
     async def _update_candles(self, obj):
         # last_ts = self.candles[0].timestamp
         if not obj['data']:
+            self.print(f"No data in update_candles {obj=}")
             return
         for candle in obj['data']:
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
@@ -861,6 +883,7 @@ class OKXClient:
                 limit += 1
             body_json = json.dumps(body)
             headers = self.get_private_headers('POST', way, body_json)
+            
             resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
             for order in to_delete:
                 orders.pop(order, None)
@@ -924,7 +947,14 @@ class OKXClient:
             })
         body_json = json.dumps(body)
         headers = self.get_private_headers('POST', way, body_json)
-        resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+        success = False
+        while not success:
+            try:
+                resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+                success = True
+            except Exception as e:
+                self.print(f"error place batch orders: {e}")
+                time.sleep(0.1)
         if resp['code'] != '0':
             self.print(f"error place batch orders: {resp['msg']}")
         return resp['data']
@@ -1049,8 +1079,8 @@ if __name__ == "__main__":
         ])
         candles.append(candle)
     client = OKXClient(config['OKX'], config['SETTINGS'], candles=candles)
-    q = asyncio.Queue()
-    client.run(q)
+    # q = asyncio.Queue()
+    # client.run(q)
 
     # q.put_nowait(('create_order', {'price': 0, 
     #                                'size': 0.004, 
@@ -1058,7 +1088,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='ETH', timeframe=0, days=90)
+    client.data_fetcher.fetch_historical_data(symbol='SOL', timeframe=0, days=90)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)
