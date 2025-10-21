@@ -830,8 +830,10 @@ class OKXClient:
             time.sleep(pause)
             after -= step_in_seconds
             candles = self._candles_request(candles, candle_type, after, symbol)
+            self.print(f"Got candles: {after=}")
         return candles
 
+    @try_exc_regular
     def _candles_request(self, 
                         candles: list,
                         candle_type: str, 
