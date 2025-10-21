@@ -380,7 +380,7 @@ class MarketMakingSimulator:
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
         print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
-
+    
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
         # message += f"Regime: {prediction.regime}\n"
@@ -940,21 +940,6 @@ class MarketMakingSimulator:
             self._close_position(self.position, close_price, timestamp, "top pnl")
             # self.position.close_price = price
 
-    def unpack_prediction(self, prediction):
-        message = f"\nPrediction: {prediction.timestamp}\n"
-        # message += f"Regime: {prediction.regime}\n"
-        message += f"Volatility score: {prediction.volatility_score}\n"
-        message += f"Trend strength: {prediction.trend_strength}\n"
-        # message += f"Confidence: {prediction.confidence}\n"
-        # message += f"Recommended action: {prediction.recommended_action}\n"
-        message += f"Resistance: {prediction.resistance}\n"
-        message += f"Support: {prediction.support}\n"
-        message += f"BB upper: {prediction.bb_upper}\n"
-        message += f"BB lower: {prediction.bb_lower}\n"
-        message += f"ATR upper: {prediction.atr_upper}\n"
-        message += f"ATR lower: {prediction.atr_lower}\n\n"
-        return message
-
     def simulate_candle(self, candle: Candle, prediction: PredictionResult, df: pd.DataFrame, candle_index: int):
         """Simulate trading for a single candle"""
         if self.close_on_weak_trend:
@@ -1044,12 +1029,12 @@ class MarketMakingSimulator:
         #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
         # print('\n\n')
         if bid_orders or ask_orders:
-            if abs(self.position.total_size) > self.min_size:
-                self.print('ALARM')
-                self.print(f"Position size: {self.position.total_size}")
-                self.print(f"Position close price: {self.position.close_price}")
-                self.print(f"Position top PNL: {self.position.top_pnl}")
-                self.print(f"Position avg entry price: {self.position.avg_entry_price}")
+            # if abs(self.position.total_size) > self.min_size:
+                # self.print('ALARM')
+                # self.print(f"Position size: {self.position.total_size}")
+                # self.print(f"Position close price: {self.position.close_price}")
+                # self.print(f"Position top PNL: {self.position.top_pnl}")
+                # self.print(f"Position avg entry price: {self.position.avg_entry_price}")
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
 
@@ -1506,27 +1491,20 @@ def simulate_market_making(historical_data: pd.DataFrame,
         'tf_label': tf_label,
         'sec_mult': sec_mult if timeframe == 0 else None
     }
-    try:
-        existing_meta = cache_db.read_meta()
-        valid = (
-            str(existing_meta.get('tf_label')) == str(meta['tf_label']) and
-            (str(existing_meta.get('sec_mult')) == str(meta['sec_mult']))
-        ) if existing_meta else False
-        print(f"{valid=}")
-        print(f"{existing_meta=}")
-        print(f"{meta=}")
-        if valid:
-            existing_count = cache_db.count_predictions()
-            print(f"Existing cache contains {existing_count} predictions in {cache_db_path}")
-        else:
-            # Overwrite meta if mismatch
-            cache_db.write_meta(meta)
-    except Exception as e:
-        print(f"Failed to validate existing prediction cache {cache_db_path}: {e}")
-        try:
-            cache_db.write_meta(meta)
-        except Exception:
-            pass
+    existing_meta = cache_db.read_meta()
+    valid = (
+        str(existing_meta.get('tf_label')) == str(meta['tf_label']) and
+        (str(existing_meta.get('sec_mult')) == str(meta['sec_mult']))
+    ) if existing_meta else False
+    print(f"{valid=}")
+    print(f"{existing_meta=}")
+    print(f"{meta=}")
+    if valid:
+        existing_count = cache_db.count_predictions()
+        print(f"Existing cache contains {existing_count} predictions in {cache_db_path}")
+    else:
+        # Overwrite meta if mismatch
+        cache_db.write_meta(meta)
     if not cache_loaded and indices:
         # Determine which indices are missing in the DB to compute only those
         try:

@@ -825,7 +825,12 @@ class OKXClient:
         }
         success = False
         while not success:
-            data = requests.get(url=self.BASE_URL + way, headers=self.headers, params=params).json()
+            try:
+                data = requests.get(url=self.BASE_URL + way, headers=self.headers, params=params).json()
+            except Exception as e:
+                self.print(f"error getting candles: {e}")
+                time.sleep(0.1)
+                continue
             if not data['data']:
                 self.print(data)
                 time.sleep(0.1)
@@ -1053,7 +1058,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=2)
+    client.data_fetcher.fetch_historical_data(symbol='ETH', timeframe=0, days=90)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)
