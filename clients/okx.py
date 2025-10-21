@@ -43,6 +43,8 @@ class OKXClient:
         self.api_secret = config['api_secret']
         self.api_passphrase = config['passphrase']
         self.headers = {'Content-Type': 'application/json'}
+        self.last_ob_upd = None
+        self.last_candle_upd = None
         self.telegram = Telegram()
         self.balance = self.get_http_balance()
         self.orderbook = {}
@@ -373,6 +375,8 @@ class OKXClient:
     async def _update_orderbook(self, obj):
         orderbook = obj['data'][0]
         ts_ms = time.time()
+        if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 1:
+            self.telegram.send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts)
         ts_ob = float(orderbook['ts']) / 1000
         # last_ask = self.orderbook.get('asks', [[None]])[0][0]
         # last_bid = self.orderbook.get('bids', [[None]])[0][0]
@@ -402,6 +406,8 @@ class OKXClient:
             if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
                 self.candles[0] = Candle(candle)
             else:
+                if int(candle[0]) - int(self.candles[0].timestamp) > 1000:
+                    self.telegram.send_message(f"Candles pause: {(int(candle[0]) - int(self.candles[0].timestamp) / 1000)} sec", TG_Groups.Alerts)
                 self.candles.insert(0, Candle(candle))
                 # self.print(f"{self.candles[0].timestamp=}")
                 # self.print(f"{self.candles[0].volume=}")
@@ -822,7 +828,7 @@ class OKXClient:
         now = int(time.time() * 1000)
         limit_ts = now - days_to_seconds
         after = now
-        pause = 2 / 10
+        pause = 2 / 20
         step_in_seconds = timeframe * 1000 * 300
         candles = list()
         candles = self._candles_request(candles, candle_type, after, symbol)
