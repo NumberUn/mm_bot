@@ -395,7 +395,16 @@ class OKXClient:
             # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
             loop.create_task(self.bot.check_for_triggers(self.orderbook, self.position))
             await asyncio.sleep(0)
-    
+
+        # Normalize timestamps to milliseconds to avoid type issues (e.g., pd.Timestamp)
+    @staticmethod
+    def _to_ms(ts):
+        if isinstance(ts, pd.Timestamp):
+            return int(ts.timestamp() * 1000)
+        try:
+            return int(float(ts))
+        except Exception:
+            return int(pd.to_datetime(ts).timestamp() * 1000)
 
     @try_exc_async
     async def _update_candles(self, obj, loop):
@@ -409,7 +418,7 @@ class OKXClient:
             if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
                 self.candles[0] = Candle(candle)
             else:
-                if int(candle[0]) - int(self.candles[0].timestamp) > 1000:
+                if int(candle[0]) - self._to_ms(self.candles[0].timestamp) > 1000:
                     loop.create_task(self.telegram.async_send_message(f"Candles pause: {(int(candle[0]) - int(self.candles[0].timestamp) / 1000)} sec", TG_Groups.Alerts))
                     await asyncio.sleep(0)
                 self.candles.insert(0, Candle(candle))
