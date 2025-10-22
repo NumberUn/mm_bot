@@ -347,13 +347,13 @@ class OKXClient:
                 await asyncio.sleep(3)
                 loop.create_task(self._ping(ws))
                 async for msg in ws:
-                    await self.process_ws_msg(msg)
+                    await self.process_ws_msg(msg, loop)
                 await ws.close()
         if connection_type == 'private':
             self.database.close()
 
     @try_exc_async
-    async def process_ws_msg(self, msg: aiohttp.WSMessage):
+    async def process_ws_msg(self, msg: aiohttp.WSMessage, loop):
         obj = json.loads(msg.data)
         if obj.get('event'):
             if obj['event'] == 'error':
@@ -363,20 +363,21 @@ class OKXClient:
             if obj['arg']['channel'] == 'account':
                 await self._update_account(obj)
             elif obj['arg']['channel'] in ['bbo-tbt', 'books50-l2-tbt', 'books5']:
-                await self._update_orderbook(obj)
+                await self._update_orderbook(obj, loop)
             elif obj['arg']['channel'] == 'positions':
                 await self._update_positions(obj)
             elif obj['arg']['channel'] == 'orders':
                 await self._update_orders(obj)
             elif obj['arg']['channel'].startswith('candle'):
-                await self._update_candles(obj)
+                await self._update_candles(obj, loop)
 
     @try_exc_async
-    async def _update_orderbook(self, obj):
+    async def _update_orderbook(self, obj, loop):
         orderbook = obj['data'][0]
         ts_ms = time.time()
         if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 1:
-            self.telegram.send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts)
+            loop.create_task(self.telegram.async_send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts))
+            await asyncio.sleep(0)
         ts_ob = float(orderbook['ts']) / 1000
         # last_ask = self.orderbook.get('asks', [[None]])[0][0]
         # last_bid = self.orderbook.get('bids', [[None]])[0][0]
@@ -391,11 +392,12 @@ class OKXClient:
         # self.print(f"ping: {ts_ms - ts_ob}\n")
         if self.bot:
             # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
-            await self.bot.check_for_triggers(self.orderbook, self.position)
+            loop.create_task(self.bot.check_for_triggers(self.orderbook, self.position))
+            await asyncio.sleep(0)
     
 
     @try_exc_async
-    async def _update_candles(self, obj):
+    async def _update_candles(self, obj, loop):
         # last_ts = self.candles[0].timestamp
         if not obj['data']:
             self.print(f"No data in update_candles {obj=}")
@@ -407,7 +409,8 @@ class OKXClient:
                 self.candles[0] = Candle(candle)
             else:
                 if int(candle[0]) - int(self.candles[0].timestamp) > 1000:
-                    self.telegram.send_message(f"Candles pause: {(int(candle[0]) - int(self.candles[0].timestamp) / 1000)} sec", TG_Groups.Alerts)
+                    loop.create_task(self.telegram.async_send_message(f"Candles pause: {(int(candle[0]) - int(self.candles[0].timestamp) / 1000)} sec", TG_Groups.Alerts))
+                    await asyncio.sleep(0)
                 self.candles.insert(0, Candle(candle))
                 # self.print(f"{self.candles[0].timestamp=}")
                 # self.print(f"{self.candles[0].volume=}")
@@ -419,7 +422,8 @@ class OKXClient:
             if self.bot and new:
                 # if new:
                 #     self.print(f"{self.unpack_prediction(self.last_prediction)}")
-                await self.bot.count_order_web(Candle(candle))
+                loop.create_task(self.bot.count_order_web(Candle(candle)))
+                await asyncio.sleep(0)
 
     @try_exc_async
     async def _update_positions(self, obj):
@@ -937,6 +941,34 @@ class OKXClient:
         body_json = json.dumps(body)
         headers = self.get_private_headers('POST', way, body_json)
         requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+
+    # @try_exc_async
+    # async def place_algo_order(self, price, size, side, client_id=None, reduceOnly=False):
+    #     way = '/api/v5/trade/order-algo'
+    #     {
+    #         "instId": self.instrument['instrument_id'],
+    #         "side": "buy",
+    #         "tdMode": "cross",
+    #         "posSide": "net",
+    #         "sz": "1",
+    #         "ordType": "trigger",
+    #         "triggerPx": "25920",
+    #         "triggerPxType": "last",
+    #         "orderPx": "-1",
+    #         "attachAlgoOrds": [{
+    #             "attachAlgoClOrdId": "",
+    #             "slTriggerPx": "100",
+    #             "slOrdPx": "600",
+    #             "tpTriggerPx": "25921",
+    #             "tpOrdPx": "2001"
+    #         }]
+    #     }
+    #     body = {
+    #         "instId": self.instrument['instrument_id'],
+    #         "tdMode": "cross",
+    #         "ordType": "limit",
+    #     }
+    #     return await self.place_batch_orders([order])
 
     @try_exc_async
     async def place_batch_orders(self, orders: list[Order]):
