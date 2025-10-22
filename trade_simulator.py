@@ -291,6 +291,8 @@ class MarketMakingSimulator:
         self.ask_orders: List[Order] = []
         self.position = AccumulatingPosition()  # Single accumulating position
         self.equity_curve: List[float] = [start_balance]
+        # Track the candle index for each balance point for accurate plotting
+        self.equity_curve_indices: List[int] = [0]
         
         # Order management
         self.next_trade_id = 1
@@ -747,7 +749,8 @@ class MarketMakingSimulator:
         self.update_equity_curve(self.balance, candle_index)
     
     def update_equity_curve(self, balance, candle_index: int):
-        self.equity_curve.append(balance) #TODO: graph according to real timestamps of trades
+        self.equity_curve.append(balance)
+        self.equity_curve_indices.append(candle_index)
         
         # Update drawdown
         if balance > self.peak_balance:
@@ -764,20 +767,20 @@ class MarketMakingSimulator:
         fig = plt.figure(figsize=(16, 12), constrained_layout=True)
         gs = GridSpec(3, 2, figure=fig, height_ratios=[1.2, 1.0, 1.0])
         
-        # X-axis as percentage of dataset progress (0..100)
-        progress_pct = np.linspace(0, 100, len(self.equity_curve))
+        # X-axis as actual candle indices where balance changed
+        x_indices = np.array(self.equity_curve_indices)
         
         # 1. Balance Curve (top, full width)
         ax_equity = fig.add_subplot(gs[0, :])
-        ax_equity.plot(progress_pct, self.equity_curve, 'b-', linewidth=1.5, label='Account Balance')
+        ax_equity.plot(x_indices, self.equity_curve, 'b-', linewidth=1.5, label='Account Balance')
         ax_equity.axhline(y=self.start_balance, color='r', linestyle='--', alpha=0.7, label='Starting Balance')
         ax_equity.set_title('Account Balance Over Time', fontsize=14, fontweight='bold')
         ax_equity.set_ylabel('Balance ($)', fontsize=12)
-        ax_equity.set_xlabel('Dataset Progress (%)', fontsize=12)
+        ax_equity.set_xlabel('Candle Index', fontsize=12)
         ax_equity.legend()
         ax_equity.grid(True, alpha=0.3)
-        ax_equity.set_xlim(0, 100)
-        ax_equity.set_xticks(np.arange(0, 101, 2))
+        if len(x_indices) > 0:
+            ax_equity.set_xlim(x_indices[0], x_indices[-1])
         # 2. Drawdown (middle-left)
         ax_draw = fig.add_subplot(gs[1, 0])
         drawdown_series = []
@@ -788,14 +791,14 @@ class MarketMakingSimulator:
             drawdown = (peak - balance) / peak * 100
             drawdown_series.append(drawdown)
         
-        ax_draw.fill_between(progress_pct, drawdown_series, 0, alpha=0.3, color='red')
-        ax_draw.plot(progress_pct, drawdown_series, 'r-', linewidth=1)
+        ax_draw.fill_between(x_indices, drawdown_series, 0, alpha=0.3, color='red')
+        ax_draw.plot(x_indices, drawdown_series, 'r-', linewidth=1)
         ax_draw.set_title('Drawdown (%)', fontsize=14, fontweight='bold')
         ax_draw.set_ylabel('Drawdown (%)', fontsize=12)
-        ax_draw.set_xlabel('Dataset Progress (%)', fontsize=12)
+        ax_draw.set_xlabel('Candle Index', fontsize=12)
         ax_draw.grid(True, alpha=0.3)
-        ax_draw.set_xlim(0, 100)
-        ax_draw.set_xticks(np.arange(0, 101, 10))
+        if len(x_indices) > 0:
+            ax_draw.set_xlim(x_indices[0], x_indices[-1])
         # 3. Returns Distribution (middle-right)
         ax_ret = fig.add_subplot(gs[1, 1])
         returns = np.diff(self.equity_curve)

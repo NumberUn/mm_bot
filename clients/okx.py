@@ -379,7 +379,7 @@ class OKXClient:
             loop.create_task(self.telegram.async_send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts))
             await asyncio.sleep(0)
         ts_ob = float(orderbook['ts']) / 1000
-        self.print(f"Ping: {ts_ms - ts_ob}")
+        # self.print(f"Ping: {ts_ms - ts_ob}")
         # last_ask = self.orderbook.get('asks', [[None]])[0][0]
         # last_bid = self.orderbook.get('bids', [[None]])[0][0]
         # self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
