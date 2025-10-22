@@ -280,7 +280,7 @@ class MMBot:
         # self.print(f"{candle.volume=}")
         # self.print(f"{candle.volume_coin=}")
         # self.print(f"{candle.volume_usd=}\n")
-        self.print(f"{self.unpack_prediction(prediction)}")
+        # self.print(f"{self.unpack_prediction(prediction)}")
         for o in bid_orders:
             self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
         for o in ask_orders:
