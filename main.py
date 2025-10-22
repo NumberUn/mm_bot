@@ -445,7 +445,7 @@ class MMBot:
 
     @try_exc_async
     async def check_for_triggers(self, orderbook, position):
-        self.print(f"check_for_triggers {orderbook=} {position=}")
+        # self.print(f"check_for_triggers {orderbook=} {position=}")
         await self.check_stop_loss(orderbook, position)
         pos = position.get('amount', 0)
         if not self.bid_orders and not self.ask_orders and pos == 0:
