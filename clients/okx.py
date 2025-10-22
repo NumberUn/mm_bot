@@ -379,6 +379,7 @@ class OKXClient:
             loop.create_task(self.telegram.async_send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts))
             await asyncio.sleep(0)
         ts_ob = float(orderbook['ts']) / 1000
+        self.print(f"Ping: {ts_ms - ts_ob}")
         # last_ask = self.orderbook.get('asks', [[None]])[0][0]
         # last_bid = self.orderbook.get('bids', [[None]])[0][0]
         # self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
@@ -1119,8 +1120,8 @@ if __name__ == "__main__":
         ])
         candles.append(candle)
     client = OKXClient(config['OKX'], config['SETTINGS'], candles=candles)
-    # q = asyncio.Queue()
-    # client.run(q)
+    q = asyncio.Queue()
+    client.run(q)
 
     # q.put_nowait(('create_order', {'price': 0, 
     #                                'size': 0.004, 
@@ -1128,7 +1129,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='SOL', timeframe=0, days=90)
+    # client.data_fetcher.fetch_historical_data(symbol='SOL', timeframe=0, days=90)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)
