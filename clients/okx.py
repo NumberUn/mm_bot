@@ -418,8 +418,9 @@ class OKXClient:
             if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
                 self.candles[0] = Candle(candle)
             else:
-                if int(candle[0]) - self._to_ms(self.candles[0].timestamp) > 1000:
-                    loop.create_task(self.telegram.async_send_message(f"Candles pause: {(int(candle[0]) - int(self.candles[0].timestamp) / 1000)} sec", TG_Groups.Alerts))
+                candles_diff = self._to_ms(candle[0]) - self._to_ms(self.candles[0].timestamp)
+                if candles_diff > 1000:
+                    loop.create_task(self.telegram.async_send_message(f"Candles pause: {candles_diff / 1000} sec", TG_Groups.Alerts))
                     await asyncio.sleep(0)
                 self.candles.insert(0, Candle(candle))
                 # self.print(f"{self.candles[0].timestamp=}")
