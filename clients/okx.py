@@ -1132,7 +1132,7 @@ if __name__ == "__main__":
     client = OKXClient(config['OKX'], config['SETTINGS'], candles=candles)
     q = asyncio.Queue()
     client.run(q)
-
+    client.cancel_all_orders()
     # q.put_nowait(('create_order', {'price': 0, 
     #                                'size': 0.004, 
     #                                'side': 'buy',
