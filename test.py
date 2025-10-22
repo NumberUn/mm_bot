@@ -1,40 +1,68 @@
-10-18 21:03:52.9808 trade_simulator 645 pnl: 504.3 Bal 107687 Pos 0.9803 sz -0.0011 AvPx 109453 CurPx 109968 Dt 2025-09-28 17:55 i 9670347 vol 24653192
-10-18 21:03:53.4785 trade_simulator 645 pnl: 616.32 Bal 107800 Pos 0.978 sz -0.0023 AvPx 109453 CurPx 110084 Dt 2025-09-28 18:02 i 9670817 vol 24653445
-10-18 21:03:53.7655 trade_simulator 645 pnl: 726.83 Bal 107914 Pos 0.9744 sz -0.0036 AvPx 109453 CurPx 110199 Dt 2025-09-28 18:07 i 9671103 vol 24653842
-10-18 21:03:53.7725 trade_simulator 645 pnl: 835.48 Bal 108026 Pos 0.9696 sz -0.0048 AvPx 109453 CurPx 110315 Dt 2025-09-28 18:07 i 9671109 vol 24654372
-10-18 21:04:09.1687 trade_simulator 645 pnl: 941.75 Bal 108138 Pos 0.9635 sz -0.0061 AvPx 109453 CurPx 110431 Dt 2025-09-28 22:20 i 9686304 vol 24655045
-10-18 21:04:09.3068 trade_simulator 645 pnl: 1045.29 Bal 108250 Pos 0.9562 sz -0.0073 AvPx 109453 CurPx 110547 Dt 2025-09-28 22:23 i 9686430 vol 24655852
-10-18 21:04:09.7211 trade_simulator 645 pnl: 1145.69 Bal 108360 Pos 0.9477 sz -0.0085 AvPx 109453 CurPx 110662 Dt 2025-09-28 22:30 i 9686860 vol 24656793
-10-18 21:04:10.0783 trade_simulator 645 pnl: 1242.54 Bal 108470 Pos 0.938 sz -0.0097 AvPx 109453 CurPx 110778 Dt 2025-09-28 22:35 i 9687193 vol 24657867
-10-18 21:04:15.1692 trade_simulator 645 pnl: 1335.41 Bal 108578 Pos 0.9271 sz -0.0109 AvPx 109453 CurPx 110894 Dt 2025-09-29 00:01 i 9692327 vol 24659076
-10-18 21:04:15.4420 trade_simulator 645 pnl: 1423.73 Bal 108685 Pos 0.9149 sz -0.0122 AvPx 109453 CurPx 111009 Dt 2025-09-29 00:05 i 9692593 vol 24660430
-10-18 21:04:15.4546 trade_simulator 645 pnl: 1507.22 Bal 108791 Pos 0.9015 sz -0.0134 AvPx 109453 CurPx 111125 Dt 2025-09-29 00:06 i 9692607 vol 24661920
-10-18 21:04:15.4706 trade_simulator 645 pnl: 1585.29 Bal 108895 Pos 0.8868 sz -0.0147 AvPx 109453 CurPx 111241 Dt 2025-09-29 00:06 i 9692619 vol 24663555
-10-18 21:04:15.4719 trade_simulator 645 pnl: 1657.67 Bal 108997 Pos 0.8709 sz -0.0159 AvPx 109453 CurPx 111357 Dt 2025-09-29 00:06 i 9692620 vol 24665325
-10-18 21:04:15.5306 trade_simulator 645 pnl: 1723.95 Bal 109097 Pos 0.8538 sz -0.0171 AvPx 109453 CurPx 111472 Dt 2025-09-29 00:07 i 9692669 vol 24667232
-10-18 21:04:16.1870 trade_simulator 645 pnl: 1783.49 Bal 109196 Pos 0.8354 sz -0.0184 AvPx 109453 CurPx 111588 Dt 2025-09-29 00:18 i 9693331 vol 24669285
-10-18 21:04:16.2123 trade_simulator 645 pnl: 1836.3 Bal 109292 Pos 0.8159 sz -0.0195 AvPx 109453 CurPx 111704 Dt 2025-09-29 00:18 i 9693349 vol 24671463
-10-18 21:04:16.9434 trade_simulator 645 pnl: 1881.75 Bal 109386 Pos 0.7952 sz -0.0207 AvPx 109453 CurPx 111820 Dt 2025-09-29 00:31 i 9694118 vol 24673778
-10-18 21:04:17.8499 trade_simulator 645 pnl: 1919.44 Bal 109478 Pos 0.7733 sz -0.0219 AvPx 109453 CurPx 111935 Dt 2025-09-29 00:46 i 9695034 vol 24676229
-10-18 21:04:18.6652 trade_simulator 645 pnl: 1948.42 Bal 109567 Pos 0.75 sz -0.0233 AvPx 109453 CurPx 112051 Dt 2025-09-29 01:00 i 9695892 vol 24678840
-10-18 21:04:19.0810 trade_simulator 645 pnl: 1968.74 Bal 109653 Pos 0.7255 sz -0.0245 AvPx 109453 CurPx 112167 Dt 2025-09-29 01:08 i 9696330 vol 24681588
-10-18 21:04:19.0891 trade_simulator 645 pnl: 1980.0 Bal 109736 Pos 0.6998 sz -0.0257 AvPx 109453 CurPx 112283 Dt 2025-09-29 01:08 i 9696339 vol 24684474
-10-18 21:05:04.8950 trade_simulator 645 pnl: 1981.78 Bal 109817 Pos 0.6729 sz -0.0269 AvPx 109453 CurPx 112398 Dt 2025-09-29 14:31 i 9744554 vol 24687497
-10-18 21:05:08.6857 trade_simulator 645 pnl: 1973.35 Bal 109894 Pos 0.6447 sz -0.0282 AvPx 109453 CurPx 112514 Dt 2025-09-29 15:39 i 9748590 vol 24690670
-10-18 21:05:08.8991 trade_simulator 645 pnl: 1954.58 Bal 109968 Pos 0.6153 sz -0.0294 AvPx 109453 CurPx 112630 Dt 2025-09-29 15:42 i 9748818 vol 24693981
-10-18 21:05:08.9034 trade_simulator 645 pnl: 1925.05 Bal 110038 Pos 0.5847 sz -0.0306 AvPx 109453 CurPx 112746 Dt 2025-09-29 15:42 i 9748823 vol 24697432
-10-18 21:05:08.9046 trade_simulator 645 pnl: 1884.35 Bal 110105 Pos 0.5529 sz -0.0318 AvPx 109453 CurPx 112861 Dt 2025-09-29 15:42 i 9748824 vol 24701021
-10-18 21:05:08.9312 trade_simulator 645 pnl: 1832.06 Bal 110169 Pos 0.5199 sz -0.033 AvPx 109453 CurPx 112977 Dt 2025-09-29 15:43 i 9748851 vol 24704749
-10-18 21:05:08.9705 trade_simulator 645 pnl: 1767.76 Bal 110228 Pos 0.4857 sz -0.0342 AvPx 109453 CurPx 113093 Dt 2025-09-29 15:44 i 9748889 vol 24708617
-10-18 21:05:08.9822 trade_simulator 645 pnl: 1691.04 Bal 110283 Pos 0.4503 sz -0.0354 AvPx 109453 CurPx 113209 Dt 2025-09-29 15:44 i 9748897 vol 24712624
-10-18 21:05:09.0311 trade_simulator 645 pnl: 1600.7 Bal 110335 Pos 0.4135 sz -0.0368 AvPx 109453 CurPx 113324 Dt 2025-09-29 15:45 i 9748949 vol 24716795
-10-18 21:05:09.2380 trade_simulator 645 pnl: 1497.06 Bal 110382 Pos 0.3755 sz -0.038 AvPx 109453 CurPx 113440 Dt 2025-09-29 15:48 i 9749165 vol 24721105
-10-18 21:05:10.4480 trade_simulator 645 pnl: 1380.12 Bal 110424 Pos 0.3364 sz -0.0391 AvPx 109453 CurPx 113556 Dt 2025-09-29 16:10 i 9750488 vol 24725545
-10-18 21:05:10.4787 trade_simulator 645 pnl: 1249.05 Bal 110462 Pos 0.2961 sz -0.0403 AvPx 109453 CurPx 113672 Dt 2025-09-29 16:11 i 9750520 vol 24730126
-10-18 21:05:10.6873 trade_simulator 645 pnl: 1102.59 Bal 110496 Pos 0.2544 sz -0.0417 AvPx 109453 CurPx 113787 Dt 2025-09-29 16:15 i 9750763 vol 24734871
-10-18 21:05:12.0769 trade_simulator 645 pnl: 941.14 Bal 110524 Pos 0.2115 sz -0.0429 AvPx 109453 CurPx 113903 Dt 2025-09-29 16:41 i 9752325 vol 24739758
-10-18 21:05:12.0861 trade_simulator 645 pnl: 764.28 Bal 110547 Pos 0.1674 sz -0.0441 AvPx 109453 CurPx 114019 Dt 2025-09-29 16:41 i 9752332 vol 24744786
-10-18 21:05:12.1052 trade_simulator 645 pnl: 571.59 Bal 110566 Pos 0.1221 sz -0.0453 AvPx 109453 CurPx 114135 Dt 2025-09-29 16:41 i 9752348 vol 24749956
-10-18 21:05:28.7313 trade_simulator 645 pnl: 362.18 Bal 110579 Pos 0.0755 sz -0.0466 AvPx 109453 CurPx 114250 Dt 2025-09-29 21:48 i 9770732 vol 24755280
-10-18 21:05:42.5855 trade_simulator 645 pnl: 136.09 Bal 110587 Pos 0.0277 sz -0.0478 AvPx 109453 CurPx 114366 Dt 2025-09-30 02:11 i 9786509 vol 24760747
-10-18 21:05:44.6953 trade_simulator 645 pnl: 139.29 Bal 110590 Pos 0.0277 sz -0.0 AvPx 109453 CurPx 114482 Dt 2025-09-30 02:50 i 9788857 vol 24760747
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_SOL_1s_secx40.db

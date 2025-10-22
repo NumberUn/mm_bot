@@ -1374,12 +1374,11 @@ class PredictionCacheDB:
         )
 
 def compute_predictions(df: pd.DataFrame, to_compute: list[int], prediction_module: PredictionModule, indices: list[int],
-                    idx_to_ts: dict[int, int], cache_db: PredictionCacheDB, cache_db_path: str, meta: dict):
+                    idx_to_ts: dict[int, int], cache_db: PredictionCacheDB, cache_db_path: str, meta: dict, sim_candles: list[Candle]):
     print(f"Computing {len(to_compute)} predictions")
             # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
             # choose chunk size to limit task overhead while keeping load balanced
-    sim_procs = os.cpu_count() - 2
-    sim_procs = 7
+    sim_procs = os.cpu_count() - 1
     print(f"{sim_procs=}")
     is_linux = platform.system() == 'Linux'
     if is_linux:
@@ -1630,7 +1629,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
             print(f"All {len(indices)} predictions already cached in {cache_db_path}")
         else:
             compute_predictions(historical_data, to_compute, prediction_module, indices,
-                    idx_to_ts, cache_db, cache_db_path, meta)
+                    idx_to_ts, cache_db, cache_db_path, meta, sim_candles)
     # Precompute and cache essential indicators (ATR long, BB long) by timestamp
     try:
         # Build idx->ts map for all indices we will simulate
@@ -1830,7 +1829,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_133d.csv'
+    source_name = 'historical_1s_SOL_30d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -1842,7 +1841,7 @@ if __name__ == "__main__":
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=True)
+                                    lite_mode=False)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")
