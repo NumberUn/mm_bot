@@ -314,6 +314,7 @@ class MarketMakingSimulator:
         self.take_profits = {'i': 0, 'volume': 0, 'pnl': 0}
         self.pnl_limits = {'i': 0, 'volume': 0, 'pnl': 0}
         self.trend_strength_exits = {'i': 0, 'volume': 0, 'pnl': 0}
+        self.limit_orders = {'i': 0, 'volume': 0, 'pnl': 0}
         self.slippage = float(settings['SLIPPAGE'])
         # Realized PnL from implicit partial closes when flipping direction
         self.reversals = {'i': 0, 'volume': 0, 'pnl': 0}
@@ -404,7 +405,7 @@ class MarketMakingSimulator:
             if order.order_type == OrderType.BID:
                 # Trigger buy: execute when price hits trigger_price from below (breakout above resistance)
                 if order.trigger_price and current_price >= order.trigger_price:
-                    if order.order_subtype == "trigger_reversion":
+                    if order.order_subtype == "trigger_open":
                         # self.print(f"Reversing position at {order.price}")
                         # self.print(f"Top PNL erased: cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
                         self.position.close_price = 0
@@ -413,7 +414,7 @@ class MarketMakingSimulator:
             elif order.order_type == OrderType.ASK:
                 # Trigger sell: execute when price hits trigger_price from above (breakdown below support)
                 if order.trigger_price and current_price <= order.trigger_price:
-                    if order.order_subtype == "trigger_reversion":
+                    if order.order_subtype == "trigger_open":
                         # self.print(f"Reversing position at {order.price}")
                         # self.print(f"Top PNL erased cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
                         self.position.close_price = 0
@@ -587,19 +588,23 @@ class MarketMakingSimulator:
             closed_size = min(order.size, abs(pos_size_before)) if pos_size_before < 0 else 0.0
             delta_realized = self.position.realized_pnl - realized_before  # includes -fees
             realized_from_close_ex_fee = delta_realized + fees
-            if closed_size > 0 and abs(realized_from_close_ex_fee) > 0:
+            if order.order_subtype == 'limit':
+                self.limit_orders['i'] += 1
+                self.limit_orders['volume'] += execution_price * closed_size
+                self.limit_orders['pnl'] += realized_from_close_ex_fee
+            elif order.order_subtype in ['take_profit', 'trigger', 'trigger_open']:
                 self.reversals['i'] += 1
                 self.reversals['volume'] += execution_price * closed_size
                 self.reversals['pnl'] += realized_from_close_ex_fee
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change
-            pnl = self.position.get_pnl(current_price)
+            pnl = int(self.position.get_pnl(current_price))
             balance = self.balance + pnl
             if balance < 0:
                 self.print(f"Balance is negative: {balance}")
                 quit()
             change = order.size
-            to_print = f"pnl: {round(pnl, 2)} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
+            to_print = f"{order.order_subtype} pnl: {pnl} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
             to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(current_price)}"
             to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')}"
             to_print += f" i {candle_index} vol {int(self.volume)}"
@@ -624,19 +629,23 @@ class MarketMakingSimulator:
             closed_size = min(order.size, pos_size_before) if pos_size_before > 0 else 0.0
             delta_realized = self.position.realized_pnl - realized_before  # includes -fees
             realized_from_close_ex_fee = delta_realized + fees
-            if closed_size > 0 and abs(realized_from_close_ex_fee) > 0:
+            if order.order_subtype == 'limit':
+                self.limit_orders['i'] += 1
+                self.limit_orders['volume'] += execution_price * closed_size
+                self.limit_orders['pnl'] += realized_from_close_ex_fee
+            elif order.order_subtype in ['take_profit', 'trigger', 'trigger_open']:
                 self.reversals['i'] += 1
                 self.reversals['volume'] += execution_price * closed_size
                 self.reversals['pnl'] += realized_from_close_ex_fee
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change (do not add to balance yet)
-            pnl = self.position.get_pnl(current_price)
+            pnl = int(self.position.get_pnl(current_price))
             balance = self.balance + pnl
             if balance < 0:
                 self.print(f"Balance is negative: {balance}")
                 quit()
             change = -order.size
-            to_print = f"pnl: {round(pnl, 2)} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
+            to_print = f"{order.order_subtype} pnl: {pnl} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
             to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(current_price)}"
             to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')}"
             to_print += f" i {candle_index} vol {int(self.volume)}"
@@ -655,24 +664,31 @@ class MarketMakingSimulator:
         # Remove executed order from active orders
         # self.orders = [o for o in self.orders if not o.executed]
         self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(order.order_type, 
+                                                                                  order.size,
                                                                                   execution_price, 
                                                                                   execution_time, 
                                                                                   self.position.total_size,
                                                                                   self.bid_orders,
                                                                                   self.ask_orders,
                                                                                   order.is_algo_order)
-        if not self.web_close_mode:
-            for o in self.bid_orders:
-                if o.to_delete:
-                    self.bid_orders.remove(o)
-            for o in self.ask_orders:
-                if o.to_delete:
-                    self.ask_orders.remove(o)
-        # self.print(f"Updated order web:")
         # for o in self.bid_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        #     if o.to_delete:
+        #         self.bid_orders.remove(o)
         # for o in self.ask_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+        #     if o.to_delete:
+        #         self.ask_orders.remove(o)
+        # self.print(f"pos: {self.position.total_size}")
+        # self.print(f"Updated order web:")
+        # self.print(f"Cur px: {current_price}")
+        # num = 1
+        # for o in self.ask_orders[::-1]:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
+        #     num += 1
+        # num = 1
+        # for o in self.bid_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
+        #     num += 1
+
         # print('\n\n')
         # Note: Web expansion will be handled at the end of the candle to prevent cascade
     
@@ -682,6 +698,7 @@ class MarketMakingSimulator:
         # self.print(f"Top PNL erased: cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
         self.position.top_pnl = 0
         self.position.close_price = 0
+        self.mode = 'mm_mode'
         # Prevent double-closing
         if position.is_flat():
             # self.print(f"Position already closed, skipping")
@@ -758,7 +775,7 @@ class MarketMakingSimulator:
         else:
             self.current_drawdown = (self.peak_balance - balance) / self.peak_balance
         # Drawdown-based risk adaptation
-        self.risk_widen = 1.0 + min(0.5, self.current_drawdown * 2.0)
+        # self.risk_widen = 1.0 + min(0.5, self.current_drawdown * 2.0)
     
     def plot_performance(self, save_path: str = "trading_performance.png"):
         """Plot trading performance visualization"""
@@ -879,6 +896,7 @@ class MarketMakingSimulator:
     PnL Limits: {self.pnl_limits['i']}  | Volume: ${self.pnl_limits['volume']:,.2f}  | PnL: ${self.pnl_limits['pnl']:,.2f}
     Trend Exits: {self.trend_strength_exits['i']}  | Volume: ${self.trend_strength_exits['volume']:,.2f}  | PnL: ${self.trend_strength_exits['pnl']:,.2f}
     Reversals: {self.reversals['i']}  | Volume: ${self.reversals['volume']:,.2f}  | PnL: ${self.reversals['pnl']:,.2f}
+    Limit Orders: {self.limit_orders['i']}  | Volume: ${self.limit_orders['volume']:,.2f}  | PnL: ${self.limit_orders['pnl']:,.2f}
     Fees Paid: ${self.fees:,.2f}
     Total Volume, $: ${self.volume:,.2f}
 
@@ -908,7 +926,7 @@ class MarketMakingSimulator:
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, df)
-        self.check_top_pnl(price, timestamp, candle_index)
+        # self.check_top_pnl(price, timestamp, candle_index)
     
     def check_bids(self, price, timestamp, candle_index, df, bid_spread):
         if self.algo_mode:
@@ -922,7 +940,7 @@ class MarketMakingSimulator:
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, df)
-        self.check_top_pnl(price, timestamp, candle_index)
+        # self.check_top_pnl(price, timestamp, candle_index)
     
     def check_top_pnl(self, price: float, timestamp: pd.Timestamp, candle_index: int):
         pnl = self.position.get_pnl(price)
@@ -1014,9 +1032,8 @@ class MarketMakingSimulator:
                                                             self.position.total_size,
                                                             self.balance,
                                                             prediction,
-                                                            self.risk_widen,
-                                                            None)  # No orderbook data in simulation
-        # self.print(f"New order web for candle:")
+                                                            self.bid_orders,
+                                                            self.ask_orders)  # No orderbook data in simulation
         # self.print(f"{candle.timestamp=}")
         # self.print(f"{candle.open=}")
         # self.print(f"{candle.high=}")
@@ -1026,12 +1043,20 @@ class MarketMakingSimulator:
         # self.print(f"{candle.volume_coin=}")
         # self.print(f"{candle.volume_usd=}\n")
         # self.print(f"{self.unpack_prediction(prediction)}")
-        # for o in bid_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
-        # for o in ask_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
-        # print('\n\n')
         if bid_orders or ask_orders:
+            # self.print(f"New order web for candle")
+            # self.print(f"pos: {self.position.total_size}")
+            # self.print(f"Cur px: {candle.close}")
+            # num = 1
+            # for o in ask_orders[::-1]:
+            #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
+            #     num += 1
+            # num = 1
+            # for o in bid_orders:
+            #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
+            #     num += 1
+
+            # print('\n\n')
             # if abs(self.position.total_size) > self.min_size:
                 # self.print('ALARM')
                 # self.print(f"Position size: {self.position.total_size}")
@@ -1762,6 +1787,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
                 print(f"PnL Limits: {simulator.pnl_limits['i']} Volume: ${simulator.pnl_limits['volume']:,.2f} PnL: ${simulator.pnl_limits['pnl']:,.2f}")
                 print(f"Trend Strength Exits: {simulator.trend_strength_exits['i']} Volume: ${simulator.trend_strength_exits['volume']:,.2f} PnL: ${simulator.trend_strength_exits['pnl']:,.2f}")
                 print(f"Reversals: {simulator.reversals['i']} Volume: ${simulator.reversals['volume']:,.2f} PnL: ${simulator.reversals['pnl']:,.2f}")
+                print(f"Limit Orders: {simulator.limit_orders['i']} Volume: ${simulator.limit_orders['volume']:,.2f} PnL: ${simulator.limit_orders['pnl']:,.2f}")
                 print(f"Fees: ${simulator.fees:,.2f}")
             if i < lookback:
                 continue  # Skip initial candles for indicator calculation
@@ -1829,7 +1855,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_133d.csv'
+    source_name = 'historical_1s_BTC_20d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -1841,7 +1867,7 @@ if __name__ == "__main__":
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=True)
+                                    lite_mode=False)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")

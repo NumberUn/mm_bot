@@ -65,18 +65,18 @@ class PredictionModule:
 
         # Default indicator weights (can be optimized)
         self.indicator_weights = {
-            'multi_timeframe': 0.30,
-            'momentum': 0.25,
-            'moving_averages': 0.20,
+            'multi_timeframe': 0.2,
+            'momentum': 0.35,
+            'moving_averages': 0.2,
             'macd': 0.15,
-            'rsi': 0.10
+            'rsi': 0.1
         }
         
         # Multi-timeframe sub-weights - using correct keys
         self.timeframe_weights = {
-            'short': 0.5,
+            'short': 0.1,
             'medium': 0.3,
-            'long': 0.2
+            'long': 0.6
         }
 
         # Volatility score weights

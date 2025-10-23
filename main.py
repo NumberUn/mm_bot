@@ -268,8 +268,8 @@ class MMBot:
             position=pos,
             balance=balance_usd,
             prediction=prediction,
-            risk_widen=self.risk_widen,
-            orderbook_data=None
+            bid_orders=self.bid_orders,
+            ask_orders=self.ask_orders
         )
         # self.print(f"New order web for candle:")
         # self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
@@ -340,39 +340,39 @@ class MMBot:
         top_pnl = position['top_pnl']
         if size > 0:
             price = orderbook['bids'][0][0]
-            pnl = (price - entry_price) * size
-            if self.stop_loss_price and price <= self.stop_loss_price:
-                await self.close_position(reason='PNL limit reached')
-                return True
-            limit_pnl = abs(size) * price * self.base_fee * self.pnl_step
-            # Update top pnl if we made a new high
-            if pnl > limit_pnl and pnl > top_pnl:
-                self.client.position['top_pnl'] = pnl
-                self.print(f"Top PNL upd: pnl:{round(pnl, 2)} px:{round(price, 2)}")
-                # Target PnL for the whole position
-                target_pnl = self.pnl_cream * pnl
-                stop_loss_price = entry_price - target_pnl / max(size, 1e-12)
-                self.stop_loss_price = stop_loss_price
-                return False
+            # pnl = (price - entry_price) * size
+            # if self.stop_loss_price and price <= self.stop_loss_price:
+            #     await self.close_position(reason='PNL limit reached')
+            #     return True
+            # limit_pnl = abs(size) * price * self.base_fee * self.pnl_step
+            # # Update top pnl if we made a new high
+            # if pnl > limit_pnl and pnl > top_pnl:
+            #     self.client.position['top_pnl'] = pnl
+            #     self.print(f"Top PNL upd: pnl:{round(pnl, 2)} px:{round(price, 2)}")
+            #     # Target PnL for the whole position
+            #     target_pnl = self.pnl_cream * pnl
+            #     stop_loss_price = entry_price - target_pnl / max(size, 1e-12)
+            #     self.stop_loss_price = stop_loss_price
+            #     return False
             stop_loss_price = (1 - self.stop_loss) * entry_price
             if price <= stop_loss_price:
                 await self.close_position(reason='Stop loss reached')
                 return True
         elif size < 0:
             price = orderbook['asks'][0][0]
-            limit_pnl = abs(size) * price * self.base_fee * self.pnl_step
-            pnl = (entry_price - price) * abs(size)
-            if self.stop_loss_price and price >= self.stop_loss_price:
-                await self.close_position(reason='PNL limit reached')
-                return True
-            # Update top pnl if we made a new high
-            if pnl > limit_pnl and pnl > top_pnl:
-                self.client.position['top_pnl'] = pnl
-                # Target PnL for the whole position
-                target_pnl = self.pnl_cream * pnl
-                stop_loss_price = entry_price + target_pnl / max(abs(size), 1e-12)
-                self.stop_loss_price = stop_loss_price
-                return False
+            # limit_pnl = abs(size) * price * self.base_fee * self.pnl_step
+            # pnl = (entry_price - price) * abs(size)
+            # if self.stop_loss_price and price >= self.stop_loss_price:
+            #     await self.close_position(reason='PNL limit reached')
+            #     return True
+            # # Update top pnl if we made a new high
+            # if pnl > limit_pnl and pnl > top_pnl:
+            #     self.client.position['top_pnl'] = pnl
+            #     # Target PnL for the whole position
+            #     target_pnl = self.pnl_cream * pnl
+            #     stop_loss_price = entry_price + target_pnl / max(abs(size), 1e-12)
+            #     self.stop_loss_price = stop_loss_price
+            #     return False
             stop_loss_price = (1 + self.stop_loss) * entry_price
             if price >= stop_loss_price:
                 await self.close_position(reason='Stop loss reached')
@@ -556,8 +556,8 @@ class MMBot:
 
     @try_exc_async
     async def update_order_web(self, deal):
-        if self.web_close_mode:
-            return
+        # if self.web_close_mode:
+        #     return
         # Anchor last executed order for shared web logic
         side = OrderType.BID if deal['side'] == 'buy' else OrderType.ASK
         if deal['client_id'] == '':
@@ -596,6 +596,7 @@ class MMBot:
 
         self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(
                         side, 
+                        deal['factual_amount_coin'],
                         deal['factual_price'], 
                         deal['timestamp'], 
                         position_btc,
