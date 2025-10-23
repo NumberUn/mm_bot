@@ -367,7 +367,7 @@ class OKXClient:
             elif obj['arg']['channel'] == 'positions':
                 await self._update_positions(obj)
             elif obj['arg']['channel'] == 'orders':
-                await self._update_orders(obj)
+                await self._update_orders(obj, loop)
             elif obj['arg']['channel'].startswith('candle'):
                 await self._update_candles(obj, loop)
 
@@ -375,7 +375,7 @@ class OKXClient:
     async def _update_orderbook(self, obj, loop):
         orderbook = obj['data'][0]
         ts_ms = time.time()
-        if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 1:
+        if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.1:
             loop.create_task(self.telegram.async_send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts))
             await asyncio.sleep(0)
         ts_ob = float(orderbook['ts']) / 1000
@@ -419,7 +419,7 @@ class OKXClient:
                 self.candles[0] = Candle(candle)
             else:
                 candles_diff = self._to_ms(candle[0]) - self._to_ms(self.candles[0].timestamp)
-                if candles_diff > 1000:
+                if candles_diff > 100:
                     loop.create_task(self.telegram.async_send_message(f"Candles pause: {candles_diff / 1000} sec", TG_Groups.Alerts))
                     await asyncio.sleep(0)
                 self.candles.insert(0, Candle(candle))
@@ -709,7 +709,7 @@ class OKXClient:
                 if ws == self.orders_ws:
                     self.restart_ws = True
                 return
-            await asyncio.sleep(15)
+            await asyncio.sleep(25)
 
     @try_exc_regular
     def _run_ws(self, connection_type, loop, endpoint):
@@ -785,7 +785,7 @@ class OKXClient:
         return reformated_orders
 
     @try_exc_async
-    async def _update_orders(self, obj):
+    async def _update_orders(self, obj, loop):
         if obj.get('data') and obj.get('arg'):
             for order in obj.get('data'):
                 result = self.reformat_order(order)
@@ -793,7 +793,6 @@ class OKXClient:
                     self.print(f"{order=}")
                     to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
                     self.print(f"update executed order:\n{to_print}\n")
-                    loop = asyncio.get_running_loop()
                     # Handle empty client_id (e.g., exchange-triggered stop loss/take profit)
                     try:
                         client_id_int = int(result['client_id']) if result['client_id'] else None
@@ -809,8 +808,10 @@ class OKXClient:
                         expect_price = result['expect_price']
                     loop.create_task(
                         self.database.insert_deal(result, self.position, self.get_balance(), expect_price, ping, reason))
+                    await asyncio.sleep(0)
                     if self.bot:
-                        await self.bot.update_order_web(result)
+                        loop.create_task(self.bot.update_order_web(result))
+                        await asyncio.sleep(0)
                     if result['status'] == OrderStatus.FULLY_EXECUTED:
                         self.orders.pop(order['ordId'], None)
                         continue
