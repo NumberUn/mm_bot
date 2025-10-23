@@ -734,7 +734,8 @@ class MMBot:
     def run(self):
         self.queue = asyncio.Queue()
         self.client.run(self.queue)
-        self.telegram.send_start_message(settings)
+        time.sleep(3)
+        self.telegram.send_start_message(settings, self.client.get_position(), self.client.get_balance())
         while True:
             # if self.client.new_candle:
             #     self.client.new_candle = False
