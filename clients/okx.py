@@ -375,7 +375,7 @@ class OKXClient:
     async def _update_orderbook(self, obj, loop):
         orderbook = obj['data'][0]
         ts_ms = time.time()
-        if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.3:
+        if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.5:
             loop.create_task(self.telegram.async_send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts))
             await asyncio.sleep(0)
         ts_ob = float(orderbook['ts']) / 1000
@@ -387,7 +387,6 @@ class OKXClient:
                         'bids': [[float(x[0]), x[1]] for x in orderbook['bids']],
                         'timestamp': ts_ob,
                         'ts_ms': ts_ms}
-
         # self.print(f"ask: {self.orderbook['asks'][0][0]}")
         # self.print(f"bid: {self.orderbook['bids'][0][0]}")
         # self.print(f"ping: {ts_ms - ts_ob}\n")
@@ -396,7 +395,7 @@ class OKXClient:
             loop.create_task(self.bot.check_for_triggers(self.orderbook, self.position))
             await asyncio.sleep(0)
 
-        # Normalize timestamps to milliseconds to avoid type issues (e.g., pd.Timestamp)
+    # Normalize timestamps to milliseconds to avoid type issues (e.g., pd.Timestamp)
     @staticmethod
     def _to_ms(ts):
         if isinstance(ts, pd.Timestamp):
