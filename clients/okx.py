@@ -375,7 +375,7 @@ class OKXClient:
     async def _update_orderbook(self, obj, loop):
         orderbook = obj['data'][0]
         ts_ms = time.time()
-        if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.2:
+        if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.3:
             loop.create_task(self.telegram.async_send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts))
             await asyncio.sleep(0)
         ts_ob = float(orderbook['ts']) / 1000
