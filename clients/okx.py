@@ -61,7 +61,7 @@ class OKXClient:
                 fetched = None
                 while not fetched:
                     try:
-                        fetched = self.get_candles(self.timeframe, 1)
+                        fetched = self.get_candles(self.timeframe, 0.2)
                     except Exception as e:
                         self.print(f"Error getting candles: {e}")
                         time.sleep(1)
