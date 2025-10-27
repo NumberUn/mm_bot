@@ -879,32 +879,44 @@ class MarketMakingSimulator:
         Average Win: ${avg_win:.2f}
         Average Loss: ${avg_loss:.2f}
         Profit Factor: {abs(avg_win * winning_trades / (avg_loss * losing_trades)):.4f} (if avg_loss != 0)
+
+        TRADING STATS
+        
+        Stop Losses: {self.stop_losses['i']}  | Volume: ${self.stop_losses['volume']:,.2f}  | PnL: ${self.stop_losses['pnl']:,.2f}
+        Take Profits: {self.take_profits['i']}  | Volume: ${self.take_profits['volume']:,.2f}  | PnL: ${self.take_profits['pnl']:,.2f}
+        PnL Limits: {self.pnl_limits['i']}  | Volume: ${self.pnl_limits['volume']:,.2f}  | PnL: ${self.pnl_limits['pnl']:,.2f}
+        Trend Exits: {self.trend_strength_exits['i']}  | Volume: ${self.trend_strength_exits['volume']:,.2f}  | PnL: ${self.trend_strength_exits['pnl']:,.2f}
+        Reversals: {self.reversals['i']}  | Volume: ${self.reversals['volume']:,.2f}  | PnL: ${self.reversals['pnl']:,.2f}
+        Limit Orders: {self.limit_orders['i']}  | Volume: ${self.limit_orders['volume']:,.2f}  | PnL: ${self.limit_orders['pnl']:,.2f}
+        Fees Paid: ${self.fees:,.2f}
+        Total Volume, $: ${self.volume:,.2f}
         """
         
         ax_summary.text(0.05, 0.95, summary_text, transform=ax_summary.transAxes, fontsize=12,
                         verticalalignment='top', fontfamily='monospace',
                         bbox=dict(boxstyle="round,pad=0.5", facecolor="lightgray", alpha=0.8))
 
-        # 4b. Trading Stats + Fees + Key Settings (bottom-right)
+        # 4b. Settings (two columns) (bottom-right)
         ax_stats = fig.add_subplot(gs[2, 1])
         ax_stats.axis('off')
-        stats_text = f"""
-    TRADING STATS
-    
-    Stop Losses: {self.stop_losses['i']}  | Volume: ${self.stop_losses['volume']:,.2f}  | PnL: ${self.stop_losses['pnl']:,.2f}
-    Take Profits: {self.take_profits['i']}  | Volume: ${self.take_profits['volume']:,.2f}  | PnL: ${self.take_profits['pnl']:,.2f}
-    PnL Limits: {self.pnl_limits['i']}  | Volume: ${self.pnl_limits['volume']:,.2f}  | PnL: ${self.pnl_limits['pnl']:,.2f}
-    Trend Exits: {self.trend_strength_exits['i']}  | Volume: ${self.trend_strength_exits['volume']:,.2f}  | PnL: ${self.trend_strength_exits['pnl']:,.2f}
-    Reversals: {self.reversals['i']}  | Volume: ${self.reversals['volume']:,.2f}  | PnL: ${self.reversals['pnl']:,.2f}
-    Limit Orders: {self.limit_orders['i']}  | Volume: ${self.limit_orders['volume']:,.2f}  | PnL: ${self.limit_orders['pnl']:,.2f}
-    Fees Paid: ${self.fees:,.2f}
-    Total Volume, $: ${self.volume:,.2f}
+        # Header
+        ax_stats.text(0.5, 0.98, 'SETTINGS', transform=ax_stats.transAxes, fontsize=12,
+                      fontweight='bold', ha='center', va='top')
 
-    SETTINGS
-    """
-        for key, value in config['SETTINGS'].items():
-            stats_text += f"\n    {key}: {value}"
-        ax_stats.text(0.05, 0.95, stats_text, transform=ax_stats.transAxes, fontsize=11,
+        # Prepare two columns of settings
+        settings_items = list(config['SETTINGS'].items())
+        mid_index = (len(settings_items) + 1) // 2
+        col1_items = settings_items[:mid_index]
+        col2_items = settings_items[mid_index:]
+
+        col1_text = "".join([f"\n    {k}: {v}" for k, v in col1_items])
+        col2_text = "".join([f"\n    {k}: {v}" for k, v in col2_items])
+
+        # Draw both columns
+        ax_stats.text(0.05, 0.93, col1_text, transform=ax_stats.transAxes, fontsize=11,
+                      verticalalignment='top', fontfamily='monospace',
+                      bbox=dict(boxstyle="round,pad=0.5", facecolor="white", alpha=0.8))
+        ax_stats.text(0.55, 0.93, col2_text, transform=ax_stats.transAxes, fontsize=11,
                       verticalalignment='top', fontfamily='monospace',
                       bbox=dict(boxstyle="round,pad=0.5", facecolor="white", alpha=0.8))
         
@@ -918,11 +930,11 @@ class MarketMakingSimulator:
         if self.algo_mode:
             self.check_triggers(price, timestamp, candle_index)
         for ask_order in list(self.ask_orders):
-            if ask_order.is_algo_order and not self.web_close_mode:
-                if self.last_sent_order and self.last_sent_order.order_type == ask_order.order_type:
-                    if self.last_sent_order.price * (1 - ask_spread * self.spread_threshold) <= ask_order.price:
-                        if self.position.total_size < 0:
-                            continue
+            # if ask_order.is_algo_order and not self.web_close_mode:
+            #     if self.last_sent_order and self.last_sent_order.order_type == ask_order.order_type:
+            #         if self.last_sent_order.price * (1 - ask_spread * self.spread_threshold) <= ask_order.price:
+            #             if self.position.total_size < 0:
+            #                 continue
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, df)
@@ -932,11 +944,11 @@ class MarketMakingSimulator:
         if self.algo_mode:
             self.check_triggers(price, timestamp, candle_index)
         for bid_order in list(self.bid_orders):
-            if bid_order.is_algo_order and not self.web_close_mode:
-                if self.last_sent_order and self.last_sent_order.order_type == bid_order.order_type:
-                    if self.position.total_size > 0:
-                        if self.last_sent_order.price * (1 + bid_spread * self.spread_threshold) >= bid_order.price:
-                            continue
+            # if bid_order.is_algo_order and not self.web_close_mode:
+            #     if self.last_sent_order and self.last_sent_order.order_type == bid_order.order_type:
+            #         if self.position.total_size > 0:
+            #             if self.last_sent_order.price * (1 + bid_spread * self.spread_threshold) >= bid_order.price:
+            #                 continue
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, df)
@@ -1855,7 +1867,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_50d.csv'
+    source_name = '1s_BTC_temp.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -1867,7 +1879,7 @@ if __name__ == "__main__":
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=True)
+                                    lite_mode=False)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")

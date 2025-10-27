@@ -1132,12 +1132,14 @@ if __name__ == "__main__":
     client = OKXClient(config['OKX'], config['SETTINGS'], candles=candles)
     q = asyncio.Queue()
     client.run(q)
+    pos = abs(client.get_position())
+    # client.close_position()
     client.cancel_all_orders()
-    # q.put_nowait(('create_order', {'price': 0, 
-    #                                'size': 0.004, 
-    #                                'side': 'buy',
-    #                                'client_id': '1',
-    #                                'reduceOnly': False}))
+    q.put_nowait(('create_order', {'price': 0, 
+                                   'size': pos, 
+                                   'side': 'buy',
+                                   'client_id': '1',
+                                   'reduceOnly': False}))
     # client.test_batch_orders()
     # client.data_fetcher.fetch_historical_data(symbol='SOL', timeframe=0, days=90)
     while True:
