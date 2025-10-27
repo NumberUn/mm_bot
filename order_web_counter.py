@@ -880,8 +880,7 @@ class OrderWebCounter:
                         current_time: pd.Timestamp, 
                         position: float,
                         bid_orders: list[Order],
-                        ask_orders: list[Order],
-                        is_algo_order: bool):
+                        ask_orders: list[Order]):
         """Add new orders to expand the web on the specified side"""
         for o in ask_orders + bid_orders:
             if o.order_subtype in ["take_profit", "trigger", 'trigger_open']:

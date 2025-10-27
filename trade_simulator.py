@@ -669,8 +669,7 @@ class MarketMakingSimulator:
                                                                                   execution_time, 
                                                                                   self.position.total_size,
                                                                                   self.bid_orders,
-                                                                                  self.ask_orders,
-                                                                                  order.is_algo_order)
+                                                                                  self.ask_orders)
         # for o in self.bid_orders:
         #     if o.to_delete:
         #         self.bid_orders.remove(o)
