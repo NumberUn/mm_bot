@@ -271,16 +271,16 @@ class MMBot:
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders
         )
-        self.print(f"New order web for candle:")
-        self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
-        self.print(f"{candle.open=}")
-        self.print(f"{candle.high=}")
-        self.print(f"{candle.low=}")
-        self.print(f"{candle.close=}")
-        self.print(f"{candle.volume=}")
-        self.print(f"{candle.volume_coin=}")
-        self.print(f"{candle.volume_usd=}\n")
-        self.print(f"{self.unpack_prediction(prediction)}")
+        # self.print(f"New order web for candle:")
+        # self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
+        # self.print(f"{candle.open=}")
+        # self.print(f"{candle.high=}")
+        # self.print(f"{candle.low=}")
+        # self.print(f"{candle.close=}")
+        # self.print(f"{candle.volume=}")
+        # self.print(f"{candle.volume_coin=}")
+        # self.print(f"{candle.volume_usd=}\n")
+        # self.print(f"{self.unpack_prediction(prediction)}")
         for o in bid_orders:
             self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
         for o in ask_orders:
@@ -615,6 +615,7 @@ class MMBot:
                 self.print(f"Expanded web for: {o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
             # self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
         # print('\n\n')
+
     @try_exc_async
     async def place_orders(self):
         # 1) Separate regular orders from algo orders
