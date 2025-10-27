@@ -271,6 +271,9 @@ class MMBot:
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders
         )
+        if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
+            return
+            
         # self.print(f"New order web for candle:")
         # self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
         # self.print(f"{candle.open=}")

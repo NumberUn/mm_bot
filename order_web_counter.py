@@ -613,7 +613,7 @@ class OrderWebCounter:
         params_changed = self.compare_params(last_params, self.trade_params)
         if not params_changed and last_params is not None:
             # self.print(f"Parameters unchanged, skipping order creation. Change: {self._calculate_param_change(last_params, self.trade_params):.4f}")
-            return [], []
+            return bid_orders, ask_orders
         
         # Strong trend following strategy
         if abs(prediction.trend_strength) >= self.trend_treshold:
