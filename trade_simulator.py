@@ -308,6 +308,8 @@ class MarketMakingSimulator:
         self.spread_threshold = float(settings['SPREAD_TRESHOLD'])
         self.close_on_weak_trend = True if settings['CLOSE_ON_WEAK_TREND'] == "1" else False
         self.web_close_mode = True if settings['WEB_CLOSE_MODE'] == "1" else False
+        self.replace_web_candles = int(settings['REPLACE_WEB_CANDLES'])
+        self.candles_count = self.replace_web_candles
         self.volume = 0
         self.fees = 0
         self.stop_losses = {'i': 0, 'volume': 0, 'pnl': 0}
@@ -978,6 +980,11 @@ class MarketMakingSimulator:
             # self.position.close_price = price
 
     def simulate_candle(self, candle: Candle, prediction: PredictionResult, df: pd.DataFrame, candle_index: int):
+        if self.candles_count >= self.replace_web_candles:
+            self.candles_count = 0
+        else:
+            self.candles_count += 1
+            return
         """Simulate trading for a single candle"""
         if self.close_on_weak_trend:
             if self.position.total_size > 0:
@@ -1033,7 +1040,6 @@ class MarketMakingSimulator:
         #     # LAST MOVE FROM HIGH TO CLOSE (BIDS)
         #     # self.check_bids(candle.close, candle.timestamp)
         #     self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread)
-        
         self.order_web_counter.update_market_indicators(df, candle_index)
         
         # Indicator-driven recalculation each candle (no regime) or on regime change

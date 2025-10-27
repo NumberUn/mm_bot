@@ -34,6 +34,7 @@ class MMBot:
         self.telegram = Telegram()
         self.bid_orders = []
         self.ask_orders = []
+        self.candles_count = int(settings['REPLACE_WEB_CANDLES'])
         self.client = OKXClient(config['OKX'], settings, self)
         # Initialize prediction module with extremes calculator
         extremes_calc = MarketExtremesCalculator(self.client)
@@ -57,6 +58,7 @@ class MMBot:
         self.spread_threshold = float(settings['SPREAD_TRESHOLD'])
         self.web_close_mode = True if settings['WEB_CLOSE_MODE'] == "1" else False
         self.base_fee = 0.0005
+        self.replace_web_candles = int(settings['REPLACE_WEB_CANDLES'])
             # Order web counter (shared logic with simulator
         self.risk_widen = 1.0
         self.last_sent_order = None
@@ -233,7 +235,11 @@ class MMBot:
     async def count_order_web(self, candle: Candle):
         # Indicator-driven web (simulator strategy)
         # Try to fetch prediction from cache by timestamp
-
+        if self.candles_count >= self.replace_web_candles:
+            self.candles_count = 0
+        else:
+            self.candles_count += 1
+            return
         prediction = self.cache_manager.get_prediction_for_candle(candle)
         df = self.prediction_module.candles_df
         if df is None or df.empty:
@@ -565,7 +571,7 @@ class MMBot:
         if deal['client_id'] == '':
             client_id = 0
         else:
-            int(deal['client_id'])
+            client_id = int(deal['client_id'])
         if deal['side'] == 'buy':
             for o in self.bid_orders:
                 if o.client_id == client_id:

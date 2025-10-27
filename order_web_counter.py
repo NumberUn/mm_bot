@@ -30,6 +30,8 @@ class OrderWebCounter:
         self.max_web_depth = int(settings['MAX_ORDER_WEB'])
         self.mm_web_depth = int(settings['MM_WEB_DEPTH'])
         self.mode = 'mm_mode'
+        self.first_bid_price = 0
+        self.first_ask_price = 0
             # Market state tracking
         self.current_atr = 0.0
         self.bb_upper = 0.0
@@ -658,53 +660,37 @@ class OrderWebCounter:
                 
                 # Check if we have a position (indicating previous executions)
                 gradient_step = max(self.min_size, 2 * params['base_size'] / params['web_depth'])
-                first_bid_price = current_price * (1 - params['profit_spread'] / 2)
-                first_ask_price = current_price * (1 + params['profit_spread'] / 2)
-                if last_executed_order and last_executed_order.order_subtype == 'limit' and abs(position) > self.min_size * 3:
-                    # We have a position - place orders based on last execution
-                    if last_executed_order.order_type == OrderType.BID and position > 0:
-                        # Last execution was a bid (we're long) - place profit-taking ask and market-making bid
-                        first_ask_price = last_executed_order.price * (1 + params['profit_spread'])
-                        if first_ask_price < current_price:
-                            first_ask_price = current_price * (1 + params['ask_spread'])
-                        first_bid_price = current_price * (1 - params['bid_spread'])
-                        # Cap profit-taking size to a fraction of current position to avoid flips
-                        # self.print(f"Last order bid:Profit ask at {first_ask_price:.2f}, Market bid at {first_bid_price:.2f}")
-                    elif last_executed_order.order_type == OrderType.ASK and position < 0:
-                        # Last execution was an ask (we're short) - place profit-taking bid and market-making ask
-                        first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
-                        if first_bid_price > current_price:
-                            first_bid_price = current_price * (1 - params['bid_spread'])
-                        first_ask_price = current_price * (1 + params['ask_spread'])
+                if self.first_bid_price == 0 and self.first_ask_price == 0:
+                    self.first_bid_price = current_price * (1 - params['profit_spread'] / 2)
+                    self.first_ask_price = current_price * (1 + params['profit_spread'] / 2)
+                elif self.first_bid_price > current_price or self.first_ask_price < current_price:
+                    self.first_bid_price = current_price * (1 - params['profit_spread'] / 2)
+                    self.first_ask_price = current_price * (1 + params['profit_spread'] / 2)
+                elif last_executed_order != None:
+                    if abs(position) > self.min_size * 3 and last_executed_order.order_subtype == 'limit':
+                        if last_executed_order.order_type == OrderType.BID and position > 0:
+                            self.first_bid_price = last_executed_order.price * (1 - params['bid_spread'])
+                            self.first_ask_price = last_executed_order.price * (1 + params['profit_spread'])
+                        elif last_executed_order.order_type == OrderType.ASK and position < 0:
+                            self.first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
+                            self.first_ask_price = last_executed_order.price * (1 + params['ask_spread'])
+                # if last_executed_order and last_executed_order.order_subtype == 'limit' and abs(position) > self.min_size * 3:
+                #     # We have a position - place orders based on last execution
+                #     if last_executed_order.order_type == OrderType.BID and position > 0:
+                #         # Last execution was a bid (we're long) - place profit-taking ask and market-making bid
+                #         first_ask_price = last_executed_order.price * (1 + params['profit_spread'])
+                #         if first_ask_price < current_price:
+                #             first_ask_price = current_price * (1 + params['ask_spread'])
+                #         first_bid_price = current_price * (1 - params['bid_spread'])
+                #         # Cap profit-taking size to a fraction of current position to avoid flips
+                #         # self.print(f"Last order bid:Profit ask at {first_ask_price:.2f}, Market bid at {first_bid_price:.2f}")
+                #     elif last_executed_order.order_type == OrderType.ASK and position < 0:
+                #         # Last execution was an ask (we're short) - place profit-taking bid and market-making ask
+                #         first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
+                #         if first_bid_price > current_price:
+                #             first_bid_price = current_price * (1 - params['bid_spread'])
+                #         first_ask_price = current_price * (1 + params['ask_spread'])
                         # self.print(f"Last order ask: Profit bid at {first_bid_price:.2f}, Market ask at {first_ask_price:.2f}")
-                    # No position - initial web placement
-                    
-                    # self.print(f"FLAT position: Initial bid at {first_bid_price:.2f}, ask at {first_ask_price:.2f}")
-                    # Calculate base spacing using ATR for additional orders
-                    # base_spacing = self.current_atr * 0.1 if self.current_atr > 0 else current_price * 0.001
-                    # Create bid orders (below first_bid_price)
-                # BIDS
-                # for i in range(web_depth):
-                #     if i == 0:
-                #         # First bid at calculated price
-                #         bid_price = first_bid_price
-                #         last_bid_price = first_bid_price
-                #     else:
-                #         # Progressive spacing for additional bids
-                #         bid_price = last_bid_price * (1 - params['bid_spread'])
-                #         last_bid_price = bid_price
-
-                #     # Create bid order
-                #     bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, params['web_depth'], self.mm_gradient_factor)
-                #     bid_order = Order(
-                #         client_id=self.next_order_id,
-                #         order_type=OrderType.BID,
-                #         price=bid_price,
-                #         size=min(bid_size, 2 * params['base_size']),
-                #         timestamp=current_time
-                #     )
-                #     bid_orders.append(bid_order)
-                #     self.next_order_id += 1
                 tot_size = abs(position)
                 cut_web_depth = 0
                 if position < 0:
@@ -712,8 +698,8 @@ class OrderWebCounter:
                     for i in range(web_depth):
                         if i == 0:
                             # First bid at calculated price
-                            bid_price = first_bid_price
-                            last_bid_price = first_bid_price
+                            bid_price = self.first_bid_price
+                            last_bid_price = self.first_bid_price
                         else:
                             # Progressive spacing for additional bids
                             bid_price = last_bid_price * (1 - params['bid_spread'])
@@ -752,8 +738,8 @@ class OrderWebCounter:
                     for i in range(web_depth - cut_web_depth):
                         if i == 0:
                             # First ask at calculated price
-                            ask_price = first_ask_price
-                            last_ask_price = first_ask_price
+                            ask_price = self.first_ask_price
+                            last_ask_price = self.first_ask_price
                         else:
                             # Progressive spacing for additional asks
                             ask_price = last_ask_price * (1 + params['ask_spread'])
@@ -775,8 +761,8 @@ class OrderWebCounter:
                     for i in range(web_depth):
                         if i == 0:
                             # First ask at calculated price
-                            ask_price = first_ask_price
-                            last_ask_price = first_ask_price
+                            ask_price = self.first_ask_price
+                            last_ask_price = self.first_ask_price
                         else:
                             # Progressive spacing for additional asks
                             ask_price = last_ask_price * (1 + params['ask_spread'])
@@ -815,8 +801,8 @@ class OrderWebCounter:
                     for i in range(min(web_depth - cut_web_depth, 0)):
                         if i == 0:
                             # First bid at calculated price
-                            bid_price = first_bid_price
-                            last_bid_price = first_bid_price
+                            bid_price = self.first_bid_price
+                            last_bid_price = self.first_bid_price
                         else:
                             # Progressive spacing for additional bids
                             bid_price = last_bid_price * (1 - params['bid_spread'])
@@ -836,8 +822,8 @@ class OrderWebCounter:
                     #FLAT POSITION
                     for i in range(web_depth):
                         if i == 0:
-                            bid_price = first_bid_price
-                            last_bid_price = first_bid_price
+                            bid_price = self.first_bid_price
+                            last_bid_price = self.first_bid_price
                         else:
                             bid_price = last_bid_price * (1 - params['bid_spread'])
                             last_bid_price = bid_price
@@ -854,8 +840,8 @@ class OrderWebCounter:
                         self.next_order_id += 1
                     for i in range(web_depth):
                         if i == 0:
-                            ask_price = first_ask_price
-                            last_ask_price = first_ask_price
+                            ask_price = self.first_ask_price
+                            last_ask_price = self.first_ask_price
                         else:
                             ask_price = last_ask_price * (1 + params['ask_spread'])
                             last_ask_price = ask_price
