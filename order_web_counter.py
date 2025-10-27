@@ -61,6 +61,7 @@ class OrderWebCounter:
             # Order management
         self.next_order_id = last_id + 1
         self.min_size = min_size
+        self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
         self.params_treshold = float(settings['PARAMS_TRESHOLD'])
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.stop_loss = float(settings['STOP_LOSS'])
@@ -102,15 +103,15 @@ class OrderWebCounter:
 
         # Trend influence: widen side against the trend, tighten with trend
         # trend_strength in [-1, 1]
+        abs_trend = min(1, abs(trend_strength))
         if trend_strength >= 0:
             # Uptrend: bids tighter, asks wider
-            bid_spread *= 1.0 - min(0.4, trend_strength * self.trend_spread_influence)
-            ask_spread *= 1.0 + min(0.8, trend_strength * self.trend_spread_influence)
+            bid_spread *= 1.0 - min(0.4, abs_trend * self.trend_spread_influence)
+            ask_spread *= 1.0 + min(0.8, abs_trend * self.trend_spread_influence)
         else:
             # Downtrend: asks tighter, bids wider
-            down = abs(trend_strength)
-            ask_spread *= 1.0 - min(0.4, down * self.trend_spread_influence)
-            bid_spread *= 1.0 + min(0.8, down * self.trend_spread_influence)
+            ask_spread *= 1.0 - min(0.4, abs_trend * self.trend_spread_influence)
+            bid_spread *= 1.0 + min(0.8, abs_trend * self.trend_spread_influence)
 
         # Bollinger position influence: near upper band widen asks, near lower widen bids
         bb_bias = (self.bb_position - 0.5) * 2.0  # [-1,1]
@@ -342,7 +343,7 @@ class OrderWebCounter:
         open_base_size = params['max_position'] / self.open_web_depth
         open_gradient_step = max(self.min_size, 2 * open_base_size / self.open_web_depth)
         if prediction.trend_strength >= self.trend_treshold:  # Strong uptrend
-            if position > 10 * self.min_size:
+            if position > self.min_size_treshold:
                 return [], []
             # Create bid orders above resistance to ride the trend
             resistance_price = prediction.resistance
@@ -350,7 +351,7 @@ class OrderWebCounter:
             distance = resistance_price - current_price
             start_price = current_price + distance * self.stop_loss_start
             finish_price = current_price + distance * self.stop_loss_treshold
-            if position <= 10 * self.min_size:
+            if position <= self.min_size_treshold:
                 if position < 0:
                     close_order = Order(
                         client_id=self.next_order_id,
@@ -404,7 +405,7 @@ class OrderWebCounter:
                         asks.append(order)
                 return bids, asks
         elif prediction.trend_strength <= -self.trend_treshold:  # Strong downtrend
-            if position < -10 * self.min_size:
+            if position < -self.min_size_treshold:
                 return [], []
             # Create ask orders below support to ride the trend down
             # self.print(f"Strong downtrend detected. Creating ask web below support: {finish_price}")
@@ -413,7 +414,7 @@ class OrderWebCounter:
             distance = current_price - prediction.support
             start_price = current_price - distance * self.stop_loss_start
             finish_price = current_price - distance * self.stop_loss_treshold
-            if position >= 10 * self.min_size:
+            if position >= self.min_size_treshold:
                 if position > 0:
                     close_order = Order(
                         client_id=self.next_order_id,
@@ -667,7 +668,7 @@ class OrderWebCounter:
                     self.first_bid_price = current_price * (1 - params['profit_spread'] / 2)
                     self.first_ask_price = current_price * (1 + params['profit_spread'] / 2)
                 elif last_executed_order != None:
-                    if abs(position) > self.min_size * 3 and last_executed_order.order_subtype == 'limit':
+                    if abs(position) > self.min_size_treshold and last_executed_order.order_subtype == 'limit':
                         if last_executed_order.order_type == OrderType.BID and position > 0:
                             self.first_bid_price = last_executed_order.price * (1 - params['bid_spread'])
                             self.first_ask_price = last_executed_order.price * (1 + params['profit_spread'])
@@ -693,7 +694,7 @@ class OrderWebCounter:
                         # self.print(f"Last order ask: Profit bid at {first_bid_price:.2f}, Market ask at {first_ask_price:.2f}")
                 tot_size = abs(position)
                 cut_web_depth = 0
-                if position < 0:
+                if position < -self.min_size_treshold:
                     #CLOSE SHORT POSITION
                     for i in range(web_depth):
                         if i == 0:
@@ -713,6 +714,8 @@ class OrderWebCounter:
                             size=size,
                             timestamp=current_time
                         )
+                        if size == 0:
+                            self.print(f"{size=} {bid_size=} {tot_size=} {bid_price=} {position=} {i=}")
                         bid_orders.append(bid_order)
                         self.next_order_id += 1
                         tot_size -= size
@@ -733,6 +736,8 @@ class OrderWebCounter:
                             timestamp=current_time
                         )
                         bid_orders.append(bid_order)
+                        if bid_size == 0:
+                            self.print(f"{bid_size=} {bid_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
                         self.next_order_id += 1
                     # OPEN REGULAR ASK WEB FOR LAST PLACES
                     for i in range(web_depth - cut_web_depth):
@@ -753,10 +758,12 @@ class OrderWebCounter:
                             timestamp=current_time
                         )
                         ask_orders.append(ask_order)
+                        if ask_size == 0:
+                            self.print(f"{ask_size=} {ask_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
                         self.next_order_id += 1
                     return bid_orders, ask_orders
                 # Create ask orders (above first_ask_price)
-                elif position > 0:
+                elif position > self.min_size_treshold:
                     #CLOSE LONG POSITION
                     for i in range(web_depth):
                         if i == 0:
@@ -778,6 +785,8 @@ class OrderWebCounter:
                         )
                         ask_orders.append(ask_order)
                         self.next_order_id += 1
+                        if ask_size == 0:
+                            self.print(f"{ask_size=} {ask_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
                         tot_size -= size
                         cut_web_depth += 1
                         if tot_size == 0:
@@ -796,6 +805,8 @@ class OrderWebCounter:
                             timestamp=current_time
                         )
                         ask_orders.append(ask_order)
+                        if ask_size == 0:
+                            self.print(f"{ask_size=} {ask_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
                         self.next_order_id += 1
                     # OPEN REGULAR BID WEB FOR LAST PLACES
                     for i in range(min(web_depth - cut_web_depth, 0)):
@@ -817,6 +828,8 @@ class OrderWebCounter:
                             timestamp=current_time
                         )
                         bid_orders.append(bid_order)
+                        if bid_size == 0:
+                            self.print(f"{bid_size=} {bid_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
                         self.next_order_id += 1
                 else:
                     #FLAT POSITION
@@ -837,6 +850,8 @@ class OrderWebCounter:
                             timestamp=current_time
                         )
                         bid_orders.append(bid_order)
+                        if bid_size == 0:
+                            self.print(f"{bid_size=} {bid_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
                         self.next_order_id += 1
                     for i in range(web_depth):
                         if i == 0:
@@ -855,6 +870,8 @@ class OrderWebCounter:
                             timestamp=current_time
                         )
                         ask_orders.append(ask_order)
+                        if ask_size == 0:
+                            self.print(f"{ask_size=} {ask_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
                         self.next_order_id += 1
                 return bid_orders, ask_orders
         return [], []

@@ -672,12 +672,17 @@ class MarketMakingSimulator:
                                                                                   self.position.total_size,
                                                                                   self.bid_orders,
                                                                                   self.ask_orders)
+        if abs(self.position.total_size) <= self.min_size:
+            self.position.total_size = 0
+            self.position.avg_entry_price = 0.0
+            self.position.total_cost = 0.0
+            self.position.last_update_time = execution_time
         # for o in self.bid_orders:
         #     if o.to_delete:
         #         self.bid_orders.remove(o)
         # for o in self.ask_orders:
         #     if o.to_delete:
-        #         self.ask_orders.remove(o)
+                # self.ask_orders.remove(o)
         # self.print(f"pos: {self.position.total_size}")
         # self.print(f"Updated order web:")
         # self.print(f"Cur px: {current_price}")
