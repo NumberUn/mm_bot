@@ -452,7 +452,7 @@ class MMBot:
             return
         price = orderbook['asks'][0][0]
         for o in self.bid_orders:
-            # if o.is_algo_order:
+            if o.trigger_price:
             #     if not self.web_close_mode:
             #         if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
             #             if self.order_web_counter.trade_params:
@@ -484,7 +484,7 @@ class MMBot:
                         self.client.position['top_pnl'] = 0
         price = orderbook['bids'][0][0]
         for o in self.ask_orders:
-            # if o.is_algo_order:
+            if o.trigger_price:
             #     if not self.web_close_mode:
             #         if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
             #             if self.order_web_counter.trade_params:

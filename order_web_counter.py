@@ -336,9 +336,9 @@ class OrderWebCounter:
         asks = []
         bids = []
         close_base_size = params['max_position'] / self.max_web_depth
-        close_gradient_step = 2 * close_base_size / self.max_web_depth
+        close_gradient_step = max(self.min_size, 2 * close_base_size / self.max_web_depth)
         open_base_size = params['max_position'] / self.open_web_depth
-        open_gradient_step = 2 * open_base_size / self.open_web_depth
+        open_gradient_step = max(self.min_size, 2 * open_base_size / self.open_web_depth)
         if prediction.trend_strength >= self.trend_treshold:  # Strong uptrend
             if position > 10 * self.min_size:
                 return [], []
@@ -657,7 +657,7 @@ class OrderWebCounter:
                     return [], []
                 
                 # Check if we have a position (indicating previous executions)
-                gradient_step = 2 * params['base_size'] / params['web_depth']
+                gradient_step = max(self.min_size, 2 * params['base_size'] / params['web_depth'])
                 first_bid_price = current_price * (1 - params['profit_spread'] / 2)
                 first_ask_price = current_price * (1 + params['profit_spread'] / 2)
                 # if last_executed_order and abs(position) > self.min_size * 3:
@@ -890,7 +890,7 @@ class OrderWebCounter:
         web_depth = int((len(ask_orders) + len(bid_orders)) / 2) + 1
         if web_depth == 0:
             return bid_orders, ask_orders
-        gradient_step = 2 * params['base_size'] / web_depth
+        gradient_step = max(self.min_size, 2 * params['base_size'] / web_depth)
         if side == OrderType.BID:
             new_ask_price = order_price * (1 + params['profit_spread'])
             index = int(web_depth - len(ask_orders)) 
