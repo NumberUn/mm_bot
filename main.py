@@ -294,7 +294,7 @@ class MMBot:
             self.ask_orders = ask_orders
             await self.place_orders()
         elif not bid_orders and not ask_orders:
-            if self.min_size * 3 < abs(self.client.get_position()) < -self.min_size * 3:
+            if self.min_size * 5 < abs(self.client.get_position()):
                 self.client.cancel_all_orders()
             # self.client.cancel_all_orders()
 
