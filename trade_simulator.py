@@ -898,26 +898,31 @@ class MarketMakingSimulator:
         # 4b. Settings (two columns) (bottom-right)
         ax_stats = fig.add_subplot(gs[2, 1])
         ax_stats.axis('off')
-        # Header
-        ax_stats.text(0.5, 0.98, 'SETTINGS', transform=ax_stats.transAxes, fontsize=12,
-                      fontweight='bold', ha='center', va='top')
-
-        # Prepare two columns of settings
+        # Prepare two columns of settings inside a single text box to avoid overlap
         settings_items = list(config['SETTINGS'].items())
         mid_index = (len(settings_items) + 1) // 2
         col1_items = settings_items[:mid_index]
         col2_items = settings_items[mid_index:]
 
-        col1_text = "".join([f"\n    {k}: {v}" for k, v in col1_items])
-        col2_text = "".join([f"\n    {k}: {v}" for k, v in col2_items])
+        col1_lines = [f"{k}: {v}" for k, v in col1_items]
+        col2_lines = [f"{k}: {v}" for k, v in col2_items]
+        pad_width = (max((len(line) for line in col1_lines), default=0) + 4)
+        combined_lines = []
+        max_rows = max(len(col1_lines), len(col2_lines))
+        for i in range(max_rows):
+            left = col1_lines[i] if i < len(col1_lines) else ""
+            right = col2_lines[i] if i < len(col2_lines) else ""
+            combined_lines.append("    " + left.ljust(pad_width) + right)
+        combined_text = "\n" + "\n".join(combined_lines)
 
-        # Draw both columns
-        ax_stats.text(0.05, 0.93, col1_text, transform=ax_stats.transAxes, fontsize=11,
+        # Draw combined settings box first
+        ax_stats.text(0.03, 0.93, combined_text, transform=ax_stats.transAxes, fontsize=11,
                       verticalalignment='top', fontfamily='monospace',
-                      bbox=dict(boxstyle="round,pad=0.5", facecolor="white", alpha=0.8))
-        ax_stats.text(0.55, 0.93, col2_text, transform=ax_stats.transAxes, fontsize=11,
-                      verticalalignment='top', fontfamily='monospace',
-                      bbox=dict(boxstyle="round,pad=0.5", facecolor="white", alpha=0.8))
+                      bbox=dict(boxstyle="round,pad=0.5", facecolor="white", alpha=0.85))
+
+        # Header on top, drawn last so it's not covered
+        ax_stats.text(0.5, 0.98, 'SETTINGS', transform=ax_stats.transAxes, fontsize=12,
+                      fontweight='bold', ha='center', va='top', zorder=10)
         
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
         # plt.show()
@@ -1866,7 +1871,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = '1s_BTC_temp.csv'
+    source_name = 'historical_1s_BTC_102d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -1878,7 +1883,7 @@ if __name__ == "__main__":
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=False)
+                                    lite_mode=True)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")

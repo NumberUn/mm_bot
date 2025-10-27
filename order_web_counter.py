@@ -660,22 +660,22 @@ class OrderWebCounter:
                 gradient_step = max(self.min_size, 2 * params['base_size'] / params['web_depth'])
                 first_bid_price = current_price * (1 - params['profit_spread'] / 2)
                 first_ask_price = current_price * (1 + params['profit_spread'] / 2)
-                # if last_executed_order and abs(position) > self.min_size * 3:
-                #     # We have a position - place orders based on last execution
-                #     if last_executed_order.order_type == OrderType.BID and position > 0:
-                #         # Last execution was a bid (we're long) - place profit-taking ask and market-making bid
-                #         first_ask_price = last_executed_order.price * (1 + params['profit_spread'])
-                #         if first_ask_price < current_price:
-                #             first_ask_price = current_price * (1 + params['ask_spread'])
-                #         first_bid_price = current_price * (1 - params['bid_spread'])
-                #         # Cap profit-taking size to a fraction of current position to avoid flips
-                #         # self.print(f"Last order bid:Profit ask at {first_ask_price:.2f}, Market bid at {first_bid_price:.2f}")
-                #     elif last_executed_order.order_type == OrderType.ASK and position < 0:
-                #         # Last execution was an ask (we're short) - place profit-taking bid and market-making ask
-                #         first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
-                #         if first_bid_price > current_price:
-                #             first_bid_price = current_price * (1 - params['bid_spread'])
-                #         first_ask_price = current_price * (1 + params['ask_spread'])
+                if last_executed_order and last_executed_order.order_subtype == 'limit' and abs(position) > self.min_size * 3:
+                    # We have a position - place orders based on last execution
+                    if last_executed_order.order_type == OrderType.BID and position > 0:
+                        # Last execution was a bid (we're long) - place profit-taking ask and market-making bid
+                        first_ask_price = last_executed_order.price * (1 + params['profit_spread'])
+                        if first_ask_price < current_price:
+                            first_ask_price = current_price * (1 + params['ask_spread'])
+                        first_bid_price = current_price * (1 - params['bid_spread'])
+                        # Cap profit-taking size to a fraction of current position to avoid flips
+                        # self.print(f"Last order bid:Profit ask at {first_ask_price:.2f}, Market bid at {first_bid_price:.2f}")
+                    elif last_executed_order.order_type == OrderType.ASK and position < 0:
+                        # Last execution was an ask (we're short) - place profit-taking bid and market-making ask
+                        first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
+                        if first_bid_price > current_price:
+                            first_bid_price = current_price * (1 - params['bid_spread'])
+                        first_ask_price = current_price * (1 + params['ask_spread'])
                         # self.print(f"Last order ask: Profit bid at {first_bid_price:.2f}, Market ask at {first_ask_price:.2f}")
                     # No position - initial web placement
                     

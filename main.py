@@ -273,7 +273,7 @@ class MMBot:
         )
         if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
             return
-            
+
         # self.print(f"New order web for candle:")
         # self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
         # self.print(f"{candle.open=}")
@@ -562,32 +562,28 @@ class MMBot:
         # if self.web_close_mode:
         #     return
         # Anchor last executed order for shared web logic
-        side = OrderType.BID if deal['side'] == 'buy' else OrderType.ASK
         if deal['client_id'] == '':
             client_id = 0
         else:
             int(deal['client_id'])
-        self.last_executed_order = Order(
-            client_id=client_id,
-            order_id=deal['order_id'],
-            order_type=side,
-            price=deal['expect_price'],
-            size=deal['expect_amount_coin'],
-            timestamp=deal['datetime_exchange'],
-            execution_price=deal['factual_price'],
-            execution_timestamp=pd.Timestamp.now(),
-            executed=True
-        )
-        if side == OrderType.BID:
+        if deal['side'] == 'buy':
             for o in self.bid_orders:
-                if o.client_id == self.last_executed_order.client_id:
+                if o.client_id == client_id:
                     self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
+                    self.last_executed_order = o
+                    o.executed = True
+                    o.execution_price = deal['factual_price']
+                    o.execution_timestamp = pd.Timestamp.now()
                     self.bid_orders.remove(o)
                     break
-        elif side == OrderType.ASK:
+        else:
             for o in self.ask_orders:
-                if o.client_id == self.last_executed_order.client_id:
+                if o.client_id == client_id:
                     self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
+                    self.last_executed_order = o
+                    o.executed = True
+                    o.execution_price = deal['factual_price']
+                    o.execution_timestamp = pd.Timestamp.now()
                     self.ask_orders.remove(o)
                     break
 
@@ -598,7 +594,7 @@ class MMBot:
         position_btc = float(self.client.get_position())
 
         self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(
-                        side, 
+                        deal['side'], 
                         deal['factual_amount_coin'],
                         deal['factual_price'], 
                         deal['timestamp'], 
