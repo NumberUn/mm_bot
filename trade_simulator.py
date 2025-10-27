@@ -1087,6 +1087,9 @@ class MarketMakingSimulator:
                 # self.print(f"Position avg entry price: {self.position.avg_entry_price}")
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
+        elif abs(self.position.total_size) < self.min_size * 5:
+            self.bid_orders = []
+            self.ask_orders = []
 
     def get_results(self) -> TradingResult:
         """Calculate and return final trading results"""

@@ -818,7 +818,7 @@ class OKXClient:
                     if result['client_id'] != '':
                         self.print(f"order deleted: {result['client_id']} {result['expect_price']} {result['expect_amount_coin']} {result['side']}")
                         if self.bot:
-                            self.print(f"{self.bot.take_profit_order=}")
+                            # self.print(f"{self.bot.take_profit_order=}")
                             if result['client_id'] == str(self.bot.take_profit_order['client_id']):
                                 self.bot.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
                     self.orders.pop(order['ordId'], None)
