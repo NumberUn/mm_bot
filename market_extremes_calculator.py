@@ -10,6 +10,7 @@ import traceback
 import json
 import os
 from datetime import timedelta
+from core.enums import timeframe_weights, indicators_params 
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -20,7 +21,7 @@ class MarketExtremesCalculator:
     Calculates long-term market extremes for proper indicator normalization.
     Fetches 1 year of historical data and calculates percentiles for all indicators.
     """
-    data_timespan = {'1s': 90,
+    data_timespan = {'1s': 133,
                     '1m': 365,
                     '3m': 365,
                     '5m': 365,
@@ -45,27 +46,15 @@ class MarketExtremesCalculator:
         self.normalized_values_splashes = {}
         
         # Indicator parameters (same as prediction module)
+        self.indicators_params = indicators_params
         if self.timeframe == 0:
-            self.indicators_params = {
-                'short': 20 * self.sec_candle_multiplier,
-                'medium': 60 * self.sec_candle_multiplier,
-                'long': 120 * self.sec_candle_multiplier,
-                'macd_signal': 9 * self.sec_candle_multiplier
-            }
-        else:
-            self.indicators_params = {
-                'short': 20,
-                'medium': 60,
-                'long': 120,
-                'macd_signal': 9
-            }
+            self.indicators_params['short'] *= self.sec_candle_multiplier
+            self.indicators_params['medium'] *= self.sec_candle_multiplier
+            self.indicators_params['long'] *= self.sec_candle_multiplier
+            self.indicators_params['macd_signal'] *= self.sec_candle_multiplier
         
         # Timeframe weights (same as prediction module)
-        self.timeframe_weights = {
-            'short': 0.5,
-            'medium': 0.3,
-            'long': 0.2
-        }
+        self.timeframe_weights = timeframe_weights
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -788,3 +777,14 @@ class MarketExtremesCalculator:
             traceback.print_exc()
             self.print(f"Error loading extremes: {e}")
             return False
+
+if __name__ == "__main__":
+    import configparser
+    import sys
+    from clients.okx import OKXClient
+    config = configparser.ConfigParser()
+    config.read(sys.argv[1], "utf-8")
+    settings = config['SETTINGS']
+    client = OKXClient(config['OKX'], config['SETTINGS'])
+    extremes_calculator = MarketExtremesCalculator(client)
+    extremes_calculator.fetch_and_calculate_extremes(symbol="BTC", timeframe="1s")

@@ -18,6 +18,18 @@ timeframes = {
     720: '12H',
     1440: '1D'}
 
+timeframe_weights = {
+    'short': 0.1,
+    'medium': 0.3,
+    'long': 0.6
+}
+
+indicators_params = {
+    'short': 20,
+    'medium': 60,
+    'long': 120,
+    'macd_signal': 9
+}
 
 class MarketRegime(Enum):
     FLAT = "flat"

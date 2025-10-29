@@ -3,7 +3,7 @@ import pandas as pd
 from typing import List, Dict
 import configparser
 import sys
-from core.enums import PredictionResult, MarketRegime, PredictionEvaluation, Candle, timeframes
+from core.enums import PredictionResult, MarketRegime, indicators_params, Candle, timeframes, timeframe_weights
 import datetime
 import inspect
 import math
@@ -21,20 +21,12 @@ class PredictionModule:
         self.timeframe = int(settings['TIMEFRAME'])  # 3-minute candles
         self.sec_candle_multiplier = int(settings['SEC_CANDLE_MULTIPLIER'])
         self.coin = settings['COIN']
+        self.indicators_params = indicators_params
         if self.timeframe == 0:
-            self.indicators_params = {
-                'short': 20 * self.sec_candle_multiplier,
-                'medium': 60 * self.sec_candle_multiplier,
-                'long': 120 * self.sec_candle_multiplier,
-                'macd_signal': 9 * self.sec_candle_multiplier
-            }
-        else:
-            self.indicators_params = {
-                'short': 20,
-                'medium': 60,
-                'long': 120,
-                'macd_signal': 9
-            }
+            self.indicators_params['short'] *= self.sec_candle_multiplier
+            self.indicators_params['medium'] *= self.sec_candle_multiplier
+            self.indicators_params['long'] *= self.sec_candle_multiplier
+            self.indicators_params['macd_signal'] *= self.sec_candle_multiplier
         self.candles_df = self.get_start_candles_dataframe(candles)
         self.last_prediction = None
         self.prediction_history = []
@@ -73,11 +65,7 @@ class PredictionModule:
         }
         
         # Multi-timeframe sub-weights - using correct keys
-        self.timeframe_weights = {
-            'short': 0.1,
-            'medium': 0.3,
-            'long': 0.6
-        }
+        self.timeframe_weights = timeframe_weights
 
         # Volatility score weights
         self.volatility_score_weights = {
