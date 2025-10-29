@@ -40,13 +40,16 @@ class PredictionModule:
         max_acceleration_window = self.indicators_params['long'] * 3  # 360
         max_rsi_divergence_window = self.indicators_params['medium'] * 2  # 120
         max_macd_momentum_window = self.indicators_params['macd_signal'] * 2  # 18
-        
+        self.print(f"PREDICTION MODULE: max_acceleration_window: {max_acceleration_window}")
+        self.print(f"PREDICTION MODULE: max_rsi_divergence_window: {max_rsi_divergence_window}")
+        self.print(f"PREDICTION MODULE: max_macd_momentum_window: {max_macd_momentum_window}")
         self.lookback_size = max(
             max(self.indicators_params.values()),  # Basic indicators: 120
             max_acceleration_window,  # 360
             max_rsi_divergence_window,  # 120
             max_macd_momentum_window  # 18
         )
+        self.print(f"lookback_size: {self.lookback_size}")
         # Single timeframe configuration - 3min candles only
         self.debug = False
         
