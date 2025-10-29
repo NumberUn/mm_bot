@@ -622,7 +622,7 @@ class OrderWebCounter:
                     return [], []
         params_changed = self.compare_params(last_params, self.trade_params)
         if not params_changed and last_params is not None:
-            # self.print(f"Parameters unchanged, skipping order creation. Change: {self._calculate_param_change(last_params, self.trade_params):.4f}")
+            self.print(f"Parameters unchanged, skipping order creation. Change: {self._calculate_param_change(last_params, self.trade_params):.4f}")
             return bid_orders, ask_orders
         # return [], [] # TEMPORARILY DISABLED
         # Apply orderbook depth-based spread adjustment
@@ -630,18 +630,24 @@ class OrderWebCounter:
         bids = True
         asks = True
         if prediction.trend_strength >= self.trend_prev_threshold:
+            self.print(f"prediction.trend_strength >= self.trend_prev_threshold")
             asks = False
         elif -prediction.trend_strength >= self.trend_prev_threshold:
             bids = False
+            self.print(f"-prediction.trend_strength >= self.trend_prev_threshold")
         if prediction.volatility_score <= self.vol_prev_threshold:
             if position > self.min_size_treshold:
+                self.print(f"position > self.min_size_treshold")
                 bids = False
             elif position < -self.min_size_treshold:
                 asks = False
+                self.print(f"position < -self.min_size_treshold")
             elif abs(position) < self.min_size_treshold:
+                self.print(f"abs(position) < self.min_size_treshold")
                 bids = False
                 asks = False
-
+        self.print(f"bid_orders: {bid_orders}")
+        self.print(f"ask_orders: {ask_orders}")
         bid_orders = []
         ask_orders = []
         
