@@ -667,14 +667,14 @@ class MMBot:
                 for o in self.bid_orders:
                     if str(o.client_id) == order['clOrdId']:
                         o.placed = True
-                        self.print(f"Order {o.order_type} {o.price} {o.size} placed")
+                        # self.print(f"Order {o.order_type} {o.price} {o.size} placed")
                         o.order_id = order['ordId']
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
                         break
                 for o in self.ask_orders:
                     if str(o.client_id) == order['clOrdId']:
                         o.placed = True
-                        self.print(f"Order {o.order_type} {o.price} {o.size} placed")
+                        # self.print(f"Order {o.order_type} {o.price} {o.size} placed")
                         o.order_id = order['ordId']
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
                         break
