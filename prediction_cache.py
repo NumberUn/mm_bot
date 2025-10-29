@@ -193,7 +193,12 @@ class PredictionCacheManager:
         # Fetch from OKX by days span
         timeframe = int(self.settings.get('TIMEFRAME', 0))
         span_s = max(1, int((end_ts.value - start_ts.value) // 1_000_000_000 + self._lookback_size()))
+        print(f"PREDICTION CACHE: start_ts: {start_ts}")
+        print(f"PREDICTION CACHE: end_ts: {end_ts}")
+        print(f"PREDICTION CACHE: lookback_size: {self._lookback_size()}")
+        print(f"PREDICTION CACHE: span_s: {span_s}")
         days = max(0.001, span_s / 86400.0)
+        print(f"PREDICTION CACHE: days: {days}")
         if days > 1:
             print(f"PREDICTION CACHE: fetching candles from OKX")
             candles = self.okx_client.get_candles(timeframe=timeframe, days=days)
