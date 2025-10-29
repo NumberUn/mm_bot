@@ -787,4 +787,10 @@ if __name__ == "__main__":
     settings = config['SETTINGS']
     client = OKXClient(config['OKX'], config['SETTINGS'])
     extremes_calculator = MarketExtremesCalculator(client)
-    extremes_calculator.fetch_and_calculate_extremes(symbol="BTC", timeframe="1s")
+    extremes = extremes_calculator.fetch_and_calculate_extremes(symbol="BTC", timeframe="1s")
+    if extremes:
+        print("Market extremes calculated successfully")
+        # Save for future use
+        extremes_calculator.save_extremes_to_file(timeframe="1s")
+    else:
+        print("WARNING: Could not calculate market extremes. Using raw values.")
