@@ -22,13 +22,13 @@ class PredictionModule:
         self.sec_candle_multiplier = int(settings['SEC_CANDLE_MULTIPLIER'])
         self.coin = settings['COIN']
         self.indicators_params = indicators_params.copy()
-        self.print(f"PREDICTION MODULE: indicators_params: {self.indicators_params}")
+        # self.print(f"PREDICTION MODULE: indicators_params: {self.indicators_params}")
         if self.timeframe == 0:
             self.indicators_params['short'] *= self.sec_candle_multiplier
             self.indicators_params['medium'] *= self.sec_candle_multiplier
             self.indicators_params['long'] *= self.sec_candle_multiplier
             self.indicators_params['macd_signal'] *= self.sec_candle_multiplier
-        self.print(f"PREDICTION MODULE: indicators_params after multiplier: {self.indicators_params}")
+        # self.print(f"PREDICTION MODULE: indicators_params after multiplier: {self.indicators_params}")
         self.candles_df = self.get_start_candles_dataframe(candles)
         self.last_prediction = None
         self.prediction_history = []
