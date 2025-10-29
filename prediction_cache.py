@@ -217,6 +217,7 @@ class PredictionCacheManager:
             last_dt = pd.to_datetime(last_db_ts, unit='ms')
             start_ts = last_dt - pd.Timedelta(seconds=lookback)
         # Ensure we have candles for [start_ts, end_ts]
+        print(f"PREDICTION CACHE: ensuring candles for {start_ts} to {end_ts}")
         self._ensure_candles(start_ts, end_ts, historical_df)
         # Precompute missing predictions between last_db_ts and end
         df = self.prediction_module.candles_df
