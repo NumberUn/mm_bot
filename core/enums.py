@@ -28,7 +28,7 @@ indicators_params = {
     'short': 20,
     'medium': 60,
     'long': 120,
-    'macd_signal': 60
+    'macd_signal': 80
 }
 
 class MarketRegime(Enum):
