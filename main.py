@@ -65,13 +65,14 @@ class MMBot:
         self.last_sent_order = None
             # Last executed order for web anchoring
         self.last_executed_order = self.get_last_order()
-        # if self.last_executed_order:
-        #     self.print(f"""Last executed order: 
-        #                     {self.last_executed_order.order_type} 
-        #                     {self.last_executed_order.price} 
-        #                     {self.last_executed_order.size} 
-        #                     {self.last_executed_order.client_id}
-        #                     {self.last_executed_order.order_id}""")
+        if self.last_executed_order:
+            self.print(f"""Last executed order: 
+                            {self.last_executed_order.order_type} 
+                            {self.last_executed_order.price} 
+                            {self.last_executed_order.size} 
+                            {self.last_executed_order.client_id}
+                            {self.last_executed_order.order_id}""")
+            self.print(f"Order subtype: {self.last_executed_order.order_subtype}")
         last_id = int(self.last_executed_order.client_id) if self.last_executed_order else 0
         self.order_web_counter = OrderWebCounter(
             prediction_module=self.prediction_module, 
@@ -563,6 +564,7 @@ class MMBot:
             execution_timestamp=last_deal[0],
             executed=True,
             placed=True,
+            order_subtype=last_deal[8],
             to_delete=False)
         return self.last_executed_order
 
