@@ -21,7 +21,7 @@ class PredictionModule:
         self.timeframe = int(settings['TIMEFRAME'])  # 3-minute candles
         self.sec_candle_multiplier = int(settings['SEC_CANDLE_MULTIPLIER'])
         self.coin = settings['COIN']
-        self.indicators_params = indicators_params
+        self.indicators_params = indicators_params.copy()
         self.print(f"PREDICTION MODULE: indicators_params: {self.indicators_params}")
         if self.timeframe == 0:
             self.indicators_params['short'] *= self.sec_candle_multiplier

@@ -46,7 +46,7 @@ class MarketExtremesCalculator:
         self.normalized_values_splashes = {}
         
         # Indicator parameters (same as prediction module)
-        self.indicators_params = indicators_params
+        self.indicators_params = indicators_params.copy()
         if self.timeframe == 0:
             self.indicators_params['short'] *= self.sec_candle_multiplier
             self.indicators_params['medium'] *= self.sec_candle_multiplier
