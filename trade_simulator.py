@@ -369,7 +369,7 @@ class MarketMakingSimulator:
         # Regime tracking for sustainable parameter calculation
         self.trade_params: Optional[Dict[str, float]] = None
         self.min_size = self.client.get_min_size()
-        
+        self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
         # Breakout statistics tracking
         self.trend_thresholds = [0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0]
         self.breakout_stats = {
@@ -888,14 +888,14 @@ class MarketMakingSimulator:
 
         TRADING STATS
         
-        Stop Losses: {self.stop_losses['i']}  | Volume: ${self.stop_losses['volume']:,.2f}  | PnL: ${self.stop_losses['pnl']:,.2f}
-        Take Profits: {self.take_profits['i']}  | Volume: ${self.take_profits['volume']:,.2f}  | PnL: ${self.take_profits['pnl']:,.2f}
-        PnL Limits: {self.pnl_limits['i']}  | Volume: ${self.pnl_limits['volume']:,.2f}  | PnL: ${self.pnl_limits['pnl']:,.2f}
-        Trend Exits: {self.trend_strength_exits['i']}  | Volume: ${self.trend_strength_exits['volume']:,.2f}  | PnL: ${self.trend_strength_exits['pnl']:,.2f}
-        Reversals: {self.reversals['i']}  | Volume: ${self.reversals['volume']:,.2f}  | PnL: ${self.reversals['pnl']:,.2f}
-        Limit Orders: {self.limit_orders['i']}  | Volume: ${self.limit_orders['volume']:,.2f}  | PnL: ${self.limit_orders['pnl']:,.2f}
-        Fees Paid: ${self.fees:,.2f}
-        Total Volume, $: ${self.volume:,.2f}
+        Stop Losses: {self.stop_losses['i']}  | Vol: {int(self.stop_losses['volume'])}  | PnL: {int(self.stop_losses['pnl'])}
+        Take Profits: {self.take_profits['i']}  | Vol: {int(self.take_profits['volume'])}  | PnL: {int(self.take_profits['pnl'])}
+        PnL Limits: {self.pnl_limits['i']}  | Vol: {int(self.pnl_limits['volume'])}  | PnL: {int(self.pnl_limits['pnl'])}
+        Trend Exits: {self.trend_strength_exits['i']}  | Vol: {int(self.trend_strength_exits['volume'])}  | PnL: {int(self.trend_strength_exits['pnl'])}
+        Reversals: {self.reversals['i']}  | Vol: {int(self.reversals['volume'])}  | PnL: {int(self.reversals['pnl'])}
+        Limit Orders: {self.limit_orders['i']}  | Vol: {int(self.limit_orders['volume'])}  | PnL: {int(self.limit_orders['pnl'])}
+        Fees Paid: {int(self.fees)}
+        Total Vol, $: {int(self.volume)}
         """
         
         ax_summary.text(0.05, 0.95, summary_text, transform=ax_summary.transAxes, fontsize=12,
@@ -1071,19 +1071,22 @@ class MarketMakingSimulator:
         # self.print(f"{candle.volume_usd=}\n")
         # self.print(f"{self.unpack_prediction(prediction)}")
         if bid_orders or ask_orders:
-            # self.print(f"New order web for candle")
-            # self.print(f"pos: {self.position.total_size}")
-            # self.print(f"Cur px: {candle.close}")
-            # num = 1
-            # for o in ask_orders[::-1]:
-            #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
-            #     num += 1
-            # num = 1
-            # for o in bid_orders:
-            #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
-            #     num += 1
+            if abs(self.position.total_size) > 1.5:
+                if bid_orders != self.bid_orders and ask_orders != self.ask_orders:
+                    self.print(f"New order web for candle")
+                    self.print(f"{self.order_web_counter.trade_params['web_depth']=}")
+                    self.print(f"pos: {self.position.total_size}")
+                    self.print(f"Cur px: {candle.close}")
+                    num = 1
+                    for o in ask_orders[::-1]:
+                        self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
+                        num += 1
+                    num = 1
+                    for o in bid_orders:
+                        self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
+                        num += 1
 
-            # print('\n\n')
+                    print('\n\n')
             # if abs(self.position.total_size) > self.min_size:
                 # self.print('ALARM')
                 # self.print(f"Position size: {self.position.total_size}")
@@ -1092,7 +1095,7 @@ class MarketMakingSimulator:
                 # self.print(f"Position avg entry price: {self.position.avg_entry_price}")
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
-        elif abs(self.position.total_size) < self.min_size * 5:
+        elif abs(self.position.total_size) < self.min_size_treshold:
             self.bid_orders = []
             self.ask_orders = []
 

@@ -59,6 +59,7 @@ class MMBot:
         self.web_close_mode = True if settings['WEB_CLOSE_MODE'] == "1" else False
         self.base_fee = 0.0005
         self.replace_web_candles = int(settings['REPLACE_WEB_CANDLES'])
+        self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
             # Order web counter (shared logic with simulator
         self.risk_widen = 1.0
         self.last_sent_order = None
@@ -290,10 +291,10 @@ class MMBot:
         # self.print(f"{candle.volume_coin=}")
         # self.print(f"{candle.volume_usd=}\n")
         # self.print(f"{self.unpack_prediction(prediction)}")
-        for o in bid_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
-        for o in ask_orders:
-            self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
+        # for o in bid_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
+        # for o in ask_orders:
+        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
         # print('\n\n')
         if bid_orders or ask_orders:
             if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
@@ -303,7 +304,7 @@ class MMBot:
             self.ask_orders = ask_orders
             await self.place_orders()
         elif not bid_orders and not ask_orders:
-            if self.min_size * 5 > abs(self.client.get_position()):
+            if self.min_size_treshold > abs(self.client.get_position()):
                 self.client.cancel_all_orders()
                 self.bid_orders = []
                 self.ask_orders = []
