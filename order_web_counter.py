@@ -635,7 +635,7 @@ class OrderWebCounter:
         elif -prediction.trend_strength >= self.trend_prev_threshold:
             bids = False
             self.print(f"-prediction.trend_strength >= self.trend_prev_threshold")
-        if prediction.volatility_score <= self.vol_prev_threshold:
+        if prediction.volatility_score >= self.vol_prev_threshold:
             if position > self.min_size_treshold:
                 self.print(f"position > self.min_size_treshold")
                 bids = False
@@ -646,8 +646,8 @@ class OrderWebCounter:
                 self.print(f"abs(position) < self.min_size_treshold")
                 bids = False
                 asks = False
-        self.print(f"bid_orders: {bid_orders}")
-        self.print(f"ask_orders: {ask_orders}")
+        self.print(f"bid_orders: {bids}")
+        self.print(f"ask_orders: {asks}")
         bid_orders = []
         ask_orders = []
         
