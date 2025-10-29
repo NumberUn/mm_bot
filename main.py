@@ -617,12 +617,12 @@ class MMBot:
             if not o.placed and not o.is_algo_order:
                 o.price = self.client.fit_price(o.price)
                 self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_type, 'client_id': o.client_id, 'reduceOnly': False}))
-                self.print(f"Expanded web for: {o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+                self.print(f"Expanded web for: {o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
         for o in self.ask_orders:
             if not o.placed and not o.is_algo_order:
                 o.price = self.client.fit_price(o.price)
                 self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_type, 'client_id': o.client_id, 'reduceOnly': False}))
-                self.print(f"Expanded web for: {o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+                self.print(f"Expanded web for: {o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
             # self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
         # print('\n\n')
 
