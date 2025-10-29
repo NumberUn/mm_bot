@@ -278,8 +278,6 @@ class MMBot:
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders
         )
-        if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
-            return
 
         self.print(f"New order web for candle:")
         self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
@@ -296,6 +294,8 @@ class MMBot:
         for o in ask_orders:
             self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
         print('\n\n')
+        if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
+            return
         if bid_orders or ask_orders:
             if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
                 return
