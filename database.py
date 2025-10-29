@@ -77,6 +77,7 @@ class Database:
                 reason = 'limit take profit' 
             elif profit == 0:
                 reason = 'limit order'
+        size_usdt = round(size * price, 2)
         deal = {
             'order_type': order_type,
             'deal_number': total_deals,
@@ -85,10 +86,12 @@ class Database:
             'price': price,
             'target_price': target_price,
             'slippage': slippage,
-            'size': size,
+            'size, coin': size,
+            'size, usdt': size_usdt,
             'side': side,
             'order_id': order_id,
-            'profit': profit,
+            'profit, relative': profit,
+            'profit, usdt': round(profit * size_usdt, 2),
             'position': position['amount'],
             'pos_entry_price': entry_price,
             'balance': balance,
