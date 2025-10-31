@@ -33,17 +33,3 @@ Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
 Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
 Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
 Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
-Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
