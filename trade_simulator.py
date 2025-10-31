@@ -542,7 +542,7 @@ class MarketMakingSimulator:
             if current_price <= stop_loss_price:
                 # self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index)
-            elif current_price >= take_profit_price and not self.web_close_mode:
+            elif current_price >= take_profit_price: # and not self.web_close_mode:
                 # self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
                 self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index)
         else:  # SHORT
@@ -551,7 +551,7 @@ class MarketMakingSimulator:
             if current_price >= stop_loss_price:
                 # self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index)
-            elif current_price <= take_profit_price and not self.web_close_mode:
+            elif current_price <= take_profit_price: # and not self.web_close_mode:
                 # self.print(f"Closing SHORT position at take profit: {current_price} <= {take_profit_price}")
                 self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index)
             
@@ -1071,22 +1071,22 @@ class MarketMakingSimulator:
         # self.print(f"{candle.volume_usd=}\n")
         # self.print(f"{self.unpack_prediction(prediction)}")
         if bid_orders or ask_orders:
-            if abs(self.position.total_size) > 1.5:
-                if bid_orders != self.bid_orders and ask_orders != self.ask_orders:
-                    self.print(f"New order web for candle")
-                    self.print(f"{self.order_web_counter.trade_params['web_depth']=}")
-                    self.print(f"pos: {self.position.total_size}")
-                    self.print(f"Cur px: {candle.close}")
-                    num = 1
-                    for o in ask_orders[::-1]:
-                        self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
-                        num += 1
-                    num = 1
-                    for o in bid_orders:
-                        self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
-                        num += 1
+            # if abs(self.position.total_size) > 1.5:
+            #     if bid_orders != self.bid_orders and ask_orders != self.ask_orders:
+            #         self.print(f"New order web for candle")
+            #         self.print(f"{self.order_web_counter.trade_params['web_depth']=}")
+            #         self.print(f"pos: {self.position.total_size}")
+            #         self.print(f"Cur px: {candle.close}")
+            #         num = 1
+            #         for o in ask_orders[::-1]:
+            #             self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
+            #             num += 1
+            #         num = 1
+            #         for o in bid_orders:
+            #             self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
+            #             num += 1
 
-                    print('\n\n')
+            #         print('\n\n')
             # if abs(self.position.total_size) > self.min_size:
                 # self.print('ALARM')
                 # self.print(f"Position size: {self.position.total_size}")
@@ -1888,7 +1888,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = '1s_BTC_temp.csv'
+    source_name = 'historical_1s_BTC_59d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -1900,7 +1900,7 @@ if __name__ == "__main__":
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=False)
+                                    lite_mode=True)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")
