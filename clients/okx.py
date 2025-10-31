@@ -594,8 +594,10 @@ class OKXClient:
                         elif task[0] == 'cancel_order':
                             if task_data.get('client_id'):
                                 await self.cancel_order(None, task_data['client_id'], ws)
-                            else:
+                            elif task_data.get('order_id'):
                                 await self.cancel_order(task_data['order_id'], None, ws)
+                            else:
+                                self.print(f"cancel_order: no order_id or client_id {task_data=}")
                         await asyncio.sleep(self.rate_limit)
                     except:
                         # If restart requested or WebSocket is closed, reconnect

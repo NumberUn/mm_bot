@@ -420,7 +420,8 @@ class MMBot:
                     # resp = await self.client.create_order(price, size, 'sell', 'limit')
                     self.print(f"Replaced take profit order {client_id}")
                     if self.take_profit_order['client_id']:
-                        self.queue.put_nowait(('cancel_order', {'client_id': self.take_profit_order['client_id']}))
+                        self.queue.put_nowait(('cancel_order', {'client_id': self.take_profit_order['client_id'],
+                                                        'order_id': self.take_profit_order['order_id']}))
                     self.take_profit_order = {'client_id': client_id, 
                                             'price': take_profit_price, 
                                             'size': abs(size), 
@@ -443,7 +444,8 @@ class MMBot:
                     # resp = await self.client.create_order(price, size, 'buy', 'limit')
                     self.print(f"Replaced take profit order {client_id}")
                     if self.take_profit_order['client_id']:
-                        self.queue.put_nowait(('cancel_order', {'client_id': self.take_profit_order['client_id']}))
+                        self.queue.put_nowait(('cancel_order', {'client_id': self.take_profit_order['client_id'],
+                                                            'order_id': self.take_profit_order['order_id']}))
                     self.take_profit_order = {'client_id': client_id, 
                                             'price': take_profit_price, 
                                             'size': abs(size), 
@@ -602,7 +604,8 @@ class MMBot:
         if deal['side'] == 'buy':
             for o in self.bid_orders:
                 if o.client_id == client_id:
-                    self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
+                    self.queue.put_nowait(('cancel_order', {'order_id': o.order_id,
+                                                            'client_id': o.client_id}))
                     self.last_executed_order = o
                     o.executed = True
                     o.execution_price = deal['factual_price']
@@ -612,7 +615,8 @@ class MMBot:
         else:
             for o in self.ask_orders:
                 if o.client_id == client_id:
-                    self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
+                    self.queue.put_nowait(('cancel_order', {'order_id': o.order_id,
+                                                            'client_id': o.client_id}))
                     self.last_executed_order = o
                     o.executed = True
                     o.execution_price = deal['factual_price']
@@ -673,11 +677,11 @@ class MMBot:
         # 2) Then cancel any marked-for-deletion orders to avoid race with placement
         for o in list(self.bid_orders):
             if o.placed and o.to_delete:
-                self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
+                self.queue.put_nowait(('cancel_order', {'order_id': o.order_id, 'client_id': o.client_id}))
                 self.bid_orders.remove(o)
         for o in list(self.ask_orders):
             if o.placed and o.to_delete:
-                self.queue.put_nowait(('cancel_order', {'order_id': o.order_id}))
+                self.queue.put_nowait(('cancel_order', {'order_id': o.order_id, 'client_id': o.client_id}))
                 self.ask_orders.remove(o)
 
         self.new_orders_check_up()
