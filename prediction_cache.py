@@ -192,7 +192,7 @@ class PredictionCacheManager:
 
         # Fetch from OKX by days span
         timeframe = int(self.settings.get('TIMEFRAME', 0))
-        span_s = max(1, self._lookback_size()))
+        span_s = max(1, self._lookback_size())
         print(f"PREDICTION CACHE: start_ts: {start_ts}")
         print(f"PREDICTION CACHE: end_ts: {end_ts}")
         print(f"PREDICTION CACHE: lookback_size: {self._lookback_size()}")
