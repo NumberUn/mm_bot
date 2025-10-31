@@ -464,10 +464,20 @@ class MMBot:
     @try_exc_async
     async def check_for_triggers(self, orderbook, position):
         # self.print(f"check_for_triggers {orderbook=} {position=}")
-        await self.check_stop_loss(orderbook, position)
+        # POSITION FORMAT FROM EXCHANGE CLIENT
+        # {'side': 'NONE',
+        # 'amount_usd': 0,
+        # 'amount': 0,
+        # 'entry_price': 0,
+        # 'pnl': 0,
+        # 'timestamp': 0,
+        # 'last_entry_price': 0,
+        # 'last_timestamp': 0,
+        # 'top_pnl': 0}
         pos = position.get('amount', 0)
         if not self.bid_orders and not self.ask_orders and pos == 0:
             return
+        await self.check_stop_loss(orderbook, position)
         price = orderbook['asks'][0][0]
         for o in self.bid_orders:
             if o.trigger_price != None:
@@ -532,8 +542,8 @@ class MMBot:
                     self.ask_orders.remove(o)
                     if o.order_subtype.startswith('trigger'):
                         self.client.position['top_pnl'] = 0
-        if self.web_close_mode:
-            return
+        # if self.web_close_mode:
+        #     return
         await self.check_take_profit(orderbook, position)
     
     def unpack_prediction(self, prediction):

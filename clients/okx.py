@@ -894,11 +894,16 @@ class OKXClient:
         if not orders:
             return
         time.sleep(0.1)
+        take_profit_exceptions = []
+        if self.bot and self.bot.take_profit_order['client_id']:
+            take_profit_exceptions = [o_id for o_id, o in orders.items() if o['client_id'] == self.bot.take_profit_order['client_id']]
         while len(orders) > 0:
             body = []
             limit = 0
             to_delete = []
             for order_id, order in orders.items():
+                if order_id in take_profit_exceptions:
+                    continue
                 if limit == 20:
                     break
                 body.append({'instId': order['market'], 'ordId': order_id})
