@@ -663,6 +663,7 @@ class OKXClient:
     async def create_order(self, price, size, side, client_id=None, reduceOnly=False):
         contract_value = self.get_contract_value()
         sz_body = round(size * contract_value, 2)
+        side = 'buy' if side == OrderType.BID else 'sell'
         # Pre-build message to avoid repeated dict operations
         if price == 0:
             msg = {"id": self.id_generator(),
