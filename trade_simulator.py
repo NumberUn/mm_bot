@@ -403,7 +403,7 @@ class MarketMakingSimulator:
     def should_order_execute(self, order: Order, current_price: float) -> tuple[bool, float]:
         """Check if order should execute and return execution price"""
         if order.is_algo_order and order.trigger_price:
-            if order.order_type == OrderType.BID:
+            if order.order_side == OrderType.BID:
                 # Trigger buy: execute when price hits trigger_price from below (breakout above resistance)
                 if order.trigger_price and current_price >= order.trigger_price:
                     if order.order_subtype == "trigger_open":
@@ -412,7 +412,7 @@ class MarketMakingSimulator:
                         self.position.close_price = 0
                         self.position.top_pnl = 0
                     return True, order.price
-            elif order.order_type == OrderType.ASK:
+            elif order.order_side == OrderType.ASK:
                 # Trigger sell: execute when price hits trigger_price from above (breakdown below support)
                 if order.trigger_price and current_price <= order.trigger_price:
                     if order.order_subtype == "trigger_open":
@@ -423,14 +423,14 @@ class MarketMakingSimulator:
                     return True, order.price
         else:
             # Regular limit orders
-            if order.order_type == OrderType.BID:
+            if order.order_side == OrderType.BID:
                 if order.price >= current_price:
                     return True, order.price
-            elif order.order_type == OrderType.ASK:
+            elif order.order_side == OrderType.ASK:
                 if order.price <= current_price:
                     return True, order.price
             else:
-                self.print(f"ALARM: Unknown order type: {order.order_type}")
+                self.print(f"ALARM: Unknown order type: {order.order_side}")
         return False, 0.0
 
     def track_breakout_statistics(self, current_candle: Candle, next_candle: Candle, 
@@ -566,7 +566,7 @@ class MarketMakingSimulator:
         order.execution_price = execution_price
         order.execution_timestamp = execution_time
         order.size = self.client.fit_size(order.size)
-        # self.print(f"Executing {order.order_type.value} order {order.order_id} at {execution_price}")
+        # self.print(f"Executing {order.order_side.value} order {order.order_id} at {execution_price}")
         current_price = execution_price
         # Snapshot position and realized before execution to extract implicit close PnL
         pos_size_before = self.position.total_size
@@ -580,7 +580,7 @@ class MarketMakingSimulator:
             fees = trade_value * self.exchange_fee_maker
         self.fees += fees
         self.position.realized_pnl -= fees
-        if order.order_type == OrderType.BID:
+        if order.order_side == OrderType.BID:
             # Buying - deduct from balance
             
             # Add to long position
@@ -664,7 +664,7 @@ class MarketMakingSimulator:
         self.order_web_counter.update_market_indicators(df, candle_index)
         # Remove executed order from active orders
         # self.orders = [o for o in self.orders if not o.executed]
-        self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(order.order_type, 
+        self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(order.order_side, 
                                                                                   order.size,
                                                                                   execution_price, 
                                                                                   execution_time, 
@@ -687,11 +687,11 @@ class MarketMakingSimulator:
         # self.print(f"Cur px: {current_price}")
         # num = 1
         # for o in self.ask_orders[::-1]:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
+        #     self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
         #     num += 1
         # num = 1
         # for o in self.bid_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
+        #     self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
         #     num += 1
 
         # print('\n\n')
@@ -941,7 +941,7 @@ class MarketMakingSimulator:
             self.check_triggers(price, timestamp, candle_index)
         for ask_order in list(self.ask_orders):
             # if ask_order.is_algo_order and not self.web_close_mode:
-            #     if self.last_sent_order and self.last_sent_order.order_type == ask_order.order_type:
+            #     if self.last_sent_order and self.last_sent_order.order_side == ask_order.order_side:
             #         if self.last_sent_order.price * (1 - ask_spread * self.spread_threshold) <= ask_order.price:
             #             if self.position.total_size < 0:
             #                 continue
@@ -955,7 +955,7 @@ class MarketMakingSimulator:
             self.check_triggers(price, timestamp, candle_index)
         for bid_order in list(self.bid_orders):
             # if bid_order.is_algo_order and not self.web_close_mode:
-            #     if self.last_sent_order and self.last_sent_order.order_type == bid_order.order_type:
+            #     if self.last_sent_order and self.last_sent_order.order_side == bid_order.order_side:
             #         if self.position.total_size > 0:
             #             if self.last_sent_order.price * (1 + bid_spread * self.spread_threshold) >= bid_order.price:
             #                 continue
@@ -1078,11 +1078,11 @@ class MarketMakingSimulator:
             #         self.print(f"Cur px: {candle.close}")
             #         num = 1
             #         for o in ask_orders[::-1]:
-            #             self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
+            #             self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
             #             num += 1
             #         num = 1
             #         for o in bid_orders:
-            #             self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
+            #             self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
             #             num += 1
 
             #         print('\n\n')

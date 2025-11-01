@@ -67,7 +67,7 @@ class MMBot:
         self.last_executed_order = self.get_last_order()
         if self.last_executed_order:
             self.print(f"""Last executed order: 
-                            {self.last_executed_order.order_type} 
+                            {self.last_executed_order.order_side} 
                             {self.last_executed_order.price} 
                             {self.last_executed_order.size} 
                             {self.last_executed_order.client_id}
@@ -291,9 +291,9 @@ class MMBot:
         # self.print(f"{candle.volume_usd=}\n")
         # self.print(f"{self.unpack_prediction(prediction)}")
         # for o in bid_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
+        #     self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
         # for o in ask_orders:
-        #     self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
+        #     self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
         # print('\n\n')
         # if to_delete:
         #     self.client.cancel_all_orders()
@@ -491,7 +491,7 @@ class MMBot:
         for o in self.bid_orders:
             if o.trigger_price != None:
             #     if not self.web_close_mode:
-            #         if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
+            #         if self.last_sent_order and self.last_sent_order.order_side == o.order_side:
             #             if self.order_web_counter.trade_params:
             #                 bid_spread = self.order_web_counter.trade_params['bid_spread'] * self.spread_threshold
             #                 if self.last_sent_order.price * (1 + bid_spread) >= o.price:
@@ -513,7 +513,7 @@ class MMBot:
                                         'reason': 'Trigger price reached',
                                         'timestamp': time.time()}
                     # else:
-                    #     message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
+                    #     message = f"Trigger price missed for {o.order_side} {o.trigger_price} {price=}"
                     #     self.telegram.send_message(message, TG_Groups.Alerts)
                     #     self.print(message)
                     self.bid_orders.remove(o)
@@ -523,7 +523,7 @@ class MMBot:
         for o in self.ask_orders:
             if o.trigger_price != None:
             #     if not self.web_close_mode:
-            #         if self.last_sent_order and self.last_sent_order.order_type == o.order_type:
+            #         if self.last_sent_order and self.last_sent_order.order_side == o.order_side:
             #             if self.order_web_counter.trade_params:
             #                 ask_spread = self.order_web_counter.trade_params['ask_spread'] * self.spread_threshold
             #                 if self.last_sent_order.price * (1 - ask_spread) <= o.price:
@@ -545,7 +545,7 @@ class MMBot:
                                         'reason': 'Trigger price reached',
                                         'timestamp': time.time()}
                     # else:
-                    #     message = f"Trigger price missed for {o.order_type} {o.trigger_price} {price=}"
+                    #     message = f"Trigger price missed for {o.order_side} {o.trigger_price} {price=}"
                     #     self.telegram.send_message(message, TG_Groups.Alerts)
                     #     self.print(message)
                     self.ask_orders.remove(o)
@@ -580,7 +580,7 @@ class MMBot:
         self.last_executed_order = Order(
             order_id=last_deal[5],
             client_id=int(last_deal[7]),
-            order_type=OrderType.BID if last_deal[3] == 'buy' else OrderType.ASK,
+            order_side=OrderType.BID if last_deal[3] == 'buy' else OrderType.ASK,
             price=last_deal[1],
             size=last_deal[2],
             timestamp=last_deal[0],
@@ -642,14 +642,14 @@ class MMBot:
         for o in self.bid_orders:
             if not o.placed and not o.is_algo_order:
                 o.price = self.client.fit_price(o.price)
-                self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_type, 'client_id': o.client_id, 'reduceOnly': False}))
-                self.print(f"Expanded web for: {o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
+                self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_side, 'client_id': o.client_id, 'reduceOnly': False}))
+                self.print(f"Expanded web for: {o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
         for o in self.ask_orders:
             if not o.placed and not o.is_algo_order:
                 o.price = self.client.fit_price(o.price)
-                self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_type, 'client_id': o.client_id, 'reduceOnly': False}))
-                self.print(f"Expanded web for: {o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
-            # self.print(f"{o.order_type} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
+                self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_side, 'client_id': o.client_id, 'reduceOnly': False}))
+                self.print(f"Expanded web for: {o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
+            # self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
         # print('\n\n')
 
     @try_exc_async
@@ -693,14 +693,14 @@ class MMBot:
                 for o in self.bid_orders:
                     if str(o.client_id) == order['clOrdId']:
                         o.placed = True
-                        # self.print(f"Order {o.order_type} {o.price} {o.size} placed")
+                        # self.print(f"Order {o.order_side} {o.price} {o.size} placed")
                         o.order_id = order['ordId']
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
                         break
                 for o in self.ask_orders:
                     if str(o.client_id) == order['clOrdId']:
                         o.placed = True
-                        # self.print(f"Order {o.order_type} {o.price} {o.size} placed")
+                        # self.print(f"Order {o.order_side} {o.price} {o.size} placed")
                         o.order_id = order['ordId']
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
                         break
@@ -722,10 +722,10 @@ class MMBot:
     def new_orders_check_up(self):
         for o in self.bid_orders:
             if not o.placed:
-                self.print(f"Order {o.order_type} {o.price} {o.size} not placed")
+                self.print(f"Order {o.order_side} {o.price} {o.size} not placed")
         for o in self.ask_orders:
             if not o.placed:
-                self.print(f"Order {o.order_type} {o.price} {o.size} not placed")
+                self.print(f"Order {o.order_side} {o.price} {o.size} not placed")
 
     def cleanup(self, exit_reason="Unknown"):
         """Cleanup function that runs on exit"""

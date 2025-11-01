@@ -289,7 +289,7 @@ class OrderWebCounter:
                 order_price = take_profit_price + (self.max_web_depth - i) * spread_abs
             order = Order(
                 client_id=self.next_order_id,
-                order_type=type,
+                order_side=type,
                 price=order_price,
                 size=size,
                 timestamp=current_time,
@@ -314,7 +314,7 @@ class OrderWebCounter:
                 trigger_price = order_price * (1 + self.slippage)
             order = Order(
                 client_id=self.next_order_id,
-                order_type=type,
+                order_side=type,
                 price=order_price,
                 trigger_price=trigger_price,
                 size=size,
@@ -349,7 +349,7 @@ class OrderWebCounter:
                 if position < 0:
                     close_order = Order(
                         client_id=self.next_order_id,
-                        order_type=OrderType.BID,
+                        order_side=OrderType.BID,
                         price=current_price,  # Market buy to close short
                         size=abs(position) + self.min_size,
                         timestamp=current_time,
@@ -412,7 +412,7 @@ class OrderWebCounter:
                 if position > 0:
                     close_order = Order(
                         client_id=self.next_order_id,
-                        order_type=OrderType.ASK,
+                        order_side=OrderType.ASK,
                         price=current_price,  # Market sell to close long
                         size=abs(position) + self.min_size,
                         timestamp=current_time,
@@ -482,7 +482,7 @@ class OrderWebCounter:
     #         if position < 0:
     #             close_order = Order(
     #                 client_id=self.next_order_id,
-    #                 order_type=OrderType.BID,
+    #                 order_side=OrderType.BID,
     #                 price=base_price * (1 + self.slippage),  # Market buy to close short
     #                 size=abs(position),
     #                 timestamp=current_time,
@@ -496,7 +496,7 @@ class OrderWebCounter:
     #         #     take_profit_price = current_price * (1 - params['bid_spread'])
     #         #     take_profit_order = Order(
     #         #         client_id=self.next_order_id,
-    #         #         order_type=OrderType.ASK,
+    #         #         order_side=OrderType.ASK,
     #         #         price=take_profit_price * 0.9995,
     #         #         size=position,
     #         #         timestamp=current_time,
@@ -514,7 +514,7 @@ class OrderWebCounter:
                 
     #             bid_order = Order(
     #                 client_id=self.next_order_id,
-    #                 order_type=OrderType.BID,
+    #                 order_side=OrderType.BID,
     #                 price=order_price,
     #                 size=params['bid_size'],
     #                 timestamp=current_time,
@@ -539,7 +539,7 @@ class OrderWebCounter:
     #         if position > 0:
     #             close_order = Order(
     #                 client_id=self.next_order_id,
-    #                 order_type=OrderType.ASK,
+    #                 order_side=OrderType.ASK,
     #                 price=base_price * (1 - self.slippage),  # Market sell to close long
     #                 size=position,
     #                 timestamp=current_time,
@@ -553,7 +553,7 @@ class OrderWebCounter:
     #         #     take_profit_price = current_price * (1 + params['ask_spread'])
     #         #     take_profit_order = Order(
     #         #         client_id=self.next_order_id,
-    #         #         order_type=OrderType.BID,
+    #         #         order_side=OrderType.BID,
     #         #         price=take_profit_price * 1.0005,
     #         #         size=abs(position),
     #         #         timestamp=current_time,
@@ -570,7 +570,7 @@ class OrderWebCounter:
                 
     #             ask_order = Order(
     #                 client_id=self.next_order_id,
-    #                 order_type=OrderType.ASK,
+    #                 order_side=OrderType.ASK,
     #                 price=order_price,
     #                 size=params['ask_size'],
     #                 timestamp=current_time,
@@ -673,10 +673,10 @@ class OrderWebCounter:
         if last_executed_order != None:
             if abs(position) > self.min_size_treshold:
                 if last_executed_order.order_subtype == 'limit':
-                    if last_executed_order.order_type == OrderType.BID:
+                    if last_executed_order.order_side == OrderType.BID:
                         self.first_bid_price = last_executed_order.price * (1 - params['bid_spread'])
                         self.first_ask_price = last_executed_order.price * (1 + params['profit_spread'])
-                    elif last_executed_order.order_type == OrderType.ASK:
+                    elif last_executed_order.order_side == OrderType.ASK:
                         self.first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
                         self.first_ask_price = last_executed_order.price * (1 + params['ask_spread'])
                 else:
@@ -721,7 +721,7 @@ class OrderWebCounter:
                 # size = min(bid_size, tot_size, 2 * params['base_size'])
                 bid_order = Order(
                     client_id=self.next_order_id,
-                    order_type=OrderType.BID,
+                    order_side=OrderType.BID,
                     price=bid_price,
                     size=sizes[i],
                     timestamp=current_time
@@ -742,7 +742,7 @@ class OrderWebCounter:
                 bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, params['web_depth'], self.mm_gradient_factor)
                 bid_order = Order(
                     client_id=self.next_order_id,
-                    order_type=OrderType.BID,
+                    order_side=OrderType.BID,
                     price=bid_price,
                     size=min(bid_size, 2 * params['base_size']),
                     timestamp=current_time
@@ -764,7 +764,7 @@ class OrderWebCounter:
                 ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i + len(sizes), web_depth, self.mm_gradient_factor)
                 ask_order = Order(
                     client_id=self.next_order_id,
-                    order_type=OrderType.ASK,
+                    order_side=OrderType.ASK,
                     price=ask_price,
                     size=min(ask_size, 2 * params['base_size']),
                     timestamp=current_time
@@ -802,7 +802,7 @@ class OrderWebCounter:
                 # size = min(ask_size, tot_size, 2 * params['base_size'])
                 ask_order = Order(
                     client_id=self.next_order_id,
-                    order_type=OrderType.ASK,
+                    order_side=OrderType.ASK,
                     price=ask_price,
                     size=sizes[i],
                     timestamp=current_time
@@ -819,7 +819,7 @@ class OrderWebCounter:
                 size = min(ask_size, 2 * params['base_size'])
                 ask_order = Order(
                     client_id=self.next_order_id,
-                    order_type=OrderType.ASK,
+                    order_side=OrderType.ASK,
                     price=ask_price,
                     size=size,
                     timestamp=current_time
@@ -842,7 +842,7 @@ class OrderWebCounter:
                 size = min(bid_size, 2 * params['base_size'])
                 bid_order = Order(
                     client_id=self.next_order_id,
-                    order_type=OrderType.BID,
+                    order_side=OrderType.BID,
                     price=bid_price,
                     size=size,
                     timestamp=current_time
@@ -864,7 +864,7 @@ class OrderWebCounter:
                 size = min(bid_size, 2 * params['base_size'])
                 bid_order = Order(
                     client_id=self.next_order_id,
-                    order_type=OrderType.BID,
+                    order_side=OrderType.BID,
                     price=bid_price,
                     size=size,
                     timestamp=current_time
@@ -885,7 +885,7 @@ class OrderWebCounter:
                 size = min(ask_size, 2 * params['base_size'])
                 ask_order = Order(
                     client_id=self.next_order_id,
-                    order_type=OrderType.ASK,
+                    order_side=OrderType.ASK,
                     price=ask_price,
                     size=size,
                     timestamp=current_time
@@ -923,7 +923,7 @@ class OrderWebCounter:
             size = max(size, gradient_step)
             ask_orders.insert(0, Order(
                 client_id=self.next_order_id,
-                order_type=OrderType.ASK,
+                order_side=OrderType.ASK,
                 price=new_ask_price,
                 size=min(size, 2 * params['base_size']),
                 timestamp=current_time
@@ -940,7 +940,7 @@ class OrderWebCounter:
             size = max(size, gradient_step)
             bid_orders.insert(0, Order(
                 client_id=self.next_order_id,
-                order_type=OrderType.BID,
+                order_side=OrderType.BID,
                 price=new_bid_price,
                 size=min(size, 2 * params['base_size']),
                 timestamp=current_time

@@ -94,7 +94,7 @@ class Order:
     """Represents a single order"""
     client_id: int = 0
     order_id: str = ""
-    order_type: OrderType = OrderType.NONE
+    order_side: OrderType = OrderType.NONE
     price: float = 0.0
     size: float = 0.0
     timestamp: pd.Timestamp = pd.Timestamp.now()

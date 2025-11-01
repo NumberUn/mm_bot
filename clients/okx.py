@@ -1002,7 +1002,7 @@ class OKXClient:
                 "tdMode": "cross",
                 "ordType": "limit",
                 "clOrdId": str(order.client_id),
-                "side": 'sell' if order.order_type == OrderType.ASK else 'buy',
+                "side": 'sell' if order.order_side == OrderType.ASK else 'buy',
                 "sz": round(order.size * contract_value, 2),
                 "px": order.price
             })
