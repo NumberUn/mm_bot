@@ -799,7 +799,8 @@ class OKXClient:
                     try:
                         client_id_int = int(result['client_id']) if result['client_id'] else None
                         sent_data = self.bot.sent_orders_exp_px.get(client_id_int, {'price': 0, 'reason': 'Unknown', 'timestamp': 0}) if client_id_int else {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
-                    except (ValueError, TypeError):
+                    except Exception as e:
+                        self.print(f"Invalid client_id {result['client_id']} {e}")
                         sent_data = {'price': 0, 'reason': 'Invalid client_id', 'timestamp': 0}
                     expect_price = sent_data['price']
                     reason = sent_data['reason']

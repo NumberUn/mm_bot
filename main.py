@@ -325,27 +325,27 @@ class MMBot:
         if self.client.get_position() > 0:
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': self.client.get_position(), 
-                                                    'side': 'sell', 
+                                                    'side': OrderType.ASK, 
                                                     'client_id': client_id,
                                                     'reduceOnly': True}))
             # ord_id = await self.client.create_order(0, self.client.get_position(), 'sell', 'market')
             self.sent_orders_exp_px[client_id] = {'price': exp_price,
                                         'reason': reason,
                                         'timestamp': time.time()}
-            message = f"Closing short position {self.client.get_position()} {client_id=} {reason=}"
+            message = f"Closing long position {self.client.get_position()} {client_id=} {reason=}"
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
         elif self.client.get_position() < 0:
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': abs(self.client.get_position()), 
-                                                    'side': 'buy', 
+                                                    'side': OrderType.BID, 
                                                     'client_id': client_id,
                                                     'reduceOnly': True}))
             # ord_id = await self.client.create_order(0, abs(self.client.get_position()), 'buy', 'market')
             self.sent_orders_exp_px[client_id] = {'price': exp_price,
                                             'reason': reason,
                                             'timestamp': time.time()}
-            message = f"Closed long position {self.client.get_position()} {client_id=} {reason=}"
+            message = f"Closed short position {self.client.get_position()} {client_id=} {reason=}"
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
         self.order_web_counter.next_order_id += 1
@@ -413,7 +413,7 @@ class MMBot:
                     self.queue.put_nowait(('create_order', 
                                                 {'price': take_profit_price, 
                                                 'size': abs(size), 
-                                                'side': 'buy',
+                                                'side': OrderType.BID,
                                                 'client_id': client_id,
                                                 'reduceOnly': True}))
                     self.order_web_counter.next_order_id += 1
@@ -437,7 +437,7 @@ class MMBot:
                     self.queue.put_nowait(('create_order', 
                                                 {'price': take_profit_price, 
                                                 'size': abs(size), 
-                                                'side': 'sell', 
+                                                'side': OrderType.ASK, 
                                                 'client_id': client_id,
                                                 'reduceOnly': True}))
                     self.order_web_counter.next_order_id += 1
@@ -504,7 +504,7 @@ class MMBot:
                     self.queue.put_nowait(('create_order', 
                                         {'price': 0, 
                                         'size': o.size, 
-                                        'side': 'buy', 
+                                        'side': OrderType.BID, 
                                         'client_id': o.client_id,
                                         'reduceOnly': False}))
                     # ord_id = await self.client.create_order(o.trigger_price, o.size, 'buy', 'market')
@@ -536,7 +536,7 @@ class MMBot:
                     self.queue.put_nowait(('create_order', 
                                             {'price': 0, 
                                             'size': o.size, 
-                                            'side': 'sell', 
+                                            'side': OrderType.ASK, 
                                             'client_id': o.client_id,
                                             'reduceOnly': False}))
                     # ord_id = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')

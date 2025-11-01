@@ -1437,6 +1437,7 @@ def compute_predictions(df: pd.DataFrame, to_compute: list[int], prediction_modu
             # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
             # choose chunk size to limit task overhead while keeping load balanced
     sim_procs = os.cpu_count() - 1
+    # sim_procs = 1
     print(f"{sim_procs=}")
     is_linux = platform.system() == 'Linux'
     if is_linux:
@@ -1888,7 +1889,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = '1s_BTC_temp.csv'
+    source_name = 'historical_1s_BTC_98d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -1900,7 +1901,7 @@ if __name__ == "__main__":
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=False)
+                                    lite_mode=True)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")
