@@ -683,6 +683,10 @@ class OrderWebCounter:
                 elif last_executed_order.order_type == OrderType.ASK:
                     self.first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
                     self.first_ask_price = last_executed_order.price * (1 + params['ask_spread'])
+        if self.first_bid_price >= current_price:
+            self.first_bid_price = current_price * (1 - self.base_maker_fee)
+        if self.first_ask_price <= current_price:
+            self.first_ask_price = current_price * (1 + self.base_maker_fee)
         tot_size = abs(position)
         if position < -self.min_size_treshold:
             #CLOSE SHORT POSITION
