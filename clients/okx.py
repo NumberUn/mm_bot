@@ -813,6 +813,7 @@ class OKXClient:
                         self.database.insert_deal(result, self.position, self.get_balance(), expect_price, ping, reason))
                     await asyncio.sleep(0)
                     if self.bot:
+                        self.bot.last_sent_order = result if result['order_type'] == 'limit' else None
                         loop.create_task(self.bot.update_order_web(result))
                         await asyncio.sleep(0)
                     if result['status'] == OrderStatus.FULLY_EXECUTED:

@@ -669,20 +669,26 @@ class OrderWebCounter:
         web_depth = self.trade_params['web_depth']
         # Check if we have a position (indicating previous executions)
         gradient_step = max(self.min_size, 2 * params['base_size'] / params['web_depth'])
+
+        if last_executed_order != None:
+            if abs(position) > self.min_size_treshold:
+                if last_executed_order.order_subtype == 'limit':
+                    if last_executed_order.order_type == OrderType.BID:
+                        self.first_bid_price = last_executed_order.price * (1 - params['bid_spread'])
+                        self.first_ask_price = last_executed_order.price * (1 + params['profit_spread'])
+                    elif last_executed_order.order_type == OrderType.ASK:
+                        self.first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
+                        self.first_ask_price = last_executed_order.price * (1 + params['ask_spread'])
+                else:
+                    self.first_bid_price = current_price * (1 - params['profit_spread'] / 2)
+                    self.first_ask_price = current_price * (1 + params['profit_spread'] / 2)
+                    last_executed_order = None
         if self.first_bid_price == 0 and self.first_ask_price == 0:
             self.first_bid_price = current_price * (1 - params['profit_spread'] / 2)
             self.first_ask_price = current_price * (1 + params['profit_spread'] / 2)
-        elif self.first_bid_price > current_price or self.first_ask_price < current_price:
-            self.first_bid_price = current_price * (1 - params['profit_spread'] / 2)
-            self.first_ask_price = current_price * (1 + params['profit_spread'] / 2)
-        elif last_executed_order != None:
-            if abs(position) > self.min_size_treshold and last_executed_order.order_subtype == 'limit':
-                if last_executed_order.order_type == OrderType.BID:
-                    self.first_bid_price = last_executed_order.price * (1 - params['bid_spread'])
-                    self.first_ask_price = last_executed_order.price * (1 + params['profit_spread'])
-                elif last_executed_order.order_type == OrderType.ASK:
-                    self.first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
-                    self.first_ask_price = last_executed_order.price * (1 + params['ask_spread'])
+        # if self.first_bid_price > current_price or self.first_ask_price < current_price:
+        #     self.first_bid_price = current_price * (1 - params['profit_spread'] / 2)
+        #     self.first_ask_price = current_price * (1 + params['profit_spread'] / 2)
         if self.first_bid_price >= current_price:
             self.first_bid_price = current_price * (1 - self.base_maker_fee)
         if self.first_ask_price <= current_price:

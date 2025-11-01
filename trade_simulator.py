@@ -320,7 +320,6 @@ class MarketMakingSimulator:
         self.slippage = float(settings['SLIPPAGE'])
         # Realized PnL from implicit partial closes when flipping direction
         self.reversals = {'i': 0, 'volume': 0, 'pnl': 0}
-        self.last_sent_order = None
         # Prediction module (heavy) – skip in lite mode on local/macOS
         if lite_mode:
             # Minimal stub to provide lookback_size for OrderWebCounter
@@ -661,7 +660,7 @@ class MarketMakingSimulator:
             self.ask_orders.remove(order)
             # Calculate stop loss based on average entry price (2x ATR above avg entry)
         order.executed = True
-        self.last_sent_order = order
+        self.last_sent_order = order if order.order_subtype == 'limit' else None
         self.order_web_counter.update_market_indicators(df, candle_index)
         # Remove executed order from active orders
         # self.orders = [o for o in self.orders if not o.executed]
@@ -1889,7 +1888,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_122d.csv'
+    source_name = 'historical_1s_BTC_133d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")

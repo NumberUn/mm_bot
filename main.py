@@ -498,7 +498,7 @@ class MMBot:
             #                     if pos > 0:
             #                         continue
                 if o.trigger_price <= price and not o.placed:
-                    self.last_sent_order = o
+                    # self.last_sent_order = o
                     # if price * (1 - self.slippage_treshold) < o.trigger_price:
                     o.placed = True
                     self.queue.put_nowait(('create_order', 
@@ -531,7 +531,7 @@ class MMBot:
             #                         continue
                 if o.trigger_price >= price and not o.placed:
                     # if price * (1 + self.slippage_treshold) > o.trigger_price and not o.placed:
-                    self.last_sent_order = o
+                    # self.last_sent_order = o
                     o.placed = True
                     self.queue.put_nowait(('create_order', 
                                             {'price': 0, 
