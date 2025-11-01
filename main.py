@@ -553,7 +553,7 @@ class MMBot:
                         self.client.position['top_pnl'] = 0
         # if self.web_close_mode:
         #     return
-        await self.check_take_profit(orderbook, position)
+        # await self.check_take_profit(orderbook, position)
     
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
