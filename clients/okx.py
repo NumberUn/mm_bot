@@ -1150,7 +1150,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=0.3)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=14)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)
