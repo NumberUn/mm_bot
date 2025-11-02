@@ -916,8 +916,14 @@ class OKXClient:
                 limit += 1
             body_json = json.dumps(body)
             headers = self.get_private_headers('POST', way, body_json)
-            
-            resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+            success = False
+            while not success:
+                try:
+                    resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+                    success = True
+                except Exception as e:
+                    self.print(f"error cancel all orders: {e}")
+                    time.sleep(0.1)
             for order in to_delete:
                 orders.pop(order, None)
             for order in resp['data']:
