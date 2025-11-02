@@ -689,10 +689,12 @@ class OrderWebCounter:
         # if self.first_bid_price > current_price or self.first_ask_price < current_price:
         #     self.first_bid_price = current_price * (1 - params['profit_spread'] / 2)
         #     self.first_ask_price = current_price * (1 + params['profit_spread'] / 2)
-        if self.first_bid_price >= current_price:
-            self.first_bid_price = current_price * (1 - self.base_maker_fee)
-        if self.first_ask_price <= current_price:
-            self.first_ask_price = current_price * (1 + self.base_maker_fee)
+        limit_bid_price = current_price * (1 - self.base_maker_fee)
+        limit_ask_price = current_price * (1 + self.base_maker_fee)
+        if self.first_bid_price >= limit_bid_price:
+            self.first_bid_price = limit_bid_price
+        if self.first_ask_price <= limit_ask_price:
+            self.first_ask_price = limit_ask_price
         tot_size = abs(position)
         if position < -self.min_size_treshold:
             #CLOSE SHORT POSITION
