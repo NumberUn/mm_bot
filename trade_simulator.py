@@ -574,7 +574,7 @@ class MarketMakingSimulator:
         # Calculate fees
         trade_value = execution_price * order.size
         self.volume += trade_value
-        if order.is_algo_order:
+        if order.is_algo_order or order.order_subtype == 'limit_taker':
             fees = trade_value * self.exchange_fee_taker
         else:
             fees = trade_value * self.exchange_fee_maker
@@ -589,10 +589,12 @@ class MarketMakingSimulator:
             closed_size = min(order.size, abs(pos_size_before)) if pos_size_before < 0 else 0.0
             delta_realized = self.position.realized_pnl - realized_before  # includes -fees
             realized_from_close_ex_fee = delta_realized + fees
-            if order.order_subtype == 'limit':
+            if order.order_subtype.startswith('limit'):
                 self.limit_orders['i'] += 1
                 self.limit_orders['volume'] += execution_price * closed_size
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
+                # if self.position.realized_pnl < 0:
+                #     self.print(f"Limit order realized P&L is negative: {self.position.realized_pnl}")
             elif order.order_subtype in ['take_profit', 'trigger', 'trigger_open']:
                 self.reversals['i'] += 1
                 self.reversals['volume'] += execution_price * closed_size

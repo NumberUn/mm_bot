@@ -269,8 +269,9 @@ class MMBot:
         # elif pos < 0:
         #     await self.check_for_takeprofit(ob['asks'][0][0], self.client.position['entry_price'], pos)
         balance_usd = self.client.get_balance()
+        current_price = self.client.get_current_price()
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
-            current_price=float(candle.close),
+            current_price=current_price,
             current_time=pd.Timestamp.now(),
             last_executed_order=self.last_executed_order,
             position=pos,

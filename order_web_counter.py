@@ -617,7 +617,7 @@ class OrderWebCounter:
                     # return self.create_trend_following_web(current_price, current_time, prediction, position)
         if abs(position) >= self.new_web_position_treshold * self.trade_params['max_position']:
             for o in bid_orders + ask_orders:
-                if o.order_subtype == 'limit':
+                if o.order_subtype.startswith('limit'):
                     return bid_orders, ask_orders
         for o in bid_orders:
             if o.order_subtype in ['take_profit', 'trigger_open', 'trigger_close']:
@@ -670,7 +670,7 @@ class OrderWebCounter:
 
         if last_executed_order != None:
             if abs(position) > self.min_size_treshold:
-                if last_executed_order.order_subtype == 'limit':
+                if last_executed_order.order_subtype.startswith('limit'):
                     if last_executed_order.order_side == OrderType.BID:
                         self.first_bid_price = last_executed_order.price * (1 - params['bid_spread'])
                         self.first_ask_price = last_executed_order.price * (1 + params['profit_spread'])
@@ -689,16 +689,20 @@ class OrderWebCounter:
         #     self.first_ask_price = current_price * (1 + params['profit_spread'] / 2)
         # limit_bid_price = current_price * (1 - self.base_maker_fee)
         # limit_ask_price = current_price * (1 + self.base_maker_fee)
+        taker_fee_bid = False
+        taker_fee_ask = False
         if self.first_bid_price >= current_price:
-            if len(bid_orders) > 0 and len(ask_orders) > 0:
-                return bid_orders, ask_orders
-            else:
-                self.first_bid_price = current_price * (1 - self.base_maker_fee)
+            # if len(bid_orders) > 0 and len(ask_orders) > 0:
+            #     return bid_orders, ask_orders
+            # else:
+            self.first_bid_price = current_price * (1 - self.base_maker_fee)
+            taker_fee_bid = True
         if self.first_ask_price <= current_price:
-            if len(bid_orders) > 0 and len(ask_orders) > 0:
-                return bid_orders, ask_orders
-            else:
-                self.first_ask_price = current_price * (1 + self.base_maker_fee)
+            # if len(bid_orders) > 0 and len(ask_orders) > 0:
+            #     return bid_orders, ask_orders
+            # else:
+            self.first_ask_price = current_price * (1 + self.base_maker_fee)
+            taker_fee_ask = True
         bid_orders = []
         ask_orders = []
         tot_size = abs(position)
@@ -732,7 +736,8 @@ class OrderWebCounter:
                     order_side=OrderType.BID,
                     price=bid_price,
                     size=sizes[i],
-                    timestamp=current_time
+                    timestamp=current_time,
+                    order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit"
                 )
                 # if size == 0:
                 #     self.print(f"{size=} {bid_size=} {tot_size=} {bid_price=} {position=} {i=}")
@@ -775,7 +780,8 @@ class OrderWebCounter:
                     order_side=OrderType.ASK,
                     price=ask_price,
                     size=min(ask_size, 2 * params['base_size']),
-                    timestamp=current_time
+                    timestamp=current_time,
+                    order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit"
                 )
                 ask_orders.append(ask_order)
                 # if ask_size == 0:
@@ -813,7 +819,8 @@ class OrderWebCounter:
                     order_side=OrderType.ASK,
                     price=ask_price,
                     size=sizes[i],
-                    timestamp=current_time
+                    timestamp=current_time,
+                    order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit"
                 )
                 ask_orders.append(ask_order)
                 self.next_order_id += 1
@@ -853,7 +860,8 @@ class OrderWebCounter:
                     order_side=OrderType.BID,
                     price=bid_price,
                     size=size,
-                    timestamp=current_time
+                    timestamp=current_time,
+                    order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit"
                 )
                 bid_orders.append(bid_order)
                     # if bid_size == 0:
@@ -875,7 +883,8 @@ class OrderWebCounter:
                     order_side=OrderType.BID,
                     price=bid_price,
                     size=size,
-                    timestamp=current_time
+                    timestamp=current_time,
+                    order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit"
                 )
                 bid_orders.append(bid_order)
                 # if bid_size == 0:
@@ -896,7 +905,8 @@ class OrderWebCounter:
                     order_side=OrderType.ASK,
                     price=ask_price,
                     size=size,
-                    timestamp=current_time
+                    timestamp=current_time,
+                    order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit"
                 )
                 ask_orders.append(ask_order)
                 # if ask_size == 0:
