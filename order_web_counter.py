@@ -690,15 +690,15 @@ class OrderWebCounter:
         # limit_bid_price = current_price * (1 - self.base_maker_fee)
         # limit_ask_price = current_price * (1 + self.base_maker_fee)
         if self.first_bid_price >= current_price:
-            # if bid_orders and ask_orders:
-            #     return bid_orders, ask_orders
-            # else:
-            self.first_bid_price = current_price * (1 - self.base_maker_fee)
+            if len(bid_orders) > 0 and len(ask_orders) > 0:
+                return bid_orders, ask_orders
+            else:
+                self.first_bid_price = current_price * (1 - self.base_maker_fee)
         if self.first_ask_price <= current_price:
-            # if bid_orders and ask_orders:
-            #     return bid_orders, ask_orders
-            # else:
-            self.first_ask_price = current_price * (1 + self.base_maker_fee)
+            if len(bid_orders) > 0 and len(ask_orders) > 0:
+                return bid_orders, ask_orders
+            else:
+                self.first_ask_price = current_price * (1 + self.base_maker_fee)
         bid_orders = []
         ask_orders = []
         tot_size = abs(position)
