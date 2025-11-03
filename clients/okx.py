@@ -52,6 +52,7 @@ class OKXClient:
         self.position = self.get_http_position()
         self.fee_maker = 0.0002
         self.fee_taker = 0.0005
+        self.cancel_all_orders()
         self.orders = self._get_all_orders()
         self.restart_ws = False
         self.order_loop = asyncio.new_event_loop()
@@ -78,7 +79,6 @@ class OKXClient:
             self.new_candle = True
             self.rate_limit = 1 / 30
             # self.print(f"{self.unpack_prediction(self.last_prediction)}")
-        self.cancel_all_orders()
 
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
@@ -896,6 +896,7 @@ class OKXClient:
     def cancel_all_orders(self):
         way = '/api/v5/trade/cancel-batch-orders'
         orders = self._get_all_orders()
+        self.print(f"Cancelling {len(orders)} orders")
         if not orders:
             return
         time.sleep(0.1)

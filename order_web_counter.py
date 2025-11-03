@@ -60,7 +60,7 @@ class OrderWebCounter:
         self.mm_gradient_factor = float(settings['MM_GRADIENT_FACTOR'])
         self.base_balance = float(settings['BASE_BALANCE'])
             # Order management
-        self.next_order_id = last_id + 100
+        self.next_order_id = last_id + 200
         self.min_size = min_size
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
         self.params_treshold = float(settings['PARAMS_TRESHOLD'])
@@ -71,7 +71,7 @@ class OrderWebCounter:
         self.expand_pos_treshold = float(settings['EXPAND_POS_TRESHOLD'])
         self.expand_position_multiplier = float(settings['EXPAND_POS_MULTIPLIER'])
         self.new_web_position_treshold = float(settings['NEW_WEB_POS_TRESHOLD'])
-        self.last_executed_client_id = 0
+        self.last_executed_client_id = last_id + 200
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
