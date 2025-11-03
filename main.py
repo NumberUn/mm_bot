@@ -291,11 +291,11 @@ class MMBot:
         # self.print(f"{candle.volume_coin=}")
         # self.print(f"{candle.volume_usd=}\n")
         # self.print(f"{self.unpack_prediction(prediction)}")
-        # for o in bid_orders:
-        #     self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
-        # for o in ask_orders:
-        #     self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype}")
-        # print('\n\n')
+        for o in bid_orders:
+            self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} placed:{o.placed} client_id:{o.client_id} order_id:{o.order_id}")
+        for o in ask_orders:
+            self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} placed:{o.placed} client_id:{o.client_id} order_id:{o.order_id}")
+        print('\n\n')
         # if to_delete:
         #     self.client.cancel_all_orders()
         #     self.bid_orders = []
@@ -683,7 +683,7 @@ class MMBot:
             chunk = orders_to_change[:20]
             self.print(f"Changing {len(chunk)} orders")
             for o in chunk:
-                self.print(f"Order {o.order_side} {o.price} {o.size} {o.to_change} {o.client_id} {o.order_id} {o.placed}")
+                self.print(f"Order {o.order_side} {o.index} {o.price} {o.size} {o.to_change} {o.client_id} {o.order_id} {o.placed}")
             orders_to_change = orders_to_change[20:]
             data = await self.client.modify_batch_orders(chunk)
             response_change.extend(data)
