@@ -263,7 +263,9 @@ class MarketMakingSimulator:
                  algo_mode: bool = True,
                  candles: list[Candle] = None,
                  lite_mode: bool = False,
-                 lookback_override: Optional[int] = None):
+                 lookback_override: Optional[int] = None,
+                 start_position: float = 0.0,
+                 start_pos_price: float = 0.0):
         """
         Initialize the market making simulator
         
@@ -366,6 +368,11 @@ class MarketMakingSimulator:
             )
             self.print(f"Order web counter initialized")
         # Regime tracking for sustainable parameter calculation
+        if start_position != 0.0:
+            if start_position > 0:
+                self.position.add_long(start_position, start_pos_price, pd.Timestamp.now())
+            else:
+                self.position.add_short(abs(start_position), start_pos_price, pd.Timestamp.now())
         self.trade_params: Optional[Dict[str, float]] = None
         self.min_size = self.client.get_min_size()
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
@@ -687,14 +694,12 @@ class MarketMakingSimulator:
         # self.print(f"pos: {self.position.total_size}")
         # self.print(f"Updated order web:")
         # self.print(f"Cur px: {current_price}")
-        # num = 1
-        # for o in self.ask_orders[::-1]:
-        #     self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
-        #     num += 1
-        # num = 1
-        # for o in self.bid_orders:
-        #     self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
-        #     num += 1
+        self.print('EXPAND WEB SIDE')
+        for o in self.ask_orders[::-1]:
+            self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
+        self.print(f"---- CURRENT PRICE: {current_price} -----")
+        for o in self.bid_orders:
+            self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
 
         # print('\n\n')
         # Note: Web expansion will be handled at the end of the candle to prevent cascade
@@ -1078,14 +1083,12 @@ class MarketMakingSimulator:
             #         self.print(f"{self.order_web_counter.trade_params['web_depth']=}")
             #         self.print(f"pos: {self.position.total_size}")
             #         self.print(f"Cur px: {candle.close}")
-            #         num = 1
-            #         for o in ask_orders[::-1]:
-            #             self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
-            #             num += 1
-            #         num = 1
-            #         for o in bid_orders:
-            #             self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} type:{o.order_subtype} #{num}")
-            #             num += 1
+            self.print('NEW ORDER WEB')
+            for o in ask_orders[::-1]:
+                self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
+            self.print(f"----- CURRENT PRICE: {candle.close} -----")
+            for o in bid_orders:
+                self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
 
             #         print('\n\n')
             # if abs(self.position.total_size) > self.min_size:
@@ -1549,7 +1552,9 @@ def compute_predictions(df: pd.DataFrame, to_compute: list[int], prediction_modu
 def simulate_market_making(historical_data: pd.DataFrame, 
                           start_balance: float = 1000,
                           source_name: str = "",
-                          lite_mode: bool = True) -> TradingResult:
+                          lite_mode: bool = True,
+                          start_position: float = 0.0,
+                          start_pos_price: float = 0.0) -> TradingResult:
     """Run the complete market making simulation"""
     # ensure minimal memory usage for simulation dataframe
     historical_data = optimize_df_dtypes(historical_data)
@@ -1613,7 +1618,9 @@ def simulate_market_making(historical_data: pd.DataFrame,
         exchange_fee_taker=float(config['SETTINGS']['FEE_TAKER']) * (1 - float(config['SETTINGS']['FEE_DISCOUNT'])),# * 0.7,
         candles=sim_candles,
         lite_mode=lite_mode,
-        lookback_override=lookback_size
+        lookback_override=lookback_size,
+        start_position=start_position,
+        start_pos_price=start_pos_price
     )
     print(f"Simulator initialized")
     if config['SETTINGS']['ENV'] != 'TEST_MM_BOT_LOCAL':
@@ -1890,7 +1897,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_145d.csv'
+    source_name = 'historical_1s_BTC_3d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -1903,6 +1910,8 @@ if __name__ == "__main__":
                                     source_name=source_name, 
                                     start_balance=100000, 
                                     lite_mode=True)
+                                    # start_position=-0.0036,
+                                    # start_pos_price=110132.0)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")

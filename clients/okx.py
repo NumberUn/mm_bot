@@ -1025,7 +1025,30 @@ class OKXClient:
         if resp['code'] != '0':
             self.print(f"error place batch orders: {resp['msg']}")
         return resp['data']
-
+    
+    @try_exc_async
+    async def modify_batch_orders(self, orders: list[Order]):
+        way = '/api/v5/trade/amend-batch-orders'
+        body = []
+        for order in orders:
+            body.append({
+                "instId": self.instrument['instrument_id'],
+                "clOrdId": str(order.client_id),
+                "newPx": str(order.price)
+            })
+        body_json = json.dumps(body)
+        headers = self.get_private_headers('POST', way, body_json)
+        success = False
+        while not success:
+            try:
+                resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+                success = True
+            except Exception as e:
+                self.print(f"error modify batch orders: {e}")
+                time.sleep(0.1)
+        if resp['code'] != '0':
+            self.print(f"error modify batch orders: {resp['msg']}")
+        return resp['data']
     # @try_exc_regular
     # def test_orders(self):
     #     if self.queue:
@@ -1157,7 +1180,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=1)
+    client.data_fetcher.fetch_historical_data(symbol='ETH', timeframe=0, days=90)
     while True:
         time.sleep(1)
     # candles = client.get_candles(timeframe=3, days=2)

@@ -103,6 +103,8 @@ class Order:
     execution_timestamp: Optional[pd.Timestamp] = None
     placed: bool = False
     to_delete: bool = False
+    index: int = 99
+    to_change: bool = True
     # Algo order fields for OKX
     trigger_price: Optional[float] = None
     order_subtype: str = "limit"  # "limit", "trigger", "stop_loss", "take_profit"

@@ -304,12 +304,10 @@ class MMBot:
         if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
             return
         if bid_orders or ask_orders:
-            if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
-                return
-            self.client.cancel_all_orders()
+            # self.client.cancel_all_orders()
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
-            await self.place_orders()
+            await self.manage_orders()
         elif not bid_orders and not ask_orders:
             if self.min_size_treshold > abs(self.client.get_position()):
                 self.client.cancel_all_orders()
@@ -654,26 +652,37 @@ class MMBot:
         # print('\n\n')
 
     @try_exc_async
-    async def place_orders(self):
+    async def manage_orders(self):
         # 1) Separate regular orders from algo orders
-        orders: list[Order] = []
+        orders_to_place: list[Order] = []
+        orders_to_change: list[Order] = []
         
         for o in self.bid_orders + self.ask_orders:
             if not o.placed and not o.is_algo_order:
-                o.price = self.client.fit_price(o.price)
-                orders.append(o)
+                # o.price = self.client.fit_price(o.price)
+                orders_to_place.append(o)
+            elif o.placed and o.to_change:
+                orders_to_change.append(o)
 
-        response = []
+        response_place = []
+        response_change = []
         
         # Place regular orders in batches
-        while orders:
-            chunk = orders[:20]
-            orders = orders[20:]
+        while orders_to_place:
+            chunk = orders_to_place[:20]
+            orders_to_place = orders_to_place[20:]
             data = await self.client.place_batch_orders(chunk)
-            response.extend(data)
+            response_place.extend(data)
             
         # Place algo orders individually (OKX algo endpoint)
-        self.update_new_orders(response)
+        self.update_new_orders(response_place, context='place')
+
+        while orders_to_change:
+            chunk = orders_to_change[:20]
+            orders_to_change = orders_to_change[20:]
+            data = await self.client.modify_batch_orders(chunk)
+            response_change.extend(data)
+        self.update_new_orders(response_change, context='change')
 
         # 2) Then cancel any marked-for-deletion orders to avoid race with placement
         for o in list(self.bid_orders):
@@ -688,20 +697,24 @@ class MMBot:
         self.new_orders_check_up()
 
     @try_exc_regular
-    def update_new_orders(self, response):
+    def update_new_orders(self, response, context: str = 'place'):
         for order in response:
             if order['sCode'] == '0':
                 for o in self.bid_orders:
                     if str(o.client_id) == order['clOrdId']:
                         o.placed = True
-                        # self.print(f"Order {o.order_side} {o.price} {o.size} placed")
+                        if context == 'change':
+                            o.to_change = False
+                            self.print(f"Order {o.order_side} {o.price} {o.size} changed")
                         o.order_id = order['ordId']
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
                         break
                 for o in self.ask_orders:
                     if str(o.client_id) == order['clOrdId']:
                         o.placed = True
-                        # self.print(f"Order {o.order_side} {o.price} {o.size} placed")
+                        if context == 'change':
+                            o.to_change = False
+                            self.print(f"Order {o.order_side} {o.price} {o.size} changed")
                         o.order_id = order['ordId']
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
                         break

@@ -364,7 +364,6 @@ class OrderWebCounter:
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Open order size/total size: {order_size}/{total_size}")
-                    # order_size = max(self.min_size, order_size)
                     order, total_size = self.create_open_order(OrderType.BID, 
                                                                order_size, 
                                                                i, 
@@ -387,7 +386,6 @@ class OrderWebCounter:
                 for i in range(self.max_web_depth):
                     order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.max_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Take profit order size/total size: {order_size}/{total_size}")
-                    # order_size = max(self.min_size, order_size)
                     order, total_size = self.create_take_profit_ord(OrderType.ASK, 
                                                                     order_size, 
                                                                     i, 
@@ -429,7 +427,6 @@ class OrderWebCounter:
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Open order size/total size: {order_size}/{total_size}")
-                    # order_size = max(self.min_size, order_size)
                     order, total_size = self.create_open_order(OrderType.ASK, 
                                                                order_size, 
                                                                i, 
@@ -453,7 +450,6 @@ class OrderWebCounter:
                 for i in range(self.max_web_depth):
                     order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.max_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Take profit order size/total size: {order_size}/{total_size}")
-                    # order_size = max(self.min_size, order_size)
                     order, total_size = self.create_take_profit_ord(OrderType.BID, 
                                                                     order_size, 
                                                                     i, 
@@ -707,8 +703,8 @@ class OrderWebCounter:
             # else:
             self.first_ask_price = current_price * (1 + self.base_maker_fee)
             taker_fee_ask = True
-        bid_orders = []
-        ask_orders = []
+        new_bid_orders = []
+        new_ask_orders = []
         tot_size = abs(position)
         if position < -self.min_size_treshold:
             #CLOSE SHORT POSITION
@@ -735,18 +731,26 @@ class OrderWebCounter:
                     last_bid_price = bid_price
                 # bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, params['web_depth'], self.mm_gradient_factor)
                 # size = min(bid_size, tot_size, 2 * params['base_size'])
+                price = self.client.fit_price(bid_price)
+                size = self.client.fit_size(sizes[i])
+                if len(bid_orders) > 0:
+                    client_id = bid_orders[i].client_id
+                else:
+                    client_id = self.next_order_id
+                    self.next_order_id += 1
                 bid_order = Order(
-                    client_id=self.next_order_id,
+                    client_id=client_id,
                     order_side=OrderType.BID,
-                    price=bid_price,
-                    size=sizes[i],
+                    price=price,
+                    size=size,
                     timestamp=current_time,
-                    order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit"
+                    order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit",
+                    index=i,
+                    to_change=False if len(bid_orders) > 0 and bid_orders[i].price == price else True
                 )
                 # if size == 0:
                 #     self.print(f"{size=} {bid_size=} {tot_size=} {bid_price=} {position=} {i=}")
-                bid_orders.append(bid_order)
-                self.next_order_id += 1
+                new_bid_orders.append(bid_order)
                 # tot_size -= size
                 # cut_web_depth += 1
                 # if tot_size == 0:
@@ -757,17 +761,25 @@ class OrderWebCounter:
                 last_bid_price = bid_price
                 # Create bid order
                 bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, params['web_depth'], self.mm_gradient_factor)
+                price = self.client.fit_price(bid_price)
+                size = self.client.fit_size(min(bid_size, 2 * params['base_size']))
+                if len(bid_orders) > 0:
+                    client_id = bid_orders[i].client_id
+                else:
+                    client_id = self.next_order_id
+                    self.next_order_id += 1
                 bid_order = Order(
-                    client_id=self.next_order_id,
+                    client_id=client_id,
                     order_side=OrderType.BID,
-                    price=bid_price,
-                    size=min(bid_size, 2 * params['base_size']),
-                    timestamp=current_time
+                    price=price,
+                    size=size,
+                    timestamp=current_time,
+                    index=i + len(sizes),
+                    to_change=False if len(bid_orders) > 0 and bid_orders[i].price == price else True
                 )
-                bid_orders.append(bid_order)
+                new_bid_orders.append(bid_order)
                 # if bid_size == 0:
                 #     self.print(f"{bid_size=} {bid_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
-                self.next_order_id += 1
             # OPEN REGULAR ASK WEB FOR LAST PLACES
             for i in range(max(web_depth - len(sizes), 0)):
                 if i == 0:
@@ -779,19 +791,27 @@ class OrderWebCounter:
                     ask_price = last_ask_price * (1 + params['ask_spread'])
                     last_ask_price = ask_price
                 ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i + len(sizes), web_depth, self.mm_gradient_factor)
+                price = self.client.fit_price(ask_price)
+                size = self.client.fit_size(min(ask_size, 2 * params['base_size']))
+                if len(ask_orders) > 0:
+                    client_id = ask_orders[i].client_id
+                else:
+                    client_id = self.next_order_id
+                    self.next_order_id += 1
                 ask_order = Order(
-                    client_id=self.next_order_id,
+                    client_id=client_id,
                     order_side=OrderType.ASK,
-                    price=ask_price,
-                    size=min(ask_size, 2 * params['base_size']),
+                    price=price,
+                    size=size,
                     timestamp=current_time,
-                    order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit"
+                    order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit",
+                    index=i,
+                    to_change=False if ask_orders[i].price == price else True
                 )
-                ask_orders.append(ask_order)
+                new_ask_orders.append(ask_order)
                 # if ask_size == 0:
-                #     self.print(f"{ask_size=} {ask_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
-                self.next_order_id += 1
-            return bid_orders, ask_orders
+                #     self.print(f"{ask_size=} {ask_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}") 
+            return new_bid_orders, new_ask_orders
         # Create ask orders (above first_ask_price)
         elif position > self.min_size_treshold:
             sizes = []
@@ -818,16 +838,24 @@ class OrderWebCounter:
                     last_ask_price = ask_price
                 # ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, web_depth, self.mm_gradient_factor)
                 # size = min(ask_size, tot_size, 2 * params['base_size'])
+                price = self.client.fit_price(ask_price)
+                size = self.client.fit_size(sizes[i])
+                if len(ask_orders) > 0:
+                    client_id = ask_orders[i].client_id
+                else:
+                    client_id = self.next_order_id
+                    self.next_order_id += 1
                 ask_order = Order(
-                    client_id=self.next_order_id,
+                    client_id=client_id,
                     order_side=OrderType.ASK,
-                    price=ask_price,
-                    size=sizes[i],
+                    price=price,
+                    size=size,
                     timestamp=current_time,
-                    order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit"
+                    order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit",
+                    index=i,
+                    to_change=False if len(ask_orders) > 0 and ask_orders[i].price == price else True
                 )
-                ask_orders.append(ask_order)
-                self.next_order_id += 1
+                new_ask_orders.append(ask_order)
                 # if ask_size == 0:
                 #     self.print(f"{ask_size=} {ask_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
             # OPEN REGULAR ASK WEB FOR FULL SIZE
@@ -836,17 +864,25 @@ class OrderWebCounter:
                 last_ask_price = ask_price
                 ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, web_depth, self.mm_gradient_factor)
                 size = min(ask_size, 2 * params['base_size'])
+                price = self.client.fit_price(ask_price)
+                size = self.client.fit_size(size)
+                if len(ask_orders) > 0:
+                    client_id = ask_orders[i].client_id
+                else:
+                    client_id = self.next_order_id
+                    self.next_order_id += 1
                 ask_order = Order(
-                    client_id=self.next_order_id,
+                    client_id=client_id,
                     order_side=OrderType.ASK,
-                    price=ask_price,
+                    price=price,
                     size=size,
-                    timestamp=current_time
+                    timestamp=current_time,
+                    index=i + len(sizes),
+                    to_change=False if len(ask_orders) > 0 and ask_orders[i].price == price else True
                 )
-                ask_orders.append(ask_order)
+                new_ask_orders.append(ask_order)
                 # if ask_size == 0:
                 #     self.print(f"{ask_size=} {ask_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
-                self.next_order_id += 1
             # OPEN REGULAR BID WEB FOR LAST PLACES
             for i in range(max(web_depth - len(sizes), 0)):
                 if i == 0:
@@ -859,18 +895,26 @@ class OrderWebCounter:
                     last_bid_price = bid_price
                 bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i + len(sizes), web_depth, self.mm_gradient_factor)
                 size = min(bid_size, 2 * params['base_size'])
+                price = self.client.fit_price(bid_price)
+                size = self.client.fit_size(size)
+                if len(bid_orders) > 0:
+                    client_id = bid_orders[i].client_id
+                else:
+                    client_id = self.next_order_id
+                    self.next_order_id += 1
                 bid_order = Order(
-                    client_id=self.next_order_id,
+                    client_id=client_id,
                     order_side=OrderType.BID,
-                    price=bid_price,
+                    price=price,
                     size=size,
                     timestamp=current_time,
-                    order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit"
+                    order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit",
+                    index=i,
+                    to_change=False if bid_orders[i].price == price else True
                 )
-                bid_orders.append(bid_order)
+                new_bid_orders.append(bid_order)
                     # if bid_size == 0:
                     #     self.print(f"{bid_size=} {bid_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
-                self.next_order_id += 1
         else:
             #FLAT POSITION
             for i in range(web_depth):
@@ -882,18 +926,26 @@ class OrderWebCounter:
                     last_bid_price = bid_price
                 bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, web_depth, self.mm_gradient_factor)
                 size = min(bid_size, 2 * params['base_size'])
+                price = self.client.fit_price(bid_price)
+                size = self.client.fit_size(size)
+                if len(bid_orders) > 0:
+                    client_id = bid_orders[i].client_id
+                else:
+                    client_id = self.next_order_id
+                    self.next_order_id += 1
                 bid_order = Order(
-                    client_id=self.next_order_id,
+                    client_id=client_id,
                     order_side=OrderType.BID,
-                    price=bid_price,
+                    price=price,
                     size=size,
                     timestamp=current_time,
-                    order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit"
+                    order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit",
+                    index=i,
+                    to_change=False if len(bid_orders) > 0 and bid_orders[i].price == price else True
                 )
-                bid_orders.append(bid_order)
+                new_bid_orders.append(bid_order)
                 # if bid_size == 0:
                 #     self.print(f"{bid_size=} {bid_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
-                self.next_order_id += 1
 
             for i in range(web_depth):
                 if i == 0:
@@ -904,19 +956,27 @@ class OrderWebCounter:
                     last_ask_price = ask_price
                 ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, web_depth, self.mm_gradient_factor)
                 size = min(ask_size, 2 * params['base_size'])
+                price = self.client.fit_price(ask_price)
+                size = self.client.fit_size(size)
+                if len(ask_orders) > 0:
+                    client_id = ask_orders[i].client_id
+                else:
+                    client_id = self.next_order_id
+                    self.next_order_id += 1
                 ask_order = Order(
-                    client_id=self.next_order_id,
+                    client_id=client_id,
                     order_side=OrderType.ASK,
-                    price=ask_price,
+                    price=price,
                     size=size,
                     timestamp=current_time,
-                    order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit"
+                    order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit",
+                    index=i,
+                    to_change=False if len(ask_orders) > 0 and ask_orders[i].price == price else True
                 )
-                ask_orders.append(ask_order)
+                new_ask_orders.append(ask_order)
                 # if ask_size == 0:
                 #     self.print(f"{ask_size=} {ask_price=} {position=} {i=} {params['base_size']=} {gradient_step=} {web_depth=}")
-                self.next_order_id += 1
-        return bid_orders, ask_orders
+        return new_bid_orders, new_ask_orders
     
     def expand_web_side(self, 
                         side: OrderType,
@@ -943,14 +1003,19 @@ class OrderWebCounter:
             if position > 0 and index < 0 and abs(position) > self.expand_pos_treshold * params['max_position']:
                 size *= self.expand_position_multiplier # * (1 + abs(position) / params['max_position'])
             size = max(size, gradient_step)
+            for o in ask_orders:
+                o.index += 1
             ask_orders.insert(0, Order(
                 client_id=self.next_order_id,
                 order_side=OrderType.ASK,
-                price=new_ask_price,
-                size=min(size, 2 * params['base_size']),
-                timestamp=current_time
+                price=self.client.fit_price(new_ask_price),
+                size=self.client.fit_size(min(size, 2 * params['base_size'])),
+                timestamp=current_time,
+                index=0
             ))
             self.next_order_id += 1
+            for o in bid_orders:
+                o.index -= 1
             # self.print(f"Added new ask order: {new_ask_price:.2f}, size: {size:.4f} pos:{position:.4f}")
         elif side == OrderType.ASK:
             new_bid_price = order_price * (1 - params['profit_spread'])
@@ -960,14 +1025,19 @@ class OrderWebCounter:
             if position < 0 and index < 0 and abs(position) > self.expand_pos_treshold * params['max_position']:
                 size *= self.expand_position_multiplier # * (1 + abs(position) / params['max_position'])
             size = max(size, gradient_step)
+            for o in bid_orders:
+                o.index += 1
             bid_orders.insert(0, Order(
                 client_id=self.next_order_id,
                 order_side=OrderType.BID,
-                price=new_bid_price,
-                size=min(size, 2 * params['base_size']),
-                timestamp=current_time
+                price=self.client.fit_price(new_bid_price),
+                size=self.client.fit_size(min(size, 2 * params['base_size'])),
+                timestamp=current_time,
+                index=0
             ))
             self.next_order_id += 1
+            for o in ask_orders:
+                o.index -= 1
             # self.print(f"Added new bid order: {new_bid_price:.2f}, size: {size:.4f} pos:{position:.4f}")
         return bid_orders, ask_orders
     
