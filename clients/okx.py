@@ -901,8 +901,8 @@ class OKXClient:
             return
         time.sleep(0.1)
         take_profit_exceptions = []
-        if self.bot and self.bot.take_profit_order['client_id']:
-            take_profit_exceptions = [o_id for o_id, o in orders.items() if o['client_id'] == self.bot.take_profit_order['client_id']]
+        # if self.bot and self.bot.take_profit_order['client_id']:
+        #     take_profit_exceptions = [o_id for o_id, o in orders.items() if o['client_id'] == self.bot.take_profit_order['client_id']]
         while len(orders) > 0:
             body = []
             limit = 0
