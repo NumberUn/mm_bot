@@ -1038,7 +1038,8 @@ class OKXClient:
             body.append({
                 "instId": self.instrument['instrument_id'],
                 "clOrdId": str(order.client_id),
-                "newPx": str(order.price)
+                "newPx": str(order.price),
+                "newSz": str(order.size)
             })
         body_json = json.dumps(body)
         headers = self.get_private_headers('POST', way, body_json)
