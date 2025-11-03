@@ -735,7 +735,9 @@ class OrderWebCounter:
                 size = self.client.fit_size(sizes[i])
                 if len(bid_orders) > 0:
                     client_id = bid_orders[i].client_id
+                    placed = bid_orders[i].placed
                 else:
+                    placed = False
                     client_id = self.next_order_id
                     self.next_order_id += 1
                 bid_order = Order(
@@ -743,6 +745,7 @@ class OrderWebCounter:
                     order_side=OrderType.BID,
                     price=price,
                     size=size,
+                    placed=placed,
                     timestamp=current_time,
                     order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit",
                     index=i,
@@ -765,7 +768,9 @@ class OrderWebCounter:
                 size = self.client.fit_size(min(bid_size, 2 * params['base_size']))
                 if len(bid_orders) > 0:
                     client_id = bid_orders[i].client_id
+                    placed = bid_orders[i].placed
                 else:
+                    placed = False
                     client_id = self.next_order_id
                     self.next_order_id += 1
                 bid_order = Order(
@@ -774,6 +779,7 @@ class OrderWebCounter:
                     price=price,
                     size=size,
                     timestamp=current_time,
+                    placed=placed,
                     index=i + len(sizes),
                     to_change=False if len(bid_orders) > 0 and bid_orders[i].price == price else True
                 )
@@ -795,7 +801,9 @@ class OrderWebCounter:
                 size = self.client.fit_size(min(ask_size, 2 * params['base_size']))
                 if len(ask_orders) > 0:
                     client_id = ask_orders[i].client_id
+                    placed = ask_orders[i].placed
                 else:
+                    placed = False
                     client_id = self.next_order_id
                     self.next_order_id += 1
                 ask_order = Order(
@@ -803,6 +811,7 @@ class OrderWebCounter:
                     order_side=OrderType.ASK,
                     price=price,
                     size=size,
+                    placed=placed,
                     timestamp=current_time,
                     order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit",
                     index=i,
@@ -842,7 +851,9 @@ class OrderWebCounter:
                 size = self.client.fit_size(sizes[i])
                 if len(ask_orders) > 0:
                     client_id = ask_orders[i].client_id
+                    placed = ask_orders[i].placed
                 else:
+                    placed = False
                     client_id = self.next_order_id
                     self.next_order_id += 1
                 ask_order = Order(
@@ -850,6 +861,7 @@ class OrderWebCounter:
                     order_side=OrderType.ASK,
                     price=price,
                     size=size,
+                    placed=placed,
                     timestamp=current_time,
                     order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit",
                     index=i,
@@ -868,7 +880,9 @@ class OrderWebCounter:
                 size = self.client.fit_size(size)
                 if len(ask_orders) > 0:
                     client_id = ask_orders[i].client_id
+                    placed = ask_orders[i].placed
                 else:
+                    placed = False
                     client_id = self.next_order_id
                     self.next_order_id += 1
                 ask_order = Order(
@@ -876,6 +890,7 @@ class OrderWebCounter:
                     order_side=OrderType.ASK,
                     price=price,
                     size=size,
+                    placed=placed,
                     timestamp=current_time,
                     index=i + len(sizes),
                     to_change=False if len(ask_orders) > 0 and ask_orders[i].price == price else True
@@ -899,7 +914,9 @@ class OrderWebCounter:
                 size = self.client.fit_size(size)
                 if len(bid_orders) > 0:
                     client_id = bid_orders[i].client_id
+                    placed = bid_orders[i].placed
                 else:
+                    placed = False
                     client_id = self.next_order_id
                     self.next_order_id += 1
                 bid_order = Order(
@@ -907,6 +924,7 @@ class OrderWebCounter:
                     order_side=OrderType.BID,
                     price=price,
                     size=size,
+                    placed=placed,
                     timestamp=current_time,
                     order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit",
                     index=i,
@@ -930,7 +948,9 @@ class OrderWebCounter:
                 size = self.client.fit_size(size)
                 if len(bid_orders) > 0:
                     client_id = bid_orders[i].client_id
+                    placed = bid_orders[i].placed
                 else:
+                    placed = False
                     client_id = self.next_order_id
                     self.next_order_id += 1
                 bid_order = Order(
@@ -938,6 +958,7 @@ class OrderWebCounter:
                     order_side=OrderType.BID,
                     price=price,
                     size=size,
+                    placed=placed,
                     timestamp=current_time,
                     order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit",
                     index=i,
@@ -960,7 +981,9 @@ class OrderWebCounter:
                 size = self.client.fit_size(size)
                 if len(ask_orders) > 0:
                     client_id = ask_orders[i].client_id
+                    placed = ask_orders[i].placed
                 else:
+                    placed = False
                     client_id = self.next_order_id
                     self.next_order_id += 1
                 ask_order = Order(
@@ -968,6 +991,7 @@ class OrderWebCounter:
                     order_side=OrderType.ASK,
                     price=price,
                     size=size,
+                    placed=placed,
                     timestamp=current_time,
                     order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit",
                     index=i,
