@@ -654,6 +654,8 @@ class MMBot:
     @try_exc_async
     async def manage_orders(self):
         # 1) Separate regular orders from algo orders
+        if set([True for o in self.bid_orders + self.ask_orders if not o.placed]):
+            self.client.cancel_all_orders()
         orders_to_place: list[Order] = []
         orders_to_change: list[Order] = []
         

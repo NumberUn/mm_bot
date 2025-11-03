@@ -910,7 +910,7 @@ class OrderWebCounter:
                     timestamp=current_time,
                     order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit",
                     index=i,
-                    to_change=False if bid_orders[i].price == price else True
+                    to_change=False if len(bid_orders) > 0 and bid_orders[i].price == price else True
                 )
                 new_bid_orders.append(bid_order)
                     # if bid_size == 0:
