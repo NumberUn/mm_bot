@@ -304,6 +304,10 @@ class MMBot:
         if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
             return
         if bid_orders or ask_orders:
+            for o in self.bid_orders + self.ask_orders:
+                if o.is_algo_order:
+                    self.client.cancel_all_orders()
+                    break
             # self.client.cancel_all_orders()
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
