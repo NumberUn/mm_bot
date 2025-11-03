@@ -333,9 +333,9 @@ class OrderWebCounter:
         asks = []
         bids = []
         close_base_size = params['max_position'] / self.max_web_depth
-        close_gradient_step = 2 * close_base_size / self.max_web_depth
+        close_gradient_step = max(self.min_size, 2 * close_base_size / self.max_web_depth)
         open_base_size = params['max_position'] / self.open_web_depth
-        open_gradient_step = 2 * open_base_size / self.open_web_depth
+        open_gradient_step = max(self.min_size, 2 * open_base_size / self.open_web_depth)
         if prediction.trend_strength >= self.trend_treshold:  # Strong uptrend
             if position > self.min_size_treshold:
                 return [], []
@@ -670,7 +670,7 @@ class OrderWebCounter:
         params = self.trade_params
         web_depth = self.trade_params['web_depth']
         # Check if we have a position (indicating previous executions)
-        gradient_step = 2 * params['base_size'] / params['web_depth']
+        gradient_step = max(self.min_size, 2 * params['base_size'] / params['web_depth'])
 
         if last_executed_order != None:
             if abs(position) > self.min_size_treshold:
