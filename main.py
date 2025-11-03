@@ -578,7 +578,7 @@ class MMBot:
             return None
         self.last_executed_order = Order(
             order_id=last_deal[5],
-            client_id=int(last_deal[7]),
+            client_id=int(last_deal[7]) if last_deal[7] != '' else 0,
             order_side=OrderType.BID if last_deal[3] == 'buy' else OrderType.ASK,
             price=last_deal[1],
             size=last_deal[2],
