@@ -364,7 +364,7 @@ class OrderWebCounter:
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Open order size/total size: {order_size}/{total_size}")
-                    order_size = max(self.min_size, order_size)
+                    # order_size = max(self.min_size, order_size)
                     order, total_size = self.create_open_order(OrderType.BID, 
                                                                order_size, 
                                                                i, 
@@ -387,7 +387,7 @@ class OrderWebCounter:
                 for i in range(self.max_web_depth):
                     order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.max_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Take profit order size/total size: {order_size}/{total_size}")
-                    order_size = max(self.min_size, order_size)
+                    # order_size = max(self.min_size, order_size)
                     order, total_size = self.create_take_profit_ord(OrderType.ASK, 
                                                                     order_size, 
                                                                     i, 
@@ -429,7 +429,7 @@ class OrderWebCounter:
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Open order size/total size: {order_size}/{total_size}")
-                    order_size = max(self.min_size, order_size)
+                    # order_size = max(self.min_size, order_size)
                     order, total_size = self.create_open_order(OrderType.ASK, 
                                                                order_size, 
                                                                i, 
@@ -453,7 +453,7 @@ class OrderWebCounter:
                 for i in range(self.max_web_depth):
                     order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.max_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Take profit order size/total size: {order_size}/{total_size}")
-                    order_size = max(self.min_size, order_size)
+                    # order_size = max(self.min_size, order_size)
                     order, total_size = self.create_take_profit_ord(OrderType.BID, 
                                                                     order_size, 
                                                                     i, 
