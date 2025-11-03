@@ -1030,20 +1030,15 @@ class OKXClient:
     async def modify_batch_orders(self, orders: list[Order]):
         way = '/api/v5/trade/amend-batch-orders'
         body = []
-        # Deduplicate by clOrdId within a single batch to avoid OKX 51512
-        unique = {}
         if len(orders) != len(set([o.price for o in orders])):
+            self.print(f"duplicates found in modify batch orders")
             for o in orders:
                 self.print(f"{o.order_side} {o.client_id} {o.price}")
         for order in orders:
-            unique[str(order.client_id)] = str(order.price)
-        if len(unique) != len(orders):
-            self.print(f"modify_batch_orders: deduped {len(orders) - len(unique)} duplicates in request")
-        for cl_id, new_px in unique.items():
             body.append({
                 "instId": self.instrument['instrument_id'],
-                "clOrdId": cl_id,
-                "newPx": new_px
+                "clOrdId": str(order.client_id),
+                "newPx": str(order.price)
             })
         body_json = json.dumps(body)
         headers = self.get_private_headers('POST', way, body_json)
