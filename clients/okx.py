@@ -1032,7 +1032,7 @@ class OKXClient:
         body = []
         # Deduplicate by clOrdId within a single batch to avoid OKX 51512
         unique = {}
-        if len(orders) != len(set(orders)):
+        if len(orders) != len(set([o.price for o in orders])):
             for o in orders:
                 self.print(f"{o.order_side} {o.client_id} {o.price}")
         for order in orders:
