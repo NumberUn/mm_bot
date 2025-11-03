@@ -605,10 +605,10 @@ class MMBot:
                 if o.client_id == client_id:
                     self.queue.put_nowait(('cancel_order', {'order_id': o.order_id,
                                                             'client_id': o.client_id}))
-                    self.last_executed_order = o
                     o.executed = True
                     o.execution_price = deal['factual_price']
                     o.execution_timestamp = pd.Timestamp.now()
+                    self.last_executed_order = o
                     self.bid_orders.remove(o)
                     break
         else:
@@ -616,10 +616,10 @@ class MMBot:
                 if o.client_id == client_id:
                     self.queue.put_nowait(('cancel_order', {'order_id': o.order_id,
                                                             'client_id': o.client_id}))
-                    self.last_executed_order = o
                     o.executed = True
                     o.execution_price = deal['factual_price']
                     o.execution_timestamp = pd.Timestamp.now()
+                    self.last_executed_order = o
                     self.ask_orders.remove(o)
                     break
 

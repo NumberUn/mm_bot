@@ -694,12 +694,12 @@ class MarketMakingSimulator:
         # self.print(f"pos: {self.position.total_size}")
         # self.print(f"Updated order web:")
         # self.print(f"Cur px: {current_price}")
-        self.print('EXPAND WEB SIDE')
-        for o in self.ask_orders[::-1]:
-            self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
-        self.print(f"---- CURRENT PRICE: {current_price} -----")
-        for o in self.bid_orders:
-            self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
+        # self.print('EXPAND WEB SIDE')
+        # for o in self.ask_orders[::-1]:
+        #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
+        # self.print(f"---- CURRENT PRICE: {current_price} -----")
+        # for o in self.bid_orders:
+        #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
 
         # print('\n\n')
         # Note: Web expansion will be handled at the end of the candle to prevent cascade
@@ -1083,12 +1083,12 @@ class MarketMakingSimulator:
             #         self.print(f"{self.order_web_counter.trade_params['web_depth']=}")
             #         self.print(f"pos: {self.position.total_size}")
             #         self.print(f"Cur px: {candle.close}")
-            self.print('NEW ORDER WEB')
-            for o in ask_orders[::-1]:
-                self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
-            self.print(f"----- CURRENT PRICE: {candle.close} -----")
-            for o in bid_orders:
-                self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
+            # self.print('NEW ORDER WEB')
+            # for o in ask_orders[::-1]:
+            #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
+            # self.print(f"----- CURRENT PRICE: {candle.close} -----")
+            # for o in bid_orders:
+            #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
 
             #         print('\n\n')
             # if abs(self.position.total_size) > self.min_size:
@@ -1897,7 +1897,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_3d.csv'
+    source_name = 'historical_1s_BTC_147d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
