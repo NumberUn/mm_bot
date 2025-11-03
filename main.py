@@ -682,7 +682,8 @@ class MMBot:
         while orders_to_change:
             chunk = orders_to_change[:20]
             self.print(f"Changing {len(chunk)} orders")
-            self.print(f"{chunk=}")
+            for o in chunk:
+                self.print(f"Order {o.order_side} {o.price} {o.size} {o.to_change} {o.client_id} {o.order_id} {o.placed}")
             orders_to_change = orders_to_change[20:]
             data = await self.client.modify_batch_orders(chunk)
             response_change.extend(data)
