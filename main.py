@@ -710,7 +710,7 @@ class MMBot:
                         o.placed = True
                         if context == 'change':
                             o.to_change = False
-                            self.print(f"Order {o.order_side} {o.price} {o.size} changed")
+                            # self.print(f"Order {o.order_side} {o.price} {o.size} changed")
                         o.order_id = order['ordId']
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
                         break
@@ -719,7 +719,7 @@ class MMBot:
                         o.placed = True
                         if context == 'change':
                             o.to_change = False
-                            self.print(f"Order {o.order_side} {o.price} {o.size} changed")
+                            # self.print(f"Order {o.order_side} {o.price} {o.size} changed")
                         o.order_id = order['ordId']
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
                         break
