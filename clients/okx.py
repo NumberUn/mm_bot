@@ -1034,12 +1034,14 @@ class OKXClient:
             self.print(f"duplicates found in modify batch orders")
             for o in orders:
                 self.print(f"{o.order_side} {o.client_id} {o.price}")
+        contract_value = self.get_contract_value()
         for order in orders:
+            sz_body = round(order.size * contract_value, 2)
             body.append({
                 "instId": self.instrument['instrument_id'],
                 "clOrdId": str(order.client_id),
                 "newPx": str(order.price),
-                "newSz": str(order.size)
+                "newSz": str(sz_body)
             })
         body_json = json.dumps(body)
         headers = self.get_private_headers('POST', way, body_json)
