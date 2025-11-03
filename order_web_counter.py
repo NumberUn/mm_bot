@@ -604,7 +604,8 @@ class OrderWebCounter:
                                         prediction.trend_strength,
                                         position,
                                         balance)
-        self.last_executed_client_id = int(last_executed_order.client_id)
+        if last_executed_order != None:
+            self.last_executed_client_id = int(last_executed_order.client_id)
         # TEMPORARILY DISABLED: Check if parameters have changed significantly
         # Since we're recreating orders every candle, let's not block creation
         # Strong trend following strategy
