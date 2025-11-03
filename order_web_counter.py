@@ -71,6 +71,7 @@ class OrderWebCounter:
         self.expand_pos_treshold = float(settings['EXPAND_POS_TRESHOLD'])
         self.expand_position_multiplier = float(settings['EXPAND_POS_MULTIPLIER'])
         self.new_web_position_treshold = float(settings['NEW_WEB_POS_TRESHOLD'])
+        self.last_executed_client_id = 0
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -603,7 +604,7 @@ class OrderWebCounter:
                                         prediction.trend_strength,
                                         position,
                                         balance)
-        
+        self.last_executed_client_id = int(last_executed_order.client_id)
         # TEMPORARILY DISABLED: Check if parameters have changed significantly
         # Since we're recreating orders every candle, let's not block creation
         # Strong trend following strategy
@@ -734,8 +735,13 @@ class OrderWebCounter:
                 price = self.client.fit_price(bid_price)
                 size = self.client.fit_size(sizes[i])
                 if i < len(bid_orders):
-                    client_id = bid_orders[i].client_id
-                    placed = bid_orders[i].placed
+                    if bid_orders[i].client_id == self.last_executed_client_id:
+                        placed = False
+                        client_id = self.next_order_id
+                        self.next_order_id += 1
+                    else:
+                        client_id = bid_orders[i].client_id
+                        placed = bid_orders[i].placed
                 else:
                     placed = False
                     client_id = self.next_order_id
@@ -768,8 +774,13 @@ class OrderWebCounter:
                 size = self.client.fit_size(min(bid_size, 2 * params['base_size']))
                 src_idx = i + len(sizes)
                 if src_idx < len(bid_orders):
-                    client_id = bid_orders[src_idx].client_id
-                    placed = bid_orders[src_idx].placed
+                    if bid_orders[src_idx].client_id == self.last_executed_client_id:
+                        placed = False
+                        client_id = self.next_order_id
+                        self.next_order_id += 1
+                    else:
+                        client_id = bid_orders[src_idx].client_id
+                        placed = bid_orders[src_idx].placed
                 else:
                     placed = False
                     client_id = self.next_order_id
@@ -801,8 +812,13 @@ class OrderWebCounter:
                 price = self.client.fit_price(ask_price)
                 size = self.client.fit_size(min(ask_size, 2 * params['base_size']))
                 if i < len(ask_orders):
-                    client_id = ask_orders[i].client_id
-                    placed = ask_orders[i].placed
+                    if ask_orders[i].client_id == self.last_executed_client_id:
+                        placed = False
+                        client_id = self.next_order_id
+                        self.next_order_id += 1
+                    else:
+                        client_id = ask_orders[i].client_id
+                        placed = ask_orders[i].placed
                 else:
                     placed = False
                     client_id = self.next_order_id
@@ -852,8 +868,13 @@ class OrderWebCounter:
                 size = self.client.fit_size(sizes[i])
                 src_idx = i
                 if src_idx < len(ask_orders):
-                    client_id = ask_orders[src_idx].client_id
-                    placed = ask_orders[src_idx].placed
+                    if ask_orders[src_idx].client_id == self.last_executed_client_id:
+                        placed = False
+                        client_id = self.next_order_id
+                        self.next_order_id += 1
+                    else:
+                        client_id = ask_orders[src_idx].client_id
+                        placed = ask_orders[src_idx].placed
                 else:
                     placed = False
                     client_id = self.next_order_id
@@ -882,8 +903,13 @@ class OrderWebCounter:
                 size = self.client.fit_size(size)
                 src_idx2 = i + len(sizes)
                 if src_idx2 < len(ask_orders):
-                    client_id = ask_orders[src_idx2].client_id
-                    placed = ask_orders[src_idx2].placed
+                    if ask_orders[src_idx2].client_id == self.last_executed_client_id:
+                        placed = False
+                        client_id = self.next_order_id
+                        self.next_order_id += 1
+                    else:
+                        client_id = ask_orders[src_idx2].client_id
+                        placed = ask_orders[src_idx2].placed
                 else:
                     placed = False
                     client_id = self.next_order_id
@@ -916,8 +942,13 @@ class OrderWebCounter:
                 price = self.client.fit_price(bid_price)
                 size = self.client.fit_size(size)
                 if i < len(bid_orders):
-                    client_id = bid_orders[i].client_id
-                    placed = bid_orders[i].placed
+                    if bid_orders[i].client_id == self.last_executed_client_id:
+                        placed = False
+                        client_id = self.next_order_id
+                        self.next_order_id += 1
+                    else:
+                        client_id = bid_orders[i].client_id
+                        placed = bid_orders[i].placed
                 else:
                     placed = False
                     client_id = self.next_order_id
@@ -950,8 +981,13 @@ class OrderWebCounter:
                 price = self.client.fit_price(bid_price)
                 size = self.client.fit_size(size)
                 if i < len(bid_orders):
-                    client_id = bid_orders[i].client_id
-                    placed = bid_orders[i].placed
+                    if bid_orders[i].client_id == self.last_executed_client_id:
+                        placed = False
+                        client_id = self.next_order_id
+                        self.next_order_id += 1
+                    else:
+                        client_id = bid_orders[i].client_id
+                        placed = bid_orders[i].placed
                 else:
                     placed = False
                     client_id = self.next_order_id
@@ -983,8 +1019,13 @@ class OrderWebCounter:
                 price = self.client.fit_price(ask_price)
                 size = self.client.fit_size(size)
                 if i < len(ask_orders):
-                    client_id = ask_orders[i].client_id
-                    placed = ask_orders[i].placed
+                    if ask_orders[i].client_id == self.last_executed_client_id:
+                        placed = False
+                        client_id = self.next_order_id
+                        self.next_order_id += 1
+                    else:
+                        client_id = ask_orders[i].client_id
+                        placed = ask_orders[i].placed
                 else:
                     placed = False
                     client_id = self.next_order_id

@@ -596,6 +596,7 @@ class MMBot:
         # if self.web_close_mode:
         #     return
         # Anchor last executed order for shared web logic
+        fully_executed = deal['status'] == OrderStatus.FULLY_EXECUTED
         if deal['client_id'] == '':
             client_id = 0
         else:
@@ -603,26 +604,29 @@ class MMBot:
         if deal['side'] == 'buy':
             for o in self.bid_orders:
                 if o.client_id == client_id:
-                    self.queue.put_nowait(('cancel_order', {'order_id': o.order_id,
-                                                            'client_id': o.client_id}))
+                    # self.queue.put_nowait(('cancel_order', {'order_id': o.order_id,
+                    #                                         'client_id': o.client_id}))
                     o.executed = True
                     o.execution_price = deal['factual_price']
                     o.execution_timestamp = pd.Timestamp.now()
                     self.last_executed_order = o
-                    self.bid_orders.remove(o)
+                    if fully_executed:
+                        self.bid_orders.remove(o)
                     break
         else:
             for o in self.ask_orders:
                 if o.client_id == client_id:
-                    self.queue.put_nowait(('cancel_order', {'order_id': o.order_id,
-                                                            'client_id': o.client_id}))
+                    # self.queue.put_nowait(('cancel_order', {'order_id': o.order_id,
+                    #                                         'client_id': o.client_id}))
                     o.executed = True
                     o.execution_price = deal['factual_price']
                     o.execution_timestamp = pd.Timestamp.now()
                     self.last_executed_order = o
-                    self.ask_orders.remove(o)
+                    if fully_executed:
+                        self.ask_orders.remove(o)
                     break
-
+        if not fully_executed:
+            return
         # Rebuild/expand web from shared logic using latest state
         df = self.prediction_module.candles_df
         if df is not None and not df.empty:
