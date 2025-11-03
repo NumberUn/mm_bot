@@ -78,7 +78,7 @@ class OKXClient:
             self.new_candle = True
             self.rate_limit = 1 / 30
             # self.print(f"{self.unpack_prediction(self.last_prediction)}")
-            # self.cancel_all_orders()
+            self.cancel_all_orders()
 
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"

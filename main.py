@@ -626,6 +626,7 @@ class MMBot:
                         self.ask_orders.remove(o)
                     break
         if not fully_executed:
+            self.print(f"Order not fully executed: {deal}")
             return
         # Rebuild/expand web from shared logic using latest state
         df = self.prediction_module.candles_df
@@ -658,8 +659,9 @@ class MMBot:
     @try_exc_async
     async def manage_orders(self):
         # 1) Separate regular orders from algo orders
-        if set([True for o in self.bid_orders + self.ask_orders if not o.placed]) == {True}:
-            self.client.cancel_all_orders()
+        # if set([True for o in self.bid_orders + self.ask_orders if not o.placed]) == {True}:
+        #     self.print(f"No orders to place")
+        #     self.client.cancel_all_orders()
         orders_to_place: list[Order] = []
         orders_to_change: list[Order] = []
         
@@ -667,7 +669,7 @@ class MMBot:
             if not o.placed and not o.is_algo_order:
                 # o.price = self.client.fit_price(o.price)
                 orders_to_place.append(o)
-            elif o.placed and o.to_change:
+            elif o.placed and o.to_change and not o.is_algo_order:
                 orders_to_change.append(o)
 
         response_place = []
