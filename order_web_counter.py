@@ -333,9 +333,9 @@ class OrderWebCounter:
         asks = []
         bids = []
         close_base_size = params['max_position'] / self.max_web_depth
-        close_gradient_step = max(self.min_size, 2 * close_base_size / self.max_web_depth)
+        close_gradient_step = 2 * close_base_size / self.max_web_depth
         open_base_size = params['max_position'] / self.open_web_depth
-        open_gradient_step = max(self.min_size, 2 * open_base_size / self.open_web_depth)
+        open_gradient_step = 2 * open_base_size / self.open_web_depth
         if prediction.trend_strength >= self.trend_treshold:  # Strong uptrend
             if position > self.min_size_treshold:
                 return [], []
@@ -364,6 +364,7 @@ class OrderWebCounter:
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Open order size/total size: {order_size}/{total_size}")
+                    order_size = max(self.min_size, order_size)
                     order, total_size = self.create_open_order(OrderType.BID, 
                                                                order_size, 
                                                                i, 
@@ -386,6 +387,7 @@ class OrderWebCounter:
                 for i in range(self.max_web_depth):
                     order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.max_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Take profit order size/total size: {order_size}/{total_size}")
+                    order_size = max(self.min_size, order_size)
                     order, total_size = self.create_take_profit_ord(OrderType.ASK, 
                                                                     order_size, 
                                                                     i, 
@@ -427,6 +429,7 @@ class OrderWebCounter:
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Open order size/total size: {order_size}/{total_size}")
+                    order_size = max(self.min_size, order_size)
                     order, total_size = self.create_open_order(OrderType.ASK, 
                                                                order_size, 
                                                                i, 
@@ -450,6 +453,7 @@ class OrderWebCounter:
                 for i in range(self.max_web_depth):
                     order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.max_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Take profit order size/total size: {order_size}/{total_size}")
+                    order_size = max(self.min_size, order_size)
                     order, total_size = self.create_take_profit_ord(OrderType.BID, 
                                                                     order_size, 
                                                                     i, 
@@ -666,7 +670,7 @@ class OrderWebCounter:
         params = self.trade_params
         web_depth = self.trade_params['web_depth']
         # Check if we have a position (indicating previous executions)
-        gradient_step = max(self.min_size, 2 * params['base_size'] / params['web_depth'])
+        gradient_step = 2 * params['base_size'] / params['web_depth']
 
         if last_executed_order != None:
             if abs(position) > self.min_size_treshold:
