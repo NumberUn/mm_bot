@@ -60,7 +60,7 @@ class OrderWebCounter:
         self.mm_gradient_factor = float(settings['MM_GRADIENT_FACTOR'])
         self.base_balance = float(settings['BASE_BALANCE'])
             # Order management
-        self.next_order_id = last_id + 1
+        self.next_order_id = last_id + 100
         self.min_size = min_size
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
         self.params_treshold = float(settings['PARAMS_TRESHOLD'])
