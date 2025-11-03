@@ -733,7 +733,7 @@ class OrderWebCounter:
                 # size = min(bid_size, tot_size, 2 * params['base_size'])
                 price = self.client.fit_price(bid_price)
                 size = self.client.fit_size(sizes[i])
-                if len(bid_orders) > 0:
+                if i < len(bid_orders):
                     client_id = bid_orders[i].client_id
                     placed = bid_orders[i].placed
                 else:
@@ -749,7 +749,7 @@ class OrderWebCounter:
                     timestamp=current_time,
                     order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit",
                     index=i,
-                    to_change=False if len(bid_orders) > 0 and bid_orders[i].price == price else True
+                    to_change=False if i < len(bid_orders) and bid_orders[i].price == price else True
                 )
                 # if size == 0:
                 #     self.print(f"{size=} {bid_size=} {tot_size=} {bid_price=} {position=} {i=}")
@@ -766,9 +766,10 @@ class OrderWebCounter:
                 bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, params['web_depth'], self.mm_gradient_factor)
                 price = self.client.fit_price(bid_price)
                 size = self.client.fit_size(min(bid_size, 2 * params['base_size']))
-                if len(bid_orders) > 0:
-                    client_id = bid_orders[i].client_id
-                    placed = bid_orders[i].placed
+                src_idx = i + len(sizes)
+                if src_idx < len(bid_orders):
+                    client_id = bid_orders[src_idx].client_id
+                    placed = bid_orders[src_idx].placed
                 else:
                     placed = False
                     client_id = self.next_order_id
@@ -781,7 +782,7 @@ class OrderWebCounter:
                     timestamp=current_time,
                     placed=placed,
                     index=i + len(sizes),
-                    to_change=False if len(bid_orders) > 0 and bid_orders[i].price == price else True
+                    to_change=False if src_idx < len(bid_orders) and bid_orders[src_idx].price == price else True
                 )
                 new_bid_orders.append(bid_order)
                 # if bid_size == 0:
@@ -799,7 +800,7 @@ class OrderWebCounter:
                 ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i + len(sizes), web_depth, self.mm_gradient_factor)
                 price = self.client.fit_price(ask_price)
                 size = self.client.fit_size(min(ask_size, 2 * params['base_size']))
-                if len(ask_orders) > 0:
+                if i < len(ask_orders):
                     client_id = ask_orders[i].client_id
                     placed = ask_orders[i].placed
                 else:
@@ -815,7 +816,7 @@ class OrderWebCounter:
                     timestamp=current_time,
                     order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit",
                     index=i,
-                    to_change=False if ask_orders[i].price == price else True
+                    to_change=False if i < len(ask_orders) and ask_orders[i].price == price else True
                 )
                 new_ask_orders.append(ask_order)
                 # if ask_size == 0:
@@ -849,9 +850,10 @@ class OrderWebCounter:
                 # size = min(ask_size, tot_size, 2 * params['base_size'])
                 price = self.client.fit_price(ask_price)
                 size = self.client.fit_size(sizes[i])
-                if len(ask_orders) > 0:
-                    client_id = ask_orders[i].client_id
-                    placed = ask_orders[i].placed
+                src_idx = i + len(sizes)
+                if src_idx < len(ask_orders):
+                    client_id = ask_orders[src_idx].client_id
+                    placed = ask_orders[src_idx].placed
                 else:
                     placed = False
                     client_id = self.next_order_id
@@ -865,7 +867,7 @@ class OrderWebCounter:
                     timestamp=current_time,
                     order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit",
                     index=i,
-                    to_change=False if len(ask_orders) > 0 and ask_orders[i].price == price else True
+                    to_change=False if i < len(ask_orders) and ask_orders[i].price == price else True
                 )
                 new_ask_orders.append(ask_order)
                 # if ask_size == 0:
@@ -893,7 +895,7 @@ class OrderWebCounter:
                     placed=placed,
                     timestamp=current_time,
                     index=i + len(sizes),
-                    to_change=False if len(ask_orders) > 0 and ask_orders[i].price == price else True
+                    to_change=False if src_idx < len(ask_orders) and ask_orders[src_idx].price == price else True
                 )
                 new_ask_orders.append(ask_order)
                 # if ask_size == 0:
@@ -912,7 +914,7 @@ class OrderWebCounter:
                 size = min(bid_size, 2 * params['base_size'])
                 price = self.client.fit_price(bid_price)
                 size = self.client.fit_size(size)
-                if len(bid_orders) > 0:
+                if i < len(bid_orders):
                     client_id = bid_orders[i].client_id
                     placed = bid_orders[i].placed
                 else:
@@ -928,7 +930,7 @@ class OrderWebCounter:
                     timestamp=current_time,
                     order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit",
                     index=i,
-                    to_change=False if len(bid_orders) > 0 and bid_orders[i].price == price else True
+                    to_change=False if i < len(bid_orders) and bid_orders[i].price == price else True
                 )
                 new_bid_orders.append(bid_order)
                     # if bid_size == 0:
@@ -962,7 +964,7 @@ class OrderWebCounter:
                     timestamp=current_time,
                     order_subtype="limit_taker" if i==0 and taker_fee_bid else "limit",
                     index=i,
-                    to_change=False if len(bid_orders) > 0 and bid_orders[i].price == price else True
+                    to_change=False if i < len(bid_orders) and bid_orders[i].price == price else True
                 )
                 new_bid_orders.append(bid_order)
                 # if bid_size == 0:
@@ -979,7 +981,7 @@ class OrderWebCounter:
                 size = min(ask_size, 2 * params['base_size'])
                 price = self.client.fit_price(ask_price)
                 size = self.client.fit_size(size)
-                if len(ask_orders) > 0:
+                if i < len(ask_orders):
                     client_id = ask_orders[i].client_id
                     placed = ask_orders[i].placed
                 else:
@@ -995,7 +997,7 @@ class OrderWebCounter:
                     timestamp=current_time,
                     order_subtype="limit_taker" if i==0 and taker_fee_ask else "limit",
                     index=i,
-                    to_change=False if len(ask_orders) > 0 and ask_orders[i].price == price else True
+                    to_change=False if i < len(ask_orders) and ask_orders[i].price == price else True
                 )
                 new_ask_orders.append(ask_order)
                 # if ask_size == 0:
