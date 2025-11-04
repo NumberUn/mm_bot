@@ -93,7 +93,7 @@ class OrderWebCounter:
         If self.use_regime is True, use regime-based multipliers.
         Otherwise, derive spreads and sizes directly from indicators with risk management.
         """
-
+        
         atr_relative = self.current_atr / current_price if self.current_atr > 0 else 0.001
 
         # Indicator-driven mode (no regimes)

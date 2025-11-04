@@ -271,7 +271,7 @@ class MMBot:
         balance_usd = self.client.get_balance()
         # current_price = self.client.get_current_price()
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
-            current_price=candle.close,
+            current_price=float(candle.close),
             current_time=pd.Timestamp.now(),
             last_executed_order=self.last_executed_order,
             position=pos,
