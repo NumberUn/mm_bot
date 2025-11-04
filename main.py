@@ -269,9 +269,9 @@ class MMBot:
         # elif pos < 0:
         #     await self.check_for_takeprofit(ob['asks'][0][0], self.client.position['entry_price'], pos)
         balance_usd = self.client.get_balance()
-        current_price = self.client.get_current_price()
+        # current_price = self.client.get_current_price()
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
-            current_price=current_price,
+            current_price=candle.close,
             current_time=pd.Timestamp.now(),
             last_executed_order=self.last_executed_order,
             position=pos,
@@ -303,9 +303,10 @@ class MMBot:
         #     return
         if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
             return
+        position = self.client.get_position()
         if bid_orders or ask_orders:
             for o in self.bid_orders + self.ask_orders:
-                if o.is_algo_order:
+                if o.is_algo_order and abs(position) > self.min_size_treshold:
                     self.client.cancel_all_orders()
                     break
             # self.client.cancel_all_orders()
@@ -601,6 +602,8 @@ class MMBot:
         #     return
         # Anchor last executed order for shared web logic
         fully_executed = deal['status'] == OrderStatus.FULLY_EXECUTED
+        if deal['order_type'] != 'limit':
+            return
         if deal['client_id'] == '':
             client_id = 0
         else:
