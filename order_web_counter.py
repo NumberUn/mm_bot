@@ -316,7 +316,7 @@ class OrderWebCounter:
                 order_price = open_price - (self.open_web_depth - i) * spread_abs
                 trigger_price = order_price * (1 + self.slippage)
             order = Order(
-                client_id=self.,
+                client_id=self.get_client_id(),
                 order_side=type,
                 price=order_price,
                 trigger_price=trigger_price,
@@ -351,7 +351,7 @@ class OrderWebCounter:
             if position <= self.min_size_treshold:
                 if position < 0:
                     close_order = Order(
-                        client_id=self.,
+                        client_id=self.get_client_id(),
                         order_side=OrderType.BID,
                         price=current_price,  # Market buy to close short
                         size=abs(position) + self.min_size,
@@ -414,7 +414,7 @@ class OrderWebCounter:
             if position >= self.min_size_treshold:
                 if position > 0:
                     close_order = Order(
-                        client_id=self.,
+                        client_id=self.get_client_id(),
                         order_side=OrderType.ASK,
                         price=current_price,  # Market sell to close long
                         size=abs(position) + self.min_size,
@@ -484,7 +484,7 @@ class OrderWebCounter:
     #         base_price = current_price + distance * self.stop_loss_treshold
     #         if position < 0:
     #             close_order = Order(
-    #                 client_id=self.,
+    #                 client_id=self.get_client_id(),
     #                 order_side=OrderType.BID,
     #                 price=base_price * (1 + self.slippage),  # Market buy to close short
     #                 size=abs(position),
@@ -498,7 +498,7 @@ class OrderWebCounter:
     #         # elif position > 0:
     #         #     take_profit_price = current_price * (1 - params['bid_spread'])
     #         #     take_profit_order = Order(
-    #         #         client_id=self.,
+    #         #         client_id=self.get_client_id(),
     #         #         order_side=OrderType.ASK,
     #         #         price=take_profit_price * 0.9995,
     #         #         size=position,
@@ -516,7 +516,7 @@ class OrderWebCounter:
     #             order_price = trigger_price * (1 + self.slippage)  # Small premium to ensure execution
                 
     #             bid_order = Order(
-    #                 client_id=self.,
+    #                 client_id=self.get_client_id(),
     #                 order_side=OrderType.BID,
     #                 price=order_price,
     #                 size=params['bid_size'],
@@ -541,7 +541,7 @@ class OrderWebCounter:
     #         base_price = current_price - distance * self.stop_loss_treshold
     #         if position > 0:
     #             close_order = Order(
-    #                 client_id=self.,
+    #                 client_id=self.get_client_id(),
     #                 order_side=OrderType.ASK,
     #                 price=base_price * (1 - self.slippage),  # Market sell to close long
     #                 size=position,
@@ -555,7 +555,7 @@ class OrderWebCounter:
     #         # elif position < 0:
     #         #     take_profit_price = current_price * (1 + params['ask_spread'])
     #         #     take_profit_order = Order(
-    #         #         client_id=self.,
+    #         #         client_id=self.get_client_id(),
     #         #         order_side=OrderType.BID,
     #         #         price=take_profit_price * 1.0005,
     #         #         size=abs(position),
@@ -572,7 +572,7 @@ class OrderWebCounter:
     #             order_price = trigger_price * (1 - self.slippage)  # Small discount to ensure execution
                 
     #             ask_order = Order(
-    #                 client_id=self.,
+    #                 client_id=self.get_client_id(),
     #                 order_side=OrderType.ASK,
     #                 price=order_price,
     #                 size=params['ask_size'],
@@ -1081,7 +1081,7 @@ class OrderWebCounter:
             for o in ask_orders:
                 o.index += 1
             ask_orders.insert(0, Order(
-                client_id=self.,
+                client_id=self.get_client_id(),
                 order_side=OrderType.ASK,
                 price=self.client.fit_price(new_ask_price),
                 size=self.client.fit_size(min(size, 2 * params['base_size'])),
@@ -1103,7 +1103,7 @@ class OrderWebCounter:
             for o in bid_orders:
                 o.index += 1
             bid_orders.insert(0, Order(
-                client_id=self.,
+                client_id=self.get_client_id(),
                 order_side=OrderType.BID,
                 price=self.client.fit_price(new_bid_price),
                 size=self.client.fit_size(min(size, 2 * params['base_size'])),
