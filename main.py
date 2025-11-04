@@ -334,7 +334,7 @@ class MMBot:
             self.sent_orders_exp_px[client_id] = {'price': exp_price,
                                         'reason': reason,
                                         'timestamp': time.time()}
-            message = f"Closing long position {self.client.get_position()} {client_id=} {reason=}"
+            message = f"Closed long position {self.client.get_position()} {client_id=} {reason=}"
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
         elif self.client.get_position() < 0:
@@ -357,7 +357,7 @@ class MMBot:
     async def check_stop_loss(self, orderbook, position):
         entry_price = position['entry_price']
         size = position['amount']
-        top_pnl = position['top_pnl']
+        # top_pnl = position['top_pnl']
         if size > 0:
             price = orderbook['bids'][0][0]
             # pnl = (price - entry_price) * size
@@ -715,9 +715,9 @@ class MMBot:
     @try_exc_regular
     def update_new_orders(self, response, context: str = 'place'):
         for order in response:
-            if order['sCode'] == '0':
-                for o in self.bid_orders:
-                    if str(o.client_id) == order['clOrdId']:
+            for o in self.bid_orders:
+                if str(o.client_id) == order['clOrdId']:
+                    if order['sCode'] == '0':
                         o.placed = True
                         if context == 'change':
                             o.to_change = False
@@ -725,8 +725,13 @@ class MMBot:
                         o.order_id = order['ordId']
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
                         break
-                for o in self.ask_orders:
-                    if str(o.client_id) == order['clOrdId']:
+                    else:
+                        self.bid_orders.remove(o)
+                        self.print(f"Error placing bid order {o.client_id}: {order}")
+                        break
+            for o in self.ask_orders:
+                if str(o.client_id) == order['clOrdId']:
+                    if order['sCode'] == '0':
                         o.placed = True
                         if context == 'change':
                             o.to_change = False
@@ -734,8 +739,10 @@ class MMBot:
                         o.order_id = order['ordId']
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
                         break
-            else:
-                self.print(f"Error placing order: {order}")
+                    else:
+                        self.ask_orders.remove(o)
+                        self.print(f"Error placing ask order {o.client_id}: {order}")
+                        break
             # if order['side'] == 'buy' and order['status'] in [OrderStatus.NEW, OrderStatus.PROCESSING]:
             #     for o in self.bid_orders:
             #         if o.price == order['expect_price']:

@@ -72,6 +72,7 @@ class OrderWebCounter:
         self.expand_position_multiplier = float(settings['EXPAND_POS_MULTIPLIER'])
         self.new_web_position_treshold = float(settings['NEW_WEB_POS_TRESHOLD'])
         self.last_executed_client_id = last_id + 200
+        self.cl_ids = {}
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -664,7 +665,12 @@ class OrderWebCounter:
         # self.print(f"ask_orders: {asks}")
         # if not bids and not asks:
         #     return [], [], True
-        
+        for o in bid_orders+ask_orders:
+            if o.order_subtype.startswith('limit'):
+                if len(bid_orders) + len(ask_orders) < self.mm_web_depth * 2:
+                    bid_orders = []
+                    ask_orders = []
+                    break
         params = self.trade_params
         web_depth = self.trade_params['web_depth']
         # Check if we have a position (indicating previous executions)
