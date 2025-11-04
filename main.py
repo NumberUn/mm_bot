@@ -323,7 +323,7 @@ class MMBot:
         exp_price = self.client.get_current_price()
         self.client.position['top_pnl'] = 0
         self.stop_loss_price = None
-        client_id = self.order_web_counter.next_order_id
+        client_id = self.order_web_counter.get_client_id()
         if self.client.get_position() > 0:
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': self.client.get_position(), 
@@ -350,7 +350,6 @@ class MMBot:
             message = f"Closed short position {self.client.get_position()} {client_id=} {reason=}"
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
-        self.order_web_counter.next_order_id += 1
         self.client.cancel_all_orders()
         
     @try_exc_async
@@ -411,14 +410,13 @@ class MMBot:
             # self.print(f"{take_profit_price=}")
             if price * 1.004 > take_profit_price > price * 0.996:
                 if take_profit_price != self.take_profit_order['price'] or abs(size) != self.take_profit_order['size']:
-                    client_id = self.order_web_counter.next_order_id
+                    client_id = self.order_web_counter.get_client_id()
                     self.queue.put_nowait(('create_order', 
                                                 {'price': take_profit_price, 
                                                 'size': abs(size), 
                                                 'side': OrderType.BID,
                                                 'client_id': client_id,
                                                 'reduceOnly': True}))
-                    self.order_web_counter.next_order_id += 1
                     # resp = await self.client.create_order(price, size, 'sell', 'limit')
                     self.print(f"Replaced take profit order {client_id}")
                     if self.take_profit_order['client_id']:
@@ -435,14 +433,13 @@ class MMBot:
             # self.print(f"{take_profit_price=}")
             if price * 1.004 > take_profit_price > price * 0.996:
                 if take_profit_price != self.take_profit_order['price'] or abs(size) != self.take_profit_order['size']:
-                    client_id = self.order_web_counter.next_order_id
+                    client_id = self.order_web_counter.get_client_id()
                     self.queue.put_nowait(('create_order', 
                                                 {'price': take_profit_price, 
                                                 'size': abs(size), 
                                                 'side': OrderType.ASK, 
                                                 'client_id': client_id,
                                                 'reduceOnly': True}))
-                    self.order_web_counter.next_order_id += 1
                     # resp = await self.client.create_order(price, size, 'buy', 'limit')
                     self.print(f"Replaced take profit order {client_id}")
                     if self.take_profit_order['client_id']:
