@@ -306,7 +306,7 @@ class MMBot:
         position = self.client.get_position()
         if bid_orders or ask_orders:
             for o in self.bid_orders + self.ask_orders:
-                if o.is_algo_order and abs(position) > self.min_size_treshold:
+                if o.is_algo_order and abs(position) < self.min_size_treshold:
                     self.client.cancel_all_orders()
                     break
             # self.client.cancel_all_orders()
