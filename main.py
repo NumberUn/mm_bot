@@ -253,12 +253,8 @@ class MMBot:
         if self.close_on_weak_trend:
             if prediction.trend_strength < self.order_web_counter.trend_treshold:
                 await self.close_position(reason='Weak trend')
-                self.bid_orders = []
-                self.ask_orders = []
             elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
                 await self.close_position(reason='Weak trend')
-                self.bid_orders = []
-                self.ask_orders = []
         # Use current orderbook mid
         # ob = self.client.get_orderbook() # TODO: get orderbook from prediction module
         # if not new_candle:
@@ -322,6 +318,8 @@ class MMBot:
 
     @try_exc_async
     async def close_position(self, reason: str = 'Unknown'):
+        self.bid_orders = []
+        self.ask_orders = []
         exp_price = self.client.get_current_price()
         self.client.position['top_pnl'] = 0
         self.stop_loss_price = None

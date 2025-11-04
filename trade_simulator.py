@@ -265,7 +265,8 @@ class MarketMakingSimulator:
                  lite_mode: bool = False,
                  lookback_override: Optional[int] = None,
                  start_position: float = 0.0,
-                 start_pos_price: float = 0.0):
+                 start_pos_price: float = 0.0,
+                 last_executed_order: Order = None):
         """
         Initialize the market making simulator
         
@@ -286,7 +287,7 @@ class MarketMakingSimulator:
         self.base_fee_taker = 0.0005
         self.min_web_depth = min_web_depth
         self.max_web_depth = max_web_depth
-        self.last_sent_order = None
+        self.last_executed_order = last_executed_order
 
         # Trading state
         self.bid_orders: List[Order] = []
@@ -669,7 +670,7 @@ class MarketMakingSimulator:
             self.ask_orders.remove(order)
             # Calculate stop loss based on average entry price (2x ATR above avg entry)
         order.executed = True
-        self.last_sent_order = order if order.order_subtype == 'limit' else None
+        self.last_executed_order = order if order.order_subtype.startswith('limit') else None
         self.order_web_counter.update_market_indicators(df, candle_index)
         # Remove executed order from active orders
         # self.orders = [o for o in self.orders if not o.executed]
@@ -948,8 +949,8 @@ class MarketMakingSimulator:
             self.check_triggers(price, timestamp, candle_index)
         for ask_order in list(self.ask_orders):
             # if ask_order.is_algo_order and not self.web_close_mode:
-            #     if self.last_sent_order and self.last_sent_order.order_side == ask_order.order_side:
-            #         if self.last_sent_order.price * (1 - ask_spread * self.spread_threshold) <= ask_order.price:
+            #     if self.last_executed_order and self.last_executed_order.order_side == ask_order.order_side:
+            #         if self.last_executed_order.price * (1 - ask_spread * self.spread_threshold) <= ask_order.price:
             #             if self.position.total_size < 0:
             #                 continue
             should_execute, execution_price = self.should_order_execute(ask_order, price)
@@ -962,9 +963,9 @@ class MarketMakingSimulator:
             self.check_triggers(price, timestamp, candle_index)
         for bid_order in list(self.bid_orders):
             # if bid_order.is_algo_order and not self.web_close_mode:
-            #     if self.last_sent_order and self.last_sent_order.order_side == bid_order.order_side:
+            #     if self.last_executed_order and self.last_executed_order.order_side == bid_order.order_side:
             #         if self.position.total_size > 0:
-            #             if self.last_sent_order.price * (1 + bid_spread * self.spread_threshold) >= bid_order.price:
+            #             if self.last_executed_order.price * (1 + bid_spread * self.spread_threshold) >= bid_order.price:
             #                 continue
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
@@ -1061,7 +1062,7 @@ class MarketMakingSimulator:
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
                                                             candle.close,
                                                             candle.timestamp, 
-                                                            self.last_sent_order,
+                                                            self.last_executed_order,
                                                             self.position.total_size,
                                                             self.balance,
                                                             prediction,
@@ -1554,7 +1555,8 @@ def simulate_market_making(historical_data: pd.DataFrame,
                           source_name: str = "",
                           lite_mode: bool = True,
                           start_position: float = 0.0,
-                          start_pos_price: float = 0.0) -> TradingResult:
+                          start_pos_price: float = 0.0,
+                          last_executed_order: Order = None) -> TradingResult:
     """Run the complete market making simulation"""
     # ensure minimal memory usage for simulation dataframe
     historical_data = optimize_df_dtypes(historical_data)
@@ -1620,7 +1622,8 @@ def simulate_market_making(historical_data: pd.DataFrame,
         lite_mode=lite_mode,
         lookback_override=lookback_size,
         start_position=start_position,
-        start_pos_price=start_pos_price
+        start_pos_price=start_pos_price,
+        last_executed_order=last_executed_order
     )
     print(f"Simulator initialized")
     if config['SETTINGS']['ENV'] != 'TEST_MM_BOT_LOCAL':
@@ -1906,12 +1909,18 @@ if __name__ == "__main__":
     for key, value in config['SETTINGS'].items():
         print(f"    {key}: {value}")
     # Run simulation
+    # last_executed_order = Order(order_side=OrderType.ASK, 
+    #                             order_subtype="limit", 
+    #                             price=104936.5, 
+    #                             size=0.0113)
+    last_executed_order = None
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=True)
-                                    # start_position=-0.0036,
-                                    # start_pos_price=110132.0)
+                                    lite_mode=True,
+                                    start_position=0,#-0.0112,
+                                    start_pos_price=0,#104936.5,
+                                    last_executed_order=last_executed_order)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")
