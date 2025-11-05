@@ -653,13 +653,13 @@ class OrderWebCounter:
         if self.first_bid_price >= current_price:
             if len(bid_orders) > 0 and len(ask_orders) > 0:
                 return bid_orders, ask_orders
-            self.first_bid_price = current_price * (1 - self.base_maker_fee)
-            taker_fee_bid = True
+            # self.first_bid_price = current_price * (1 - self.base_maker_fee)
+            # taker_fee_bid = True
         if self.first_ask_price <= current_price:
             if len(bid_orders) > 0 and len(ask_orders) > 0:
                 return bid_orders, ask_orders
-            self.first_ask_price = current_price * (1 + self.base_maker_fee)
-            taker_fee_ask = True
+            # self.first_ask_price = current_price * (1 + self.base_maker_fee)
+            # taker_fee_ask = True
         new_bid_orders = []
         new_ask_orders = []
         tot_size = abs(position)
@@ -726,6 +726,7 @@ class OrderWebCounter:
                 bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i + len(sizes), web_depth, self.mm_gradient_factor)
                 order = self.prepare_order(bid_price, bid_size, bid_orders, params, i, taker_fee_bid, OrderType.BID)
                 new_bid_orders.append(order)
+            return new_bid_orders, new_ask_orders
         else:
             #FLAT POSITION
             bid_price = None
