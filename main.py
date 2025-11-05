@@ -619,7 +619,10 @@ class MMBot:
                     o.executed = True
                     o.execution_price = deal['factual_price']
                     o.execution_timestamp = pd.Timestamp.now()
-                    self.last_executed_order = o
+                    if o.order_subtype.startswith('limit'):
+                        self.last_executed_order = o
+                    else:
+                        self.last_executed_order = None
                     if fully_executed:
                         self.bid_orders.remove(o)
                     break
@@ -631,13 +634,18 @@ class MMBot:
                     o.executed = True
                     o.execution_price = deal['factual_price']
                     o.execution_timestamp = pd.Timestamp.now()
-                    self.last_executed_order = o
+                    if o.order_subtype.startswith('limit'):
+                        self.last_executed_order = o
+                    else:
+                        self.last_executed_order = None
                     if fully_executed:
                         self.ask_orders.remove(o)
                     break
         if not fully_executed:
             self.print(f"Order not fully executed: {deal}")
             return
+        else:
+            self.print(f"Order fully executed: {deal}")
         # Rebuild/expand web from shared logic using latest state
         df = self.prediction_module.candles_df
         if df is not None and not df.empty:
@@ -652,13 +660,14 @@ class MMBot:
                         position_btc,
                         self.bid_orders,
                         self.ask_orders)
-        # self.print(f"Updated order web:")
+        self.print('\n\EXPANDED ORDER WEB')
+        for o in self.ask_orders[::-1]:
+            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        self.print(f"----- CURRENT PRICE: {deal['factual_price']} -----")
         for o in self.bid_orders:
-            if not o.placed and not o.is_algo_order:
-                o.price = self.client.fit_price(o.price)
-                self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_side, 'client_id': o.client_id, 'reduceOnly': False}))
-                self.print(f"Expanded web for: {o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
-        for o in self.ask_orders:
+            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        # self.print(f"Updated order web:")
+        for o in self.bid_orders + self.ask_orders:
             if not o.placed and not o.is_algo_order:
                 o.price = self.client.fit_price(o.price)
                 self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_side, 'client_id': o.client_id, 'reduceOnly': False}))
