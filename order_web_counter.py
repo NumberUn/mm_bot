@@ -650,12 +650,12 @@ class OrderWebCounter:
             self.first_ask_price = current_price * (1 + params['profit_spread'] / 2)
         taker_fee_bid = False
         taker_fee_ask = False
-        if self.first_bid_price >= current_price:
+        if self.first_bid_price >= current_price * (1 - self.base_maker_fee):
             if len(bid_orders) > 0 and len(ask_orders) > 0:
                 return bid_orders, ask_orders
             # self.first_bid_price = current_price * (1 - self.base_maker_fee)
             # taker_fee_bid = True
-        if self.first_ask_price <= current_price:
+        if self.first_ask_price <= current_price * (1 + self.base_maker_fee):
             if len(bid_orders) > 0 and len(ask_orders) > 0:
                 return bid_orders, ask_orders
             # self.first_ask_price = current_price * (1 + self.base_maker_fee)

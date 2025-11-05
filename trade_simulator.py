@@ -774,6 +774,7 @@ class MarketMakingSimulator:
         self.ask_orders = []
         self.order_web_counter.first_bid_price = 0
         self.order_web_counter.first_ask_price = 0
+        self.last_executed_order = None
         
         # Reset regime tracking to allow fresh parameter calculation
         
