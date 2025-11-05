@@ -320,6 +320,8 @@ class MMBot:
     async def close_position(self, reason: str = 'Unknown'):
         self.bid_orders = []
         self.ask_orders = []
+        self.order_web_counter.first_bid_price = 0
+        self.order_web_counter.first_ask_price = 0
         exp_price = self.client.get_current_price()
         self.client.position['top_pnl'] = 0
         self.stop_loss_price = None
@@ -668,11 +670,11 @@ class MMBot:
         orders_to_change: list[Order] = []
         
         for o in self.bid_orders + self.ask_orders:
-            if not o.placed and not o.is_algo_order:
-                # o.price = self.client.fit_price(o.price)
-                orders_to_place.append(o)
-            elif o.placed and o.to_change and not o.is_algo_order:
-                orders_to_change.append(o)
+            if not o.is_algo_order:
+                if not o.placed:
+                    orders_to_place.append(o)
+                elif o.placed and o.to_change:
+                    orders_to_change.append(o)
 
         response_place = []
         response_change = []

@@ -104,7 +104,7 @@ class Order:
     placed: bool = False
     to_delete: bool = False
     index: int = 99
-    to_change: bool = True
+    to_change: bool = False
     # Algo order fields for OKX
     trigger_price: Optional[float] = None
     order_subtype: str = "limit"  # "limit", "trigger", "stop_loss", "take_profit"

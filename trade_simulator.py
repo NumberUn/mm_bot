@@ -772,6 +772,8 @@ class MarketMakingSimulator:
         # Clear all orders when position is closed to start fresh
         self.bid_orders = []
         self.ask_orders = []
+        self.order_web_counter.first_bid_price = 0
+        self.order_web_counter.first_ask_price = 0
         
         # Reset regime tracking to allow fresh parameter calculation
         
@@ -1900,7 +1902,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'test.csv'
+    source_name = 'historical_1s_BTC_147d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -1913,14 +1915,14 @@ if __name__ == "__main__":
                                 order_subtype="limit", 
                                 price=100296.7, 
                                 size=0.008)
-    last_executed_order = None
+    # last_executed_order = None
     results = simulate_market_making(df, 
                                     source_name=source_name, 
-                                    start_balance=1915.49, 
-                                    lite_mode=False,
-                                    start_position=-0.0697,
-                                    start_pos_price=99773,
-                                    last_executed_order=last_executed_order)
+                                    start_balance=100000, 
+                                    lite_mode=True,
+                                    start_position=0, #-0.0697,
+                                    start_pos_price=0, #99833.25,
+                                    last_executed_order=None) #last_executed_order)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")
