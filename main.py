@@ -276,12 +276,12 @@ class MMBot:
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders
         )
-        self.print('\n\nNEW ORDER WEB')
-        for o in ask_orders[::-1]:
-            self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} if placed:{o.placed}")
-        self.print(f"----- CURRENT PRICE: {candle.close} -----")
-        for o in bid_orders:
-            self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} if placed:{o.placed}")
+        # self.print('\n\nNEW ORDER WEB')
+        # for o in ask_orders[::-1]:
+        #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} if placed:{o.placed}")
+        # self.print(f"----- CURRENT PRICE: {candle.close} -----")
+        # for o in bid_orders:
+        #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} if placed:{o.placed}")
         # self.print(f"New order web for candle:")
         # self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
         # self.print(f"{candle.open=}")
