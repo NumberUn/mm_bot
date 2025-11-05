@@ -71,6 +71,7 @@ class OrderWebCounter:
         self.expand_pos_treshold = float(settings['EXPAND_POS_TRESHOLD'])
         self.expand_position_multiplier = float(settings['EXPAND_POS_MULTIPLIER'])
         self.new_web_position_treshold = float(settings['NEW_WEB_POS_TRESHOLD'])
+        self.last_executed_client_id = None
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back

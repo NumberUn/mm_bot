@@ -1900,7 +1900,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_147d.csv'
+    source_name = 'test.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -1909,17 +1909,17 @@ if __name__ == "__main__":
     for key, value in config['SETTINGS'].items():
         print(f"    {key}: {value}")
     # Run simulation
-    # last_executed_order = Order(order_side=OrderType.ASK, 
-    #                             order_subtype="limit", 
-    #                             price=104936.5, 
-    #                             size=0.0113)
+    last_executed_order = Order(order_side=OrderType.ASK, 
+                                order_subtype="limit", 
+                                price=100296.7, 
+                                size=0.008)
     last_executed_order = None
     results = simulate_market_making(df, 
                                     source_name=source_name, 
-                                    start_balance=100000, 
-                                    lite_mode=True,
-                                    start_position=0,#-0.0112,
-                                    start_pos_price=0,#104936.5,
+                                    start_balance=1915.49, 
+                                    lite_mode=False,
+                                    start_position=-0.0697,
+                                    start_pos_price=99773,
                                     last_executed_order=last_executed_order)
     
     # Print results

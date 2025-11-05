@@ -816,7 +816,7 @@ class MMBot:
         orders = self.client._get_all_orders()
         num_orders = len(orders)
         tot_size = sum([-o['expect_amount_coin'] if o['side'] == 'sell' else o['expect_amount_coin'] for o in orders.values()])
-        self.telegram.send_start_message(settings, self.client.get_position(), self.client.get_balance(), num_orders, tot_size)
+        self.telegram.send_start_message(settings, self.client, num_orders, tot_size)
         while True:
             # if self.client.new_candle:
             #     self.client.new_candle = False

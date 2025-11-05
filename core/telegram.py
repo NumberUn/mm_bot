@@ -70,13 +70,14 @@ class Telegram:
         message += ''.join([f'{key}: {value}\n' for key, value in deal.items()])
         await self.async_send_message(message, TG_Groups.MainGroup)
 
-    def send_start_message(self, settings, position, balance, num_orders, tot_size):
+    def send_start_message(self, settings, client, num_orders, tot_size):
         message = 'MMBot started\n'
         message += f"Datetime: {str(datetime.datetime.now()).split('.')[0]}\n"
         message += f"   SETTINGS:\n"
         message += ''.join([f'{str(key)}: {str(value)}\n' for key, value in settings.items()])
-        message += f"   POSITION: {round(position, 4)} {settings['COIN']}\n"
-        message += f"   BALANCE: {round(balance, 2)} USD\n"
+        message += f"   POSITION: {round(client.get_position(), 4)} {settings['COIN']}\n"
+        message += f"   POSITION ENTRY PRICE: {round(client.position.get('entry_price', 0), 2)}\n"
+        message += f"   BALANCE: {round(client.get_balance(), 2)} USD\n"
         message += f"   OPEN ORDERS: {num_orders}\n"
         message += f"   OPEN ORDERS VOLUME: {round(tot_size, 4)} {settings['COIN']}\n"
         self.send_message(message, TG_Groups.MainGroup)
