@@ -320,6 +320,8 @@ class MMBot:
                 self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                 self.bid_orders = []
                 self.ask_orders = []
+        self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+        quit()
             # self.client.cancel_all_orders()
 
     @try_exc_async
@@ -670,7 +672,6 @@ class MMBot:
         # self.print(f"Updated order web:")
         for o in self.bid_orders + self.ask_orders:
             if not o.placed and not o.is_algo_order:
-                o.price = self.client.fit_price(o.price)
                 self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_side, 'client_id': o.client_id, 'reduceOnly': False}))
                 o.placed = True
                 self.print(f"Expanded web for: {o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
@@ -751,6 +752,7 @@ class MMBot:
         #     self.queue.put_nowait(('batch_orders_cancel', chunk))
 
         self.new_orders_check_up()
+
 
     @try_exc_regular
     def update_new_orders(self, response, context: str = 'place'):
