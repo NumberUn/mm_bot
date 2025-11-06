@@ -536,7 +536,7 @@ class OKXClient:
         await ws.send_json(msg)
 
     @try_exc_regular
-    def _run_order_loop(self, loop, queue):
+    def _run_order_loop(self, loop, queue, queue_response):
         # Ensure the provided loop is set in this thread
         try:
             asyncio.set_event_loop(loop)
@@ -544,7 +544,7 @@ class OKXClient:
             pass
         while True:
             try:
-                loop.run_until_complete(self.orders_processing_loop(loop, queue))
+                loop.run_until_complete(self.orders_processing_loop(loop, queue, queue_response))
             except RuntimeError as e:
                 # Gracefully exit when loop was stopped during shutdown
                 if 'Event loop stopped' in str(e):
@@ -557,7 +557,7 @@ class OKXClient:
                 time.sleep(0.2)
 
     @try_exc_async
-    async def orders_processing_loop(self, loop, queue):
+    async def orders_processing_loop(self, loop, queue, queue_response):
         resolver = AsyncResolver()
         connector = aiohttp.TCPConnector(resolver=resolver, 
                                          family=socket.AF_INET,
@@ -600,9 +600,9 @@ class OKXClient:
                             else:
                                 self.print(f"cancel_order: no order_id or client_id {task_data=}")
                         elif task[0] == 'batch_orders':
-                            await self.ws_batch_orders(task_data[1], task_data[0])
+                            await self.ws_batch_orders(task_data[1], task_data[0], queue_response)
                         elif task[0] == 'batch_orders_modify':
-                            await self.ws_batch_orders_modify(task_data[1], task_data[0])
+                            await self.ws_batch_orders_modify(task_data[1], task_data[0], queue_response)
                         elif task[0] == 'batch_orders_cancel':
                             await self.ws_batch_orders_cancel(task_data)
                         await asyncio.sleep(self.rate_limit)
@@ -939,8 +939,9 @@ class OKXClient:
                     self.print(f"ORDER {order['ordId']} ERROR: {order['sMsg']}")
 
     @try_exc_regular
-    def run(self, queue):
+    def run(self, queue, queue_response):
         self.queue = queue
+        self.queue_response = queue_response
         wst_private = threading.Thread(target=self._run_ws, args=['private', 
                                                                   asyncio.new_event_loop(), 
                                                                   self.WS_PRV])
@@ -956,7 +957,7 @@ class OKXClient:
                                                                   self.WS_PBL])
         wst_orderbook.daemon = True
         wst_orderbook.start()
-        wst_orders = threading.Thread(target=self._run_order_loop, args=[self.order_loop, queue])
+        wst_orders = threading.Thread(target=self._run_order_loop, args=[self.order_loop, queue, queue_response])
         wst_orders.daemon = True
         wst_orders.start()
         self.set_leverage()
@@ -1006,7 +1007,7 @@ class OKXClient:
     #     return await self.place_batch_orders([order])
 
     @try_exc_async
-    async def ws_batch_orders(self, orders: list[Order], request_id):
+    async def ws_batch_orders(self, orders: list[Order], request_id, queue_response):
         msg = {
             "id": self.id_generator(),
             "op": "batch-orders",
@@ -1029,12 +1030,12 @@ class OKXClient:
         response = json.loads(response.data)
         if response.get('code') != '0':
             self.print(f"error place batch orders: {response['msg']}")
-        self.queue.put_nowait({request_id: response['data']})
+        self.queue_response.put_nowait({request_id: response['data']})
         # self.bot.batch_orders_response[request_id] = response['data']
         # self.print(f"Place: {self.batch_orders_response=}")
     
     @try_exc_async
-    async def ws_batch_orders_modify(self, orders: list[Order], request_id):
+    async def ws_batch_orders_modify(self, orders: list[Order], request_id, queue_response):
         msg = {
             "id": self.id_generator(),
             "op": "batch-amend-orders",
@@ -1055,7 +1056,7 @@ class OKXClient:
         response = json.loads(response.data)
         if response.get('code') != '0':
             self.print(f"error place batch orders: {response['msg']}")
-        self.queue.put_nowait({request_id: response['data']})
+        self.queue_response.put_nowait({request_id: response['data']})
         # self.bot.batch_orders_response[request_id] = response['data']
         # self.print(f"Modify: {self.batch_orders_response=}")
 

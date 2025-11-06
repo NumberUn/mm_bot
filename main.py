@@ -701,7 +701,7 @@ class MMBot:
             self.queue.put_nowait(('batch_orders', [request_id, chunk]))
             data = None
             while data is None:
-                response = await self.queue.get()
+                response = await self.queue_response.get()
                 self.print(f"Response: {response}")
                 self.batch_orders_response.update(response)
                 data = self.batch_orders_response.pop(request_id, None)
@@ -720,7 +720,7 @@ class MMBot:
             self.print(f"Sent request {request_id}")
             data = None
             while data is None:
-                response = await self.queue.get()
+                response = await self.queue_response.get()
                 self.print(f"Response: {response}")
                 self.batch_orders_response.update(response)
                 data = self.batch_orders_response.pop(request_id, None)
@@ -847,7 +847,8 @@ class MMBot:
     @try_exc_regular
     def run(self):
         self.queue = asyncio.Queue()
-        self.client.run(self.queue)
+        self.queue_response = asyncio.Queue()
+        self.client.run(self.queue, self.queue_response)
         time.sleep(3)
         orders = self.client._get_all_orders()
         num_orders = len(orders)
