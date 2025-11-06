@@ -715,8 +715,8 @@ class OKXClient:
         all_orders = self._get_all_orders()
         for order in all_orders.values():
             if order['client_id'] not in valid_orders:
-                await self.cancel_order(order['ordId'], None, ws)
-                self.print(f"cancelled ghost order: {order['ordId']} {order['client_id']=}")
+                await self.cancel_order(order['order_id'], None, ws)
+                self.print(f"cancelled ghost order: {order['order_id']} {order['client_id']=}")
         #         ghost_orders.append(Order(client_id=int(order['client_id']) if order['client_id'] != '' else None, 
         #                                 order_id=order['ordId']))
         # if len(ghost_orders) > 0:
