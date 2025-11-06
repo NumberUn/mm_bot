@@ -65,6 +65,7 @@ class MMBot:
         self.last_sent_order = None
             # Last executed order for web anchoring
         self.last_executed_order = self.get_last_order()
+        self.batch_orders_response = dict()
         if self.last_executed_order:
             self.print(f"""Last executed order: 
                             {self.last_executed_order.order_side} 
@@ -700,7 +701,7 @@ class MMBot:
             self.queue.put_nowait(('batch_orders', [request_id, chunk]))
             data = None
             while data is None:
-                data = self.client.batch_orders_response.pop(request_id, None)
+                data = self.batch_orders_response.pop(request_id, None)
                 await asyncio.sleep(0.0001)
 
             response_place.extend(data)
@@ -716,7 +717,7 @@ class MMBot:
             self.print(f"Sent request {request_id}")
             data = None
             while data is None:
-                data = self.client.batch_orders_response.pop(request_id, None)
+                data = self.batch_orders_response.pop(request_id, None)
                 await asyncio.sleep(0.0001)
             response_change.extend(data)
             self.print(f"Response change: {data}")
