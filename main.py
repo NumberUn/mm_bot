@@ -698,11 +698,13 @@ class MMBot:
             chunk = orders_to_place[:20]
             orders_to_place = orders_to_place[20:]
             self.print(f"Sent request {request_id}")
+            time_start = time.time()
             self.queue.put_nowait(('batch_orders', [request_id, chunk]))
             data = None
             while data is None:
                 response = await self.queue_response.get()
                 self.print(f"Response: {response}")
+                self.print(f"Time: {time.time() - time_start}")
                 self.batch_orders_response.update(response)
                 data = self.batch_orders_response.pop(request_id, None)
                 # await asyncio.sleep(0.0001)
@@ -717,11 +719,13 @@ class MMBot:
             chunk = orders_to_change[:20]
             orders_to_change = orders_to_change[20:]
             self.queue.put_nowait(('batch_orders_modify', [request_id, chunk]))
+            time_start = time.time()
             self.print(f"Sent request {request_id}")
             data = None
             while data is None:
                 response = await self.queue_response.get()
                 self.print(f"Response: {response}")
+                self.print(f"Time: {time.time() - time_start}")
                 self.batch_orders_response.update(response)
                 data = self.batch_orders_response.pop(request_id, None)
                 # await asyncio.sleep(0.0001)
