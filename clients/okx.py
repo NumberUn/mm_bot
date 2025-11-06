@@ -716,7 +716,9 @@ class OKXClient:
         for order in all_orders.values():
             if order['client_id'] not in valid_orders:
                 await self.cancel_order(order['order_id'], None, ws)
-                self.print(f"cancelled ghost order: {order['order_id']} {order['client_id']=}")
+                message = f"cancelled ghost order: {order['order_id']} {order['client_id']=} {order['side']=} {order['expect_price']=} {order['expect_amount_coin']=}"
+                self.print(message)
+                self.telegram.send_message(message, TG_Groups.Alerts)
         #         ghost_orders.append(Order(client_id=int(order['client_id']) if order['client_id'] != '' else None, 
         #                                 order_id=order['ordId']))
         # if len(ghost_orders) > 0:
