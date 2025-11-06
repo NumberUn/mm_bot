@@ -701,6 +701,8 @@ class MMBot:
             self.queue.put_nowait(('batch_orders', [request_id, chunk]))
             data = None
             while data is None:
+                response = await self.queue.get()
+                self.batch_orders_response.update(response)
                 data = self.batch_orders_response.pop(request_id, None)
                 await asyncio.sleep(0.0001)
 
@@ -717,6 +719,8 @@ class MMBot:
             self.print(f"Sent request {request_id}")
             data = None
             while data is None:
+                response = await self.queue.get()
+                self.batch_orders_response.update(response)
                 data = self.batch_orders_response.pop(request_id, None)
                 await asyncio.sleep(0.0001)
             response_change.extend(data)
