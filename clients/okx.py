@@ -57,7 +57,7 @@ class OKXClient:
         self.restart_ws = False
         self.order_loop = asyncio.new_event_loop()
         self.timeframe = int(settings['TIMEFRAME'])
-        self.batch_orders_response = None
+        self.batch_orders_response = dict()
         if not lite_mode:
             if not candles:
                 fetched = None
