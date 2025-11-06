@@ -326,8 +326,6 @@ class MMBot:
 
     @try_exc_async
     async def close_position(self, reason: str = 'Unknown'):
-        self.bid_orders = []
-        self.ask_orders = []
         self.order_web_counter.first_bid_price = 0
         self.order_web_counter.first_ask_price = 0
         self.last_executed_order = None
@@ -362,6 +360,8 @@ class MMBot:
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
         self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+        self.bid_orders = []
+        self.ask_orders = []
         
     @try_exc_async
     async def check_stop_loss(self, orderbook, position):
