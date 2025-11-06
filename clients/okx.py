@@ -1030,7 +1030,7 @@ class OKXClient:
         if response.get('code') != '0':
             self.print(f"error place batch orders: {response['msg']}")
         self.batch_orders_response[request_id] = response['data']
-        self.print(f"Response place: {response['data']}")
+        self.print(f"Place: {self.batch_orders_response=}")
     
     @try_exc_async
     async def ws_batch_orders_modify(self, orders: list[Order], request_id):
@@ -1055,7 +1055,7 @@ class OKXClient:
         if response.get('code') != '0':
             self.print(f"error place batch orders: {response['msg']}")
         self.batch_orders_response[request_id] = response['data']
-        self.print(f"Response modify: {response['data']}")
+        self.print(f"Modify: {self.batch_orders_response=}")
 
     @try_exc_async
     async def ws_batch_orders_cancel(self, orders: list[Order]):
