@@ -1084,7 +1084,7 @@ class OKXClient:
             response = json.loads(response.data)
             if response.get('code') != '0':
                 self.print(f"error cancel batch orders: {response['msg']}")
-            self.print(f"cancel batch orders response: {response}")
+            # self.print(f"cancel batch orders response: {response}")
             # self.batch_orders_response = response['data']
 
     @try_exc_async

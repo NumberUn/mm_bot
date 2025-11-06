@@ -310,6 +310,8 @@ class MMBot:
             for o in self.bid_orders + self.ask_orders:
                 if o.is_algo_order and abs(position) < self.min_size_treshold:
                     self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+                    self.bid_orders = []
+                    self.ask_orders = []
                     break
             # self.client.cancel_all_orders()
             self.bid_orders = bid_orders
@@ -320,8 +322,8 @@ class MMBot:
                 self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                 self.bid_orders = []
                 self.ask_orders = []
-        self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
-        quit()
+        # self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+        # quit()
             # self.client.cancel_all_orders()
 
     @try_exc_async
@@ -835,6 +837,8 @@ class MMBot:
             if hasattr(self, 'client'):
                 try:
                     self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+                    self.bid_orders = []
+                    self.ask_orders = []
                     self.print("All orders cancelled")
                 except Exception as e:
                     self.print(f"Error cancelling orders: {e}")
