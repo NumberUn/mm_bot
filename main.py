@@ -702,9 +702,9 @@ class MMBot:
             while data is None:
                 await asyncio.sleep(0.0001)
                 data = self.client.batch_orders_response.get(request_id)
-            self.client.batch_orders_response.pop(request_id)
             response_place.extend(data)
-        self.print(f"Response place: {response_place}")
+            self.print(f"Response place: {data}")
+            self.client.batch_orders_response.pop(request_id)
         # Place algo orders individually (OKX algo endpoint)
         self.update_new_orders(response_place, context='place')
 
@@ -718,9 +718,9 @@ class MMBot:
             while data is None:
                 await asyncio.sleep(0.0001)
                 data = self.client.batch_orders_response.get(request_id)
-            self.client.batch_orders_response.pop(request_id)
             response_change.extend(data)
-        self.print(f"Response change: {response_change}")
+            self.print(f"Response change: {data}")
+            self.client.batch_orders_response.pop(request_id)
         self.update_new_orders(response_change, context='change')
 
         # 2) Then cancel any marked-for-deletion orders to avoid race with placement
