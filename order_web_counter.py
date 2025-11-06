@@ -679,13 +679,13 @@ class OrderWebCounter:
             bid_price = None
             for i in range(len(sizes)):
                 bid_price = self.get_order_price(OrderType.BID, i, params, bid_price)
-                order = self.prepare_order(bid_price, sizes[i], bid_orders, params, i + len(sizes), taker_fee_bid, OrderType.BID)
+                order = self.prepare_order(bid_price, sizes[i], bid_orders, params, i, taker_fee_bid, OrderType.BID)
                 new_bid_orders.append(order)
             # OPEN REGULAR BID WEB FOR FULL SIZE
-            for i in range(web_depth):
+            for i in range(len(sizes), web_depth + len(sizes)):
                 bid_price = bid_price * (1 - params['bid_spread'])
-                bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, params['web_depth'], self.mm_gradient_factor)
-                order = self.prepare_order(bid_price, bid_size, bid_orders, params, i + len(sizes), taker_fee_bid, OrderType.BID)
+                bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i - len(sizes), params['web_depth'], self.mm_gradient_factor)
+                order = self.prepare_order(bid_price, bid_size, bid_orders, params, i, taker_fee_bid, OrderType.BID)
                 new_bid_orders.append(order)
             # OPEN REGULAR ASK WEB FOR LAST PLACES
             ask_price = None
@@ -714,10 +714,10 @@ class OrderWebCounter:
                 order = self.prepare_order(ask_price, sizes[i], ask_orders, params, i, taker_fee_ask, OrderType.ASK)
                 new_ask_orders.append(order)
             # OPEN REGULAR ASK WEB FOR FULL SIZE
-            for i in range(web_depth):
+            for i in range(len(sizes), web_depth + len(sizes)):
                 ask_price = ask_price * (1 + params['ask_spread'])
-                ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, web_depth, self.mm_gradient_factor)
-                order = self.prepare_order(ask_price, ask_size, ask_orders, params, i + len(sizes), taker_fee_ask, OrderType.ASK)
+                ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i - len(sizes), web_depth, self.mm_gradient_factor)
+                order = self.prepare_order(ask_price, ask_size, ask_orders, params, i, taker_fee_ask, OrderType.ASK)
                 new_ask_orders.append(order)
             # OPEN REGULAR BID WEB FOR LAST PLACES
             bid_price = None
@@ -755,10 +755,10 @@ class OrderWebCounter:
             else:
                 return last_price * (1 + params['ask_spread'])
         
-    def prepare_order(self, price: float, 
-                            size: float, 
-                            orders_list: list[Order], 
-                            params: dict[str, float], 
+    def prepare_order(self, price: float,
+                            size: float,
+                            orders_list: list[Order],
+                            params: dict[str, float],
                             index: int,
                             taker_fee: bool,
                             order_side: OrderType):
@@ -787,8 +787,7 @@ class OrderWebCounter:
             placed=placed,
             order_subtype=order_subtype,
             index=index,
-            to_change=to_change
-            )
+            to_change=to_change)
 
     def expand_web_side(self,
                         side: OrderType,
