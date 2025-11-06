@@ -600,9 +600,9 @@ class OKXClient:
                             else:
                                 self.print(f"cancel_order: no order_id or client_id {task_data=}")
                         elif task[0] == 'batch_orders':
-                            await self.ws_batch_orders(task_data)
+                            await self.ws_batch_orders(task_data[1], task_data[0])
                         elif task[0] == 'batch_orders_modify':
-                            await self.ws_batch_orders_modify(task_data)
+                            await self.ws_batch_orders_modify(task_data[1], task_data[0])
                         elif task[0] == 'batch_orders_cancel':
                             await self.ws_batch_orders_cancel(task_data)
                         await asyncio.sleep(self.rate_limit)
@@ -1006,7 +1006,7 @@ class OKXClient:
     #     return await self.place_batch_orders([order])
 
     @try_exc_async
-    async def ws_batch_orders(self, orders: list[Order]):
+    async def ws_batch_orders(self, orders: list[Order], request_id: int):
         msg = {
             "id": self.id_generator(),
             "op": "batch-orders",
@@ -1029,10 +1029,10 @@ class OKXClient:
         response = json.loads(response.data)
         if response.get('code') != '0':
             self.print(f"error place batch orders: {response['msg']}")
-        self.batch_orders_response = response['data']
+        self.batch_orders_response[request_id] = response['data']
     
     @try_exc_async
-    async def ws_batch_orders_modify(self, orders: list[Order]):
+    async def ws_batch_orders_modify(self, orders: list[Order], request_id: int):
         msg = {
             "id": self.id_generator(),
             "op": "batch-amend-orders",
@@ -1053,7 +1053,7 @@ class OKXClient:
         response = json.loads(response.data)
         if response.get('code') != '0':
             self.print(f"error place batch orders: {response['msg']}")
-        self.batch_orders_response = response['data']
+        self.batch_orders_response[request_id] = response['data']
 
     @try_exc_async
     async def ws_batch_orders_cancel(self, orders: list[Order]):
