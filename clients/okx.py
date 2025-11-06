@@ -713,13 +713,14 @@ class OKXClient:
     async def check_ghost_orders(self, ws):
         valid_orders = [str(o.client_id) for o in self.bot.bid_orders + self.bot.ask_orders]
         all_orders = self._get_all_orders()
-        ghost_orders = []
         for order in all_orders.values():
             if order['client_id'] not in valid_orders:
-                ghost_orders.append(Order(client_id=int(order['client_id']) if order['client_id'] != '' else None, 
-                                        order_id=order['ordId']))
-        if len(ghost_orders) > 0:
-            await self.ws_batch_orders_cancel(ghost_orders, ws)
+                await self.cancel_order(order['ordId'], None, ws)
+                self.print(f"cancelled ghost order: {order['ordId']} {order['client_id']=}")
+        #         ghost_orders.append(Order(client_id=int(order['client_id']) if order['client_id'] != '' else None, 
+        #                                 order_id=order['ordId']))
+        # if len(ghost_orders) > 0:
+        #     await self.ws_batch_orders_cancel(ghost_orders, ws)
 
     @try_exc_async
     async def _ping(self, ws):
