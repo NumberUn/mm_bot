@@ -693,34 +693,33 @@ class MMBot:
         
         # Place regular orders in batches
         while orders_to_place:
-            request_id = self.client.id_generator()
+            request_id = self.client.id_generator(size=10)
             chunk = orders_to_place[:20]
             orders_to_place = orders_to_place[20:]
             self.print(f"Sent request {request_id}")
             self.queue.put_nowait(('batch_orders', [request_id, chunk]))
             data = None
             while data is None:
+                data = self.client.batch_orders_response.pop(request_id, None)
                 await asyncio.sleep(0.0001)
-                data = self.client.batch_orders_response.get(request_id)
+
             response_place.extend(data)
             self.print(f"Response place: {data}")
-            self.client.batch_orders_response.pop(request_id)
         # Place algo orders individually (OKX algo endpoint)
         self.update_new_orders(response_place, context='place')
 
         while orders_to_change:
-            request_id = self.client.id_generator()
+            request_id = self.client.id_generator(size=10)
             chunk = orders_to_change[:20]
             orders_to_change = orders_to_change[20:]
             self.queue.put_nowait(('batch_orders_modify', [request_id, chunk]))
             self.print(f"Sent request {request_id}")
             data = None
             while data is None:
+                data = self.client.batch_orders_response.pop(request_id, None)
                 await asyncio.sleep(0.0001)
-                data = self.client.batch_orders_response.get(request_id)
             response_change.extend(data)
             self.print(f"Response change: {data}")
-            self.client.batch_orders_response.pop(request_id)
         self.update_new_orders(response_change, context='change')
 
         # 2) Then cancel any marked-for-deletion orders to avoid race with placement
