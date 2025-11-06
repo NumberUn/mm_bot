@@ -308,7 +308,7 @@ class MMBot:
         if bid_orders or ask_orders:
             for o in self.bid_orders + self.ask_orders:
                 if o.is_algo_order and abs(position) < self.min_size_treshold:
-                    self.client.cancel_all_orders()
+                    self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                     break
             # self.client.cancel_all_orders()
             self.bid_orders = bid_orders
@@ -316,7 +316,7 @@ class MMBot:
             await self.manage_orders()
         elif not bid_orders and not ask_orders:
             if self.min_size_treshold > abs(self.client.get_position()):
-                self.client.cancel_all_orders()
+                self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                 self.bid_orders = []
                 self.ask_orders = []
             # self.client.cancel_all_orders()
@@ -358,7 +358,7 @@ class MMBot:
             message = f"Closed short position {self.client.get_position()} {client_id=} {reason=}"
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
-        self.client.cancel_all_orders()
+        self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
         
     @try_exc_async
     async def check_stop_loss(self, orderbook, position):
@@ -695,7 +695,11 @@ class MMBot:
         while orders_to_place:
             chunk = orders_to_place[:20]
             orders_to_place = orders_to_place[20:]
-            data = await self.client.place_batch_orders(chunk)
+            self.queue.put_nowait(('batch_orders', chunk))
+            while not self.client.batch_orders_response:
+                await asyncio.sleep(0.0001)
+                data = self.client.batch_orders_response.copy()
+                self.client.batch_orders_response = None
             response_place.extend(data)
             
         # Place algo orders individually (OKX algo endpoint)
@@ -707,19 +711,26 @@ class MMBot:
             # for o in chunk:
             #     self.print(f"Order {o.order_side} {o.index} {o.price} {o.size} {o.to_change} {o.client_id} {o.order_id} {o.placed}")
             orders_to_change = orders_to_change[20:]
-            data = await self.client.modify_batch_orders(chunk)
+            self.queue.put_nowait(('batch_orders_modify', chunk))
+            while not self.client.batch_orders_response:
+                await asyncio.sleep(0.0001)
+                data = self.client.batch_orders_response.copy()
+                self.client.batch_orders_response = None
             response_change.extend(data)
         self.update_new_orders(response_change, context='change')
 
         # 2) Then cancel any marked-for-deletion orders to avoid race with placement
-        for o in list(self.bid_orders):
+        chunk = []
+        for o in self.bid_orders:
             if o.placed and o.to_delete:
-                self.queue.put_nowait(('cancel_order', {'order_id': o.order_id, 'client_id': o.client_id}))
+                chunk.append(o)
                 self.bid_orders.remove(o)
-        for o in list(self.ask_orders):
+        for o in self.ask_orders:
             if o.placed and o.to_delete:
-                self.queue.put_nowait(('cancel_order', {'order_id': o.order_id, 'client_id': o.client_id}))
+                chunk.append(o)
                 self.ask_orders.remove(o)
+        if chunk:
+            self.queue.put_nowait(('batch_orders_cancel', chunk))
 
         self.new_orders_check_up()
 
@@ -803,7 +814,7 @@ class MMBot:
             # Cancel all orders if client is available
             if hasattr(self, 'client'):
                 try:
-                    self.client.cancel_all_orders()
+                    self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                     self.print("All orders cancelled")
                 except Exception as e:
                     self.print(f"Error cancelling orders: {e}")

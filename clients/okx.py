@@ -57,6 +57,7 @@ class OKXClient:
         self.restart_ws = False
         self.order_loop = asyncio.new_event_loop()
         self.timeframe = int(settings['TIMEFRAME'])
+        self.batch_orders_response = None
         if not lite_mode:
             if not candles:
                 fetched = None
@@ -598,6 +599,12 @@ class OKXClient:
                                 await self.cancel_order(task_data['order_id'], None, ws)
                             else:
                                 self.print(f"cancel_order: no order_id or client_id {task_data=}")
+                        elif task[0] == 'batch_orders':
+                            await self.ws_batch_orders(task_data)
+                        elif task[0] == 'batch_orders_modify':
+                            await self.ws_batch_orders_modify(task_data)
+                        elif task[0] == 'batch_orders_cancel':
+                            await self.ws_batch_orders_cancel(task_data)
                         await asyncio.sleep(self.rate_limit)
                     except:
                         # If restart requested or WebSocket is closed, reconnect
@@ -999,6 +1006,82 @@ class OKXClient:
     #     return await self.place_batch_orders([order])
 
     @try_exc_async
+    async def ws_batch_orders(self, orders: list[Order]):
+        msg = {
+            "id": self.id_generator(),
+            "op": "batch-orders",
+            "args": [
+            ]
+            }
+        contract_value = self.get_contract_value()
+        for order in orders:
+            msg['args'].append({
+                "instId": self.instrument['instrument_id'],
+                "tdMode": "cross",
+                "ordType": "limit",
+                "clOrdId": str(order.client_id),
+                "side": 'sell' if order.order_side == OrderType.ASK else 'buy',
+                "sz": round(order.size * contract_value, 2),
+                "px": order.price
+            })
+        await self.orders_ws.send_json(msg)
+        response = await self.orders_ws.receive()
+        response = json.loads(response.data)
+        if response.get('code') != '0':
+            self.print(f"error place batch orders: {response['msg']}")
+        self.batch_orders_response = response['data']
+    
+    @try_exc_async
+    async def ws_batch_orders_modify(self, orders: list[Order]):
+        msg = {
+            "id": self.id_generator(),
+            "op": "batch-amend-orders",
+            "args": [
+            ]
+            }
+        contract_value = self.get_contract_value()
+        for order in orders:
+            sz_body = round(order.size * contract_value, 2)
+            msg['args'].append({
+                "instId": self.instrument['instrument_id'],
+                "clOrdId": str(order.client_id),
+                "newPx": str(order.price),
+                "newSz": str(sz_body)
+            })
+        await self.orders_ws.send_json(msg)
+        response = await self.orders_ws.receive()
+        response = json.loads(response.data)
+        if response.get('code') != '0':
+            self.print(f"error place batch orders: {response['msg']}")
+        self.batch_orders_response = response['data']
+
+    @try_exc_async
+    async def ws_batch_orders_cancel(self, orders: list[Order]):
+        while len(orders) > 0:
+            msg = {
+            "id": self.id_generator(),
+            "op": "batch-cancel-orders",
+            "args": [
+            ]
+            }
+            limit = 0
+            for order in orders:
+                if limit == 20:
+                    break
+                if order.is_algo_order:
+                    continue
+                msg['args'].append({'instId': self.instrument['instrument_id'], 
+                                    'clOrdId': str(order.client_id)})
+                limit += 1
+                orders.remove(order)
+            await self.orders_ws.send_json(msg)
+            response = await self.orders_ws.receive()
+            response = json.loads(response.data)
+            if response.get('code') != '0':
+                self.print(f"error cancel batch orders: {response['msg']}")
+            # self.batch_orders_response = response['data']
+
+    @try_exc_async
     async def place_batch_orders(self, orders: list[Order]):
         way = '/api/v5/trade/batch-orders'
         body = []
@@ -1031,10 +1114,10 @@ class OKXClient:
     async def modify_batch_orders(self, orders: list[Order]):
         way = '/api/v5/trade/amend-batch-orders'
         body = []
-        if len(orders) != len(set([o.price for o in orders])):
-            self.print(f"duplicates found in modify batch orders")
-            for o in orders:
-                self.print(f"{o.order_side} {o.client_id} {o.price}")
+        # if len(orders) != len(set([o.price for o in orders])):
+        #     self.print(f"duplicates found in modify batch orders")
+        #     for o in orders:
+        #         self.print(f"{o.order_side} {o.client_id} {o.price}")
         contract_value = self.get_contract_value()
         for order in orders:
             sz_body = round(order.size * contract_value, 2)
