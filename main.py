@@ -697,7 +697,7 @@ class MMBot:
             orders_to_place = orders_to_place[20:]
             self.queue.put_nowait(('batch_orders', chunk))
             data = None
-            while not self.client.batch_orders_response:
+            while data is None:
                 await asyncio.sleep(0.0001)
                 data = self.client.batch_orders_response.copy()
                 self.client.batch_orders_response = None
@@ -714,7 +714,7 @@ class MMBot:
             orders_to_change = orders_to_change[20:]
             self.queue.put_nowait(('batch_orders_modify', chunk))
             data = None
-            while not self.client.batch_orders_response:
+            while data is None:
                 await asyncio.sleep(0.0001)
                 data = self.client.batch_orders_response.copy()
                 self.client.batch_orders_response = None
