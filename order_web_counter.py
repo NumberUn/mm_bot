@@ -79,7 +79,7 @@ class OrderWebCounter:
         print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
 
     def get_client_id(self) -> int:
-        return randint(1, 999999999999999999)
+        return randint(1, 999999999999999999999)
 
     def _get_current_params(self) -> Dict[str, float]:
         """Get current trading parameters"""
@@ -138,8 +138,8 @@ class OrderWebCounter:
         # current_exposure_value = position * current_price
         # remaining_exposure_value = max(0, max_position_value - abs(current_exposure_value))
         # rem_exposure_coin = remaining_exposure_value / current_price
-        web_depth = self.calculate_dynamic_web_depth(volatility_score, trend_strength)
-        base_order_size = max_position_coin / web_depth
+        # web_depth = self.calculate_dynamic_web_depth(volatility_score, trend_strength)
+        base_order_size = max_position_coin / self.mm_web_depth
         # if current_exposure_value > 0:
         #     base_bid_size = rem_exposure_coin / web_depth
         #     base_ask_size = (position + max_position_coin) / web_depth
@@ -174,7 +174,7 @@ class OrderWebCounter:
             # 'bid_size': bid_size,
             # 'ask_size': ask_size,
             'base_size': base_order_size,
-            'web_depth': web_depth,
+            'web_depth': self.mm_web_depth,
             'trend_strength': trend_strength,
             'max_position': max_position_coin,
             'params_changed': True
@@ -220,7 +220,7 @@ class OrderWebCounter:
 
     def calculate_dynamic_web_depth(self, volatility_score: float, trend_strength: float) -> int:
         """Calculate dynamic web depth based on market conditions"""
-        return self.mm_web_depth
+        # return self.mm_web_depth
         # Increase depth for high volatility (more orders to capture moves)
         volatility_multiplier = 1.0 + min(1.0, volatility_score) * 0.5  # 1.0 to 1.5x
         
@@ -788,7 +788,7 @@ class OrderWebCounter:
             order_subtype=order_subtype,
             index=index,
             to_change=to_change
-        )
+            )
 
     def expand_web_side(self, 
                         side: OrderType,
