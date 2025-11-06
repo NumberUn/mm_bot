@@ -702,9 +702,12 @@ class MMBot:
             self.queue.put_nowait(('batch_orders', [request_id, chunk]))
             data = None
             while data is None:
-                response = await self.queue_response.get()
-                self.print(f"Response: {response}")
-                self.batch_orders_response.update(response)
+                try:
+                    response = self.queue_response.get_nowait()
+                    self.print(f"Response: {response}")
+                    self.batch_orders_response.update(response)
+                except:
+                    await asyncio.sleep(0.0001)
                 data = self.batch_orders_response.pop(request_id, None)
                 # await asyncio.sleep(0.0001)
             self.print(f"Time: {time.time() - time_start}")
@@ -722,11 +725,13 @@ class MMBot:
             self.print(f"Sent request {request_id}")
             data = None
             while data is None:
-                response = await self.queue_response.get()
-                self.print(f"Response: {response}")
-                self.batch_orders_response.update(response)
+                try:
+                    response = self.queue_response.get_nowait()
+                    self.print(f"Response: {response}")
+                    self.batch_orders_response.update(response)
+                except:
+                    await asyncio.sleep(0.0001)
                 data = self.batch_orders_response.pop(request_id, None)
-                # await asyncio.sleep(0.0001)
             self.print(f"Time: {time.time() - time_start}")
             response_change.extend(data)
             self.print(f"Response change: {data}")
