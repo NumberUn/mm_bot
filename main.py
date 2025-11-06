@@ -276,12 +276,12 @@ class MMBot:
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders
         )
-        self.print('\n\nNEW ORDER WEB')
-        for o in ask_orders[::-1]:
-            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        self.print(f"----- CURRENT PRICE: {candle.close} -----")
-        for o in bid_orders:
-            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        # self.print('\n\nNEW ORDER WEB')
+        # for o in ask_orders[::-1]:
+        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        # self.print(f"----- CURRENT PRICE: {candle.close} -----")
+        # for o in bid_orders:
+        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
         # self.print(f"New order web for candle:")
         # self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
         # self.print(f"{candle.open=}")
@@ -660,12 +660,12 @@ class MMBot:
                         position_btc,
                         self.bid_orders,
                         self.ask_orders)
-        self.print('\nEXPANDED ORDER WEB')
-        for o in self.ask_orders[::-1]:
-            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        self.print(f"----- CURRENT PRICE: {deal['factual_price']} -----")
-        for o in self.bid_orders:
-            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        # self.print('\nEXPANDED ORDER WEB')
+        # for o in self.ask_orders[::-1]:
+        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        # self.print(f"----- CURRENT PRICE: {deal['factual_price']} -----")
+        # for o in self.bid_orders:
+        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
         # self.print(f"Updated order web:")
         for o in self.bid_orders + self.ask_orders:
             if not o.placed and not o.is_algo_order:
