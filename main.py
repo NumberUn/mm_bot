@@ -705,7 +705,7 @@ class MMBot:
                 self.print(f"Response: {response}")
                 self.batch_orders_response.update(response)
                 data = self.batch_orders_response.pop(request_id, None)
-                await asyncio.sleep(0.0001)
+                # await asyncio.sleep(0.0001)
 
             response_place.extend(data)
             self.print(f"Response place: {data}")
@@ -724,7 +724,8 @@ class MMBot:
                 self.print(f"Response: {response}")
                 self.batch_orders_response.update(response)
                 data = self.batch_orders_response.pop(request_id, None)
-                await asyncio.sleep(0.0001)
+                # await asyncio.sleep(0.0001)
+
             response_change.extend(data)
             self.print(f"Response change: {data}")
         self.update_new_orders(response_change, context='change')
