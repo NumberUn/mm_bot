@@ -600,14 +600,11 @@ class OKXClient:
                             else:
                                 self.print(f"cancel_order: no order_id or client_id {task_data=}")
                         elif task[0] == 'batch_orders':
-                            await loop.create_task(self.ws_batch_orders(task_data[1], task_data[0], queue_response, ws))
-                            await asyncio.sleep(0)
+                            await self.ws_batch_orders(task_data[1], task_data[0], queue_response, ws)
                         elif task[0] == 'batch_orders_modify':
-                            await loop.create_task(self.ws_batch_orders_modify(task_data[1], task_data[0], queue_response, ws))
-                            await asyncio.sleep(0)
+                            await self.ws_batch_orders_modify(task_data[1], task_data[0], queue_response, ws)
                         elif task[0] == 'batch_orders_cancel':
-                            await loop.create_task(self.ws_batch_orders_cancel(task_data, ws))
-                            await asyncio.sleep(0)
+                            await self.ws_batch_orders_cancel(task_data, ws)
                         await asyncio.sleep(self.rate_limit)
                     except:
                         # If restart requested or WebSocket is closed, reconnect
