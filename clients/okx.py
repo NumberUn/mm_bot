@@ -716,7 +716,8 @@ class OKXClient:
         ghost_orders = []
         for order in all_orders.values():
             if order['client_id'] not in valid_orders:
-                ghost_orders.append(Order(client_id=int(order['client_id'])))
+                ghost_orders.append(Order(client_id=int(order['client_id']) if order['client_id'] != '' else None, 
+                                        order_id=order['ordId']))
         if len(ghost_orders) > 0:
             await self.ws_batch_orders_cancel(ghost_orders, ws)
 
@@ -1088,8 +1089,12 @@ class OKXClient:
                     break
                 if order.is_algo_order:
                     continue
-                msg['args'].append({'instId': self.instrument['instrument_id'], 
-                                    'clOrdId': str(order.client_id)})
+                if order.client_id is None:
+                    msg['args'].append({'instId': self.instrument['instrument_id'], 
+                                        'ordId': order.order_id})
+                else:
+                    msg['args'].append({'instId': self.instrument['instrument_id'], 
+                                        'clOrdId': str(order.client_id)})
                 limit += 1
                 orders.remove(order)
             await ws.send_json(msg)
