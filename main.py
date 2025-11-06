@@ -734,7 +734,7 @@ class MMBot:
                 data = self.batch_orders_response.pop(request_id, None)
             # self.print(f"Time: {time.time() - time_start}")
             response_change.extend(data)
-            self.print(f"Response change: {data}")
+            # self.print(f"Response change: {data}")
         self.update_new_orders(response_change, context='change')
 
         # 2) Then cancel any marked-for-deletion orders to avoid race with placement
