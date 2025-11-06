@@ -704,11 +704,10 @@ class MMBot:
             while data is None:
                 response = await self.queue_response.get()
                 self.print(f"Response: {response}")
-                self.print(f"Time: {time.time() - time_start}")
                 self.batch_orders_response.update(response)
                 data = self.batch_orders_response.pop(request_id, None)
                 # await asyncio.sleep(0.0001)
-
+            self.print(f"Time: {time.time() - time_start}")
             response_place.extend(data)
             self.print(f"Response place: {data}")
         # Place algo orders individually (OKX algo endpoint)
@@ -725,27 +724,26 @@ class MMBot:
             while data is None:
                 response = await self.queue_response.get()
                 self.print(f"Response: {response}")
-                self.print(f"Time: {time.time() - time_start}")
                 self.batch_orders_response.update(response)
                 data = self.batch_orders_response.pop(request_id, None)
                 # await asyncio.sleep(0.0001)
-
+            self.print(f"Time: {time.time() - time_start}")
             response_change.extend(data)
             self.print(f"Response change: {data}")
         self.update_new_orders(response_change, context='change')
 
         # 2) Then cancel any marked-for-deletion orders to avoid race with placement
-        chunk = []
-        for o in self.bid_orders:
-            if o.placed and o.to_delete:
-                chunk.append(o)
-                self.bid_orders.remove(o)
-        for o in self.ask_orders:
-            if o.placed and o.to_delete:
-                chunk.append(o)
-                self.ask_orders.remove(o)
-        if chunk:
-            self.queue.put_nowait(('batch_orders_cancel', chunk))
+        # chunk = []
+        # for o in self.bid_orders:
+        #     if o.placed and o.to_delete:
+        #         chunk.append(o)
+        #         self.bid_orders.remove(o)
+        # for o in self.ask_orders:
+        #     if o.placed and o.to_delete:
+        #         chunk.append(o)
+        #         self.ask_orders.remove(o)
+        # if chunk:
+        #     self.queue.put_nowait(('batch_orders_cancel', chunk))
 
         self.new_orders_check_up()
 
