@@ -699,7 +699,7 @@ class MMBot:
             data = None
             while data is None:
                 await asyncio.sleep(0.0001)
-                data = self.client.batch_orders_response.copy()
+                data = self.client.batch_orders_response
                 self.client.batch_orders_response = None
             response_place.extend(data)
             
@@ -716,7 +716,7 @@ class MMBot:
             data = None
             while data is None:
                 await asyncio.sleep(0.0001)
-                data = self.client.batch_orders_response.copy()
+                data = self.client.batch_orders_response
                 self.client.batch_orders_response = None
             response_change.extend(data)
         self.update_new_orders(response_change, context='change')
