@@ -702,6 +702,7 @@ class MMBot:
             data = None
             while data is None:
                 response = await self.queue.get()
+                self.print(f"Response: {response}")
                 self.batch_orders_response.update(response)
                 data = self.batch_orders_response.pop(request_id, None)
                 await asyncio.sleep(0.0001)
@@ -720,6 +721,7 @@ class MMBot:
             data = None
             while data is None:
                 response = await self.queue.get()
+                self.print(f"Response: {response}")
                 self.batch_orders_response.update(response)
                 data = self.batch_orders_response.pop(request_id, None)
                 await asyncio.sleep(0.0001)
