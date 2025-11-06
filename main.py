@@ -653,7 +653,7 @@ class MMBot:
         position_btc = float(self.client.get_position())
 
         self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(
-                        deal['side'], 
+                        OrderType.BID if deal['side'] == 'buy' else OrderType.ASK, 
                         deal['factual_amount_coin'],
                         deal['factual_price'], 
                         deal['timestamp'], 

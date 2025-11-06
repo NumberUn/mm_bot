@@ -790,7 +790,7 @@ class OrderWebCounter:
             to_change=to_change
             )
 
-    def expand_web_side(self, 
+    def expand_web_side(self,
                         side: OrderType,
                         order_size: float,
                         order_price: float, 
