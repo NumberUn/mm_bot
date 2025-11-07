@@ -818,12 +818,19 @@ class MMBot:
             #             break
 
     def new_orders_check_up(self):
+        num_not_placed = 0
         for o in self.bid_orders:
-            if not o.placed:
+            if not o.placed and not o.is_algo_order:
+                num_not_placed += 1
                 self.print(f"Order {o.order_side} {o.price} {o.size} not placed")
         for o in self.ask_orders:
-            if not o.placed:
+            if not o.placed and not o.is_algo_order:
+                num_not_placed += 1
                 self.print(f"Order {o.order_side} {o.price} {o.size} not placed")
+        if num_not_placed > 1:
+            self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+            self.bid_orders = []
+            self.ask_orders = []
 
     def cleanup(self, exit_reason="Unknown"):
         """Cleanup function that runs on exit"""
