@@ -627,16 +627,16 @@ class MarketMakingSimulator:
             # if order.order_subtype == "take profit":
             #     to_print = 'TAKE PROFIT ' + to_print  
             if live_mode:
-                message = f"SIMULATOR:"
+                message = f"SIMULATOR:\n"
                 message += f"Executed order: {order.order_subtype}\n"
                 message += f"Datetime: {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')}\n"
-                message += f"Px {int(current_price)}\n" 
-                message += f"sz {round(change, 5)}\n"
-                message += f"Bal {int(balance)}\n"
-                message += f"New position {round(self.position.total_size, 5)}\n"
-                message += f"Posiiton AvPx {int(self.position.avg_entry_price)}\n"
-                message += f"Candle index {candle_index}"
-                asyncio.create_task(telegram.async_send_message(f"SIMULATOR: {message}", TG_Groups.MainGroup))
+                message += f"Price {int(current_price)}\n" 
+                message += f"Size, coin: {round(change, 5)}\n"
+                message += f"Size, USD: {round(trade_value, 2)}\n"
+                message += f"Balance, USD: {int(balance)}\n"
+                message += f"Updated position, coin: {round(self.position.total_size, 5)}\n"
+                message += f"Position AvPx, USD: {int(self.position.avg_entry_price)}\n"
+                asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
                 self.print(message)
             else:
                 to_print = f"{order.order_subtype} pnl: {pnl} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
@@ -682,16 +682,16 @@ class MarketMakingSimulator:
             # if order.order_subtype == "take profit":
             #     to_print = 'TAKE PROFIT ' + to_print
             if live_mode:
-                message = f"SIMULATOR:"
+                message = f"SIMULATOR:\n"
                 message += f"Executed order: {order.order_subtype}\n"
                 message += f"Datetime: {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')}\n"
-                message += f"Px {int(current_price)}\n" 
-                message += f"sz {round(change, 5)}\n"
-                message += f"Bal {int(balance)}\n"
-                message += f"New position {round(self.position.total_size, 5)}\n"
-                message += f"Posiiton AvPx {int(self.position.avg_entry_price)}\n"
-                message += f"Candle index {candle_index}"
-                asyncio.create_task(telegram.async_send_message(f"SIMULATOR: {message}", TG_Groups.MainGroup))
+                message += f"Price, USD: {int(current_price)}\n" 
+                message += f"Size, coin: {round(change, 5)}\n"
+                message += f"Size, USD: {round(trade_value, 2)}\n"
+                message += f"Balance, USD: {int(balance)}\n"
+                message += f"Updated position, coin: {round(self.position.total_size, 5)}\n"
+                message += f"Position AvPx, USD: {int(self.position.avg_entry_price)}\n"
+                asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
                 self.print(message)
             else:
                 to_print = f"{order.order_subtype} pnl: {pnl} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
@@ -784,16 +784,17 @@ class MarketMakingSimulator:
         # Update balance
         self.balance += pnl - fees
         if live_mode:
-            message = f"SIMULATOR:"
+            message = f"SIMULATOR:\n"
             message += f"Closed position: {reason}\n"
             message += f"{datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} \n"
-            message += f"size {round(position.total_size, 5)}\n"
-            message += f"Pnl {round(pnl, 2)}\n"
-            message += f"fee {round(fees, 2)}\n"
-            message += f"bal {int(self.balance)}\n"
-            message += f"px {round(exit_price, 2)}\n"
-            message += f"position avg px {round(position.avg_entry_price, 2)}\n"
-            asyncio.create_task(telegram.async_send_message(f"SIMULATOR: {message}", TG_Groups.MainGroup))
+            message += f"Size, coin: {round(position.total_size, 5)}\n"
+            message += f"Size, USD: {round(trade_value, 2)}\n"
+            message += f"Pnl, USD: {round(pnl, 2)}\n"
+            message += f"Fees, USD: {round(fees, 2)}\n"
+            message += f"Balance, USD: {int(self.balance)}\n"
+            message += f"Price, USD: {round(exit_price, 2)}\n"
+            message += f"Position AvPx, USD: {round(position.avg_entry_price, 2)}\n"
+            asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
             self.print(message)
         else:
             message = f"{reason} \n{datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} \n sz {round(position.total_size, 5)} \n pnl {round(pnl, 2)} \n fee {round(fees, 2)} \n bal {int(self.balance)} \n px {round(exit_price, 2)} \n avpx {round(position.avg_entry_price, 2)} \n vol {int(self.volume)}"
