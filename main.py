@@ -326,6 +326,7 @@ class MMBot:
                     self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                     self.bid_orders = []
                     self.ask_orders = []
+                    self.batch_orders_response = {}
                     break
             # self.client.cancel_all_orders()
             self.bid_orders = bid_orders
@@ -336,6 +337,7 @@ class MMBot:
                 self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                 self.bid_orders = []
                 self.ask_orders = []
+                self.batch_orders_response = {}
         # time_start = time.time()
         self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
         # self.print(f"Simulator time: {time.time() - time_start}")
@@ -381,6 +383,7 @@ class MMBot:
         self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
         self.bid_orders = []
         self.ask_orders = []
+        self.batch_orders_response = {}
         
     @try_exc_async
     async def check_stop_loss(self, orderbook, position):
@@ -831,6 +834,7 @@ class MMBot:
             self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
             self.bid_orders = []
             self.ask_orders = []
+            self.batch_orders_response = {}
 
     def cleanup(self, exit_reason="Unknown"):
         """Cleanup function that runs on exit"""
@@ -863,6 +867,7 @@ class MMBot:
                     self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                     self.bid_orders = []
                     self.ask_orders = []
+                    self.batch_orders_response = {}
                     self.print("All orders cancelled")
                 except Exception as e:
                     self.print(f"Error cancelling orders: {e}")
