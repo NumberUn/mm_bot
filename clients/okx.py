@@ -57,7 +57,7 @@ class OKXClient:
         self.restart_ws = False
         self.order_loop = asyncio.new_event_loop()
         self.timeframe = int(settings['TIMEFRAME'])
-        self.batch_orders_response = dict()
+        self.request_ids = dict()
         if not lite_mode:
             if not candles:
                 fetched = None
@@ -591,7 +591,8 @@ class OKXClient:
                                 task_data['size'], 
                                 task_data['side'],
                                 task_data['client_id'],
-                                task_data['reduceOnly'])
+                                task_data['reduceOnly'],
+                                queue_response)
                         elif task[0] == 'cancel_order':
                             if task_data.get('client_id'):
                                 await self.cancel_order(None, task_data['client_id'], ws)
@@ -669,13 +670,14 @@ class OKXClient:
         return "".join(random.choice(chars) for _ in range(size))
 
     @try_exc_async
-    async def create_order(self, price, size, side, client_id=None, reduceOnly=False):
+    async def create_order(self, price, size, side, client_id=None, reduceOnly=False, queue_response=None):
         contract_value = self.get_contract_value()
         sz_body = round(size * contract_value, 2)
         side = 'buy' if side == OrderType.BID else 'sell'
         # Pre-build message to avoid repeated dict operations
+        local_id = self.id_generator()
         if price == 0:
-            msg = {"id": self.id_generator(),
+            msg = {"id": local_id,
                 "op": "order",
                 "args": [{"side": side,
                         "instId": self.instrument['instrument_id'],
@@ -684,7 +686,7 @@ class OKXClient:
                         "ordType": "market",
                         'reduceOnly': 'true' if reduceOnly == True else 'false'}]}
         else:   
-            msg = {"id": self.id_generator(),
+            msg = {"id": local_id,
                 "op": "order",
                 "args": [{"side": side,
                             "instId": self.instrument['instrument_id'],
@@ -698,8 +700,12 @@ class OKXClient:
         self.print(f"Sending order {msg}\n")
         await self.orders_ws.send_json(msg)
         response = await self.orders_ws.receive()
-        self.print(f"create order response: {response}")
+        # self.print(f"create order response: {response}")
         response = json.loads(response.data)
+        if response.get('id'):
+            request_id =self.request_ids.pop(response.get('id'), None)
+            if request_id:
+                queue_response.put_nowait({request_id: response['data']})
         if response.get('code') != '0':
             self.telegram.send_message(f"OKX: {response['data']}", TG_Groups.Alerts)
             self.print(f"create order error: {response}")
@@ -1025,8 +1031,10 @@ class OKXClient:
 
     @try_exc_async
     async def ws_batch_orders(self, orders: list[Order], request_id, queue_response, ws):
+        local_id = self.id_generator()
+        self.request_ids[local_id] = request_id
         msg = {
-            "id": self.id_generator(),
+            "id": local_id,
             "op": "batch-orders",
             "args": [
             ]
@@ -1053,8 +1061,10 @@ class OKXClient:
     
     @try_exc_async
     async def ws_batch_orders_modify(self, orders: list[Order], request_id, queue_response, ws):
+        local_id = self.id_generator()
+        self.request_ids[local_id] = request_id
         msg = {
-            "id": self.id_generator(),
+            "id": local_id,
             "op": "batch-amend-orders",
             "args": [
             ]
