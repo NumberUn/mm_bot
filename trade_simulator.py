@@ -622,18 +622,27 @@ class MarketMakingSimulator:
                 self.print(f"Balance is negative: {balance}")
                 quit()
             change = order.size
-            to_print = f"{order.order_subtype} pnl: {pnl} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
-            to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(current_price)}"
-            to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')}"
-            to_print += f" i {candle_index} vol {int(self.volume)}"
             # if order.is_algo_order:
             #     to_print = 'algo ' + to_print
             # if order.order_subtype == "take profit":
-            #     to_print = 'TAKE PROFIT ' + to_print
+            #     to_print = 'TAKE PROFIT ' + to_print  
             if live_mode:
-                asyncio.create_task(telegram.async_send_message(f"SIMULATOR: {to_print}", TG_Groups.MainGroup))
-                self.print(to_print)
+                message = f"SIMULATOR:"
+                message += f"Executed order: {order.order_subtype}\n"
+                message += f"Datetime: {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')}\n"
+                message += f"Px {int(current_price)}\n" 
+                message += f"sz {round(change, 5)}\n"
+                message += f"Bal {int(balance)}\n"
+                message += f"New position {round(self.position.total_size, 5)}\n"
+                message += f"Posiiton AvPx {int(self.position.avg_entry_price)}\n"
+                message += f"Candle index {candle_index}"
+                asyncio.create_task(telegram.async_send_message(f"SIMULATOR: {message}", TG_Groups.MainGroup))
+                self.print(message)
             else:
+                to_print = f"{order.order_subtype} pnl: {pnl} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
+                to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(current_price)}"
+                to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')}"
+                to_print += f" i {candle_index} vol {int(self.volume)}"
                 self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance, candle_index)
@@ -667,18 +676,28 @@ class MarketMakingSimulator:
                 self.print(f"Balance is negative: {balance}")
                 quit()
             change = -order.size
-            to_print = f"{order.order_subtype} pnl: {pnl} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
-            to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(current_price)}"
-            to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')}"
-            to_print += f" i {candle_index} vol {int(self.volume)}"
+            
             # if order.is_algo_order:
             #     to_print = 'algo ' + to_print
             # if order.order_subtype == "take profit":
             #     to_print = 'TAKE PROFIT ' + to_print
             if live_mode:
-                asyncio.create_task(telegram.async_send_message(f"SIMULATOR: {to_print}", TG_Groups.MainGroup))
-                self.print(to_print)
+                message = f"SIMULATOR:"
+                message += f"Executed order: {order.order_subtype}\n"
+                message += f"Datetime: {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')}\n"
+                message += f"Px {int(current_price)}\n" 
+                message += f"sz {round(change, 5)}\n"
+                message += f"Bal {int(balance)}\n"
+                message += f"New position {round(self.position.total_size, 5)}\n"
+                message += f"Posiiton AvPx {int(self.position.avg_entry_price)}\n"
+                message += f"Candle index {candle_index}"
+                asyncio.create_task(telegram.async_send_message(f"SIMULATOR: {message}", TG_Groups.MainGroup))
+                self.print(message)
             else:
+                to_print = f"{order.order_subtype} pnl: {pnl} Bal {int(balance)} Pos {round(self.position.total_size, 5)} sz {round(change, 5)}"
+                to_print += f" AvPx {int(self.position.avg_entry_price)} CurPx {int(current_price)}"
+                to_print += f" Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')}"
+                to_print += f" i {candle_index} vol {int(self.volume)}"
                 self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance, candle_index)
@@ -764,11 +783,20 @@ class MarketMakingSimulator:
 
         # Update balance
         self.balance += pnl - fees
-        message = f"{reason} \n{datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} \n sz {round(position.total_size, 5)} \n pnl {round(pnl, 2)} \n fee {round(fees, 2)} \n bal {int(self.balance)} \n px {round(exit_price, 2)} \n avpx {round(position.avg_entry_price, 2)} \n vol {int(self.volume)}"
         if live_mode:
+            message = f"SIMULATOR:"
+            message += f"Closed position: {reason}\n"
+            message += f"{datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} \n"
+            message += f"size {round(position.total_size, 5)}\n"
+            message += f"Pnl {round(pnl, 2)}\n"
+            message += f"fee {round(fees, 2)}\n"
+            message += f"bal {int(self.balance)}\n"
+            message += f"px {round(exit_price, 2)}\n"
+            message += f"position avg px {round(position.avg_entry_price, 2)}\n"
             asyncio.create_task(telegram.async_send_message(f"SIMULATOR: {message}", TG_Groups.MainGroup))
             self.print(message)
         else:
+            message = f"{reason} \n{datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} \n sz {round(position.total_size, 5)} \n pnl {round(pnl, 2)} \n fee {round(fees, 2)} \n bal {int(self.balance)} \n px {round(exit_price, 2)} \n avpx {round(position.avg_entry_price, 2)} \n vol {int(self.volume)}"
             self.print(message)
         
         

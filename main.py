@@ -336,9 +336,9 @@ class MMBot:
                 self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                 self.bid_orders = []
                 self.ask_orders = []
-        time_start = time.time()
+        # time_start = time.time()
         self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
-        self.print(f"Simulator time: {time.time() - time_start}")
+        # self.print(f"Simulator time: {time.time() - time_start}")
         # self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
         # quit()
             # self.client.cancel_all_orders()
