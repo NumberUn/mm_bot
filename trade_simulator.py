@@ -966,7 +966,7 @@ class MarketMakingSimulator:
         print(summary_text)
 
     def check_asks(self, price, timestamp, candle_index, df, ask_spread, live_mode: bool = False):
-        price = float(price) if isinstance(price, str) else price
+        # price = float(price) if isinstance(price, str) else price
         if self.algo_mode:
             self.check_triggers(price, timestamp, candle_index, live_mode)
         for ask_order in list(self.ask_orders):
@@ -981,7 +981,7 @@ class MarketMakingSimulator:
         # self.check_top_pnl(price, timestamp, candle_index)
     
     def check_bids(self, price, timestamp, candle_index, df, bid_spread, live_mode: bool = False):
-        price = float(price) if isinstance(price, str) else price
+        # price = float(price) if isinstance(price, str) else price
         if self.algo_mode:
             self.check_triggers(price, timestamp, candle_index, live_mode)
         for bid_order in list(self.bid_orders):
@@ -1015,6 +1015,13 @@ class MarketMakingSimulator:
             # self.position.close_price = price
 
     def simulate_candle(self, candle: Candle, prediction: PredictionResult, df: pd.DataFrame, candle_index: int, live_mode: bool = False):
+        if live_mode:
+            candle.open = float(candle.open)
+            candle.high = float(candle.high)
+            candle.low = float(candle.low)
+            candle.close = float(candle.close)
+            candle.timestamp = pd.Timestamp(candle.timestamp)
+
         # if self.candles_count >= self.replace_web_candles:
         #     self.candles_count = 0
         # else:
