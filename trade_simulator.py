@@ -30,6 +30,7 @@ import multiprocessing as mp
 import platform
 import sqlite3
 from contextlib import closing
+import asyncio
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -258,15 +259,15 @@ class MarketMakingSimulator:
                  start_balance: float = 10000.0,
                  exchange_fee_maker: float = 0.0002,
                  exchange_fee_taker: float = 0.0005,
-                 min_web_depth: int = 8,
-                 max_web_depth: int = 24,
                  algo_mode: bool = True,
                  candles: list[Candle] = None,
                  lite_mode: bool = False,
+                 live_mode: bool = False,
                  lookback_override: Optional[int] = None,
                  start_position: float = 0.0,
                  start_pos_price: float = 0.0,
-                 last_executed_order: Order = None):
+                 last_executed_order: Order = None,
+                 order_web_counter: OrderWebCounter = None):
         """
         Initialize the market making simulator
         
@@ -274,8 +275,6 @@ class MarketMakingSimulator:
             start_balance: Starting balance in USD
             max_leverage: Maximum leverage allowed
             exchange_fee: Exchange fee per trade (0.0002 = 0.02%)
-            min_web_depth: Minimum orders per side
-            max_web_depth: Maximum orders per side
         """
         settings = config['SETTINGS']
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
@@ -285,8 +284,6 @@ class MarketMakingSimulator:
         self.exchange_fee_maker = exchange_fee_maker
         self.exchange_fee_taker = exchange_fee_taker
         self.base_fee_taker = 0.0005
-        self.min_web_depth = min_web_depth
-        self.max_web_depth = max_web_depth
         self.last_executed_order = last_executed_order
 
         # Trading state
@@ -344,7 +341,7 @@ class MarketMakingSimulator:
                 client=self.client
             )
             self.print(f"Order web counter initialized (lite mode)")
-        else:
+        elif not live_mode and not lite_mode:
             self.client = OKXClient(config['OKX'], settings, candles=candles)
             print(f"Client initialized")
             self.extremes_calc = MarketExtremesCalculator(self.client)
@@ -368,6 +365,9 @@ class MarketMakingSimulator:
                 client=self.client
             )
             self.print(f"Order web counter initialized")
+        elif live_mode:
+            self.order_web_counter = order_web_counter
+            self.print(f"Order web counter initialized (live mode)")
         # Regime tracking for sustainable parameter calculation
         if start_position != 0.0:
             if start_position > 0:
@@ -536,7 +536,7 @@ class MarketMakingSimulator:
         """Set the prediction module for regime-based parameter calculation"""
         self.prediction_module = prediction_module
     
-    def check_triggers(self, current_price: float, current_time: pd.Timestamp, candle_index: int):
+    def check_triggers(self, current_price: float, current_time: pd.Timestamp, candle_index: int, live_mode: bool = False):
         """Check and execute stop losses for open positions"""
         
         # Only check if there's an open position
@@ -548,22 +548,27 @@ class MarketMakingSimulator:
             take_profit_price = (1 + self.take_profit) * avg_entry_price
             if current_price <= stop_loss_price:
                 # self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
-                self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index)
+                self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index, live_mode)
             elif current_price >= take_profit_price and not self.web_close_mode:
                 # self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
-                self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index)
+                self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index, live_mode)
         else:  # SHORT
             stop_loss_price = (1 + self.stop_loss) * avg_entry_price
             take_profit_price = (1 - self.take_profit) * avg_entry_price
             if current_price >= stop_loss_price:
                 # self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
-                self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index)
+                self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index, live_mode)
             elif current_price <= take_profit_price and not self.web_close_mode:
                 # self.print(f"Closing SHORT position at take profit: {current_price} <= {take_profit_price}")
-                self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index)
+                self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index, live_mode)
             
     
-    def execute_order(self, order: Order, execution_price: float, execution_time: pd.Timestamp, candle_index: int, df: pd.DataFrame):
+    def execute_order(self, order: Order, 
+                            execution_price: float, 
+                            execution_time: pd.Timestamp, 
+                            candle_index: int, 
+                            df: pd.DataFrame, 
+                            live_mode: bool = False):
         """Execute an order at the given price"""
         
         # Prevent double execution
@@ -573,7 +578,7 @@ class MarketMakingSimulator:
         order.executed = True
         order.execution_price = execution_price
         order.execution_timestamp = execution_time
-        order.size = self.client.fit_size(order.size)
+        # order.size = self.client.fit_size(order.size)
         # self.print(f"Executing {order.order_side.value} order {order.order_id} at {execution_price}")
         current_price = execution_price
         # Snapshot position and realized before execution to extract implicit close PnL
@@ -623,7 +628,10 @@ class MarketMakingSimulator:
             #     to_print = 'algo ' + to_print
             # if order.order_subtype == "take profit":
             #     to_print = 'TAKE PROFIT ' + to_print
-            self.print(to_print)
+            if live_mode:
+                asyncio.run(telegram.async_send_message(f"SIMULATOR: {to_print}", TG_Groups.MainGroup))
+            else:
+                self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance, candle_index)
             self.bid_orders.remove(order)
@@ -664,7 +672,10 @@ class MarketMakingSimulator:
             #     to_print = 'algo ' + to_print
             # if order.order_subtype == "take profit":
             #     to_print = 'TAKE PROFIT ' + to_print
-            self.print(to_print)
+            if live_mode:
+                asyncio.run(telegram.async_send_message(f"SIMULATOR: {to_print}", TG_Groups.MainGroup))
+            else:
+                self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance, candle_index)
             self.ask_orders.remove(order)
@@ -706,7 +717,7 @@ class MarketMakingSimulator:
         # Note: Web expansion will be handled at the end of the candle to prevent cascade
     
     
-    def _close_position(self, position: AccumulatingPosition, exit_price: float, exit_time: pd.Timestamp, reason: str, candle_index: int):
+    def _close_position(self, position: AccumulatingPosition, exit_price: float, exit_time: pd.Timestamp, reason: str, candle_index: int, live_mode: bool = False):
         """Close a position and calculate P&L"""
         # self.print(f"Top PNL erased: cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
         self.position.top_pnl = 0
@@ -749,7 +760,12 @@ class MarketMakingSimulator:
 
         # Update balance
         self.balance += pnl - fees
-        self.print(f"{reason} {datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} sz {round(position.total_size, 5)} pnl {round(pnl, 2)} fee {round(fees, 2)} bal {int(self.balance)} px {round(exit_price, 2)} avpx {round(position.avg_entry_price, 2)} vol {int(self.volume)}")
+        message = f"{reason} \n{datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} \n sz {round(position.total_size, 5)} \n pnl {round(pnl, 2)} \n fee {round(fees, 2)} \n bal {int(self.balance)} \n px {round(exit_price, 2)} \n avpx {round(position.avg_entry_price, 2)} \n vol {int(self.volume)}"
+        if live_mode:
+            asyncio.run(telegram.async_send_message(f"SIMULATOR: {message}", TG_Groups.MainGroup))
+        else:
+            self.print(message)
+        
         
         # # Circuit breaker - stop trading if losses exceed 50% of starting balance
         # if self.balance < self.start_balance * 0.5:
@@ -947,9 +963,9 @@ class MarketMakingSimulator:
         print(f"Performance chart saved to: {save_path}")
         print(summary_text)
 
-    def check_asks(self, price, timestamp, candle_index, df, ask_spread):
+    def check_asks(self, price, timestamp, candle_index, df, ask_spread, live_mode: bool = False):
         if self.algo_mode:
-            self.check_triggers(price, timestamp, candle_index)
+            self.check_triggers(price, timestamp, candle_index, live_mode)
         for ask_order in list(self.ask_orders):
             # if ask_order.is_algo_order and not self.web_close_mode:
             #     if self.last_executed_order and self.last_executed_order.order_side == ask_order.order_side:
@@ -958,12 +974,12 @@ class MarketMakingSimulator:
             #                 continue
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
-                self.execute_order(ask_order, execution_price, timestamp, candle_index, df)
+                self.execute_order(ask_order, execution_price, timestamp, candle_index, df, live_mode)
         # self.check_top_pnl(price, timestamp, candle_index)
     
-    def check_bids(self, price, timestamp, candle_index, df, bid_spread):
+    def check_bids(self, price, timestamp, candle_index, df, bid_spread, live_mode: bool = False):
         if self.algo_mode:
-            self.check_triggers(price, timestamp, candle_index)
+            self.check_triggers(price, timestamp, candle_index, live_mode)
         for bid_order in list(self.bid_orders):
             # if bid_order.is_algo_order and not self.web_close_mode:
             #     if self.last_executed_order and self.last_executed_order.order_side == bid_order.order_side:
@@ -972,10 +988,10 @@ class MarketMakingSimulator:
             #                 continue
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
-                self.execute_order(bid_order, execution_price, timestamp, candle_index, df)
+                self.execute_order(bid_order, execution_price, timestamp, candle_index, df, live_mode)
         # self.check_top_pnl(price, timestamp, candle_index)
     
-    def check_top_pnl(self, price: float, timestamp: pd.Timestamp, candle_index: int):
+    def check_top_pnl(self, price: float, timestamp: pd.Timestamp, candle_index: int, live_mode: bool = False):
         pnl = self.position.get_pnl(price)
         limit_pnl = abs(self.position.total_size) * price * self.base_fee_taker * self.pnl_step
         if pnl >= limit_pnl:
@@ -991,23 +1007,23 @@ class MarketMakingSimulator:
                 close_price = self.position.close_price * (1 - self.slippage)
             elif self.position.total_size <= 0:
                 close_price = self.position.close_price * (1 + self.slippage)
-            self._close_position(self.position, close_price, timestamp, "top pnl", candle_index)
+            self._close_position(self.position, close_price, timestamp, "top pnl", candle_index, live_mode)
             # self.position.close_price = price
 
-    def simulate_candle(self, candle: Candle, prediction: PredictionResult, df: pd.DataFrame, candle_index: int):
-        if self.candles_count >= self.replace_web_candles:
-            self.candles_count = 0
-        else:
-            self.candles_count += 1
-            return
+    def simulate_candle(self, candle: Candle, prediction: PredictionResult, df: pd.DataFrame, candle_index: int, live_mode: bool = False):
+        # if self.candles_count >= self.replace_web_candles:
+        #     self.candles_count = 0
+        # else:
+        #     self.candles_count += 1
+        #     return
         """Simulate trading for a single candle"""
         if self.close_on_weak_trend:
             if self.position.total_size > 0:
                 if prediction.trend_strength < self.order_web_counter.trend_treshold:
-                    self._close_position(self.position, candle.open, candle.timestamp, "Weak trend", candle_index)
+                    self._close_position(self.position, candle.open, candle.timestamp, "Weak trend", candle_index, live_mode)
             elif self.position.total_size < 0:
                 if prediction.trend_strength > -self.order_web_counter.trend_treshold:
-                    self._close_position(self.position, candle.open, candle.timestamp, "Weak trend", candle_index)
+                    self._close_position(self.position, candle.open, candle.timestamp, "Weak trend", candle_index, live_mode)
 
         # Get current market conditions
         # Create order web only if we don't have any orders

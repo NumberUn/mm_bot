@@ -21,6 +21,7 @@ from database import Database
 from market_extremes_calculator import MarketExtremesCalculator
 from math import isfinite
 from prediction_cache import PredictionCacheDB, PredictionCacheManager
+from trade_simulator import MarketMakingSimulator
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -83,6 +84,18 @@ class MMBot:
             min_size=self.client.get_min_size(),
             last_id=int(last_id),
             client=self.client)
+        self.simulator = MarketMakingSimulator(
+            start_balance=self.client.get_balance(),
+            exchange_fee_maker=self.client.fee_maker,
+            exchange_fee_taker=self.client.fee_taker,
+            candles=self.client.candles,
+            start_position=self.client.get_position(),
+            start_pos_price=self.client.position.get('entry_price', 0),
+            lite_mode=False,
+            live_mode=True,
+            last_executed_order=self.last_executed_order,
+            order_web_counter=self.order_web_counter
+        )
         self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
         self.stop_loss_price = None
         self.sent_orders_exp_px = {}
@@ -322,6 +335,9 @@ class MMBot:
                 self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                 self.bid_orders = []
                 self.ask_orders = []
+        time_start = time.time()
+        self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
+        self.print(f"Simulator time: {time.time() - time_start}")
         # self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
         # quit()
             # self.client.cancel_all_orders()
