@@ -84,8 +84,9 @@ class MMBot:
             min_size=self.client.get_min_size(),
             last_id=int(last_id),
             client=self.client)
+        pnl = self.client.get_position() * self.client.get_current_price()
         self.simulator = MarketMakingSimulator(
-            start_balance=self.client.get_balance(),
+            start_balance=self.client.get_balance() - self.client.position['pnl'],
             exchange_fee_maker=self.client.fee_maker,
             exchange_fee_taker=self.client.fee_taker,
             candles=self.client.candles,

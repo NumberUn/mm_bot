@@ -454,7 +454,8 @@ class OKXClient:
                         'top_pnl': 0,
                         'timestamp': int(time.time() * 1000),
                         'last_entry_price': 0,
-                        'last_timestamp': 0}
+                        'last_timestamp': 0,
+                        'pnl': 0}
                     continue
                 if float(position['pos']) > 0:
                     amount_usd = float(position['notionalUsd'])  
