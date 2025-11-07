@@ -966,6 +966,7 @@ class MarketMakingSimulator:
         print(summary_text)
 
     def check_asks(self, price, timestamp, candle_index, df, ask_spread, live_mode: bool = False):
+        price = float(price) if isinstance(price, str) else price
         if self.algo_mode:
             self.check_triggers(price, timestamp, candle_index, live_mode)
         for ask_order in list(self.ask_orders):
