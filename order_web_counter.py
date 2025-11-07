@@ -8,6 +8,9 @@ from dataclasses import dataclass
 from typing import Optional
 from core.enums import OrderType, Order
 from random import randint
+from core.telegram import Telegram, TG_Groups
+
+telegram_bot = Telegram()
 
 class OrderWebCounter:
     
@@ -614,6 +617,7 @@ class OrderWebCounter:
             self.last_executed_client_id = int(last_executed_order.client_id)
         if abs(prediction.trend_strength) >= self.trend_treshold:
             if prediction.volatility_score >= self.vol_threshold:
+                telegram_bot.send_message(f"Trend prevention web created for trend strength: {prediction.trend_strength} and volatility score: {prediction.volatility_score}", TG_Groups.MainGroup)
                 return self.create_trend_prevention_web(current_price, current_time, prediction, position)
         if abs(position) >= self.new_web_position_treshold * self.trade_params['max_position']:
             for o in bid_orders + ask_orders:
