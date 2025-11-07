@@ -540,7 +540,7 @@ class MarketMakingSimulator:
     
     def check_triggers(self, current_price: float, current_time: pd.Timestamp, candle_index: int, live_mode: bool = False):
         """Check and execute stop losses for open positions"""
-        
+        # current_price = float(current_price)
         # Only check if there's an open position
         if self.position.is_flat():
             return
@@ -1037,33 +1037,33 @@ class MarketMakingSimulator:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
             # self.check_asks(candle.high, candle.timestamp)
         
-            self.check_asks(candle.open, candle.timestamp, candle_index, df, ask_spread)
-            self.check_bids(candle.open, candle.timestamp, candle_index, df, bid_spread)
+            self.check_asks(candle.open, candle.timestamp, candle_index, df, ask_spread, live_mode)
+            self.check_bids(candle.open, candle.timestamp, candle_index, df, bid_spread, live_mode)
 
-            self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
-            self.check_asks(candle.high, candle.timestamp, candle_index, df, ask_spread)
+            self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread, live_mode)
+            self.check_asks(candle.high, candle.timestamp, candle_index, df, ask_spread, live_mode)
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             # self.check_bids(candle.low, candle.timestamp)
-            self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
-            self.check_bids(candle.low, candle.timestamp, candle_index, df, bid_spread)
+            self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread, live_mode)
+            self.check_bids(candle.low, candle.timestamp, candle_index, df, bid_spread, live_mode)
             # LAST MOVE FROM LOW TO CLOSE (ASKS)
             # self.check_asks(candle.close, candle.timestamp)
-            self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread)
-            self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread)
+            self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread, live_mode)
+            self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread, live_mode)
         elif candle.open <= candle.close:
-            self.check_asks(candle.open, candle.timestamp, candle_index, df, ask_spread)
-            self.check_bids(candle.open, candle.timestamp, candle_index, df, bid_spread)
+            self.check_asks(candle.open, candle.timestamp, candle_index, df, ask_spread, live_mode)
+            self.check_bids(candle.open, candle.timestamp, candle_index, df, bid_spread, live_mode)
 
-            self.check_bids(candle.low, candle.timestamp, candle_index, df, bid_spread)
-            self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
+            self.check_bids(candle.low, candle.timestamp, candle_index, df, bid_spread, live_mode)
+            self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread, live_mode)
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             # self.check_bids(candle.low, candle.timestamp)
-            self.check_asks(candle.high, candle.timestamp, candle_index, df, ask_spread)
-            self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
+            self.check_asks(candle.high, candle.timestamp, candle_index, df, ask_spread, live_mode)
+            self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread, live_mode)
             # LAST MOVE FROM LOW TO CLOSE (ASKS)
             # self.check_asks(candle.close, candle.timestamp)
-            self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread)
-            self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread)
+            self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread, live_mode)
+            self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread, live_mode)
         #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
         #     # self.check_bids(candle.low, candle.timestamp)
         #     self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
