@@ -631,7 +631,8 @@ class MarketMakingSimulator:
             # if order.order_subtype == "take profit":
             #     to_print = 'TAKE PROFIT ' + to_print
             if live_mode:
-                asyncio.run(telegram.async_send_message(f"SIMULATOR: {to_print}", TG_Groups.MainGroup))
+                asyncio.create_task(telegram.async_send_message(f"SIMULATOR: {to_print}", TG_Groups.MainGroup))
+                self.print(to_print)
             else:
                 self.print(to_print)
             self.position.realized_pnl = 0.0
@@ -675,7 +676,8 @@ class MarketMakingSimulator:
             # if order.order_subtype == "take profit":
             #     to_print = 'TAKE PROFIT ' + to_print
             if live_mode:
-                asyncio.run(telegram.async_send_message(f"SIMULATOR: {to_print}", TG_Groups.MainGroup))
+                asyncio.create_task(telegram.async_send_message(f"SIMULATOR: {to_print}", TG_Groups.MainGroup))
+                self.print(to_print)
             else:
                 self.print(to_print)
             self.position.realized_pnl = 0.0
@@ -764,7 +766,8 @@ class MarketMakingSimulator:
         self.balance += pnl - fees
         message = f"{reason} \n{datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} \n sz {round(position.total_size, 5)} \n pnl {round(pnl, 2)} \n fee {round(fees, 2)} \n bal {int(self.balance)} \n px {round(exit_price, 2)} \n avpx {round(position.avg_entry_price, 2)} \n vol {int(self.volume)}"
         if live_mode:
-            asyncio.run(telegram.async_send_message(f"SIMULATOR: {message}", TG_Groups.MainGroup))
+            asyncio.create_task(telegram.async_send_message(f"SIMULATOR: {message}", TG_Groups.MainGroup))
+            self.print(message)
         else:
             self.print(message)
         
