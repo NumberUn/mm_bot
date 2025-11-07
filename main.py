@@ -323,7 +323,8 @@ class MMBot:
         if bid_orders or ask_orders:
             for o in self.bid_orders + self.ask_orders:
                 if o.is_algo_order and abs(position) < self.min_size_treshold:
-                    self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+                    if len(self.bid_orders + self.ask_orders) > 0:
+                        self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                     self.bid_orders = []
                     self.ask_orders = []
                     self.batch_orders_response = {}
@@ -334,7 +335,8 @@ class MMBot:
             await self.manage_orders()
         elif not bid_orders and not ask_orders:
             if self.min_size_treshold > abs(self.client.get_position()):
-                self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+                if len(self.bid_orders + self.ask_orders) > 0:
+                    self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                 self.bid_orders = []
                 self.ask_orders = []
                 self.batch_orders_response = {}
@@ -380,7 +382,8 @@ class MMBot:
             message = f"Closed short position {self.client.get_position()} {client_id=} {reason=}"
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
-        self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+        if len(self.bid_orders + self.ask_orders) > 0:
+            self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
         self.bid_orders = []
         self.ask_orders = []
         self.batch_orders_response = {}
@@ -831,7 +834,8 @@ class MMBot:
                 num_not_placed += 1
                 self.print(f"Order {o.order_side} {o.price} {o.size} not placed")
         if num_not_placed > 1:
-            self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+            if len(self.bid_orders + self.ask_orders) > 0:
+                self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
             self.bid_orders = []
             self.ask_orders = []
             self.batch_orders_response = {}
@@ -864,7 +868,8 @@ class MMBot:
             # Cancel all orders if client is available
             if hasattr(self, 'client'):
                 try:
-                    self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+                    if len(self.bid_orders + self.ask_orders) > 0:
+                        self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                     self.bid_orders = []
                     self.ask_orders = []
                     self.batch_orders_response = {}
