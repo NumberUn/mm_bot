@@ -981,6 +981,7 @@ class MarketMakingSimulator:
         # self.check_top_pnl(price, timestamp, candle_index)
     
     def check_bids(self, price, timestamp, candle_index, df, bid_spread, live_mode: bool = False):
+        price = float(price) if isinstance(price, str) else price
         if self.algo_mode:
             self.check_triggers(price, timestamp, candle_index, live_mode)
         for bid_order in list(self.bid_orders):
