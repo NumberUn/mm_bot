@@ -630,12 +630,12 @@ class MarketMakingSimulator:
                 message = f"SIMULATOR:\n"
                 message += f"Executed order: {order.order_subtype}\n"
                 message += f"Datetime: {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')}\n"
-                message += f"Price {int(current_price)}\n" 
+                message += f"Price {round(current_price, 2)}\n" 
                 message += f"Size, coin: {round(change, 5)}\n"
                 message += f"Size, USD: {round(trade_value, 2)}\n"
                 message += f"Balance, USD: {int(balance)}\n"
                 message += f"Updated position, coin: {round(self.position.total_size, 5)}\n"
-                message += f"Position AvPx, USD: {int(self.position.avg_entry_price)}\n"
+                message += f"Position AvPx, USD: {round(self.position.avg_entry_price, 2)}\n"
                 asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
                 self.print(message)
             else:
@@ -685,12 +685,12 @@ class MarketMakingSimulator:
                 message = f"SIMULATOR:\n"
                 message += f"Executed order: {order.order_subtype}\n"
                 message += f"Datetime: {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')}\n"
-                message += f"Price, USD: {int(current_price)}\n" 
+                message += f"Price, USD: {round(current_price, 2)}\n" 
                 message += f"Size, coin: {round(change, 5)}\n"
                 message += f"Size, USD: {round(trade_value, 2)}\n"
                 message += f"Balance, USD: {int(balance)}\n"
                 message += f"Updated position, coin: {round(self.position.total_size, 5)}\n"
-                message += f"Position AvPx, USD: {int(self.position.avg_entry_price)}\n"
+                message += f"Position AvPx, USD: {round(self.position.avg_entry_price, 2)}\n"
                 asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
                 self.print(message)
             else:
