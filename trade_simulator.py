@@ -267,7 +267,8 @@ class MarketMakingSimulator:
                  start_position: float = 0.0,
                  start_pos_price: float = 0.0,
                  last_executed_order: Order = None,
-                 order_web_counter: OrderWebCounter = None):
+                 order_web_counter: OrderWebCounter = None,
+                 client: OKXClient = None):
         """
         Initialize the market making simulator
         
@@ -368,6 +369,7 @@ class MarketMakingSimulator:
         elif live_mode:
             self.order_web_counter = order_web_counter
             self.print(f"Order web counter initialized (live mode)")
+            self.client = client
         # Regime tracking for sustainable parameter calculation
         if start_position != 0.0:
             if start_position > 0:

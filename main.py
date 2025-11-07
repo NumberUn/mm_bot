@@ -94,7 +94,8 @@ class MMBot:
             lite_mode=False,
             live_mode=True,
             last_executed_order=self.last_executed_order,
-            order_web_counter=self.order_web_counter
+            order_web_counter=self.order_web_counter,
+            client=self.client
         )
         self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
         self.stop_loss_price = None
