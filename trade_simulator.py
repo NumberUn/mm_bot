@@ -1014,13 +1014,78 @@ class MarketMakingSimulator:
             self._close_position(self.position, close_price, timestamp, "top pnl", candle_index, live_mode)
             # self.position.close_price = price
 
+    @staticmethod
+    def _normalize_timestamp(value: object) -> pd.Timestamp:
+        """Coerce timestamps expressed as epoch numbers or strings into pd.Timestamp.
+
+        Guards against passing large epoch values as raw strings which pandas would
+        interpret as calendar years, causing OutOfBoundsDatetime errors.
+        """
+        if isinstance(value, pd.Timestamp):
+            return value
+        if isinstance(value, np.datetime64):
+            return pd.Timestamp(value)
+        if isinstance(value, datetime.datetime):
+            return pd.Timestamp(value)
+
+        def _from_numeric(num: float) -> pd.Timestamp:
+            if pd.isna(num):
+                raise ValueError("Timestamp value is NaN")
+            try:
+                num_int = int(num)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("Invalid numeric timestamp") from exc
+
+            abs_num = abs(num_int)
+            if abs_num >= 1_000_000_000_000_000_000:
+                unit = 'ns'
+            elif abs_num >= 1_000_000_000_000_000:
+                unit = 'us'
+            elif abs_num >= 1_000_000_000_000:
+                unit = 'ms'
+            else:
+                unit = 's'
+
+            try:
+                return pd.to_datetime(num_int, unit=unit)
+            except (OverflowError, ValueError):
+                for candidate in ('ns', 'us', 'ms', 's'):
+                    try:
+                        return pd.to_datetime(num_int, unit=candidate)
+                    except (OverflowError, ValueError):
+                        continue
+                raise
+
+        if isinstance(value, (int, np.integer)):
+            return _from_numeric(value)
+        if isinstance(value, (float, np.floating)):
+            return _from_numeric(value)
+        if isinstance(value, str):
+            stripped = value.strip()
+            if not stripped:
+                raise ValueError("Timestamp string is empty")
+            if stripped.isdigit():
+                return _from_numeric(int(stripped))
+            try:
+                float_val = float(stripped)
+            except ValueError:
+                float_val = None
+            if float_val is not None and not np.isnan(float_val):
+                return _from_numeric(float_val)
+            try:
+                return pd.to_datetime(stripped)
+            except (OverflowError, ValueError) as exc:
+                raise ValueError(f"Unable to parse timestamp string '{value}'") from exc
+
+        raise ValueError(f"Unsupported timestamp type: {type(value)}")
+
     def simulate_candle(self, candle: Candle, prediction: PredictionResult, df: pd.DataFrame, candle_index: int, live_mode: bool = False):
         if live_mode:
             candle.open = float(candle.open)
             candle.high = float(candle.high)
             candle.low = float(candle.low)
             candle.close = float(candle.close)
-            candle.timestamp = pd.Timestamp(candle.timestamp)
+            candle.timestamp = self._normalize_timestamp(candle.timestamp)
 
         # if self.candles_count >= self.replace_web_candles:
         #     self.candles_count = 0
