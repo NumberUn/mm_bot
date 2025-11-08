@@ -309,8 +309,6 @@ class MarketMakingSimulator:
         self.spread_threshold = float(settings['SPREAD_TRESHOLD'])
         self.close_on_weak_trend = True if settings['CLOSE_ON_WEAK_TREND'] == "1" else False
         self.web_close_mode = True if settings['WEB_CLOSE_MODE'] == "1" else False
-        self.replace_web_candles = int(settings['REPLACE_WEB_CANDLES'])
-        self.candles_count = self.replace_web_candles
         self.volume = 0
         self.fees = 0
         self.stop_losses = {'i': 0, 'volume': 0, 'pnl': 0}
@@ -1118,20 +1116,14 @@ class MarketMakingSimulator:
             candle.low = float(candle.low)
             candle.close = float(candle.close)
             candle.timestamp = self._normalize_timestamp(candle.timestamp)
-
-        # if self.candles_count >= self.replace_web_candles:
-        #     self.candles_count = 0
-        # else:
-        #     self.candles_count += 1
-        #     return
         """Simulate trading for a single candle"""
-        if self.close_on_weak_trend:
-            if self.position.total_size > 0:
-                if prediction.trend_strength < self.order_web_counter.trend_treshold:
-                    self._close_position(self.position, candle.open, candle.timestamp, "Weak trend", candle_index, live_mode)
-            elif self.position.total_size < 0:
-                if prediction.trend_strength > -self.order_web_counter.trend_treshold:
-                    self._close_position(self.position, candle.open, candle.timestamp, "Weak trend", candle_index, live_mode)
+        # if self.close_on_weak_trend:
+        #     if self.position.total_size > 0:
+        #         if prediction.trend_strength < self.order_web_counter.trend_treshold:
+        #             self._close_position(self.position, candle.open, candle.timestamp, "Weak trend", candle_index, live_mode)
+        #     elif self.position.total_size < 0:
+        #         if prediction.trend_strength > -self.order_web_counter.trend_treshold:
+        #             self._close_position(self.position, candle.open, candle.timestamp, "Weak trend", candle_index, live_mode)
 
         # Get current market conditions
         # Create order web only if we don't have any orders

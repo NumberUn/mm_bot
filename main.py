@@ -252,24 +252,25 @@ class MMBot:
     async def count_order_web(self, candle: Candle):
         # Indicator-driven web (simulator strategy)
         # Try to fetch prediction from cache by timestamp
-        if self.candles_count >= self.replace_web_candles:
-            self.candles_count = 0
-        else:
-            self.candles_count += 1
-            return
+        # if self.candles_count >= self.replace_web_candles:
+        #     self.candles_count = 0
+        # else:
+        #     self.candles_count += 1
+        #     return
         prediction = self.cache_manager.get_prediction_for_candle(candle)
         df = self.prediction_module.candles_df
         if df is None or df.empty:
+            self.print(f"No dataframe")
             return [], []
         candle_index = len(df) - 1
         self.order_web_counter.update_market_indicators(df, candle_index)
         # prediction = self.client.last_prediction
         # CLOSE POSITION ON WEAK TRENDS
-        if self.close_on_weak_trend:
-            if prediction.trend_strength < self.order_web_counter.trend_treshold:
-                await self.close_position(reason='Weak trend')
-            elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
-                await self.close_position(reason='Weak trend')
+        # if self.close_on_weak_trend:
+        #     if prediction.trend_strength < self.order_web_counter.trend_treshold:
+        #         await self.close_position(reason='Weak trend')
+        #     elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
+        #         await self.close_position(reason='Weak trend')
         # Use current orderbook mid
         # ob = self.client.get_orderbook() # TODO: get orderbook from prediction module
         # if not new_candle:
@@ -318,6 +319,8 @@ class MMBot:
         #     self.ask_orders = []
         #     return
         if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
+            self.print(f"No changes in order web")
+            self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
             return
         position = self.client.get_position()
         if bid_orders or ask_orders:
@@ -329,6 +332,7 @@ class MMBot:
                     self.ask_orders = []
                     self.batch_orders_response = {}
                     break
+            self.print(f"New candle web {candle.timestamp}")
             # self.client.cancel_all_orders()
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
