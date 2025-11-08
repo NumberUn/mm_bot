@@ -478,7 +478,7 @@ class PredictionModule:
         self.print(f"Add technical indicators time: {time.time() - time_start}")
 
         # Remove any duplicates, keeping the last (newest) occurrence
-        self.candles_df = self.candles_df[~self.candles_df.index.duplicated(keep='last')]
+        # self.candles_df = self.candles_df[~self.candles_df.index.duplicated(keep='last')]
         # Debug: self.Print last 10 rows after extending DataFrame
         # self.print(f"\n=== DataFrame extended with new candle (total: {len(self.candles_df)}) ===")
         # self.print("Last 10 rows after extending DataFrame (oldest first):")

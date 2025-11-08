@@ -42,7 +42,9 @@ class OKXClient:
         self.api_key = config['api_key']
         self.api_secret = config['api_secret']
         self.api_passphrase = config['passphrase']
-        self.headers = {'Content-Type': 'application/json'}
+        self.headers = {'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'Connection': 'keep-alive'}
         self.last_ob_upd = None
         self.last_candle_upd = None
         self.telegram = Telegram()
@@ -361,16 +363,18 @@ class OKXClient:
                 self.print(f"Subscription error: {obj}")
                 return
         elif obj.get('arg'):
-            if obj['arg']['channel'] == 'account':
-                await self._update_account(obj)
-            elif obj['arg']['channel'] in ['bbo-tbt', 'books50-l2-tbt', 'books5']:
-                await self._update_orderbook(obj, loop)
-            elif obj['arg']['channel'] == 'positions':
-                await self._update_positions(obj)
-            elif obj['arg']['channel'] == 'orders':
-                await self._update_orders(obj, loop)
-            elif obj['arg']['channel'].startswith('candle'):
+            channel = obj['arg']['channel']
+            if channel.startswith('candle'):
                 await self._update_candles(obj, loop)
+            elif channel == 'orders':
+                await self._update_orders(obj, loop)
+            elif channel == 'account':
+                await self._update_account(obj)
+            elif channel in ['bbo-tbt', 'books50-l2-tbt', 'books5']:
+                await self._update_orderbook(obj, loop)
+            elif channel == 'positions':
+                await self._update_positions(obj)
+
 
     @try_exc_async
     async def _update_orderbook(self, obj, loop):
@@ -413,6 +417,8 @@ class OKXClient:
             self.print(f"No data in update_candles {obj=}")
             return
         for candle in obj['data']:
+            self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec")
+
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
             new = False
             if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
@@ -433,8 +439,8 @@ class OKXClient:
             if self.bot and new:
                 # if new:
                 #     self.print(f"{self.unpack_prediction(self.last_prediction)}")
-                loop.create_task(self.bot.count_order_web(Candle(candle)))
-                await asyncio.sleep(0)
+                await self.bot.count_order_web(Candle(candle))
+                # await asyncio.sleep(0)
 
     @try_exc_async
     async def _update_positions(self, obj):
@@ -923,6 +929,19 @@ class OKXClient:
                 candles.append(Candle(candle))
         return candles
 
+    # @try_exc_regular
+    # def single_candle_request(self, candle_type: str):
+    #     way = f'/api/v5/market/history-candles'
+    #     before = int((time.time() - 1) * 1000)
+    #     params = {
+    #         'instId': self.instrument['instrument_id'],
+    #         'bar': candle_type,
+    #         'before': before,
+    #         'limit': 1
+    #     }
+    #     data = requests.get(url=self.BASE_URL + way, headers=self.headers, params=params).json()
+    #     return data
+
     @try_exc_regular
     def cancel_all_orders(self):
         way = '/api/v5/trade/cancel-batch-orders'
@@ -1309,7 +1328,10 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=1)
+    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=1)
     while True:
-        time.sleep(1)
+        time_start = time.time()
+        # data = client.single_candle_request(candle_type='1s')
+        # print(data)
+        # print(f"Single candle request time: {time.time() - time_start} sec")
     # candles = client.get_candles(timeframe=3, days=2)
