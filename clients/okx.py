@@ -376,15 +376,16 @@ class OKXClient:
                 await self._update_orderbook(obj, loop)
             elif channel == 'positions':
                 await self._update_positions(obj)
-            elif channel == 'trades-all':
+            elif channel.startswith('trades'):
                 await self._update_public_trades(obj)
     
     @try_exc_async
     async def _update_public_trades(self, obj):
         ts_ms = time.time()
-        ts_trade = float(obj['data'][0]['ts']) / 1000
-        self.print(f"public trades ping: {ts_ms - ts_trade}")
-        self.print(f"public trades: {obj['data'][0]}")
+        for trade in obj['data']:
+            ts_trade = float(trade['ts']) / 1000
+            self.print(f"public trades ping: {ts_ms - ts_trade}")
+        # self.print(f"public trades: {obj['data'][0]}")
 
     @try_exc_async
     async def _update_orderbook(self, obj, loop):
@@ -1020,7 +1021,7 @@ class OKXClient:
         wst_candles.start()
         wst_public_trades = threading.Thread(target=self._run_ws, args=['public_trades', 
                                                                   asyncio.new_event_loop(), 
-                                                                  self.WS_PBL])
+                                                                  self.WS_CND])
         wst_public_trades.daemon = True
         wst_public_trades.start()
         wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
