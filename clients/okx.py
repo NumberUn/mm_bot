@@ -367,17 +367,17 @@ class OKXClient:
         elif obj.get('arg'):
             channel = obj['arg']['channel']
             if channel.startswith('candle'):
-                await self._update_candles(obj, loop)
+                loop.create_task(self._update_candles(obj, loop))
             elif channel == 'orders':
-                await self._update_orders(obj, loop)
+                loop.create_task(self._update_orders(obj, loop))
             elif channel == 'account':
-                await self._update_account(obj)
+                loop.create_task(self._update_account(obj))
             elif channel in ['bbo-tbt', 'books50-l2-tbt', 'books5']:
-                await self._update_orderbook(obj, loop)
+                loop.create_task(self._update_orderbook(obj, loop))
             elif channel == 'positions':
-                await self._update_positions(obj)
+                loop.create_task(self._update_positions(obj))
             elif channel.startswith('trades'):
-                await self._update_public_trades(obj)
+                loop.create_task(self._update_public_trades(obj))
     
     @try_exc_async
     async def _update_public_trades(self, obj):
