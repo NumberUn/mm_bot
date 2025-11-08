@@ -339,6 +339,8 @@ class OKXClient:
                 await asyncio.sleep(3)
                 if connection_type == 'candles':
                     await loop.create_task(self._subscribe_candles(ws))
+                elif connection_type == 'pblic_trades':
+                    await loop.create_task(self._subscribe_public_trades(ws))
                 elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
                 else:
@@ -374,7 +376,15 @@ class OKXClient:
                 await self._update_orderbook(obj, loop)
             elif channel == 'positions':
                 await self._update_positions(obj)
-
+            elif channel == 'trades-all':
+                await self._update_public_trades(obj)
+    
+    @try_exc_async
+    async def _update_public_trades(self, obj):
+        ts_ms = time.time()
+        ts_trade = float(obj['data'][0]['ts']) / 1000
+        self.print(f"public trades ping: {ts_ms - ts_trade}")
+        self.print(f"public trades: {obj['data'][0]}")
 
     @try_exc_async
     async def _update_orderbook(self, obj, loop):
@@ -384,7 +394,7 @@ class OKXClient:
         #     loop.create_task(self.telegram.async_send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts))
         #     await asyncio.sleep(0)
         ts_ob = float(orderbook['ts']) / 1000
-        # self.print(f"Ping: {ts_ms - ts_ob}")
+        self.print(f"orderbook ping: {ts_ms - ts_ob}")
         # last_ask = self.orderbook.get('asks', [[None]])[0][0]
         # last_bid = self.orderbook.get('bids', [[None]])[0][0]
         # self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
@@ -533,6 +543,19 @@ class OKXClient:
                 "op": "subscribe",
                 "args": [{"channel": "candle" + timeframe,
                         "instId": self.instrument['instrument_id']}]}
+        await ws.send_json(msg)
+
+    @try_exc_async
+    async def _subscribe_public_trades(self, ws):
+        msg = {"id": self.id_generator(),
+                "op": "subscribe",
+                "args": [
+                    {
+                    "channel": "trades-all",
+                    "instId": self.instrument['instrument_id']
+                    }
+                ]
+                }
         await ws.send_json(msg)
 
     @try_exc_async
