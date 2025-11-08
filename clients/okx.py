@@ -339,7 +339,7 @@ class OKXClient:
                 await asyncio.sleep(3)
                 if connection_type == 'candles':
                     await loop.create_task(self._subscribe_candles(ws))
-                elif connection_type == 'pblic_trades':
+                elif connection_type == 'public_trades':
                     await loop.create_task(self._subscribe_public_trades(ws))
                 elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
@@ -1018,6 +1018,11 @@ class OKXClient:
                                                                   self.WS_CND])
         wst_candles.daemon = True
         wst_candles.start()
+        wst_public_trades = threading.Thread(target=self._run_ws, args=['public_trades', 
+                                                                  asyncio.new_event_loop(), 
+                                                                  self.WS_PBL])
+        wst_public_trades.daemon = True
+        wst_public_trades.start()
         wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
                                                                   asyncio.new_event_loop(), 
                                                                   self.WS_PBL])
@@ -1340,8 +1345,9 @@ if __name__ == "__main__":
         ])
         candles.append(candle)
     client = OKXClient(config['OKX'], config['SETTINGS'], candles=candles)
-    # q = asyncio.Queue()
-    # client.run(q)
+    q = asyncio.Queue()
+    q_response = asyncio.Queue()
+    client.run(q, q_response)
     # pos = abs(client.get_position())
     # client.close_position()
     # client.cancel_all_orders()
