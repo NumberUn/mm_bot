@@ -257,17 +257,19 @@ class MMBot:
         # else:
         #     self.candles_count += 1
         #     return
-        # prediction = self.cache_manager.get_prediction_for_candle(candle)
         time_start = time.time()
-        prediction = self.prediction_module.predict(candle)
+        prediction = self.cache_manager.get_prediction_for_candle(candle)
+        # prediction = self.prediction_module.predict(candle)
         self.print(f"Prediction time: {time.time() - time_start}")
         df = self.prediction_module.candles_df
         if df is None or df.empty:
             self.print(f"No dataframe")
             return [], []
         candle_index = len(df) - 1
+        time_start = time.time()
         self.order_web_counter.update_market_indicators(df, candle_index)
         self.print(f"Update market indicators time: {time.time() - time_start}")
+        return
         # prediction = self.client.last_prediction
         # CLOSE POSITION ON WEAK TRENDS
         # if self.close_on_weak_trend:
