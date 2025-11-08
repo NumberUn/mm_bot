@@ -7,6 +7,7 @@ from core.enums import PredictionResult, MarketRegime, indicators_params, Candle
 import datetime
 import inspect
 import math
+import time
 import traceback
 
 config = configparser.ConfigParser()
@@ -296,7 +297,10 @@ class PredictionModule:
         min_df_slice = min_df_slice.sort_index()  # Ensure proper ordering
         
         # Calculate indicators on the minimal slice
+        time_start = time.time()
         self._add_technical_indicators(min_df_slice)
+        self.print(f"Add technical indicators time: {time.time() - time_start}")
+
         
         # Get the updated new candle with indicators
         updated_new_candle = min_df_slice.iloc[-1:]
@@ -324,7 +328,9 @@ class PredictionModule:
         # Use current DataFrame if no new candles provided
         if candle:
             self.extend_dataframe_with_candle(candle)
+            time_start = time.time()
             result = self._predict_single_candle(len(self.candles_df) - 1)
+            self.print(f"Predict single candle time: {time.time() - time_start}")
             # Store the prediction
             self.last_prediction = result
             return result
