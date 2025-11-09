@@ -380,11 +380,11 @@ class OKXClient:
             elif channel == 'positions':
                 await self._update_positions(obj)
             elif channel.startswith('trades'):
-                new_candle = await self._update_public_trades(obj, new_candle)
+                new_candle, last_candle_ts = await self._update_public_trades(obj, new_candle, last_candle_ts)
         return last_candle_ts, new_candle
     
     @try_exc_async
-    async def _update_public_trades(self, obj, new_candle):
+    async def _update_public_trades(self, obj, new_candle, last_candle_ts):
         self.get_contract_value()
         for trade in obj['data']:
             ts_trade_ms = int(trade['ts'])
@@ -420,7 +420,7 @@ class OKXClient:
                 new_candle['high'] = px
             if px < new_candle.get('low', float('inf')):
                 new_candle['low'] = px
-        return new_candle
+        return new_candle, last_candle_ts
             # ts_trade = float(trade['ts']) / 1000
             # self.print(f"public trades ping: {ts_ms - ts_trade}")
         # self.print(f"public trades: {obj['data'][0]}")
