@@ -30,18 +30,6 @@ class PredictionModule:
             self.indicators_params['long'] *= self.sec_candle_multiplier
             self.indicators_params['macd_signal'] *= self.sec_candle_multiplier
         # self.print(f"PREDICTION MODULE: indicators_params after multiplier: {self.indicators_params}")
-        self.short_window = self.indicators_params['short']
-        self.medium_window = self.indicators_params['medium']
-        self.long_window = self.indicators_params['long']
-        self.macd_signal_window = self.indicators_params['macd_signal']
-        self.macd_alpha = 2.0 / (self.macd_signal_window + 1.0)
-        self.macd_momentum_window = self.macd_signal_window * 2
-        self.acceleration_short_window = self.short_window * 3
-        self.acceleration_medium_window = self.medium_window * 3
-        self.acceleration_long_window = self.long_window * 3
-        self.rsi_divergence_window = self.medium_window * 2
-        self.max_indicator_window = max(self.indicators_params.values())
-
         self.candles_df = self.get_start_candles_dataframe(candles)
         self.last_prediction = None
         self.prediction_history = []
@@ -52,14 +40,14 @@ class PredictionModule:
         # Acceleration calculation needs long * 3 = 360 candles
         # RSI divergence needs medium * 2 = 120 candles  
         # MACD momentum needs macd_signal * 2 = 18 candles
-        max_acceleration_window = self.acceleration_long_window  # 360
-        max_rsi_divergence_window = self.rsi_divergence_window  # 120
-        max_macd_momentum_window = self.macd_momentum_window  # 18
+        max_acceleration_window = self.indicators_params['long'] * 3  # 360
+        max_rsi_divergence_window = self.indicators_params['medium'] * 2  # 120
+        max_macd_momentum_window = self.indicators_params['macd_signal'] * 2  # 18
         self.print(f"PREDICTION MODULE: max_acceleration_window: {max_acceleration_window}")
         self.print(f"PREDICTION MODULE: max_rsi_divergence_window: {max_rsi_divergence_window}")
         self.print(f"PREDICTION MODULE: max_macd_momentum_window: {max_macd_momentum_window}")
         self.lookback_size = max(
-            self.max_indicator_window,  # Basic indicators: 120
+            max(self.indicators_params.values()),  # Basic indicators: 120
             max_acceleration_window,  # 360
             max_rsi_divergence_window,  # 120
             max_macd_momentum_window  # 18
@@ -83,10 +71,7 @@ class PredictionModule:
         }
         
         # Multi-timeframe sub-weights - using correct keys
-        self.timeframe_weights = timeframe_weights.copy()
-        self.weight_short = self.timeframe_weights['short']
-        self.weight_medium = self.timeframe_weights['medium']
-        self.weight_long = self.timeframe_weights['long']
+        self.timeframe_weights = timeframe_weights
 
         # Volatility score weights
         self.volatility_score_weights = {
@@ -94,7 +79,6 @@ class PredictionModule:
             'price_volatility': 0.5
         }
         self.updates_num = 0
-        self.max_rows = self.lookback_size + 1
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -144,10 +128,10 @@ class PredictionModule:
     
     def _add_technical_indicators(self, df: pd.DataFrame):
         """Add various technical indicators to the DataFrame"""
-        short_window = self.short_window
-        medium_window = self.medium_window
-        long_window = self.long_window
-        macd_signal_window = self.macd_signal_window
+        short_window = self.indicators_params['short']
+        medium_window = self.indicators_params['medium']
+        long_window = self.indicators_params['long']
+        macd_signal_window = self.indicators_params['macd_signal']
 
         # Simple moving averages
         df['sma_short'] = df['close'].rolling(window=short_window).mean()   # Short-term
@@ -249,10 +233,10 @@ class PredictionModule:
         df = self.candles_df
         last_idx = df.index[-1]
 
-        short_window = self.short_window
-        medium_window = self.medium_window
-        long_window = self.long_window
-        macd_signal_window = self.macd_signal_window
+        short_window = self.indicators_params['short']
+        medium_window = self.indicators_params['medium']
+        long_window = self.indicators_params['long']
+        macd_signal_window = self.indicators_params['macd_signal']
 
         close_series = df['close']
         high_series = df['high']
@@ -347,7 +331,7 @@ class PredictionModule:
         prev_macd_signal = df['macd_signal'].iloc[-2] if len(df) > 1 and 'macd_signal' in df else np.nan
         if pd.isna(prev_macd_signal):
             prev_macd_signal = macd_value
-        alpha_signal = self.macd_alpha
+        alpha_signal = 2.0 / (macd_signal_window + 1.0)
         macd_signal = alpha_signal * macd_value + (1 - alpha_signal) * prev_macd_signal
         indicators['macd'] = macd_value
         indicators['macd_signal'] = macd_signal
@@ -500,7 +484,8 @@ class PredictionModule:
         self.updates_num += 1
         if self.updates_num >= 300:
             self.updates_num = 0
-            self.candles_df = self.candles_df.iloc[-self.max_rows:]
+            max_rows = self.lookback_size + 1
+            self.candles_df = self.candles_df.iloc[-max_rows:]
 
         # Print last few rows for visibility
         # tail_size = min(5, len(self.candles_df))
@@ -635,9 +620,9 @@ class PredictionModule:
     def calculate_volatility_score(self, df: pd.DataFrame, candle_index: int = 0) -> float:
         """Calculate volatility score based on ATR and price movements - no clipping to preserve full information"""
         # Get values for the specific candle
-        short_window = self.short_window
-        medium_window = self.medium_window
-        long_window = self.long_window
+        short_window = self.indicators_params['short']
+        medium_window = self.indicators_params['medium']
+        long_window = self.indicators_params['long']
 
         current_atr_short = df['atr_short'].iloc[candle_index]
         avg_atr_short = df['atr_short'].rolling(window=short_window).mean().iloc[candle_index]
@@ -652,9 +637,9 @@ class PredictionModule:
         atr_ratio_long = current_atr_long / avg_atr_long if avg_atr_long > 0 else 1.0
         
         # Weighted ATR ratio using 50/30/20 weights
-        atr_ratio = (atr_ratio_short * self.weight_short +
-                     atr_ratio_medium * self.weight_medium +
-                     atr_ratio_long * self.weight_long)
+        atr_ratio = (atr_ratio_short * self.timeframe_weights['short'] +
+                     atr_ratio_medium * self.timeframe_weights['medium'] +
+                     atr_ratio_long * self.timeframe_weights['long'])
         
         # Price volatility (standard deviation of returns) - using all 3 timeframes
         start_idx_short = max(0, candle_index - short_window + 1)
@@ -671,9 +656,9 @@ class PredictionModule:
         price_volatility_long = returns_long.std() if len(returns_long) > 0 else 0.0
 
         # Weighted price volatility using 50/30/20 weights
-        price_volatility = (price_volatility_short * self.weight_short +
-                            price_volatility_medium * self.weight_medium +
-                            price_volatility_long * self.weight_long)
+        price_volatility = (price_volatility_short * self.timeframe_weights['short'] +
+                            price_volatility_medium * self.timeframe_weights['medium'] +
+                            price_volatility_long * self.timeframe_weights['long'])
         
         # Combine ATR and price volatility - no clipping to preserve full information
         volatility_score = (atr_ratio * self.volatility_score_weights['atr'] + 
@@ -693,11 +678,11 @@ class PredictionModule:
         sma_long = df['sma_long'].iloc[candle_index]
         
         # 1. Multi-timeframe price analysis using all 3 periods
-        short_lookback_window = self.short_window
+        short_lookback_window = self.indicators_params['short']
         short_term_trend = self._calculate_trend(df, candle_index, short_lookback_window)
-        medium_lookback_window = self.medium_window
+        medium_lookback_window = self.indicators_params['medium']
         medium_term_trend = self._calculate_trend(df, candle_index, medium_lookback_window)
-        long_lookback_window = self.long_window
+        long_lookback_window = self.indicators_params['long']
         long_term_trend = self._calculate_trend(df, candle_index, long_lookback_window)
         if self.debug:
             self.print(f"DEBUG: Short term trend: {short_term_trend}")
@@ -706,9 +691,9 @@ class PredictionModule:
         
         # Weight multi-timeframe trends using 50/30/20 weights
         multi_timeframe_trend = (
-            short_term_trend * self.weight_short +
-            medium_term_trend * self.weight_medium +
-            long_term_trend * self.weight_long
+            short_term_trend * self.timeframe_weights['short'] +
+            medium_term_trend * self.timeframe_weights['medium'] +
+            long_term_trend * self.timeframe_weights['long']
         )
         
         # 2. Enhanced momentum indicators
@@ -720,9 +705,9 @@ class PredictionModule:
         price_vs_sma_long = (current_price - sma_long) / sma_long if sma_long > 0 else 0.0
         
         ma_trend = (
-            price_vs_sma_short * self.weight_short + 
-            price_vs_sma_medium * self.weight_medium + 
-            price_vs_sma_long * self.weight_long
+            price_vs_sma_short * self.timeframe_weights['short'] + 
+            price_vs_sma_medium * self.timeframe_weights['medium'] + 
+            price_vs_sma_long * self.timeframe_weights['long']
         )
         
         # Normalize using long-term market extremes if available
@@ -818,9 +803,9 @@ class PredictionModule:
         roc_long = df['roc_long'].iloc[candle_index]
         
         # Weighted ROC using 50/30/20 weights - normalize using long-term extremes
-        roc_trend = (roc_short * self.weight_short +
-                     roc_medium * self.weight_medium +
-                     roc_long * self.weight_long)
+        roc_trend = (roc_short * self.timeframe_weights['short'] +
+                     roc_medium * self.timeframe_weights['medium'] +
+                     roc_long * self.timeframe_weights['long'])
         
         # Normalize using long-term market extremes if available
         if self.extremes_calculator and hasattr(self.extremes_calculator, 'extremes'):
@@ -838,9 +823,9 @@ class PredictionModule:
         momentum_long = df['momentum_long'].iloc[candle_index]
         
         # Weighted momentum using 50/30/20 weights - normalize using long-term extremes
-        momentum = (momentum_short * self.weight_short +
-                    momentum_medium * self.weight_medium +
-                    momentum_long * self.weight_long)
+        momentum = (momentum_short * self.timeframe_weights['short'] +
+                    momentum_medium * self.timeframe_weights['medium'] +
+                    momentum_long * self.timeframe_weights['long'])
         
         # Normalize using long-term market extremes if available
         if self.extremes_calculator and hasattr(self.extremes_calculator, 'extremes'):
@@ -853,9 +838,9 @@ class PredictionModule:
         momentum_factors.append(momentum)
         
         # 3. Price acceleration (second derivative) using all 3 timeframes
-        short_window = self.acceleration_short_window  # 60 candles for acceleration
-        medium_window = self.acceleration_medium_window  # 180 candles for acceleration
-        long_window = self.acceleration_long_window  # 360 candles for acceleration
+        short_window = self.indicators_params['short'] * 3  # 60 candles for acceleration
+        medium_window = self.indicators_params['medium'] * 3  # 180 candles for acceleration
+        long_window = self.indicators_params['long'] * 3  # 360 candles for acceleration
 
         start_idx_short = max(0, candle_index - short_window + 1)
         start_idx_medium = max(0, candle_index - medium_window + 1)
@@ -886,9 +871,9 @@ class PredictionModule:
             acceleration_long = np.polyfit(x_long, y_long, 2)[0] * 2
         
         # Weighted acceleration using 50/30/20 weights - normalize using long-term extremes
-        acceleration = (acceleration_short * self.weight_short +
-                        acceleration_medium * self.weight_medium +
-                        acceleration_long * self.weight_long)
+        acceleration = (acceleration_short * self.timeframe_weights['short'] +
+                        acceleration_medium * self.timeframe_weights['medium'] +
+                        acceleration_long * self.timeframe_weights['long'])
         
         # Normalize using long-term market extremes if available
         if self.extremes_calculator and hasattr(self.extremes_calculator, 'extremes'):
@@ -911,9 +896,9 @@ class PredictionModule:
         volume_factor_long = (volume_ratio_long - 1) if not pd.isna(volume_ratio_long) else 0.0
         
         # Weighted volume factor using 50/30/20 weights - normalize using long-term extremes
-        volume_factor = (volume_factor_short * self.weight_short +
-                         volume_factor_medium * self.weight_medium +
-                         volume_factor_long * self.weight_long)
+        volume_factor = (volume_factor_short * self.timeframe_weights['short'] +
+                         volume_factor_medium * self.timeframe_weights['medium'] +
+                         volume_factor_long * self.timeframe_weights['long'])
         
         # Normalize using long-term market extremes if available
         if self.extremes_calculator and hasattr(self.extremes_calculator, 'extremes'):
@@ -941,13 +926,13 @@ class PredictionModule:
         macd_cross = 1.0 if macd_current > macd_signal else -1.0
         
         # MACD histogram trend (last 5 periods)
-        macd_hist_window = self.macd_signal_window  # 9 periods
+        macd_hist_window = self.indicators_params['macd_signal']  # 9 periods
         start_idx = candle_index - macd_hist_window + 1
         
         hist_trend = df['macd_histogram'].iloc[start_idx:candle_index+1].diff().mean()  # Get data up to this candle
         
         # MACD momentum (change over time)
-        macd_momentum_window = self.macd_momentum_window  # 18 periods
+        macd_momentum_window = self.indicators_params['macd_signal'] * 2  # 18 periods
         macd_shifted = df['macd'].iloc[candle_index - macd_momentum_window]
         macd_momentum = 0.0 if abs(macd_shifted) <= 1e-12 else (macd_current - macd_shifted) / abs(macd_shifted)
         
@@ -981,9 +966,9 @@ class PredictionModule:
             return 0.0  # Return neutral value instead of NaN
         
         # Weighted RSI using 50/30/20 weights
-        rsi_current = (rsi_short * self.weight_short +
-                       rsi_medium * self.weight_medium +
-                       rsi_long * self.weight_long)
+        rsi_current = (rsi_short * self.timeframe_weights['short'] +
+                       rsi_medium * self.timeframe_weights['medium'] +
+                       rsi_long * self.timeframe_weights['long'])
         
         # Final NaN check
         if np.isnan(rsi_current):
@@ -1004,14 +989,14 @@ class PredictionModule:
                 self.print(f"RSI Level (raw): {rsi_level}")
         
         # RSI momentum (change over time) using long-term RSI for stability
-        rsi_momentum_window = self.long_window  # Use long timeframe for momentum
+        rsi_momentum_window = self.indicators_params['long']  # Use long timeframe for momentum
         if candle_index >= rsi_momentum_window:
             rsi_momentum = rsi_current - df['rsi_long'].iloc[candle_index - rsi_momentum_window]
         else:
             rsi_momentum = 0
         
         # RSI divergence detection (simplified) using all 3 timeframes
-        rsi_divergence_window = self.rsi_divergence_window  # 120 periods
+        rsi_divergence_window = self.indicators_params['medium'] * 2  # 120 periods
         if candle_index >= rsi_divergence_window:
             start_idx = candle_index - rsi_divergence_window + 1
             price_high = df['close'].iloc[start_idx:candle_index+1].max()
@@ -1327,7 +1312,7 @@ class PredictionModule:
         current_price = df['close'].iloc[candle_index]
         
         # Support and resistance levels - look back from candle_index
-        start_idx = max(0, candle_index - self.long_window)  # Look back up to 50 candles
+        start_idx = max(0, candle_index - self.indicators_params['long'])  # Look back up to 50 candles
         recent_support = df['support_long'].iloc[start_idx:candle_index+1].min()
         recent_resistance = df['resistance_long'].iloc[start_idx:candle_index+1].max()
         
@@ -1369,22 +1354,22 @@ class PredictionModule:
         
         # Count signals with timeframe weights
         if sma_short_signal:
-            bullish_signals += self.weight_short
+            bullish_signals += self.timeframe_weights['short']
         else:
-            bearish_signals += self.weight_short
-        total_signals += self.weight_short
+            bearish_signals += self.timeframe_weights['short']
+        total_signals += self.timeframe_weights['short']
         
         if sma_medium_signal:
-            bullish_signals += self.weight_medium
+            bullish_signals += self.timeframe_weights['medium']
         else:
-            bearish_signals += self.weight_medium
-        total_signals += self.weight_medium
+            bearish_signals += self.timeframe_weights['medium']
+        total_signals += self.timeframe_weights['medium']
         
         if sma_long_signal:
-            bullish_signals += self.weight_long
+            bullish_signals += self.timeframe_weights['long']
         else:
-            bearish_signals += self.weight_long
-        total_signals += self.weight_long
+            bearish_signals += self.timeframe_weights['long']
+        total_signals += self.timeframe_weights['long']
         
         # 2. RSI Directional Signal using all 3 timeframes
         rsi_short = df['rsi_short'].iloc[candle_index]
@@ -1393,22 +1378,22 @@ class PredictionModule:
         
         # Weighted RSI signals using 50/30/20 weights
         if rsi_short > 50:  # Bullish
-            bullish_signals += self.weight_short
+            bullish_signals += self.timeframe_weights['short']
         else:  # Bearish
-            bearish_signals += self.weight_short
-        total_signals += self.weight_short
+            bearish_signals += self.timeframe_weights['short']
+        total_signals += self.timeframe_weights['short']
             
         if rsi_medium > 50:  # Bullish
-            bullish_signals += self.weight_medium
+            bullish_signals += self.timeframe_weights['medium']
         else:  # Bearish
-            bearish_signals += self.weight_medium
-        total_signals += self.weight_medium
+            bearish_signals += self.timeframe_weights['medium']
+        total_signals += self.timeframe_weights['medium']
             
         if rsi_long > 50:  # Bullish
-            bullish_signals += self.weight_long
+            bullish_signals += self.timeframe_weights['long']
         else:  # Bearish
-            bearish_signals += self.weight_long
-        total_signals += self.weight_long
+            bearish_signals += self.timeframe_weights['long']
+        total_signals += self.timeframe_weights['long']
         
         # 3. MACD Directional Signal
         macd = df['macd'].iloc[candle_index]
@@ -1458,9 +1443,9 @@ class PredictionModule:
         else:
             volume_quality_long = 0.0
         
-        volume_quality = (volume_quality_short * self.weight_short +
-                         volume_quality_medium * self.weight_medium +
-                         volume_quality_long * self.weight_long)
+        volume_quality = (volume_quality_short * self.timeframe_weights['short'] +
+                         volume_quality_medium * self.timeframe_weights['medium'] +
+                         volume_quality_long * self.timeframe_weights['long'])
         
         # 5. Bollinger Bands Directional Signal using all 3 timeframes
         bb_upper_short = df['bb_upper_short'].iloc[candle_index]
@@ -1481,39 +1466,39 @@ class PredictionModule:
         # Weighted BB signals using 50/30/20 weights
         if current_price > bb_middle_short:
             if current_price > bb_middle_short + bb_width_short * 0.3:  # Strong bullish
-                bullish_signals += self.weight_short * 2
+                bullish_signals += self.timeframe_weights['short'] * 2
             else:  # Moderate bullish
-                bullish_signals += self.weight_short
+                bullish_signals += self.timeframe_weights['short']
         else:
             if current_price < bb_middle_short - bb_width_short * 0.3:  # Strong bearish
-                bearish_signals += self.weight_short * 2
+                bearish_signals += self.timeframe_weights['short'] * 2
             else:  # Moderate bearish
-                bearish_signals += self.weight_short
-        total_signals += self.weight_short
+                bearish_signals += self.timeframe_weights['short']
+        total_signals += self.timeframe_weights['short']
         
         if current_price > bb_middle_medium:
             if current_price > bb_middle_medium + bb_width_medium * 0.3:  # Strong bullish
-                bullish_signals += self.weight_medium * 2
+                bullish_signals += self.timeframe_weights['medium'] * 2
             else:  # Moderate bullish
-                bullish_signals += self.weight_medium
+                bullish_signals += self.timeframe_weights['medium']
         else:
             if current_price < bb_middle_medium - bb_width_medium * 0.3:  # Strong bearish
-                bearish_signals += self.weight_medium * 2
+                bearish_signals += self.timeframe_weights['medium'] * 2
             else:  # Moderate bearish
-                bearish_signals += self.weight_medium
-        total_signals += self.weight_medium
+                bearish_signals += self.timeframe_weights['medium']
+        total_signals += self.timeframe_weights['medium']
         
         if current_price > bb_middle_long:
             if current_price > bb_middle_long + bb_width_long * 0.3:  # Strong bullish
-                bullish_signals += self.weight_long * 2
+                bullish_signals += self.timeframe_weights['long'] * 2
             else:  # Moderate bullish
-                bullish_signals += self.weight_long
+                bullish_signals += self.timeframe_weights['long']
         else:
             if current_price < bb_middle_long - bb_width_long * 0.3:  # Strong bearish
-                bearish_signals += self.weight_long * 2
+                bearish_signals += self.timeframe_weights['long'] * 2
             else:  # Moderate bearish
-                bearish_signals += self.weight_long
-        total_signals += self.weight_long
+                bearish_signals += self.timeframe_weights['long']
+        total_signals += self.timeframe_weights['long']
         
         # BB Quality using weighted average of all 3 timeframes
         bb_quality_short = 0
@@ -1535,9 +1520,9 @@ class PredictionModule:
         elif abs(current_price - bb_middle_long) < bb_width_long * 0.5:
             bb_quality_long = 0.5
         
-        bb_quality = (bb_quality_short * self.weight_short +
-                     bb_quality_medium * self.weight_medium +
-                     bb_quality_long * self.weight_long)
+        bb_quality = (bb_quality_short * self.timeframe_weights['short'] +
+                     bb_quality_medium * self.timeframe_weights['medium'] +
+                     bb_quality_long * self.timeframe_weights['long'])
         
         # Calculate directional agreement - no arbitrary fallback
         if total_signals > 0:
@@ -1623,11 +1608,11 @@ class PredictionModule:
         returns = df['close'].pct_change().dropna()
         
         # 20-period (1 hour) volatility
-        vol_short = returns.rolling(window=self.short_window).std() * 100  # Convert to percentage
+        vol_short = returns.rolling(window=self.indicators_params['short']).std() * 100  # Convert to percentage
         # 60-period (3 hours) volatility  
-        vol_medium = returns.rolling(window=self.medium_window).std() * 100
+        vol_medium = returns.rolling(window=self.indicators_params['medium']).std() * 100
         # 120-period (6 hours) volatility
-        vol_long = returns.rolling(window=self.long_window).std() * 100
+        vol_long = returns.rolling(window=self.indicators_params['long']).std() * 100
         
         # Calculate percentiles for normalization using weighted average of all 3 timeframes
         vol_short_percentiles = vol_short.dropna().quantile([0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99])
@@ -1635,25 +1620,25 @@ class PredictionModule:
         vol_long_percentiles = vol_long.dropna().quantile([0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99])
         
         # Weighted percentiles using 50/30/20 weights
-        high_vol_threshold = (vol_short_percentiles[0.95] * self.weight_short +
-                             vol_medium_percentiles[0.95] * self.weight_medium +
-                             vol_long_percentiles[0.95] * self.weight_long)
+        high_vol_threshold = (vol_short_percentiles[0.95] * self.timeframe_weights['short'] +
+                             vol_medium_percentiles[0.95] * self.timeframe_weights['medium'] +
+                             vol_long_percentiles[0.95] * self.timeframe_weights['long'])
         
-        low_vol_threshold = (vol_short_percentiles[0.25] * self.weight_short +
-                            vol_medium_percentiles[0.25] * self.weight_medium +
-                            vol_long_percentiles[0.25] * self.weight_long)
+        low_vol_threshold = (vol_short_percentiles[0.25] * self.timeframe_weights['short'] +
+                            vol_medium_percentiles[0.25] * self.timeframe_weights['medium'] +
+                            vol_long_percentiles[0.25] * self.timeframe_weights['long'])
         
-        medium_high_threshold = (vol_short_percentiles[0.75] * self.weight_short +
-                                vol_medium_percentiles[0.75] * self.weight_medium +
-                                vol_long_percentiles[0.75] * self.weight_long)
+        medium_high_threshold = (vol_short_percentiles[0.75] * self.timeframe_weights['short'] +
+                                vol_medium_percentiles[0.75] * self.timeframe_weights['medium'] +
+                                vol_long_percentiles[0.75] * self.timeframe_weights['long'])
         
-        max_volatility = (vol_short_percentiles[0.99] * self.weight_short +
-                         vol_medium_percentiles[0.99] * self.weight_medium +
-                         vol_long_percentiles[0.99] * self.weight_long)
+        max_volatility = (vol_short_percentiles[0.99] * self.timeframe_weights['short'] +
+                         vol_medium_percentiles[0.99] * self.timeframe_weights['medium'] +
+                         vol_long_percentiles[0.99] * self.timeframe_weights['long'])
         
-        mean_volatility = (vol_short.dropna().mean() * self.weight_short +
-                          vol_medium.dropna().mean() * self.weight_medium +
-                          vol_long.dropna().mean() * self.weight_long)
+        mean_volatility = (vol_short.dropna().mean() * self.timeframe_weights['short'] +
+                          vol_medium.dropna().mean() * self.timeframe_weights['medium'] +
+                          vol_long.dropna().mean() * self.timeframe_weights['long'])
         
         thresholds = {
             'low_volatility': low_vol_threshold,

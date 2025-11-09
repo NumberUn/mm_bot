@@ -1021,7 +1021,7 @@ class OKXClient:
         wst_candles.start()
         wst_public_trades = threading.Thread(target=self._run_ws, args=['public_trades', 
                                                                   asyncio.new_event_loop(), 
-                                                                  self.WS_CND])
+                                                                  self.WS_PBL])
         wst_public_trades.daemon = True
         wst_public_trades.start()
         wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
