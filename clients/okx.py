@@ -380,17 +380,28 @@ class OKXClient:
             elif channel == 'positions':
                 await self._update_positions(obj)
             elif channel.startswith('trades'):
-                await self._update_public_trades(obj, new_candle, last_candle_ts)
+                await self._update_public_trades(obj, new_candle)
     
     @try_exc_async
-    async def _update_public_trades(self, obj, new_candle, last_candle_ts):
-        ts_ms = time.time()
+    async def _update_public_trades(self, obj, new_candle):
         self.get_contract_value()
         for trade in obj['data']:
-            self.print(f"trade: {trade}")
-            ts_trade = float(trade['ts']) / 1000
-            self.print(f"public trades ping: {ts_ms - ts_trade}")
+            sz = float(trade['sz'])
+            sz_coin = sz / self.instrument['contract_value']
+            sz_usd = sz * float(trade['px'])
+            new_candle.update({'volume': new_candle.get('volume', 0) + sz,
+                                'volume_coin': new_candle.get('volume_coin', 0) + sz_coin,
+                                'volume_usd': new_candle.get('volume_usd', 0) + sz_usd})
+            # ts_trade = float(trade['ts']) / 1000
+            # self.print(f"public trades ping: {ts_ms - ts_trade}")
         # self.print(f"public trades: {obj['data'][0]}")
+
+    @try_exc_regular
+    def _update_new_candle(self, orderbook, new_candle):
+        if orderbook['asks'][0][0] > new_candle['high']:
+            new_candle['high'] = orderbook['asks'][0][0]
+        if orderbook['bids'][0][0] < new_candle['low']:
+            new_candle['low'] = orderbook['bids'][0][0]
 
     @try_exc_async
     async def _update_orderbook(self, obj, loop, new_candle, last_candle_ts):
@@ -399,26 +410,45 @@ class OKXClient:
         # if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.5:
         #     loop.create_task(self.telegram.async_send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts))
         #     await asyncio.sleep(0)
-        ts_ob = int(orderbook['ts'] / 1000)
-        if ts_ob > last_candle_ts:
-            last_candle_ts = ts_ob
-            self.print(f"new candle: {last_candle_ts}")
-            new_candle = {}
+        ts_ob_ms = orderbook['ts']
+        ts_ob = int(orderbook['ts']) // 1000
         # self.print(f"orderbook ping: {ts_ms - ts_ob}")
         # last_ask = self.orderbook.get('asks', [[None]])[0][0]
         # last_bid = self.orderbook.get('bids', [[None]])[0][0]
         # self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
-        self.orderbook = {'asks': [[float(x[0]), x[1]] for x in orderbook['asks']],
-                        'bids': [[float(x[0]), x[1]] for x in orderbook['bids']],
-                        'timestamp': ts_ob,
-                        'ts_ms': ts_ms}
+        orderbook = {'asks': [[float(x[0]), x[1]] for x in orderbook['asks']],
+                    'bids': [[float(x[0]), x[1]] for x in orderbook['bids']],
+                    'timestamp': ts_ob,
+                    'ts_ms': ts_ms}
+        if ts_ob > last_candle_ts:
+            last_candle_ts = ts_ob
+            new_candle.update({'close': orderbook['bids'][0][0]})
+            self.print(f"new candle last update: {ts_ob_ms}")
+            self.print(f"New candle ts: {last_candle_ts}")
+            self.print(f"new candle: {new_candle}")
+            # candle_to_count = Candle(new_candle)
+            # self.candles.insert(0, candle_to_count)
+            # if self.bot:
+            #     loop.create_task(self.bot.count_order_web(candle_to_count))
+            #     await asyncio.sleep(0)
+            new_candle = {'open': orderbook['bids'][0][0], 
+                        'close': orderbook['bids'][0][0], 
+                        'high': orderbook['bids'][0][0], 
+                        'low': orderbook['bids'][0][0], 
+                        'volume': 0, 
+                        'volume_coin': 0, 
+                        'volume_usd': 0,
+                        'timestamp': ts_ob}
+        self._update_new_candle(orderbook, new_candle)
         # self.print(f"ask: {self.orderbook['asks'][0][0]}")
         # self.print(f"bid: {self.orderbook['bids'][0][0]}")
         # self.print(f"ping: {ts_ms - ts_ob}\n")
         if self.bot:
             # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
-            loop.create_task(self.bot.check_for_triggers(self.orderbook, self.position))
+            loop.create_task(self.bot.check_for_triggers(orderbook, self.position))
             await asyncio.sleep(0)
+        self.orderbook = orderbook
+        
 
     # Normalize timestamps to milliseconds to avoid type issues (e.g., pd.Timestamp)
     @staticmethod
@@ -444,6 +474,7 @@ class OKXClient:
             if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
                 self.candles[0] = Candle(candle)
             else:
+                self.print(f"WS original candle: {Candle(candle)}")
                 candles_diff = self._to_ms(candle[0]) - self._to_ms(self.candles[0].timestamp)
                 if candles_diff > 1000:
                     loop.create_task(self.telegram.async_send_message(f"Candles pause: {candles_diff / 1000} sec", TG_Groups.Alerts))
