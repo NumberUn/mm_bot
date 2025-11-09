@@ -78,6 +78,7 @@ class PredictionModule:
             'atr': 0.5,
             'price_volatility': 0.5
         }
+        self.updates_num = 0
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -474,14 +475,17 @@ class PredictionModule:
         if self.candles_df.empty:
             self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
         else:
-            new_index = new_row.index[0]
-            if new_index <= self.candles_df.index[-1]:
-                self.print(f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.candles_df.index[-1]}). Appending without resort.")
+            # new_index = new_row.index[0]
+            # if new_index <= self.candles_df.index[-1]:
+            #     self.print(f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.candles_df.index[-1]}). Appending without resort.")
             self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
 
         # Keep only the required lookback window plus the latest candle
-        max_rows = self.lookback_size + 1
-        self.candles_df = self.candles_df.iloc[-max_rows:]
+        self.updates_num += 1
+        if self.updates_num >= 300:
+            self.updates_num = 0
+            max_rows = self.lookback_size + 1
+            self.candles_df = self.candles_df.iloc[-max_rows:]
 
         # Print last few rows for visibility
         tail_size = min(5, len(self.candles_df))
@@ -491,9 +495,9 @@ class PredictionModule:
         self.print(snapshot.to_string())
         
         # Calculate indicators only for the latest candle
-        time_start = time.time()
+        # time_start = time.time()
         self._update_indicators_for_last_row()
-        self.print(f"Add technical indicators time: {time.time() - time_start}")
+        # self.print(f"Add technical indicators time: {time.time() - time_start}")
 
         # Remove any duplicates, keeping the last (newest) occurrence
         # self.candles_df = self.candles_df[~self.candles_df.index.duplicated(keep='last')]
