@@ -355,7 +355,7 @@ class OKXClient:
                 await asyncio.sleep(3)
                 loop.create_task(self._ping(ws))
                 async for msg in ws:
-                    await self.process_ws_msg(msg, loop, new_candle, last_candle_ts)
+                    last_candle_ts, new_candle = await self.process_ws_msg(msg, loop, new_candle, last_candle_ts)
                 await ws.close()
         if connection_type == 'private':
             self.database.close()
@@ -381,6 +381,7 @@ class OKXClient:
                 await self._update_positions(obj)
             elif channel.startswith('trades'):
                 new_candle = await self._update_public_trades(obj, new_candle)
+        return last_candle_ts, new_candle
     
     @try_exc_async
     async def _update_public_trades(self, obj, new_candle):
