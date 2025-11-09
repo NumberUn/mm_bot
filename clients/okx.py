@@ -468,7 +468,6 @@ class OKXClient:
             loop.create_task(self.bot.check_for_triggers(orderbook, self.position))
             await asyncio.sleep(0)
         self.orderbook = orderbook
-        return last_candle_ts, new_candle
         
 
     # Normalize timestamps to milliseconds to avoid type issues (e.g., pd.Timestamp)
