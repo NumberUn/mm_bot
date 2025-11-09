@@ -37,6 +37,7 @@ class OKXClient:
         self.bot = bot
         self.leverage = settings['LEVERAGE']
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
+        self.print(f"OKXClient initialization started")
         self.queue = None
         self.symbol = settings['COIN']
         self.api_key = config['api_key']
@@ -83,6 +84,7 @@ class OKXClient:
             # self.last_prediction = self.prediction_module.predict(self.candles[-1])
             self.rate_limit = 1 / 30
             # self.print(f"{self.unpack_prediction(self.last_prediction)}")
+        self.print(f"OKXClient initialization completed")
 
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
@@ -415,8 +417,6 @@ class OKXClient:
                 await self.bot.count_order_web(Candle(self.local_candle))
             # self.candles.insert(0, Candle(self.local_candle))
             
-
-
     @try_exc_async
     async def _update_public_trades(self, obj):
         self.get_contract_value()
