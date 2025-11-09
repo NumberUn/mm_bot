@@ -396,15 +396,17 @@ class OKXClient:
             if ts_trade > last_candle_ts:
                 self.print(f"New candle ts: {ts_trade}")
                 self.print(f"Last candle ts: {last_candle_ts}")
+                new_candle['timestamp'] = ts_trade
                 last_candle_ts = ts_trade
                 self.print(f"new candle last update: {ts_trade_ms}")
-                self.print(f"new candle: {new_candle}")
+                for key, value in new_candle.items():
+                    self.print(f"{key}: {value}")
                 # candle_to_count = Candle(new_candle)
                 # self.candles.insert(0, candle_to_count)
                 # if self.bot:
                 #     loop.create_task(self.bot.count_order_web(candle_to_count))
                 #     await asyncio.sleep(0)
-                new_candle = {'open': new_candle.get('close', px), 
+                new_candle = {'open': px, 
                             'close': px, 
                             'high': px, 
                             'low': px, 
