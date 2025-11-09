@@ -552,7 +552,7 @@ class OKXClient:
                 "op": "subscribe",
                 "args": [
                     {
-                    "channel": "trades-all",
+                    "channel": "trades",
                     "instId": self.instrument['instrument_id']
                     }
                 ]
