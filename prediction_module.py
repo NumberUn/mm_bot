@@ -488,11 +488,11 @@ class PredictionModule:
             self.candles_df = self.candles_df.iloc[-max_rows:]
 
         # Print last few rows for visibility
-        tail_size = min(5, len(self.candles_df))
-        columns_to_print = [col for col in ['open', 'high', 'low', 'close', 'volume', 'volume_coin', 'volume_usd'] if col in self.candles_df.columns]
-        snapshot = self.candles_df[columns_to_print].tail(tail_size) if columns_to_print else self.candles_df.tail(tail_size)
-        self.print("Latest candles (oldest first in window):")
-        self.print(snapshot.to_string())
+        # tail_size = min(5, len(self.candles_df))
+        # columns_to_print = [col for col in ['open', 'high', 'low', 'close', 'volume', 'volume_coin', 'volume_usd'] if col in self.candles_df.columns]
+        # snapshot = self.candles_df[columns_to_print].tail(tail_size) if columns_to_print else self.candles_df.tail(tail_size)
+        # self.print("Latest candles (oldest first in window):")
+        # self.print(snapshot.to_string())
         
         # Calculate indicators only for the latest candle
         # time_start = time.time()
