@@ -337,7 +337,7 @@ class OKXClient:
             async with session.ws_connect(endpoint) as ws:
                 await loop.create_task(self._login(ws))
                 await asyncio.sleep(3)
-                new_candle = {}
+                new_candle = {'open': 0, 'close': 0, 'high': 0, 'low': 0, 'volume': 0, 'volume_coin': 0, 'volume_usd': 0, 'timestamp': 0}
                 last_candle_ts = int(time.time())
                 if connection_type == 'candles':
                     await loop.create_task(self._subscribe_candles(ws))
@@ -376,11 +376,11 @@ class OKXClient:
             elif channel == 'account':
                 await self._update_account(obj)
             elif channel in ['bbo-tbt', 'books50-l2-tbt', 'books5']:
-                await self._update_orderbook(obj, loop, new_candle, last_candle_ts)
+                last_candle_ts, new_candle = await self._update_orderbook(obj, loop, new_candle, last_candle_ts)
             elif channel == 'positions':
                 await self._update_positions(obj)
             elif channel.startswith('trades'):
-                await self._update_public_trades(obj, new_candle)
+                new_candle = await self._update_public_trades(obj, new_candle)
     
     @try_exc_async
     async def _update_public_trades(self, obj, new_candle):
@@ -392,6 +392,7 @@ class OKXClient:
             new_candle.update({'volume': new_candle.get('volume', 0) + sz,
                                 'volume_coin': new_candle.get('volume_coin', 0) + sz_coin,
                                 'volume_usd': new_candle.get('volume_usd', 0) + sz_usd})
+        return new_candle
             # ts_trade = float(trade['ts']) / 1000
             # self.print(f"public trades ping: {ts_ms - ts_trade}")
         # self.print(f"public trades: {obj['data'][0]}")
@@ -402,6 +403,7 @@ class OKXClient:
             new_candle['high'] = orderbook['asks'][0][0]
         if orderbook['bids'][0][0] < new_candle.get('low', float('inf')):
             new_candle['low'] = orderbook['bids'][0][0]
+        return new_candle
 
     @try_exc_async
     async def _update_orderbook(self, obj, loop, new_candle, last_candle_ts):
@@ -420,7 +422,7 @@ class OKXClient:
                     'bids': [[float(x[0]), x[1]] for x in orderbook['bids']],
                     'timestamp': ts_ob,
                     'ts_ms': ts_ms}
-        if ts_ob > last_candle_ts:
+        if ts_ob != last_candle_ts:
             last_candle_ts = ts_ob
             new_candle.update({'close': orderbook['bids'][0][0]})
             self.print(f"new candle last update: {ts_ob_ms}")
@@ -439,7 +441,7 @@ class OKXClient:
                         'volume_coin': 0, 
                         'volume_usd': 0,
                         'timestamp': ts_ob}
-        self._update_new_candle(orderbook, new_candle)
+        new_candle = self._update_new_candle(orderbook, new_candle)
         # self.print(f"ask: {self.orderbook['asks'][0][0]}")
         # self.print(f"bid: {self.orderbook['bids'][0][0]}")
         # self.print(f"ping: {ts_ms - ts_ob}\n")
@@ -448,6 +450,7 @@ class OKXClient:
             loop.create_task(self.bot.check_for_triggers(orderbook, self.position))
             await asyncio.sleep(0)
         self.orderbook = orderbook
+        return last_candle_ts, new_candle
         
 
     # Normalize timestamps to milliseconds to avoid type issues (e.g., pd.Timestamp)
