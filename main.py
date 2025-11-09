@@ -789,7 +789,7 @@ class MMBot:
 
         self.new_orders_check_up()
 
-        self.print(f"Manage orders time: {time.time() - time_start}")
+        # self.print(f"Manage orders time: {time.time() - time_start}")
 
 
     @try_exc_regular
