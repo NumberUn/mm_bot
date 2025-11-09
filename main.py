@@ -260,7 +260,7 @@ class MMBot:
         time_start = time.time()
         prediction = self.cache_manager.get_prediction_for_candle(candle)
         # prediction = self.prediction_module.predict(candle)
-        self.print(f"Prediction time: {time.time() - time_start}")
+        # self.print(f"Prediction time: {time.time() - time_start}")
         df = self.prediction_module.candles_df
         if df is None or df.empty:
             self.print(f"No dataframe")
@@ -268,8 +268,8 @@ class MMBot:
         candle_index = len(df) - 1
         time_start = time.time()
         self.order_web_counter.update_market_indicators(df, candle_index)
-        self.print(f"Update market indicators time: {time.time() - time_start}")
-        return
+        # self.print(f"Update market indicators time: {time.time() - time_start}")
+        # return
         # prediction = self.client.last_prediction
         # CLOSE POSITION ON WEAK TRENDS
         # if self.close_on_weak_trend:
@@ -299,7 +299,7 @@ class MMBot:
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders
         )
-        self.print(f"Create order web time: {time.time() - time_start}")
+        # self.print(f"Create order web time: {time.time() - time_start}")
         # self.print('\n\nNEW ORDER WEB')
         # for o in ask_orders[::-1]:
         #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
@@ -327,7 +327,7 @@ class MMBot:
         #     self.ask_orders = []
         #     return
         if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
-            self.print(f"No changes in order web")
+            # self.print(f"No changes in order web")
             self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
             return
         position = self.client.get_position()
@@ -340,7 +340,7 @@ class MMBot:
                     self.ask_orders = []
                     self.batch_orders_response = {}
                     break
-            self.print(f"New candle web {candle.timestamp}")
+            # self.print(f"New candle web {candle.timestamp}")
             # self.client.cancel_all_orders()
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
@@ -719,7 +719,7 @@ class MMBot:
     async def manage_orders(self):
         orders_to_place: list[Order] = []
         orders_to_change: list[Order] = []
-        
+        time_start = time.time()
         for o in self.bid_orders + self.ask_orders:
             if not o.is_algo_order:
                 if not o.placed:
@@ -738,15 +738,15 @@ class MMBot:
             # self.print(f"Sent request {request_id}")
             # time_start = time.time()
             self.queue.put_nowait(('batch_orders', [request_id, chunk]))
-            data = None
-            while data is None:
+            # data = None
+            while self.batch_orders_response.get(request_id, None) is None:
                 try:
                     response = self.queue_response.get_nowait()
                     # self.print(f"Response: {response}")
                     self.batch_orders_response.update(response)
                 except:
-                    time.sleep(0.0001)
-                data = self.batch_orders_response.pop(request_id, None)
+                    await asyncio.sleep(0.0001)
+            data = self.batch_orders_response.pop(request_id, None)
                 # await asyncio.sleep(0.0001)
             # self.print(f"Time: {time.time() - time_start}")
             response_place.extend(data)
@@ -761,15 +761,14 @@ class MMBot:
             self.queue.put_nowait(('batch_orders_modify', [request_id, chunk]))
             # time_start = time.time()
             # self.print(f"Sent request {request_id}")
-            data = None
-            while data is None:
+            while self.batch_orders_response.get(request_id, None) is None:
                 try:
                     response = self.queue_response.get_nowait()
                     # self.print(f"Response: {response}")
                     self.batch_orders_response.update(response)
                 except:
-                    time.sleep(0.0001)
-                data = self.batch_orders_response.pop(request_id, None)
+                    await asyncio.sleep(0.0001)
+            data = self.batch_orders_response.pop(request_id, None)
             # self.print(f"Time: {time.time() - time_start}")
             response_change.extend(data)
             # self.print(f"Response change: {data}")
@@ -789,6 +788,8 @@ class MMBot:
         #     self.queue.put_nowait(('batch_orders_cancel', chunk))
 
         self.new_orders_check_up()
+
+        self.print(f"Manage orders time: {time.time() - time_start}")
 
 
     @try_exc_regular
