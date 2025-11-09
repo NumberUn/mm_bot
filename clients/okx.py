@@ -345,7 +345,7 @@ class OKXClient:
                 elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
                     await loop.create_task(self._subscribe_public_trades(ws))
-                    await loop.create_task(self._update_new_candle())
+                    loop.create_task(self._update_new_candle())
                 else:
                     self.database = Database()
                     self._ws_private = ws
@@ -392,7 +392,7 @@ class OKXClient:
     async def _check_for_new_candle_end(self):
         time_now_ms = time.time()
         time_now = int(time_now_ms)
-        if time_now_ms > self.last_candle_ts + 0.006:
+        if time_now_ms > self.last_candle_ts + 1.006:
             self.print(f"\nLOCAL candle ts: {time_now}")
             # self.print(f"Last candle ts: {self.last_candle_ts}")
             self.local_candle['timestamp'] = time_now
@@ -430,7 +430,7 @@ class OKXClient:
                 self.local_candle['high'] = px
             if px < self.local_candle.get('low', float('inf')):
                 self.local_candle['low'] = px
-        self.print(f"local candle: {self.local_candle}")
+        # self.print(f"local candle: {self.local_candle}")
             
             # ts_trade = float(trade['ts']) / 1000
             # self.print(f"public trades ping: {ts_ms - ts_trade}")
