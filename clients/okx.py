@@ -60,6 +60,8 @@ class OKXClient:
         self.order_loop = asyncio.new_event_loop()
         self.timeframe = int(settings['TIMEFRAME'])
         self.request_ids = dict()
+        self.new_candle = {'open': 0, 'close': 0, 'high': 0, 'low': 0, 'volume': 0, 'volume_coin': 0, 'volume_usd': 0, 'timestamp': 0}
+        self.last_candle_ts = int(time.time())
         if not lite_mode:
             if not candles:
                 fetched = None
@@ -337,8 +339,6 @@ class OKXClient:
             async with session.ws_connect(endpoint) as ws:
                 await loop.create_task(self._login(ws))
                 await asyncio.sleep(3)
-                new_candle = {'open': 0, 'close': 0, 'high': 0, 'low': 0, 'volume': 0, 'volume_coin': 0, 'volume_usd': 0, 'timestamp': 0}
-                last_candle_ts = int(time.time())
                 if connection_type == 'candles':
                     await loop.create_task(self._subscribe_candles(ws))
                 # elif connection_type == 'public_trades':
@@ -355,13 +355,13 @@ class OKXClient:
                 await asyncio.sleep(3)
                 loop.create_task(self._ping(ws))
                 async for msg in ws:
-                    last_candle_ts, new_candle = await self.process_ws_msg(msg, loop, new_candle, last_candle_ts)
+                    await self.process_ws_msg(msg, loop)
                 await ws.close()
         if connection_type == 'private':
             self.database.close()
 
     @try_exc_async
-    async def process_ws_msg(self, msg: aiohttp.WSMessage, loop, new_candle, last_candle_ts):
+    async def process_ws_msg(self, msg: aiohttp.WSMessage, loop):
         obj = json.loads(msg.data)
         if obj.get('event'):
             if obj['event'] == 'error':
@@ -376,54 +376,61 @@ class OKXClient:
             elif channel == 'account':
                 await self._update_account(obj)
             elif channel in ['bbo-tbt', 'books50-l2-tbt', 'books5']:
-                last_candle_ts, new_candle = await self._update_orderbook(obj, loop, new_candle, last_candle_ts)
+                await self._update_orderbook(obj, loop)
             elif channel == 'positions':
                 await self._update_positions(obj)
             elif channel.startswith('trades'):
-                new_candle, last_candle_ts = await self._update_public_trades(obj, new_candle, last_candle_ts)
-        return last_candle_ts, new_candle
+                await self._update_public_trades(obj)
     
     @try_exc_async
-    async def _update_public_trades(self, obj, new_candle, last_candle_ts):
+    async def _update_new_candle(self):
+        while True:
+            await asyncio.sleep(0.005)
+            await self._check_for_new_candle_end()
+
+    @try_exc_async
+    async def _check_for_new_candle_end(self):
+        time_now_ms = time.time()
+        time_now = int(time_now_ms)
+        if time_now_ms > self.last_candle_ts + 0.006:
+            self.print(f"\nLOCAL candle ts: {time_now}")
+            # self.print(f"Last candle ts: {self.last_candle_ts}")
+            new_candle['timestamp'] = time_now
+            self.last_candle_ts = time_now
+            self.print(f"new candle last update: {time_now_ms}")
+            for key, value in new_candle.items():
+                self.print(f"{key}: {value}")
+            self.print(f"\n")
+            # candle_to_count = Candle(new_candle)
+            # self.candles.insert(0, candle_to_count)
+            # if self.bot:
+            #     loop.create_task(self.bot.count_order_web(candle_to_count))
+            #     await asyncio.sleep(0)
+            new_candle = {'open': self.new_candle.get('close', 0), 
+                        'close': self.new_candle.get('close', 0), 
+                        'high': self.new_candle.get('close', 0), 
+                        'low': self.new_candle.get('close', 0), 
+                        'volume': 0, 
+                        'volume_coin': 0, 
+                        'volume_usd': 0,
+                        'timestamp': time_now + 1}
+
+    @try_exc_async
+    async def _update_public_trades(self, obj):
         self.get_contract_value()
         for trade in obj['data']:
-            ts_trade_ms = int(trade['ts'])
-            ts_trade = ts_trade_ms // 1000
             px = float(trade['px'])
             sz = float(trade['sz'])
             sz_coin = sz / self.instrument['contract_value']
             sz_usd = sz_coin * px
-            if ts_trade > last_candle_ts:
-                self.print(f"\nLOCAL candle ts: {ts_trade}")
-                # self.print(f"Last candle ts: {last_candle_ts}")
-                new_candle['timestamp'] = ts_trade
-                last_candle_ts = ts_trade
-                self.print(f"new candle last update: {ts_trade_ms}")
-                for key, value in new_candle.items():
-                    self.print(f"{key}: {value}")
-                self.print(f"\n")
-                # candle_to_count = Candle(new_candle)
-                # self.candles.insert(0, candle_to_count)
-                # if self.bot:
-                #     loop.create_task(self.bot.count_order_web(candle_to_count))
-                #     await asyncio.sleep(0)
-                new_candle = {'open': px, 
-                            'close': px, 
-                            'high': px, 
-                            'low': px, 
-                            'volume': 0, 
-                            'volume_coin': 0, 
-                            'volume_usd': 0,
-                            'timestamp': ts_trade}
-            new_candle.update({'volume': new_candle.get('volume', 0) + sz,
-                                'volume_coin': new_candle.get('volume_coin', 0) + sz_coin,
-                                'volume_usd': new_candle.get('volume_usd', 0) + sz_usd,
+            self.new_candle.update({'volume': self.new_candle.get('volume', 0) + sz,
+                                'volume_coin': self.new_candle.get('volume_coin', 0) + sz_coin,
+                                'volume_usd': self.new_candle.get('volume_usd', 0) + sz_usd,
                                 'close': px})
-            if px > new_candle.get('high', 0):
-                new_candle['high'] = px
-            if px < new_candle.get('low', float('inf')):
-                new_candle['low'] = px
-        return new_candle, last_candle_ts
+            if px > self.new_candle.get('high', 0):
+                self.new_candle['high'] = px
+            if px < self.new_candle.get('low', float('inf')):
+                self.new_candle['low'] = px
             # ts_trade = float(trade['ts']) / 1000
             # self.print(f"public trades ping: {ts_ms - ts_trade}")
         # self.print(f"public trades: {obj['data'][0]}")
@@ -437,7 +444,7 @@ class OKXClient:
         return new_candle
 
     @try_exc_async
-    async def _update_orderbook(self, obj, loop, new_candle, last_candle_ts):
+    async def _update_orderbook(self, obj, loop):
         orderbook = obj['data'][0]
         ts_ms = time.time()
         # if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.5:
@@ -489,7 +496,7 @@ class OKXClient:
             if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
                 self.candles[0] = Candle(candle)
             else:
-                self.print(f"WS original candle {candle[0]}:")
+                self.print(f"\nWS original candle {candle[0]}:")
                 self.print(f"open: {candle[1]}")
                 self.print(f"close: {candle[4]}")
                 self.print(f"high: {candle[2]}")
