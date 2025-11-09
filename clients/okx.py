@@ -392,10 +392,9 @@ class OKXClient:
     async def _check_for_new_candle_end(self):
         time_now_ms = time.time()
         time_now = int(time_now_ms)
-        if time_now_ms > self.last_candle_ts + 1.006:
+        if time_now_ms > self.last_candle_ts + 1.004:
             self.print(f"\nLOCAL candle ts: {time_now}")
             # self.print(f"Last candle ts: {self.last_candle_ts}")
-            self.local_candle['timestamp'] = time_now
             self.last_candle_ts = time_now
             self.print(f"new candle last update: {time_now_ms}")
             for key, value in self.local_candle.items():
@@ -412,7 +411,8 @@ class OKXClient:
                         'low': self.local_candle.get('close', 0), 
                         'volume': 0, 
                         'volume_coin': 0, 
-                        'volume_usd': 0}
+                        'volume_usd': 0,
+                        'timestamp': time_now * 1000}
 
     @try_exc_async
     async def _update_public_trades(self, obj):
