@@ -422,11 +422,12 @@ class OKXClient:
                     'bids': [[float(x[0]), x[1]] for x in orderbook['bids']],
                     'timestamp': ts_ob,
                     'ts_ms': ts_ms}
-        if ts_ob != last_candle_ts:
+        if ts_ob > last_candle_ts:
+            self.print(f"New candle ts: {ts_ob}")
+            self.print(f"Last candle ts: {last_candle_ts}")
             last_candle_ts = ts_ob
             new_candle.update({'close': orderbook['bids'][0][0]})
             self.print(f"new candle last update: {ts_ob_ms}")
-            self.print(f"New candle ts: {last_candle_ts}")
             self.print(f"new candle: {new_candle}")
             # candle_to_count = Candle(new_candle)
             # self.candles.insert(0, candle_to_count)
