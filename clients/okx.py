@@ -394,13 +394,14 @@ class OKXClient:
             sz_coin = sz / self.instrument['contract_value']
             sz_usd = sz_coin * px
             if ts_trade > last_candle_ts:
-                self.print(f"New candle ts: {ts_trade}")
-                self.print(f"Last candle ts: {last_candle_ts}")
+                self.print(f"\nLOCAL candle ts: {ts_trade}")
+                # self.print(f"Last candle ts: {last_candle_ts}")
                 new_candle['timestamp'] = ts_trade
                 last_candle_ts = ts_trade
                 self.print(f"new candle last update: {ts_trade_ms}")
                 for key, value in new_candle.items():
                     self.print(f"{key}: {value}")
+                self.print(f"\n")
                 # candle_to_count = Candle(new_candle)
                 # self.candles.insert(0, candle_to_count)
                 # if self.bot:
@@ -417,7 +418,7 @@ class OKXClient:
             new_candle.update({'volume': new_candle.get('volume', 0) + sz,
                                 'volume_coin': new_candle.get('volume_coin', 0) + sz_coin,
                                 'volume_usd': new_candle.get('volume_usd', 0) + sz_usd,
-                                'close': px,})
+                                'close': px})
             if px > new_candle.get('high', 0):
                 new_candle['high'] = px
             if px < new_candle.get('low', float('inf')):
@@ -488,7 +489,7 @@ class OKXClient:
             if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
                 self.candles[0] = Candle(candle)
             else:
-                self.print(f"WS original candle:")
+                self.print(f"WS original candle {candle[0]}:")
                 self.print(f"open: {candle[1]}")
                 self.print(f"close: {candle[4]}")
                 self.print(f"high: {candle[2]}")
