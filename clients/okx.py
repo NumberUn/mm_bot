@@ -435,14 +435,6 @@ class OKXClient:
             # self.print(f"public trades ping: {ts_ms - ts_trade}")
         # self.print(f"public trades: {obj['data'][0]}")
 
-    @try_exc_regular
-    def _update_new_candle(self, orderbook, new_candle):
-        if orderbook['asks'][0][0] > new_candle.get('high', 0):
-            new_candle['high'] = orderbook['asks'][0][0]
-        if orderbook['bids'][0][0] < new_candle.get('low', float('inf')):
-            new_candle['low'] = orderbook['bids'][0][0]
-        return new_candle
-
     @try_exc_async
     async def _update_orderbook(self, obj, loop):
         orderbook = obj['data'][0]
