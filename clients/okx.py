@@ -412,8 +412,7 @@ class OKXClient:
                         'low': self.local_candle.get('close', 0), 
                         'volume': 0, 
                         'volume_coin': 0, 
-                        'volume_usd': 0,
-                        'timestamp': time_now + 1}
+                        'volume_usd': 0}
 
     @try_exc_async
     async def _update_public_trades(self, obj):
@@ -431,6 +430,8 @@ class OKXClient:
                 self.local_candle['high'] = px
             if px < self.local_candle.get('low', float('inf')):
                 self.local_candle['low'] = px
+        self.print(f"local candle: {self.local_candle}")
+            
             # ts_trade = float(trade['ts']) / 1000
             # self.print(f"public trades ping: {ts_ms - ts_trade}")
         # self.print(f"public trades: {obj['data'][0]}")
