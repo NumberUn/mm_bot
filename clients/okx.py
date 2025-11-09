@@ -60,7 +60,7 @@ class OKXClient:
         self.order_loop = asyncio.new_event_loop()
         self.timeframe = int(settings['TIMEFRAME'])
         self.request_ids = dict()
-        self.new_candle = {'open': 0, 'close': 0, 'high': 0, 'low': 0, 'volume': 0, 'volume_coin': 0, 'volume_usd': 0, 'timestamp': 0}
+        self.local_candle = {'open': 0, 'close': 0, 'high': 0, 'low': 0, 'volume': 0, 'volume_coin': 0, 'volume_usd': 0, 'timestamp': 0}
         self.last_candle_ts = int(time.time())
         if not lite_mode:
             if not candles:
@@ -81,7 +81,6 @@ class OKXClient:
             # self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
             # self.print(f"Prediction module initialized")
             # self.last_prediction = self.prediction_module.predict(self.candles[-1])
-            self.new_candle = True
             self.rate_limit = 1 / 30
             # self.print(f"{self.unpack_prediction(self.last_prediction)}")
 
@@ -406,10 +405,10 @@ class OKXClient:
             # if self.bot:
             #     loop.create_task(self.bot.count_order_web(candle_to_count))
             #     await asyncio.sleep(0)
-            new_candle = {'open': self.new_candle.get('close', 0), 
-                        'close': self.new_candle.get('close', 0), 
-                        'high': self.new_candle.get('close', 0), 
-                        'low': self.new_candle.get('close', 0), 
+            self.local_candle = {'open': self.local_candle.get('close', 0), 
+                        'close': self.local_candle.get('close', 0), 
+                        'high': self.local_candle.get('close', 0), 
+                        'low': self.local_candle.get('close', 0), 
                         'volume': 0, 
                         'volume_coin': 0, 
                         'volume_usd': 0,
@@ -423,14 +422,14 @@ class OKXClient:
             sz = float(trade['sz'])
             sz_coin = sz / self.instrument['contract_value']
             sz_usd = sz_coin * px
-            self.new_candle.update({'volume': self.new_candle.get('volume', 0) + sz,
-                                'volume_coin': self.new_candle.get('volume_coin', 0) + sz_coin,
-                                'volume_usd': self.new_candle.get('volume_usd', 0) + sz_usd,
+            self.local_candle.update({'volume': self.local_candle.get('volume', 0) + sz,
+                                'volume_coin': self.local_candle.get('volume_coin', 0) + sz_coin,
+                                'volume_usd': self.local_candle.get('volume_usd', 0) + sz_usd,
                                 'close': px})
-            if px > self.new_candle.get('high', 0):
-                self.new_candle['high'] = px
-            if px < self.new_candle.get('low', float('inf')):
-                self.new_candle['low'] = px
+            if px > self.local_candle.get('high', 0):
+                self.local_candle['high'] = px
+            if px < self.local_candle.get('low', float('inf')):
+                self.local_candle['low'] = px
             # ts_trade = float(trade['ts']) / 1000
             # self.print(f"public trades ping: {ts_ms - ts_trade}")
         # self.print(f"public trades: {obj['data'][0]}")
