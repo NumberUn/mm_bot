@@ -337,13 +337,13 @@ class OKXClient:
             async with session.ws_connect(endpoint) as ws:
                 await loop.create_task(self._login(ws))
                 await asyncio.sleep(3)
+                new_candle = {}
+                last_candle_ts = int(time.time())
                 if connection_type == 'candles':
                     await loop.create_task(self._subscribe_candles(ws))
                 # elif connection_type == 'public_trades':
                 #     await loop.create_task(self._subscribe_public_trades(ws))
                 elif connection_type == 'orderbook':
-                    new_candle = {}
-                    last_candle_ts = int(time.time() * 1000) // 1000
                     await loop.create_task(self._subscribe_orderbook(ws))
                     await loop.create_task(self._subscribe_public_trades(ws))
                 else:
@@ -399,9 +399,9 @@ class OKXClient:
         # if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.5:
         #     loop.create_task(self.telegram.async_send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts))
         #     await asyncio.sleep(0)
-        ts_ob = int(orderbook['ts'])
-        if ts_ob - last_candle_ts > 1000:
-            last_candle_ts = ts_ob // 1000
+        ts_ob = int(orderbook['ts'] / 1000)
+        if ts_ob > last_candle_ts:
+            last_candle_ts = ts_ob
             self.print(f"new candle: {last_candle_ts}")
             new_candle = {}
         # self.print(f"orderbook ping: {ts_ms - ts_ob}")
