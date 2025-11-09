@@ -376,7 +376,7 @@ class OKXClient:
             elif channel == 'account':
                 await self._update_account(obj)
             elif channel in ['bbo-tbt', 'books50-l2-tbt', 'books5']:
-                await self._update_orderbook(obj, loop)
+                await self._update_orderbook(obj)
             elif channel == 'positions':
                 await self._update_positions(obj)
             elif channel.startswith('trades'):
@@ -435,18 +435,18 @@ class OKXClient:
         # self.print(f"local candle: {self.local_candle}")
             
             # ts_trade = float(trade['ts']) / 1000
-            # self.print(f"public trades ping: {ts_ms - ts_trade}")
+            self.print(f"public trades ping: {time.time() - float(trade['ts']) / 1000}")
         # self.print(f"public trades: {obj['data'][0]}")
 
     @try_exc_async
-    async def _update_orderbook(self, obj, loop):
+    async def _update_orderbook(self, obj):
         orderbook = obj['data'][0]
         ts_ms = time.time()
         # if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.5:
         #     loop.create_task(self.telegram.async_send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts))
         #     await asyncio.sleep(0)
-        ts_ob = int(orderbook['ts']) // 1000
-        # self.print(f"orderbook ping: {ts_ms - ts_ob}")
+        ts_ob = float(orderbook['ts']) / 1000
+        self.print(f"orderbook ping: {ts_ms - ts_ob}")
         # last_ask = self.orderbook.get('asks', [[None]])[0][0]
         # last_bid = self.orderbook.get('bids', [[None]])[0][0]
         # self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
@@ -461,8 +461,7 @@ class OKXClient:
         # self.print(f"ping: {ts_ms - ts_ob}\n")
         if self.bot:
             # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
-            loop.create_task(self.bot.check_for_triggers(orderbook, self.position))
-            await asyncio.sleep(0)
+            await self.bot.check_for_triggers(orderbook, self.position)
         self.orderbook = orderbook
         
 
