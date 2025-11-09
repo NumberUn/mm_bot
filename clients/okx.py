@@ -342,6 +342,8 @@ class OKXClient:
                 # elif connection_type == 'public_trades':
                 #     await loop.create_task(self._subscribe_public_trades(ws))
                 elif connection_type == 'orderbook':
+                    new_candle = {}
+                    last_candle_ts = int(time.time() * 1000) % 1000
                     await loop.create_task(self._subscribe_orderbook(ws))
                     await loop.create_task(self._subscribe_public_trades(ws))
                 else:
@@ -353,13 +355,13 @@ class OKXClient:
                 await asyncio.sleep(3)
                 loop.create_task(self._ping(ws))
                 async for msg in ws:
-                    await self.process_ws_msg(msg, loop)
+                    await self.process_ws_msg(msg, loop, new_candle, last_candle_ts)
                 await ws.close()
         if connection_type == 'private':
             self.database.close()
 
     @try_exc_async
-    async def process_ws_msg(self, msg: aiohttp.WSMessage, loop):
+    async def process_ws_msg(self, msg: aiohttp.WSMessage, loop, new_candle, last_candle_ts):
         obj = json.loads(msg.data)
         if obj.get('event'):
             if obj['event'] == 'error':
@@ -374,28 +376,34 @@ class OKXClient:
             elif channel == 'account':
                 await self._update_account(obj)
             elif channel in ['bbo-tbt', 'books50-l2-tbt', 'books5']:
-                await self._update_orderbook(obj, loop)
+                await self._update_orderbook(obj, loop, new_candle, last_candle_ts)
             elif channel == 'positions':
                 await self._update_positions(obj)
             elif channel.startswith('trades'):
-                await self._update_public_trades(obj)
+                await self._update_public_trades(obj, new_candle, last_candle_ts)
     
     @try_exc_async
-    async def _update_public_trades(self, obj):
+    async def _update_public_trades(self, obj, new_candle, last_candle_ts):
         ts_ms = time.time()
+        self.get_contract_value()
         for trade in obj['data']:
+            self.print(f"trade: {trade}")
             ts_trade = float(trade['ts']) / 1000
             self.print(f"public trades ping: {ts_ms - ts_trade}")
         # self.print(f"public trades: {obj['data'][0]}")
 
     @try_exc_async
-    async def _update_orderbook(self, obj, loop):
+    async def _update_orderbook(self, obj, loop, new_candle, last_candle_ts):
         orderbook = obj['data'][0]
         ts_ms = time.time()
         # if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.5:
         #     loop.create_task(self.telegram.async_send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts))
         #     await asyncio.sleep(0)
-        ts_ob = float(orderbook['ts']) / 1000
+        ts_ob = int(orderbook['ts'])
+        if ts_ob - last_candle_ts > 1000:
+            last_candle_ts = ts_ob % 1000
+            self.print(f"new candle: {last_candle_ts}")
+            new_candle = {}
         self.print(f"orderbook ping: {ts_ms - ts_ob}")
         # last_ask = self.orderbook.get('asks', [[None]])[0][0]
         # last_bid = self.orderbook.get('bids', [[None]])[0][0]
