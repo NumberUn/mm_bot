@@ -345,7 +345,7 @@ class OKXClient:
                 if connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
                     await loop.create_task(self._subscribe_public_trades(ws))
-                    loop.create_task(self._update_new_candle(loop))
+                    loop.create_task(self._update_new_candle())
                 else:
                     self.database = Database()
                     self._ws_private = ws
@@ -389,7 +389,7 @@ class OKXClient:
             await self._check_for_new_candle_end()
 
     @try_exc_async
-    async def _check_for_new_candle_end(self, loop):
+    async def _check_for_new_candle_end(self):
         time_now_ms = time.time()
         time_now = int(time_now_ms)
         if time_now_ms > self.last_candle_ts + 1.002:
