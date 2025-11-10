@@ -667,48 +667,48 @@ class OKXClient:
                 self.bot.ask_orders = []
                 # Ultra-optimized processing loop with ring buffer
                 while True:
-                    # try:
-                    task = await queue.get()
-                    task_data = task[1]
-                    if task[0] == 'create_order':
-                        # Create task immediately for faster processing
-                        await self.create_order(
-                            task_data['price'], 
-                            task_data['size'], 
-                            task_data['side'],
-                            task_data['client_id'],
-                            task_data['reduceOnly'],
-                            queue_response)
-                    elif task[0] == 'cancel_order':
-                        if task_data.get('client_id'):
-                            await self.cancel_order(None, task_data['client_id'], ws)
-                        elif task_data.get('order_id'):
-                            await self.cancel_order(task_data['order_id'], None, ws)
-                        else:
-                            self.print(f"cancel_order: no order_id or client_id {task_data=}")
-                    elif task[0] == 'batch_orders':
-                        await self.ws_batch_orders(task_data[1], task_data[0], queue_response, ws)
-                    elif task[0] == 'batch_orders_modify':
-                        self.print(f"Got {task_data[0]} batch_orders_modify task at: {time.time()}")
-                        await self.ws_batch_orders_modify(task_data[1], task_data[0], queue_response, ws)
-                    elif task[0] == 'batch_orders_cancel':
-                        await self.ws_batch_orders_cancel(task_data, ws)
-                    # await asyncio.sleep(self.rate_limit)
-                    # except:
-                    #     # If restart requested or WebSocket is closed, reconnect
-                    if self.restart_ws or ws.closed:
-                        self.print(f"restarting order loop ws")
-                        # Cancel ping task if running
-                        try:
-                            ping_task.cancel()
-                        except Exception:
-                            pass
-                        await ws.close()
-                        self.restart_ws = False
-                        self.telegram.send_message(f"OKX: restarting order loop ws", TG_Groups.Alerts)
-                        return
-                    # await asyncio.sleep(0.0015)
-                    # continue
+                    try:
+                        task = queue.get_nowait()
+                        task_data = task[1]
+                        if task[0] == 'create_order':
+                            # Create task immediately for faster processing
+                            await self.create_order(
+                                task_data['price'], 
+                                task_data['size'], 
+                                task_data['side'],
+                                task_data['client_id'],
+                                task_data['reduceOnly'],
+                                queue_response)
+                        elif task[0] == 'cancel_order':
+                            if task_data.get('client_id'):
+                                await self.cancel_order(None, task_data['client_id'], ws)
+                            elif task_data.get('order_id'):
+                                await self.cancel_order(task_data['order_id'], None, ws)
+                            else:
+                                self.print(f"cancel_order: no order_id or client_id {task_data=}")
+                        elif task[0] == 'batch_orders':
+                            await self.ws_batch_orders(task_data[1], task_data[0], queue_response, ws)
+                        elif task[0] == 'batch_orders_modify':
+                            self.print(f"Got {task_data[0]} batch_orders_modify task at: {time.time()}")
+                            await self.ws_batch_orders_modify(task_data[1], task_data[0], queue_response, ws)
+                        elif task[0] == 'batch_orders_cancel':
+                            await self.ws_batch_orders_cancel(task_data, ws)
+                        await asyncio.sleep(self.rate_limit)
+                    except:
+                        # If restart requested or WebSocket is closed, reconnect
+                        if self.restart_ws or ws.closed:
+                            self.print(f"restarting order loop ws")
+                            # Cancel ping task if running
+                            try:
+                                ping_task.cancel()
+                            except Exception:
+                                pass
+                            await ws.close()
+                            self.restart_ws = False
+                            self.telegram.send_message(f"OKX: restarting order loop ws", TG_Groups.Alerts)
+                            return
+                        await asyncio.sleep(0.0015)
+                        continue
                     # try:
                     #     # Guard against using a closed websocket
                     #     if ws.closed:
