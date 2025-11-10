@@ -1236,9 +1236,12 @@ class OKXClient:
                 limit += 1
                 orders.remove(order)
             try:
-                await ws.send_json(msg)
-                response = await ws.receive()
-                response = json.loads(response.data)
+                if len(msg['args']) > 0:
+                    await ws.send_json(msg)
+                    response = await ws.receive()
+                    response = json.loads(response.data)
+                else:
+                    return
             except:
                 self.restart_ws = True
                 return
