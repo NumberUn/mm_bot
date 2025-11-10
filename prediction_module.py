@@ -442,7 +442,7 @@ class PredictionModule:
             'volume_coin': float(new_candle.volume_coin),
             'volume_usd': float(new_candle.volume_usd)
         }])
-        self.print(f"New row: {new_row}")
+        # self.print(f"New row: {new_row}")
         # Convert timestamp safely (detect datetime vs numeric and infer units)
         ts_val = new_row['timestamp'].iloc[0]
         try:
@@ -518,9 +518,9 @@ class PredictionModule:
         # Use current DataFrame if no new candles provided
         if candle:
             # time_start = time.time()
-            self.print(f"volume: {candle.volume}")
-            self.print(f"volume_coin: {candle.volume_coin}")
-            self.print(f"volume_usd: {candle.volume_usd}")
+            # self.print(f"volume: {candle.volume}")
+            # self.print(f"volume_coin: {candle.volume_coin}")
+            # self.print(f"volume_usd: {candle.volume_usd}")
             self.extend_dataframe_with_candle(candle)
             # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
             # time_start = time.time()

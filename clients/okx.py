@@ -387,7 +387,7 @@ class OKXClient:
     @try_exc_async
     async def _update_new_candle(self):
         while True:
-            await asyncio.sleep(0.001)
+            await asyncio.sleep(0.002)
             await self._check_for_new_candle_end()
 
     @try_exc_async
@@ -436,7 +436,7 @@ class OKXClient:
                 self.local_candle[2] = px
             if px < self.local_candle[3]:
                 self.local_candle[3] = px
-        self.print(f"local candle: {self.local_candle}")
+        # self.print(f"local candle: {self.local_candle}")
             
             # ts_trade = float(trade['ts']) / 1000
             # self.print(f"public trades ping: {time.time() - float(trade['ts']) / 1000}")
