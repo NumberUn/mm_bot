@@ -254,11 +254,11 @@ class PredictionCacheManager:
 
     def get_prediction_for_candle(self, candle: Candle) -> PredictionResult:
         # Try cache first
-        ts_ms = self._to_epoch_ms(candle.timestamp)
-        with sqlite3.connect(self.db.db_path) as conn:
-            pr = self.db.get_prediction_by_ts(ts_ms, conn)
-        if pr is not None:
-            return pr
+        # ts_ms = self._to_epoch_ms(candle.timestamp)
+        # with sqlite3.connect(self.db.db_path) as conn:
+        #     pr = self.db.get_prediction_by_ts(ts_ms, conn)
+        # if pr is not None:
+        #     return pr
         # Fallback: compute and upsert
         pr = self.prediction_module.predict(candle)
         row = [(
