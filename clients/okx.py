@@ -394,7 +394,7 @@ class OKXClient:
     async def _check_for_new_candle_end(self):
         time_now_ms = time.time()
         time_now = int(time_now_ms)
-        if time_now_ms > self.last_candle_ts + 1.002:
+        if time_now_ms > self.last_candle_ts + 1.004:
             # self.print(f"\nLOCAL candle ts: {time_now}")
             # self.print(f"Last candle ts: {self.last_candle_ts}")
             self.last_candle_ts = time_now
@@ -404,6 +404,7 @@ class OKXClient:
             # self.print(f"\n")
             # candle_to_count = Candle(new_candle)
             # self.candles.insert(0, candle_to_count)
+            candle_to_count = Candle(self.local_candle)
             self.local_candle = [time_now * 1000,
                                 self.local_candle[4],
                                 self.local_candle[4],
@@ -414,7 +415,9 @@ class OKXClient:
                                 0
                                 ]
             if self.bot and self.local_candle[1] != 0:
-                await self.bot.count_order_web(Candle(self.local_candle))
+                await self.bot.count_order_web(candle_to_count)
+
+
             # self.candles.insert(0, Candle(self.local_candle))
             
     @try_exc_async
@@ -433,7 +436,7 @@ class OKXClient:
                 self.local_candle[2] = px
             if px < self.local_candle[3]:
                 self.local_candle[3] = px
-        # self.print(f"local candle: {self.local_candle}")
+        self.print(f"local candle: {self.local_candle}")
             
             # ts_trade = float(trade['ts']) / 1000
             # self.print(f"public trades ping: {time.time() - float(trade['ts']) / 1000}")
