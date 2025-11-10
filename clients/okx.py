@@ -665,9 +665,10 @@ class OKXClient:
                     self.print(f"login response orders_loop: {response}")
                 ping_task = loop.create_task(self._ping(ws))
                 self.print(f"orders_processing_loop started")
-                await self.ws_batch_orders_cancel(self.bot.bid_orders + self.bot.ask_orders, ws)
-                self.bot.bid_orders = []
-                self.bot.ask_orders = []
+                if len(self.bot.bid_orders) > 0 or len(self.bot.ask_orders) > 0:
+                    await self.ws_batch_orders_cancel(self.bot.bid_orders + self.bot.ask_orders, ws)
+                    self.bot.bid_orders = []
+                    self.bot.ask_orders = []
                 # Ultra-optimized processing loop with ring buffer
                 while True:
                     try:
@@ -1226,10 +1227,10 @@ class OKXClient:
                     break
                 if order.is_algo_order:
                     continue
-                if order.client_id is None:
+                if order.order_id is not None:
                     msg['args'].append({'instId': self.instrument['instrument_id'], 
                                         'ordId': order.order_id})
-                else:
+                elif order.client_id is not None:
                     msg['args'].append({'instId': self.instrument['instrument_id'], 
                                         'clOrdId': str(order.client_id)})
                 limit += 1
