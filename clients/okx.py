@@ -1230,10 +1230,11 @@ class OKXClient:
                 if order.order_id != '':
                     msg['args'].append({'instId': self.instrument['instrument_id'], 
                                         'ordId': order.order_id})
+                    limit += 1
                 elif order.client_id != 0:
                     msg['args'].append({'instId': self.instrument['instrument_id'], 
                                         'clOrdId': str(order.client_id)})
-                limit += 1
+                    limit += 1
                 orders.remove(order)
             try:
                 if len(msg['args']) > 0:
