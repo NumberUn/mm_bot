@@ -842,7 +842,12 @@ class OKXClient:
     @try_exc_regular
     def _run_ws(self, connection_type, loop, endpoint):
         while True:
-            loop.run_until_complete(self._run_ws_loop(connection_type, loop, endpoint))
+            try:
+                loop.run_until_complete(self._run_ws_loop(connection_type, loop, endpoint))
+            except Exception as e:
+                self.print(f"error running ws loop: {connection_type} {endpoint} {e}")
+                time.sleep(0.1)
+                continue
 
     @try_exc_regular
     def _get_all_orders(self):
