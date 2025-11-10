@@ -511,6 +511,7 @@ class PredictionModule:
         """
         # Use current DataFrame if no new candles provided
         if candle:
+            self.print(f"volume: {candle.volume}, volume_coin: {candle.volume_coin}, volume_usd: {candle.volume_usd}")
             # time_start = time.time()
             self.extend_dataframe_with_candle(candle)
             # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
