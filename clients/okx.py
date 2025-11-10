@@ -82,7 +82,7 @@ class OKXClient:
             # self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
             # self.print(f"Prediction module initialized")
             # self.last_prediction = self.prediction_module.predict(self.candles[-1])
-            self.rate_limit = 1 / 30
+            self.rate_limit = 1 / 30000
             # self.print(f"{self.unpack_prediction(self.last_prediction)}")
         self.print(f"OKXClient initialization completed")
 
