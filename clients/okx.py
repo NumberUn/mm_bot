@@ -1176,7 +1176,7 @@ class OKXClient:
     
     @try_exc_async
     async def ws_batch_orders_modify(self, orders: list[Order], request_id, queue_response, ws):
-        self.print(f"Started {request_id} batch_orders_modify task at: {time.time()}")
+        # self.print(f"Started {request_id} batch_orders_modify task at: {time.time()}")
         local_id = self.id_generator()
         self.request_ids[local_id] = request_id
         msg = {

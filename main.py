@@ -257,10 +257,10 @@ class MMBot:
         # else:
         #     self.candles_count += 1
         #     return
-        time_start = time.time()
+        # time_start = time.time()
         prediction = self.cache_manager.get_prediction_for_candle(candle)
         # prediction = self.prediction_module.predict(candle)
-        self.print(f"Prediction time: {time.time() - time_start}")
+        # self.print(f"Prediction time: {time.time() - time_start}")
         # return
         df = self.prediction_module.candles_df
         if df is None or df.empty:
@@ -764,7 +764,7 @@ class MMBot:
             request_id = self.client.id_generator(size=10)
             chunk = orders_to_change[:20]
             orders_to_change = orders_to_change[20:]
-            self.print(f"Sent request {request_id} at: {time.time()}")
+            # self.print(f"Sent request {request_id} at: {time.time()}")
             self.queue.put_nowait(('batch_orders_modify', [request_id, chunk]))
             # time_start = time.time()
             while self.batch_orders_response.get(request_id, None) is None:
@@ -775,8 +775,9 @@ class MMBot:
                 except:
                     await asyncio.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
-            self.print(f"Got reponse {request_id} at: {time.time()}")
+            self.print(f"Got reponse {request_id}")
             response_change.extend(data)
+        print()
             # self.print(f"Response change: {data}")
         self.update_new_orders(response_change, context='change')
 
