@@ -15,6 +15,7 @@ import random
 import string
 from core.telegram import Telegram, TG_Groups
 from database import Database
+import traceback
 # from prediction_module import PredictionModule, PredictionResult, MarketRegime
 from core.enums import OrderType, Candle, OrderStatus, Order, timeframes
 from fetch_historical_data import DataFetcher
@@ -1168,7 +1169,8 @@ class OKXClient:
             await ws.send_json(msg)
             response = await ws.receive()
             response = json.loads(response.data)
-        except:
+        except Exception as e:
+            traceback.print_exc()
             queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
             self.restart_ws = True
             return
@@ -1202,7 +1204,8 @@ class OKXClient:
             await ws.send_json(msg)
             response = await ws.receive()
             response = json.loads(response.data)
-        except:
+        except Exception as e:
+            traceback.print_exc()
             queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
             self.restart_ws = True
             return
@@ -1243,7 +1246,8 @@ class OKXClient:
                     response = json.loads(response.data)
                 else:
                     return
-            except:
+            except Exception as e:
+                traceback.print_exc()
                 self.restart_ws = True
                 return
             if response.get('code') != '0':
