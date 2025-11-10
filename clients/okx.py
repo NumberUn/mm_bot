@@ -1160,9 +1160,14 @@ class OKXClient:
                 "sz": round(order.size * contract_value, 2),
                 "px": order.price
             })
-        await ws.send_json(msg)
-        response = await ws.receive()
-        response = json.loads(response.data)
+        try:
+            await ws.send_json(msg)
+            response = await ws.receive()
+            response = json.loads(response.data)
+        except:
+            queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
+            self.restart_ws = True
+            return
         if response.get('code') != '0':
             self.print(f"error place batch orders: {response['msg']}")
         queue_response.put_nowait({request_id: response['data']})
@@ -1189,15 +1194,13 @@ class OKXClient:
                 "newPx": str(order.price),
                 "newSz": str(sz_body)
             })
-        await ws.send_json(msg)
-        response = await ws.receive()
         try:
+            await ws.send_json(msg)
+            response = await ws.receive()
             response = json.loads(response.data)
-            self.print(f"Got {request_id} modify batch orders response at: {time.time()}")
-        except Exception as e:
-            self.print(f"error modify batch orders: {e}")
-            self.print(f"response: {response}")
+        except:
             queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
+            self.restart_ws = True
             return
         if response.get('code') != '0':
             self.print(f"error place batch orders: {response['msg']}")
@@ -1228,9 +1231,13 @@ class OKXClient:
                                         'clOrdId': str(order.client_id)})
                 limit += 1
                 orders.remove(order)
-            await ws.send_json(msg)
-            response = await ws.receive()
-            response = json.loads(response.data)
+            try:
+                await ws.send_json(msg)
+                response = await ws.receive()
+                response = json.loads(response.data)
+            except:
+                self.restart_ws = True
+                return
             if response.get('code') != '0':
                 self.print(f"error cancel batch orders: {response['msg']}")
             # self.print(f"cancel batch orders response: {response}")
