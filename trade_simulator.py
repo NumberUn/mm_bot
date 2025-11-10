@@ -1708,11 +1708,11 @@ def simulate_market_making(historical_data: pd.DataFrame,
     _hc = (df_ind['high'] - _pc).abs().astype(np.float32)
     _lc = (df_ind['low'] - _pc).abs().astype(np.float32)
     _tr = np.maximum(_hl, np.maximum(_hc, _lc)).astype(np.float32)
-    df_ind['atr_long'] = _tr.rolling(window=long_w).mean().astype(np.float32)
+    df_ind.loc[:, 'atr_long'] = _tr.rolling(window=long_w).mean().astype(np.float32)
     _bb_mid = df_ind['close'].rolling(window=long_w).mean().astype(np.float32)
     _bb_std = df_ind['close'].rolling(window=long_w).std().astype(np.float32)
-    df_ind['bb_upper_long'] = (_bb_mid + 2 * _bb_std).astype(np.float32)
-    df_ind['bb_lower_long'] = (_bb_mid - 2 * _bb_std).astype(np.float32)
+    df_ind.loc[:, 'bb_upper_long'] = (_bb_mid + 2 * _bb_std).astype(np.float32)
+    df_ind.loc[:, 'bb_lower_long'] = (_bb_mid - 2 * _bb_std).astype(np.float32)
     print(f"Indicators added")
     # Initialize simulator in lite mode on macOS/local runs
     # lite_mode = (platform.system() == 'Darwin')
@@ -2019,7 +2019,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_147d.csv'
+    source_name = 'historical_1s_BTC_154d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")

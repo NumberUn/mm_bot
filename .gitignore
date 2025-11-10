@@ -6,3 +6,8 @@ venv/
 *.ini
 *.pyc
 .DS_Store
+*.bin
+*.sh
+*.xml
+*.log
+

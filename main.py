@@ -257,7 +257,7 @@ class MMBot:
         # else:
         #     self.candles_count += 1
         #     return
-        time_start = time.time()
+        # time_start = time.time()
         prediction = self.cache_manager.get_prediction_for_candle(candle)
         # prediction = self.prediction_module.predict(candle)
         # self.print(f"Prediction time: {time.time() - time_start}")
@@ -266,7 +266,7 @@ class MMBot:
             self.print(f"No dataframe")
             return [], []
         candle_index = len(df) - 1
-        time_start = time.time()
+        # time_start = time.time()
         self.order_web_counter.update_market_indicators(df, candle_index)
         # self.print(f"Update market indicators time: {time.time() - time_start}")
         # return
@@ -288,7 +288,7 @@ class MMBot:
         #     await self.check_for_takeprofit(ob['asks'][0][0], self.client.position['entry_price'], pos)
         balance_usd = self.client.get_balance()
         # current_price = self.client.get_current_price()
-        time_start = time.time()
+        # time_start = time.time()
         bid_orders, ask_orders = self.order_web_counter.create_order_web(
             current_price=float(candle.close),
             current_time=pd.Timestamp.now(),

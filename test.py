@@ -1,3 +1,42 @@
-a  = 1999.9999
-b = int(a)
-print(b)
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 5542 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 9788 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db
+Saved/updated 10000 predictions to pred_cache_BTC_1s_secx40.db

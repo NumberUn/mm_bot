@@ -1410,9 +1410,9 @@ if __name__ == "__main__":
         ])
         candles.append(candle)
     client = OKXClient(config['OKX'], config['SETTINGS'], candles=candles)
-    q = asyncio.Queue()
-    q_response = asyncio.Queue()
-    client.run(q, q_response)
+    # q = asyncio.Queue()
+    # q_response = asyncio.Queue()
+    # client.run(q, q_response)
     # pos = abs(client.get_position())
     # client.close_position()
     # client.cancel_all_orders()
@@ -1422,7 +1422,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=1)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=9)
     while True:
         time_start = time.time()
         # data = client.single_candle_request(candle_type='1s')
