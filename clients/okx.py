@@ -666,10 +666,6 @@ class OKXClient:
                     self.print(f"login response orders_loop: {response}")
                 ping_task = loop.create_task(self._ping(ws))
                 self.print(f"orders_processing_loop started")
-                if len(self.bot.bid_orders) > 0 or len(self.bot.ask_orders) > 0:
-                    await self.ws_batch_orders_cancel(self.bot.bid_orders + self.bot.ask_orders, ws)
-                    self.bot.bid_orders = []
-                    self.bot.ask_orders = []
                 # Ultra-optimized processing loop with ring buffer
                 while True:
                     try:
