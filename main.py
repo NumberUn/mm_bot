@@ -719,7 +719,6 @@ class MMBot:
     async def manage_orders(self):
         orders_to_place: list[Order] = []
         orders_to_change: list[Order] = []
-        time_start = time.time()
         for o in self.bid_orders + self.ask_orders:
             if not o.is_algo_order:
                 if not o.placed:
@@ -758,9 +757,9 @@ class MMBot:
             request_id = self.client.id_generator(size=10)
             chunk = orders_to_change[:20]
             orders_to_change = orders_to_change[20:]
+            self.print(f"Sent request {request_id} at: {time.time()}")
             self.queue.put_nowait(('batch_orders_modify', [request_id, chunk]))
             # time_start = time.time()
-            # self.print(f"Sent request {request_id}")
             while self.batch_orders_response.get(request_id, None) is None:
                 try:
                     response = self.queue_response.get_nowait()
@@ -769,7 +768,7 @@ class MMBot:
                 except:
                     await asyncio.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
-            # self.print(f"Time: {time.time() - time_start}")
+            self.print(f"Got reponse {request_id} at: {time.time()}")
             response_change.extend(data)
             # self.print(f"Response change: {data}")
         self.update_new_orders(response_change, context='change')

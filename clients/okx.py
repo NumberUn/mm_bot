@@ -698,6 +698,7 @@ class OKXClient:
                         elif task[0] == 'batch_orders':
                             await self.ws_batch_orders(task_data[1], task_data[0], queue_response, ws)
                         elif task[0] == 'batch_orders_modify':
+                            self.print(f"Got {task_data[0]} batch_orders_modify task at: {time.time()}")
                             await self.ws_batch_orders_modify(task_data[1], task_data[0], queue_response, ws)
                         elif task[0] == 'batch_orders_cancel':
                             await self.ws_batch_orders_cancel(task_data, ws)
@@ -1174,6 +1175,7 @@ class OKXClient:
     
     @try_exc_async
     async def ws_batch_orders_modify(self, orders: list[Order], request_id, queue_response, ws):
+        self.print(f"Started {request_id} batch_orders_modify task at: {time.time()}")
         local_id = self.id_generator()
         self.request_ids[local_id] = request_id
         msg = {
@@ -1193,7 +1195,14 @@ class OKXClient:
             })
         await ws.send_json(msg)
         response = await ws.receive()
-        response = json.loads(response.data)
+        try:
+            response = json.loads(response.data)
+            self.print(f"Got {request_id} modify batch orders response at: {time.time()}")
+        except Exception as e:
+            self.print(f"error modify batch orders: {e}")
+            self.print(f"response: {response}")
+            queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
+            return
         if response.get('code') != '0':
             self.print(f"error place batch orders: {response['msg']}")
         queue_response.put_nowait({request_id: response['data']})
