@@ -693,7 +693,7 @@ class OKXClient:
                             await self.ws_batch_orders_modify(task_data[1], task_data[0], queue_response, ws)
                         elif task[0] == 'batch_orders_cancel':
                             await self.ws_batch_orders_cancel(task_data, ws)
-                        await asyncio.sleep(self.rate_limit)
+                        # await asyncio.sleep(self.rate_limit)
                     except:
                         # If restart requested or WebSocket is closed, reconnect
                         if self.restart_ws or ws.closed:

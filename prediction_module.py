@@ -472,6 +472,7 @@ class PredictionModule:
         # self.candles_df = pd.concat([self.candles_df, new_row])
         # self.candles_df = self.candles_df.sort_index()
         # Add the new candle to the main DataFrame without resorting
+        time_start = time.time()
         if self.candles_df.empty:
             self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
         else:
@@ -479,7 +480,7 @@ class PredictionModule:
             # if new_index <= self.candles_df.index[-1]:
             #     self.print(f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.candles_df.index[-1]}). Appending without resort.")
             self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
-
+        self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
         # Keep only the required lookback window plus the latest candle
         self.updates_num += 1
         if self.updates_num >= 300:
@@ -495,9 +496,9 @@ class PredictionModule:
         # self.print(snapshot.to_string())
         
         # Calculate indicators only for the latest candle
-        # time_start = time.time()
+        time_start = time.time()
         self._update_indicators_for_last_row()
-        # self.print(f"Add technical indicators time: {time.time() - time_start}")
+        self.print(f"Add technical indicators time: {time.time() - time_start}")
 
         # Remove any duplicates, keeping the last (newest) occurrence
         # self.candles_df = self.candles_df[~self.candles_df.index.duplicated(keep='last')]
