@@ -259,6 +259,7 @@ class MMBot:
         #     return
         # time_start = time.time()
         prediction = self.cache_manager.get_prediction_for_candle(candle)
+        return
         # prediction = self.prediction_module.predict(candle)
         # self.print(f"Prediction time: {time.time() - time_start}")
         df = self.prediction_module.candles_df
