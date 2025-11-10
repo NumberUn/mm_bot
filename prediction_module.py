@@ -473,13 +473,7 @@ class PredictionModule:
         # self.candles_df = self.candles_df.sort_index()
         # Add the new candle to the main DataFrame without resorting
         time_start = time.time()
-        if self.candles_df.empty:
-            self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
-        else:
-            # new_index = new_row.index[0]
-            # if new_index <= self.candles_df.index[-1]:
-            #     self.print(f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.candles_df.index[-1]}). Appending without resort.")
-            self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
+        self.candles_df.loc[new_row.index[0]] = new_row.iloc[0]
         self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
         # Keep only the required lookback window plus the latest candle
         self.updates_num += 1
@@ -489,11 +483,11 @@ class PredictionModule:
             self.candles_df = self.candles_df.iloc[-max_rows:]
 
         # Print last few rows for visibility
-        # tail_size = min(5, len(self.candles_df))
-        # columns_to_print = [col for col in ['open', 'high', 'low', 'close', 'volume', 'volume_coin', 'volume_usd'] if col in self.candles_df.columns]
-        # snapshot = self.candles_df[columns_to_print].tail(tail_size) if columns_to_print else self.candles_df.tail(tail_size)
-        # self.print("Latest candles (oldest first in window):")
-        # self.print(snapshot.to_string())
+        tail_size = min(5, len(self.candles_df))
+        columns_to_print = [col for col in ['open', 'high', 'low', 'close', 'volume', 'volume_coin', 'volume_usd'] if col in self.candles_df.columns]
+        snapshot = self.candles_df[columns_to_print].tail(tail_size) if columns_to_print else self.candles_df.tail(tail_size)
+        self.print("Latest candles (oldest first in window):")
+        self.print(snapshot.to_string())
         
         # Calculate indicators only for the latest candle
         time_start = time.time()
