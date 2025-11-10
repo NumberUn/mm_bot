@@ -207,7 +207,7 @@ class OKXClient:
                 resp = requests.get(url=self.BASE_URL + way, headers=self.headers).json()
                 success = True
             except Exception as e:
-                self.print()
+                self.print(e)
         orderbook = resp['data'][0]
         contract = self.instrument['contract_value']
         new_asks = [[float(ask[0]), float(ask[1]) * contract] for ask in orderbook['asks']]
