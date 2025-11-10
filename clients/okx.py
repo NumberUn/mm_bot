@@ -689,7 +689,7 @@ class OKXClient:
                         elif task[0] == 'batch_orders':
                             await self.ws_batch_orders(task_data[1], task_data[0], queue_response, ws)
                         elif task[0] == 'batch_orders_modify':
-                            self.print(f"Got {task_data[0]} batch_orders_modify task at: {time.time()}")
+                            # self.print(f"Got {task_data[0]} batch_orders_modify task at: {time.time()}")
                             await self.ws_batch_orders_modify(task_data[1], task_data[0], queue_response, ws)
                         elif task[0] == 'batch_orders_cancel':
                             await self.ws_batch_orders_cancel(task_data, ws)
