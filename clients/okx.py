@@ -1227,10 +1227,10 @@ class OKXClient:
                     break
                 if order.is_algo_order:
                     continue
-                if order.order_id is not None:
+                if order.order_id != '':
                     msg['args'].append({'instId': self.instrument['instrument_id'], 
                                         'ordId': order.order_id})
-                elif order.client_id is not None:
+                elif order.client_id != 0:
                     msg['args'].append({'instId': self.instrument['instrument_id'], 
                                         'clOrdId': str(order.client_id)})
                 limit += 1
