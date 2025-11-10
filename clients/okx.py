@@ -707,7 +707,7 @@ class OKXClient:
                             self.restart_ws = False
                             self.telegram.send_message(f"OKX: restarting order loop ws", TG_Groups.Alerts)
                             return
-                        await asyncio.sleep(0.001)
+                        await asyncio.sleep(0.0011)
                         continue
                     # try:
                     #     # Guard against using a closed websocket
