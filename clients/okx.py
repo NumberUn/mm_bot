@@ -82,7 +82,7 @@ class OKXClient:
             # self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
             # self.print(f"Prediction module initialized")
             # self.last_prediction = self.prediction_module.predict(self.candles[-1])
-            self.rate_limit = 1 / 30000
+            self.rate_limit = 0
             # self.print(f"{self.unpack_prediction(self.last_prediction)}")
         self.print(f"OKXClient initialization completed")
 
@@ -387,7 +387,7 @@ class OKXClient:
     @try_exc_async
     async def _update_new_candle(self):
         while True:
-            await asyncio.sleep(0.004)
+            await asyncio.sleep(0.001)
             await self._check_for_new_candle_end()
 
     @try_exc_async
