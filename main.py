@@ -257,11 +257,11 @@ class MMBot:
         # else:
         #     self.candles_count += 1
         #     return
-        # time_start = time.time()
+        time_start = time.time()
         prediction = self.cache_manager.get_prediction_for_candle(candle)
-        return
         # prediction = self.prediction_module.predict(candle)
-        # self.print(f"Prediction time: {time.time() - time_start}")
+        self.print(f"Prediction time: {time.time() - time_start}")
+        # return
         df = self.prediction_module.candles_df
         if df is None or df.empty:
             self.print(f"No dataframe")
