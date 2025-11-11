@@ -748,10 +748,19 @@ class OKXClient:
                     "args": [
                         {"instId": self.instrument['instrument_id'],
                         "clOrdId": client_id}]}
-        await ws.send_json(data)
+        try:
+            await ws.send_json(data)
+        except Exception as e:
+            self.print(f"error cancel order: {e}")
+            self.restart_ws = True
+            return
         response = await ws.receive()
         response = json.loads(response.data)
-        queue_response.put_nowait({response['id']: response['data']})
+        if response.get('id'):
+            queue_response.put_nowait({response['id']: response['data']})
+        else:
+            self.restart_ws = True
+            return
 
     @staticmethod
     @try_exc_regular
@@ -787,14 +796,23 @@ class OKXClient:
         if client_id:
             msg['args'][0]['clOrdId'] = str(client_id)
         self.print(f"Sending order {msg}\n")
-        await self.orders_ws.send_json(msg)
+        try:
+            await self.orders_ws.send_json(msg)
+        except Exception as e:
+            self.print(f"error send order: {e}")
+            self.restart_ws = True
+            return
         response = await self.orders_ws.receive()
         # self.print(f"create order response: {response}")
         response = json.loads(response.data)
-        if queue_response:
-            queue_response.put_nowait({response['id']: response['data']})
+        if response.get('id'):
+            if queue_response:
+                queue_response.put_nowait({response['id']: response['data']})
+            else:
+                self.queue_response.put_nowait({response['id']: response['data']})
         else:
-            self.queue_response.put_nowait({response['id']: response['data']})
+            self.restart_ws = True
+            return
         if response.get('code') != '0':
             self.telegram.send_message(f"OKX: {response['data']}", TG_Groups.Alerts)
             self.print(f"create order error: {response}")
@@ -1261,7 +1279,6 @@ class OKXClient:
             if response.get('id'):
                 queue_response.put_nowait({response['id']: response['data']})
             else:
-                queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
                 self.restart_ws = True
                 return
                 # else:
