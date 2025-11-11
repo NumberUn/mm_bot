@@ -720,19 +720,19 @@ class MMBot:
     async def manage_orders(self):
         orders_to_place: list[Order] = []
         orders_to_change: list[Order] = []
-        for o in self.bid_orders[:5] + self.ask_orders[:5]:
+        for o in self.bid_orders[:10] + self.ask_orders[:10]:
             if not o.is_algo_order:
                 if not o.placed:
                     orders_to_place.append(o)
                 elif o.placed and o.to_change:
                     orders_to_change.append(o)
 
-        # for o in self.bid_orders[10:] + self.ask_orders[:-10]:
-        #     if not o.is_algo_order:
-        #         if not o.placed:
-        #             orders_to_place.append(o)
-        #         elif o.placed and o.to_change:
-        #             orders_to_change.append(o)
+        for o in self.bid_orders[10:] + self.ask_orders[:-10]:
+            if not o.is_algo_order:
+                if not o.placed:
+                    orders_to_place.append(o)
+                elif o.placed and o.to_change:
+                    orders_to_change.append(o)
         response_place = []
         response_change = []
         
