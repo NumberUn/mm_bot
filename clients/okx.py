@@ -437,6 +437,11 @@ class OKXClient:
             sz = float(trade['sz'])
             sz_coin = sz / self.instrument['contract_value']
             sz_usd = sz_coin * px
+            if self.local_candle[5] == 0:
+                self.local_candle[1] = px
+                self.local_candle[4] = px
+                self.local_candle[2] = px
+                self.local_candle[3] = px
             self.local_candle[5] += sz
             self.local_candle[6] += sz_coin
             self.local_candle[7] += sz_usd
