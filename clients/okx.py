@@ -399,7 +399,7 @@ class OKXClient:
             # self.print(f"\nLOCAL candle ts: {time_now}")
             # self.print(f"Last candle ts: {self.last_candle_ts}")
             self.last_candle_ts = time_now
-            self.print(f"\nLOCAL candle {candle[0]}:")
+            self.print(f"\nLOCAL candle {self.local_candle[0]}:")
             self.print(f"open: {self.local_candle[1]}")
             self.print(f"close: {self.local_candle[4]}")
             self.print(f"high: {self.local_candle[2]}")
