@@ -682,9 +682,9 @@ class OKXClient:
                                 queue_response)
                         elif task[0] == 'cancel_order':
                             if task_data.get('client_id'):
-                                await self.cancel_order(None, task_data['client_id'], ws)
+                                await self.cancel_order(None, task_data['client_id'], ws, queue_response)
                             elif task_data.get('order_id'):
-                                await self.cancel_order(task_data['order_id'], None, ws)
+                                await self.cancel_order(task_data['order_id'], None, ws, queue_response)
                             else:
                                 self.print(f"cancel_order: no order_id or client_id {task_data=}")
                         elif task[0] == 'batch_orders':
@@ -693,7 +693,7 @@ class OKXClient:
                             # self.print(f"Got {task_data[0]} batch_orders_modify task at: {time.time()}")
                             await self.ws_batch_orders_modify(task_data[1], task_data[0], queue_response, ws)
                         elif task[0] == 'batch_orders_cancel':
-                            await self.ws_batch_orders_cancel(task_data, ws)
+                            await self.ws_batch_orders_cancel(task_data, ws, queue_response)
                         await asyncio.sleep(self.rate_limit)
                     except:
                         # If restart requested or WebSocket is closed, reconnect
@@ -735,7 +735,7 @@ class OKXClient:
                     #     return
 
     @try_exc_async
-    async def cancel_order(self, order_id, client_id, ws):
+    async def cancel_order(self, order_id, client_id, ws, queue_response):
         if order_id:
             data = {"id": self.id_generator(),
                     "op": "cancel-order",
@@ -749,8 +749,9 @@ class OKXClient:
                         {"instId": self.instrument['instrument_id'],
                         "clOrdId": client_id}]}
         await ws.send_json(data)
-        # response = await ws.receive()
-        # response = json.loads(response.data)
+        response = await ws.receive()
+        response = json.loads(response.data)
+        queue_response.put_nowait({response['id']: response['data']})
 
     @staticmethod
     @try_exc_regular
@@ -790,10 +791,10 @@ class OKXClient:
         response = await self.orders_ws.receive()
         # self.print(f"create order response: {response}")
         response = json.loads(response.data)
-        if response.get('id'):
-            request_id =self.request_ids.pop(response.get('id'), None)
-            if request_id:
-                queue_response.put_nowait({request_id: response['data']})
+        if queue_response:
+            queue_response.put_nowait({response['id']: response['data']})
+        else:
+            self.queue_response.put_nowait({response['id']: response['data']})
         if response.get('code') != '0':
             self.telegram.send_message(f"OKX: {response['data']}", TG_Groups.Alerts)
             self.print(f"create order error: {response}")
@@ -804,12 +805,12 @@ class OKXClient:
         #      "sMsg": "Order successfully placed."}], "inTime": "1706882631273262", "outTime": "1706882631274259"}
     
     @try_exc_async
-    async def check_ghost_orders(self, ws):
+    async def check_ghost_orders(self, ws, queue_response):
         valid_orders = [str(o.client_id) for o in self.bot.bid_orders + self.bot.ask_orders]
         all_orders = self._get_all_orders()
         for order in all_orders.values():
             if order['client_id'] not in valid_orders:
-                await self.cancel_order(order['order_id'], None, ws)
+                await self.cancel_order(order['order_id'], None, ws, queue_response)
                 message = f"cancelled ghost order: \n{order['order_id']=} \n{order['client_id']=} \n{order['side']=} \n{order['expect_price']=} \n{order['expect_amount_coin']=}"
                 self.print(message)
                 await self.telegram.async_send_message(message, TG_Groups.Alerts)
@@ -820,11 +821,12 @@ class OKXClient:
 
     @try_exc_async
     async def _ping(self, ws):
+        queue_response = self.queue_response
         while True:
             try:
                 await ws.ping()
                 if self.bot:
-                    await self.check_ghost_orders(ws)
+                    await self.check_ghost_orders(ws, queue_response)
             except:
                 if ws == self.orders_ws:
                     self.restart_ws = True
@@ -1142,10 +1144,8 @@ class OKXClient:
 
     @try_exc_async
     async def ws_batch_orders(self, orders: list[Order], request_id, queue_response, ws):
-        local_id = self.id_generator()
-        self.request_ids[local_id] = request_id
         msg = {
-            "id": local_id,
+            "id": request_id,
             "op": "batch-orders",
             "args": [
             ]
@@ -1161,28 +1161,26 @@ class OKXClient:
                 "sz": round(order.size * contract_value, 2),
                 "px": order.price
             })
-        try:
-            await ws.send_json(msg)
-            response = await ws.receive()
-            response = json.loads(response.data)
-        except Exception as e:
-            traceback.print_exc()
-            queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
-            self.restart_ws = True
-            return
+        # try:
+        await ws.send_json(msg)
+        response = await ws.receive()
+        response = json.loads(response.data)
+        # except Exception as e:
+        #     traceback.print_exc()
+        #     queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
+        #     self.restart_ws = True
+        #     return
         if response.get('code') != '0':
             self.print(f"error place batch orders: {response['msg']}")
-        queue_response.put_nowait({request_id: response['data']})
+        queue_response.put_nowait({response['id']: response['data']})
         # self.bot.batch_orders_response[request_id] = response['data']
         # self.print(f"Place: {self.batch_orders_response=}")
     
     @try_exc_async
     async def ws_batch_orders_modify(self, orders: list[Order], request_id, queue_response, ws):
         # self.print(f"Started {request_id} batch_orders_modify task at: {time.time()}")
-        local_id = self.id_generator()
-        self.request_ids[local_id] = request_id
         msg = {
-            "id": local_id,
+            "id": request_id,
             "op": "batch-amend-orders",
             "args": [
             ]
@@ -1196,23 +1194,23 @@ class OKXClient:
                 "newPx": str(order.price),
                 "newSz": str(sz_body)
             })
-        try:
-            await ws.send_json(msg)
-            response = await ws.receive()
-            response = json.loads(response.data)
-        except Exception as e:
-            traceback.print_exc()
-            queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
-            self.restart_ws = True
-            return
+        # try:
+        await ws.send_json(msg)
+        response = await ws.receive()
+        response = json.loads(response.data)
+        # except Exception as e:
+        #     traceback.print_exc()
+        #     queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
+        #     self.restart_ws = True
+        #     return
         if response.get('code') != '0':
             self.print(f"error place batch orders: {response['msg']}")
-        queue_response.put_nowait({request_id: response['data']})
+        queue_response.put_nowait({response['id']: response['data']})
         # self.bot.batch_orders_response[request_id] = response['data']
         # self.print(f"Modify: {self.batch_orders_response=}")
 
     @try_exc_async
-    async def ws_batch_orders_cancel(self, orders: list[Order], ws):
+    async def ws_batch_orders_cancel(self, orders: list[Order], ws, queue_response):
         while len(orders) > 0:
             msg = {
             "id": self.id_generator(),
@@ -1235,17 +1233,18 @@ class OKXClient:
                                         'clOrdId': str(order.client_id)})
                     limit += 1
                 orders.remove(order)
-            try:
-                if len(msg['args']) > 0:
-                    await ws.send_json(msg)
-                    response = await ws.receive()
-                    response = json.loads(response.data)
-                else:
-                    return
-            except Exception as e:
-                traceback.print_exc()
-                self.restart_ws = True
-                return
+            # try:
+            #     if len(msg['args']) > 0:
+            await ws.send_json(msg)
+            response = await ws.receive()
+            response = json.loads(response.data)
+            queue_response.put_nowait({response['id']: response['data']})
+                # else:
+                #     return
+            # except Exception as e:
+            #     traceback.print_exc()
+            #     self.restart_ws = True
+            #     return
             if response.get('code') != '0':
                 self.print(f"error cancel batch orders: {response['msg']}")
                 self.print(f"{msg=}")
