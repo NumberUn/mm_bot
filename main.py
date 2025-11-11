@@ -803,7 +803,7 @@ class MMBot:
     def update_new_orders(self, response, context: str = 'place'):
         for order in response:
             for o in self.bid_orders:
-                if str(o.client_id) == order['clOrdId']:
+                if str(o.client_id) == order.get('clOrdId', None):
                     if order['sCode'] == '0':
                         o.placed = True
                         if context == 'change':
@@ -817,7 +817,7 @@ class MMBot:
                         self.print(f"Error placing bid order {o.client_id}: {order}")
                         break
             for o in self.ask_orders:
-                if str(o.client_id) == order['clOrdId']:
+                if str(o.client_id) == order.get('clOrdId', None):
                     if order['sCode'] == '0':
                         o.placed = True
                         if context == 'change':
