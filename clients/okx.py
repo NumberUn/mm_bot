@@ -1177,7 +1177,12 @@ class OKXClient:
         #     return
         if response.get('code') != '0':
             self.print(f"error place batch orders: {response['msg']}")
-        queue_response.put_nowait({response['id']: response['data']})
+        if response.get('id'):
+            queue_response.put_nowait({response['id']: response['data']})
+        else:
+            queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
+            self.restart_ws = True
+            return
         # self.bot.batch_orders_response[request_id] = response['data']
         # self.print(f"Place: {self.batch_orders_response=}")
     
@@ -1215,7 +1220,12 @@ class OKXClient:
         #     return
         if response.get('code') != '0':
             self.print(f"error place batch orders: {response['msg']}")
-        queue_response.put_nowait({response['id']: response['data']})
+        if response.get('id'):
+            queue_response.put_nowait({response['id']: response['data']})
+        else:
+            queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
+            self.restart_ws = True
+            return
         # self.bot.batch_orders_response[request_id] = response['data']
         # self.print(f"Modify: {self.batch_orders_response=}")
 
@@ -1248,7 +1258,12 @@ class OKXClient:
             await ws.send_json(msg)
             response = await ws.receive()
             response = json.loads(response.data)
-            queue_response.put_nowait({response['id']: response['data']})
+            if response.get('id'):
+                queue_response.put_nowait({response['id']: response['data']})
+            else:
+                queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
+                self.restart_ws = True
+                return
                 # else:
                 #     return
             # except Exception as e:
