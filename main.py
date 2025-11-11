@@ -727,7 +727,7 @@ class MMBot:
                 elif o.placed and o.to_change:
                     orders_to_change.append(o)
 
-        for o in self.bid_orders[10:] + self.ask_orders[:-10]:
+        for o in self.bid_orders[10:] + self.ask_orders[10:]:
             if not o.is_algo_order:
                 if not o.placed:
                     orders_to_place.append(o)
