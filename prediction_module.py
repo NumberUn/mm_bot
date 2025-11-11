@@ -582,12 +582,13 @@ class PredictionModule:
         # Fill NaN values with reasonable defaults
         df = df.bfill()
     
-    def _update_indicators_for_last_row(self):
-        """Update technical indicators only for the latest candle"""
-        if self.candles_df.empty:
+    def _update_indicators_for_last_row_pandas(self, df: pd.DataFrame | None = None):
+        """Legacy pandas-based indicator update for benchmarking/debugging."""
+        if df is None:
+            df = self.candles_df
+        if df is None or df.empty:
             return
 
-        df = self.candles_df
         last_idx = df.index[-1]
 
         short_window = self.indicators_params['short']
@@ -595,21 +596,199 @@ class PredictionModule:
         long_window = self.indicators_params['long']
         macd_signal_window = self.indicators_params['macd_signal']
 
+        close_series = df['close']
+        high_series = df['high']
+        low_series = df['low']
+        volume_usd_series = df['volume_usd'] if 'volume_usd' in df.columns else pd.Series(dtype=float)
+
+        def tail(series: pd.Series, window: int) -> pd.Series:
+            window = min(window, len(series))
+            return series.iloc[-window:]
+
+        def compute_sma(window: int) -> float:
+            return tail(close_series, window).mean()
+
+        def compute_ema(column: str, span: int) -> float:
+            alpha = 2.0 / (span + 1.0)
+            current_close = close_series.iloc[-1]
+            prev_ema = df[column].iloc[-2] if len(df) > 1 and column in df else np.nan
+            if pd.isna(prev_ema):
+                prev_ema = tail(close_series, span).mean()
+            return alpha * current_close + (1 - alpha) * prev_ema
+
+        def compute_rsi(window: int) -> float:
+            if len(close_series) < 2:
+                return np.nan
+            recent_prices = close_series.iloc[-(window + 1):]
+            deltas = recent_prices.diff().dropna()
+            if deltas.empty:
+                return 50.0
+            gains = deltas.clip(lower=0)
+            losses = -deltas.clip(upper=0)
+            avg_gain = gains.tail(window).mean()
+            avg_loss = losses.tail(window).mean()
+            if avg_loss == 0:
+                return 100.0 if avg_gain > 0 else 50.0
+            if avg_gain == 0:
+                return 0.0
+            rs = avg_gain / avg_loss
+            return 100 - (100 / (1 + rs))
+
+        def compute_bb(window: int):
+            window_series = tail(close_series, window)
+            middle = window_series.mean()
+            std = window_series.std(ddof=0 if len(window_series) <= 1 else 1)
+            upper = middle + (std * 2)
+            lower = middle - (std * 2)
+            width = np.nan
+            if pd.notna(middle) and middle != 0:
+                width = (upper - lower) / middle
+            return middle, upper, lower, width
+
+        def compute_atr(window: int) -> float:
+            if len(df) < 2:
+                return np.nan
+            slice_len = min(len(df), window + 1)
+            recent = df[['high', 'low', 'close']].iloc[-slice_len:]
+            high_low = recent['high'] - recent['low']
+            prev_close = recent['close'].shift(1)
+            high_close = (recent['high'] - prev_close).abs()
+            low_close = (recent['low'] - prev_close).abs()
+            true_range = pd.concat([high_low, high_close, low_close], axis=1).max(axis=1)
+            return true_range.tail(window).mean()
+
+        def compute_volume_sma(window: int) -> float:
+            if volume_usd_series.empty:
+                return np.nan
+            return tail(volume_usd_series, window).mean()
+
+        def compute_momentum(window: int):
+            if len(close_series) > window:
+                past_price = close_series.iloc[-(window + 1)]
+                if pd.isna(past_price):
+                    return np.nan, np.nan
+                momentum = close_series.iloc[-1] - past_price
+                roc = (momentum / past_price) if past_price != 0 else np.nan
+                return momentum, roc
+            return np.nan, np.nan
+
+        indicators = {}
+
+        # Simple moving averages
+        indicators['sma_short'] = compute_sma(short_window)
+        indicators['sma_medium'] = compute_sma(medium_window)
+        indicators['sma_long'] = compute_sma(long_window)
+
+        # Exponential moving averages
+        indicators['ema_short'] = compute_ema('ema_short', short_window)
+        indicators['ema_medium'] = compute_ema('ema_medium', medium_window)
+        indicators['ema_long'] = compute_ema('ema_long', long_window)
+
+        # MACD and signal
+        macd_value = indicators['ema_medium'] - indicators['ema_long']
+        prev_macd_signal = df['macd_signal'].iloc[-2] if len(df) > 1 and 'macd_signal' in df else np.nan
+        if pd.isna(prev_macd_signal):
+            prev_macd_signal = macd_value
+        alpha_signal = 2.0 / (macd_signal_window + 1.0)
+        macd_signal = alpha_signal * macd_value + (1 - alpha_signal) * prev_macd_signal
+        indicators['macd'] = macd_value
+        indicators['macd_signal'] = macd_signal
+        indicators['macd_histogram'] = macd_value - macd_signal
+
+        # RSI values
+        indicators['rsi_short'] = compute_rsi(short_window)
+        indicators['rsi_medium'] = compute_rsi(medium_window)
+        indicators['rsi_long'] = compute_rsi(long_window)
+
+        # Bollinger Bands
+        bb_middle_short, bb_upper_short, bb_lower_short, bb_width_short = compute_bb(short_window)
+        bb_middle_medium, bb_upper_medium, bb_lower_medium, bb_width_medium = compute_bb(medium_window)
+        bb_middle_long, bb_upper_long, bb_lower_long, bb_width_long = compute_bb(long_window)
+        indicators.update({
+            'bb_middle_short': bb_middle_short,
+            'bb_upper_short': bb_upper_short,
+            'bb_lower_short': bb_lower_short,
+            'bb_width_short': bb_width_short,
+            'bb_middle_medium': bb_middle_medium,
+            'bb_upper_medium': bb_upper_medium,
+            'bb_lower_medium': bb_lower_medium,
+            'bb_width_medium': bb_width_medium,
+            'bb_middle_long': bb_middle_long,
+            'bb_upper_long': bb_upper_long,
+            'bb_lower_long': bb_lower_long,
+            'bb_width_long': bb_width_long,
+        })
+
+        # ATR values
+        indicators['atr_short'] = compute_atr(short_window)
+        indicators['atr_medium'] = compute_atr(medium_window)
+        indicators['atr_long'] = compute_atr(long_window)
+
+        # Volume averages and ratios
+        volume_sma_short = compute_volume_sma(short_window)
+        volume_sma_medium = compute_volume_sma(medium_window)
+        volume_sma_long = compute_volume_sma(long_window)
+        indicators['volume_sma_short'] = volume_sma_short
+        indicators['volume_sma_medium'] = volume_sma_medium
+        indicators['volume_sma_long'] = volume_sma_long
+
+        latest_volume = volume_usd_series.iloc[-1] if not volume_usd_series.empty else np.nan
+        indicators['volume_ratio_short'] = (latest_volume / volume_sma_short) if pd.notna(volume_sma_short) and volume_sma_short != 0 else np.nan
+        indicators['volume_ratio_medium'] = (latest_volume / volume_sma_medium) if pd.notna(volume_sma_medium) and volume_sma_medium != 0 else np.nan
+        indicators['volume_ratio_long'] = (latest_volume / volume_sma_long) if pd.notna(volume_sma_long) and volume_sma_long != 0 else np.nan
+
+        # Momentum and rate of change
+        momentum_short, roc_short = compute_momentum(short_window)
+        momentum_medium, roc_medium = compute_momentum(medium_window)
+        momentum_long, roc_long = compute_momentum(long_window)
+        indicators['momentum_short'] = momentum_short
+        indicators['momentum_medium'] = momentum_medium
+        indicators['momentum_long'] = momentum_long
+        indicators['roc_short'] = roc_short
+        indicators['roc_medium'] = roc_medium
+        indicators['roc_long'] = roc_long
+
+        # Support and resistance
+        indicators['support_short'] = tail(low_series, short_window).min()
+        indicators['support_medium'] = tail(low_series, medium_window).min()
+        indicators['support_long'] = tail(low_series, long_window).min()
+        indicators['resistance_short'] = tail(high_series, short_window).max()
+        indicators['resistance_medium'] = tail(high_series, medium_window).max()
+        indicators['resistance_long'] = tail(high_series, long_window).max()
+
+        for column, value in indicators.items():
+            df.at[last_idx, column] = value
+
+    def _update_indicators_for_last_row_numba(self, df: pd.DataFrame | None = None):
+        """Optimised indicator update using numba-accelerated helpers."""
+        if df is None:
+            df = self.candles_df
+        if df is None or df.empty:
+            return
+
+        last_idx = df.index[-1]
+
+        short_window = int(self.indicators_params['short'])
+        medium_window = int(self.indicators_params['medium'])
+        long_window = int(self.indicators_params['long'])
+        macd_signal_window = int(self.indicators_params['macd_signal'])
+
         close_np = np.ascontiguousarray(df['close'].to_numpy(dtype=np.float64, copy=False))
         high_np = np.ascontiguousarray(df['high'].to_numpy(dtype=np.float64, copy=False))
         low_np = np.ascontiguousarray(df['low'].to_numpy(dtype=np.float64, copy=False))
 
         if 'volume_usd' in df.columns:
-            volume_np = np.ascontiguousarray(df['volume_usd'].to_numpy(dtype=np.float64, copy=False))
+            volume_values = df['volume_usd'].to_numpy(dtype=np.float64, copy=False)
         else:
-            volume_np = np.empty(0, dtype=np.float64)
+            volume_values = np.full_like(close_np, np.nan)
+        volume_np = np.ascontiguousarray(volume_values)
 
         def _prev_value(column: str) -> float:
             if column in df.columns and len(df) > 1:
-                value = df[column].iloc[-2]
-                if pd.notna(value):
+                prev_raw = df[column].iloc[-2]
+                if pd.notna(prev_raw):
                     try:
-                        return float(value)
+                        return float(prev_raw)
                     except (TypeError, ValueError):
                         return np.nan
             return np.nan
@@ -624,10 +803,10 @@ class PredictionModule:
             high_np,
             low_np,
             volume_np,
-            int(short_window),
-            int(medium_window),
-            int(long_window),
-            int(macd_signal_window),
+            short_window,
+            medium_window,
+            long_window,
+            macd_signal_window,
             prev_ema_short,
             prev_ema_medium,
             prev_ema_long,
@@ -636,6 +815,13 @@ class PredictionModule:
 
         for column, value in zip(_INDICATOR_KEYS, indicator_values):
             df.at[last_idx, column] = value
+
+    def _update_indicators_for_last_row(self, df: pd.DataFrame | None = None):
+        """Dispatch to the best available indicator updater."""
+        # if _NUMBA_AVAILABLE:
+        #     self._update_indicators_for_last_row_numba(df)
+        # else:
+        self._update_indicators_for_last_row_pandas(df)
     
     def _initialize_extremes(self, timeframe: int):
         """Initialize market extremes for normalization"""
@@ -699,7 +885,7 @@ class PredictionModule:
             # Fallback to robust conversion without forcing unit
             new_row['timestamp'] = pd.to_datetime(new_row['timestamp'], errors='coerce')
         new_row.set_index('timestamp', inplace=True)
-        
+        dataframe = self.candles_df
         # Align columns with existing dataframe so indicator columns are present
         # if not self.candles_df.empty:
         #     new_row = new_row.reindex(columns=self.candles_df.columns, fill_value=np.nan)
@@ -709,33 +895,44 @@ class PredictionModule:
         # self.candles_df = self.candles_df.sort_index()
         # Add the new candle to the main DataFrame without resorting
         # time_start = time.time()
-        if self.candles_df.empty:
-            self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
+        if dataframe.empty:
+            dataframe = pd.concat([dataframe, new_row], copy=False)
         else:
             # new_index = new_row.index[0]
-            # if new_index <= self.candles_df.index[-1]:
-            #     self.print(f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.candles_df.index[-1]}). Appending without resort.")
-            self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
+            # if new_index <= dataframe.index[-1]:
+            #     self.print(f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {dataframe.index[-1]}). Appending without resort.")
+            dataframe = pd.concat([dataframe, new_row], copy=False)
         # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
         # Keep only the required lookback window plus the latest candle
         self.updates_num += 1
         if self.updates_num >= 300:
             self.updates_num = 0
             max_rows = self.lookback_size + 1
-            self.candles_df = self.candles_df.iloc[-max_rows:]
+            dataframe = dataframe.iloc[-max_rows:]
 
         # Print last few rows for visibility
-        # tail_size = min(5, len(self.candles_df))
-        # columns_to_print = [col for col in ['open', 'high', 'low', 'close', 'volume', 'volume_coin', 'volume_usd'] if col in self.candles_df.columns]
-        # snapshot = self.candles_df[columns_to_print].tail(tail_size) if columns_to_print else self.candles_df.tail(tail_size)
+        # tail_size = min(5, len(dataframe))
+        # columns_to_print = [col for col in ['open', 'high', 'low', 'close', 'volume', 'volume_coin', 'volume_usd'] if col in dataframe.columns]
+        # snapshot = dataframe[columns_to_print].tail(tail_size) if columns_to_print else dataframe.tail(tail_size)
         # self.print("Latest candles (oldest first in window):")
         # self.print(snapshot.to_string())
         
         # Calculate indicators only for the latest candle
-        # time_start = time.time()
+        time_start = time.time()
+        self._add_technical_indicators(dataframe)
+        self.print(f"Recalculate all technical indicators time: {time.time() - time_start}")
+        self.print(dataframe.tail(1).to_string())
+        self.print("=" * 80)
+        time_start = time.time()
         self._update_indicators_for_last_row()
-        # self.print(f"Add technical indicators time: {time.time() - time_start}")
-
+        self.print(f"Update indicators for last row time: {time.time() - time_start}")
+        self.print(dataframe.tail(1).to_string())
+        self.print("=" * 80)
+        time_start = time.time()
+        self._update_indicators_for_last_row_numba(dataframe)
+        self.print(f"Update indicators for last row numba time: {time.time() - time_start}")
+        self.print(dataframe.tail(1).to_string())
+        self.print("=" * 80)
         # Remove any duplicates, keeping the last (newest) occurrence
         # self.candles_df = self.candles_df[~self.candles_df.index.duplicated(keep='last')]
         # Debug: self.Print last 10 rows after extending DataFrame
@@ -743,7 +940,57 @@ class PredictionModule:
         # self.print("Last 10 rows after extending DataFrame (oldest first):")
         # self.print(self.candles_df.tail(3).to_string())
         # self.print("=" * 80)
-        return self.candles_df
+        return dataframe
+
+    def benchmark_indicator_update_methods(
+        self,
+        repeats: int = 10,
+        warmup: int = 1,
+        log_results: bool = True,
+    ) -> Dict[str, float]:
+        """
+        Compare pandas vs numba-based indicator updates on a copy of the dataframe.
+
+        Returns a mapping of method name -> average execution time in seconds.
+        """
+        if self.candles_df.empty:
+            raise ValueError("Cannot benchmark indicator updates on an empty dataframe.")
+
+        baseline_df = self.candles_df.copy(deep=True)
+        missing_columns = [col for col in _INDICATOR_KEYS if col not in baseline_df.columns]
+        if missing_columns:
+            self._add_technical_indicators(baseline_df)
+
+        timings: Dict[str, float] = {}
+        methods = {
+            'pandas': self._update_indicators_for_last_row_pandas,
+        }
+        if _NUMBA_AVAILABLE:
+            methods['numba'] = self._update_indicators_for_last_row_numba
+
+        for name, method in methods.items():
+            df_under_test = baseline_df.copy(deep=True)
+            for _ in range(max(0, warmup)):
+                method(df_under_test)
+
+            if repeats <= 0:
+                timings[name] = float('nan')
+                continue
+
+            start = time.perf_counter()
+            for _ in range(repeats):
+                method(df_under_test)
+            elapsed = time.perf_counter() - start
+            average = elapsed / repeats
+            timings[name] = average
+
+            if log_results:
+                self.print(
+                    f"Benchmark [{name}]: {average * 1_000:.3f} ms "
+                    f"(repeats={repeats}, warmup={warmup})"
+                )
+
+        return timings
     
     def predict(self, candle: Candle = None) -> PredictionResult:
         """
