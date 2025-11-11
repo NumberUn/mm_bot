@@ -720,7 +720,7 @@ class MMBot:
     async def manage_orders(self):
         orders_to_place: list[Order] = []
         orders_to_change: list[Order] = []
-        for o in self.bid_orders[:10] + self.ask_orders[:10]:
+        for o in self.bid_orders[:5] + self.ask_orders[:5]:
             if not o.is_algo_order:
                 if not o.placed:
                     orders_to_place.append(o)
@@ -845,7 +845,7 @@ class MMBot:
 
     def new_orders_check_up(self):
         num_not_placed = 0
-        for o in self.bid_orders[:10] + self.ask_orders[:10]:
+        for o in self.bid_orders[:5] + self.ask_orders[:5]:
             if not o.placed and not o.is_algo_order:
                 num_not_placed += 1
                 self.print(f"Order {o.order_side} {o.price} {o.size} not placed")
