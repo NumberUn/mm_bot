@@ -762,12 +762,12 @@ class OKXClient:
                         "clOrdId": client_id}]}
         try:
             await ws.send_json(data)
+            response = await ws.receive()
+            response = json.loads(response.data)
         except Exception as e:
             self.print(f"error cancel order: {e}")
             self.restart_ws = True
             return
-        response = await ws.receive()
-        response = json.loads(response.data)
         if response.get('id'):
             queue_response.put_nowait({response['id']: response['data']})
         else:
@@ -810,13 +810,12 @@ class OKXClient:
         self.print(f"Sending order {msg}\n")
         try:
             await self.orders_ws.send_json(msg)
+            response = await self.orders_ws.receive()
+            response = json.loads(response.data)
         except Exception as e:
             self.print(f"error send order: {e}")
             self.restart_ws = True
             return
-        response = await self.orders_ws.receive()
-        # self.print(f"create order response: {response}")
-        response = json.loads(response.data)
         if response.get('id'):
             if queue_response:
                 queue_response.put_nowait({response['id']: response['data']})
@@ -1193,13 +1192,14 @@ class OKXClient:
             })
         try:
             await ws.send_json(msg)
+            response = await ws.receive()
+            response = json.loads(response.data)
         except Exception as e:
             traceback.print_exc()
             queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
             self.restart_ws = True
             return
-        response = await ws.receive()
-        response = json.loads(response.data)
+
         # except Exception as e:
         #     traceback.print_exc()
         #     queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
@@ -1236,13 +1236,13 @@ class OKXClient:
             })
         try:
             await ws.send_json(msg)
+            response = await ws.receive()
+            response = json.loads(response.data)
         except Exception as e:
             traceback.print_exc()
             queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
             self.restart_ws = True
             return
-        response = await ws.receive()
-        response = json.loads(response.data)
         # except Exception as e:
         #     traceback.print_exc()
         #     queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
@@ -1285,9 +1285,14 @@ class OKXClient:
                 orders.remove(order)
             # try:
             #     if len(msg['args']) > 0:
-            await ws.send_json(msg)
-            response = await ws.receive()
-            response = json.loads(response.data)
+            try:
+                await ws.send_json(msg)
+                response = await ws.receive()
+                response = json.loads(response.data)
+            except Exception as e:
+                self.print(f"error cancel batch orders: {e}")
+                self.restart_ws = True
+                return
             if response.get('id'):
                 queue_response.put_nowait({response['id']: response['data']})
             else:
