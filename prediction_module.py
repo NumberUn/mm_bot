@@ -10,6 +10,363 @@ import math
 import time
 import traceback
 
+try:
+    from numba import njit  # type: ignore
+    _NUMBA_AVAILABLE = True
+except ImportError:  # pragma: no cover - fallback when numba missing
+    _NUMBA_AVAILABLE = False
+
+    def njit(*args, **kwargs):
+        if args and callable(args[0]) and not kwargs:
+            return args[0]
+
+        def decorator(func):
+            return func
+
+        return decorator
+
+
+_INDICATOR_KEYS = [
+    'sma_short', 'sma_medium', 'sma_long',
+    'ema_short', 'ema_medium', 'ema_long',
+    'macd', 'macd_signal', 'macd_histogram',
+    'rsi_short', 'rsi_medium', 'rsi_long',
+    'bb_middle_short', 'bb_upper_short', 'bb_lower_short', 'bb_width_short',
+    'bb_middle_medium', 'bb_upper_medium', 'bb_lower_medium', 'bb_width_medium',
+    'bb_middle_long', 'bb_upper_long', 'bb_lower_long', 'bb_width_long',
+    'atr_short', 'atr_medium', 'atr_long',
+    'volume_sma_short', 'volume_sma_medium', 'volume_sma_long',
+    'volume_ratio_short', 'volume_ratio_medium', 'volume_ratio_long',
+    'momentum_short', 'momentum_medium', 'momentum_long',
+    'roc_short', 'roc_medium', 'roc_long',
+    'support_short', 'support_medium', 'support_long',
+    'resistance_short', 'resistance_medium', 'resistance_long',
+]
+
+
+@njit(cache=True)
+def _nanmean_last(arr: np.ndarray, count: int) -> float:
+    n = arr.shape[0]
+    if n == 0 or count <= 0:
+        return np.nan
+    if count > n:
+        count = n
+    start = n - count
+    total = 0.0
+    valid = 0
+    for i in range(start, n):
+        value = arr[i]
+        if not np.isnan(value):
+            total += value
+            valid += 1
+    if valid == 0:
+        return np.nan
+    return total / valid
+
+
+@njit(cache=True)
+def _nanmin_last(arr: np.ndarray, count: int) -> float:
+    n = arr.shape[0]
+    if n == 0 or count <= 0:
+        return np.nan
+    if count > n:
+        count = n
+    start = n - count
+    found = False
+    min_value = 0.0
+    for i in range(start, n):
+        value = arr[i]
+        if not np.isnan(value):
+            if not found or value < min_value:
+                min_value = value
+                found = True
+    if not found:
+        return np.nan
+    return min_value
+
+
+@njit(cache=True)
+def _nanmax_last(arr: np.ndarray, count: int) -> float:
+    n = arr.shape[0]
+    if n == 0 or count <= 0:
+        return np.nan
+    if count > n:
+        count = n
+    start = n - count
+    found = False
+    max_value = 0.0
+    for i in range(start, n):
+        value = arr[i]
+        if not np.isnan(value):
+            if not found or value > max_value:
+                max_value = value
+                found = True
+    if not found:
+        return np.nan
+    return max_value
+
+
+@njit(cache=True)
+def _nanstd_last(arr: np.ndarray, count: int) -> float:
+    n = arr.shape[0]
+    if n == 0 or count <= 0:
+        return np.nan
+    if count > n:
+        count = n
+    start = n - count
+    total = 0.0
+    valid = 0
+    for i in range(start, n):
+        value = arr[i]
+        if not np.isnan(value):
+            total += value
+            valid += 1
+    if valid == 0:
+        return np.nan
+    mean = total / valid
+    if valid <= 1:
+        return 0.0
+    var = 0.0
+    for i in range(start, n):
+        value = arr[i]
+        if not np.isnan(value):
+            diff = value - mean
+            var += diff * diff
+    var /= (valid - 1)
+    return math.sqrt(var)
+
+
+@njit(cache=True)
+def _ema_update(last_value: float, span: int, prev_ema: float, fallback_mean: float) -> float:
+    if span <= 0 or np.isnan(last_value):
+        return np.nan
+    alpha = 2.0 / (span + 1.0)
+    base = prev_ema
+    if np.isnan(base):
+        base = fallback_mean
+    if np.isnan(base):
+        base = last_value
+    return alpha * last_value + (1.0 - alpha) * base
+
+
+@njit(cache=True)
+def _macd_signal_update(macd_value: float, signal_window: int, prev_signal: float) -> float:
+    if signal_window <= 0 or np.isnan(macd_value):
+        return np.nan
+    alpha = 2.0 / (signal_window + 1.0)
+    base = prev_signal
+    if np.isnan(base):
+        base = macd_value
+    return alpha * macd_value + (1.0 - alpha) * base
+
+
+@njit(cache=True)
+def _compute_rsi_value(close: np.ndarray, window: int) -> float:
+    n = close.shape[0]
+    if n < 2 or window <= 0:
+        return np.nan
+    window_plus_one = window + 1
+    if window_plus_one > n:
+        window_plus_one = n
+    start = n - window_plus_one
+    prev = close[start]
+    gains_sum = 0.0
+    losses_sum = 0.0
+    valid = 0
+    for i in range(start + 1, n):
+        current = close[i]
+        if np.isnan(current) or np.isnan(prev):
+            prev = current
+            continue
+        delta = current - prev
+        if delta > 0.0:
+            gains_sum += delta
+        elif delta < 0.0:
+            losses_sum += -delta
+        valid += 1
+        prev = current
+    if valid == 0:
+        return 50.0
+    avg_gain = gains_sum / valid
+    avg_loss = losses_sum / valid
+    if avg_loss == 0.0:
+        return 100.0 if avg_gain > 0.0 else 50.0
+    if avg_gain == 0.0:
+        return 0.0
+    rs = avg_gain / avg_loss
+    return 100.0 - (100.0 / (1.0 + rs))
+
+
+@njit(cache=True)
+def _compute_bollinger_values(close: np.ndarray, window: int):
+    middle = _nanmean_last(close, window)
+    if np.isnan(middle):
+        return middle, middle, middle, np.nan
+    std = _nanstd_last(close, window)
+    if np.isnan(std):
+        return middle, middle, middle, np.nan
+    upper = middle + (std * 2.0)
+    lower = middle - (std * 2.0)
+    width = np.nan
+    if middle != 0.0:
+        width = (upper - lower) / middle
+    return middle, upper, lower, width
+
+
+@njit(cache=True)
+def _compute_atr_value(high: np.ndarray, low: np.ndarray, close: np.ndarray, window: int) -> float:
+    n = close.shape[0]
+    if n < 2 or window <= 0:
+        return np.nan
+    slice_len = window + 1
+    if slice_len > n:
+        slice_len = n
+    start = n - slice_len
+    tr_sum = 0.0
+    count = 0
+    for i in range(start + 1, n):
+        hi = high[i]
+        lo = low[i]
+        prev_close = close[i - 1]
+        if np.isnan(hi) or np.isnan(lo) or np.isnan(prev_close):
+            continue
+        high_low = hi - lo
+        high_prev = abs(hi - prev_close)
+        low_prev = abs(lo - prev_close)
+        tr = high_low
+        if high_prev > tr:
+            tr = high_prev
+        if low_prev > tr:
+            tr = low_prev
+        tr_sum += tr
+        count += 1
+    if count == 0:
+        return np.nan
+    return tr_sum / count
+
+
+@njit(cache=True)
+def _compute_momentum_values(close: np.ndarray, window: int):
+    n = close.shape[0]
+    if window <= 0 or n <= window:
+        return np.nan, np.nan
+    current = close[n - 1]
+    past = close[n - window - 1]
+    if np.isnan(current) or np.isnan(past):
+        return np.nan, np.nan
+    momentum = current - past
+    roc = np.nan
+    if past != 0.0:
+        roc = momentum / past
+    return momentum, roc
+
+
+@njit(cache=True)
+def _compute_indicator_values(
+    close: np.ndarray,
+    high: np.ndarray,
+    low: np.ndarray,
+    volume: np.ndarray,
+    short_window: int,
+    medium_window: int,
+    long_window: int,
+    macd_signal_window: int,
+    prev_ema_short: float,
+    prev_ema_medium: float,
+    prev_ema_long: float,
+    prev_macd_signal: float,
+) -> np.ndarray:
+    result = np.empty(42, dtype=np.float64)
+    for i in range(result.shape[0]):
+        result[i] = np.nan
+
+    if close.shape[0] == 0:
+        return result
+
+    last_close = close[close.shape[0] - 1]
+
+    sma_short = _nanmean_last(close, short_window)
+    sma_medium = _nanmean_last(close, medium_window)
+    sma_long = _nanmean_last(close, long_window)
+
+    ema_short = _ema_update(last_close, short_window, prev_ema_short, sma_short)
+    ema_medium = _ema_update(last_close, medium_window, prev_ema_medium, sma_medium)
+    ema_long = _ema_update(last_close, long_window, prev_ema_long, sma_long)
+
+    macd_value = np.nan
+    if not np.isnan(ema_medium) and not np.isnan(ema_long):
+        macd_value = ema_medium - ema_long
+    macd_signal = _macd_signal_update(macd_value, macd_signal_window, prev_macd_signal)
+    macd_hist = np.nan
+    if not np.isnan(macd_value) and not np.isnan(macd_signal):
+        macd_hist = macd_value - macd_signal
+
+    rsi_short = _compute_rsi_value(close, short_window)
+    rsi_medium = _compute_rsi_value(close, medium_window)
+    rsi_long = _compute_rsi_value(close, long_window)
+
+    bb_middle_short, bb_upper_short, bb_lower_short, bb_width_short = _compute_bollinger_values(close, short_window)
+    bb_middle_medium, bb_upper_medium, bb_lower_medium, bb_width_medium = _compute_bollinger_values(close, medium_window)
+    bb_middle_long, bb_upper_long, bb_lower_long, bb_width_long = _compute_bollinger_values(close, long_window)
+
+    atr_short = _compute_atr_value(high, low, close, short_window)
+    atr_medium = _compute_atr_value(high, low, close, medium_window)
+    atr_long = _compute_atr_value(high, low, close, long_window)
+
+    volume_sma_short = _nanmean_last(volume, short_window)
+    volume_sma_medium = _nanmean_last(volume, medium_window)
+    volume_sma_long = _nanmean_last(volume, long_window)
+
+    latest_volume = np.nan
+    if volume.shape[0] > 0:
+        latest_volume = volume[volume.shape[0] - 1]
+
+    volume_ratio_short = np.nan
+    if not np.isnan(latest_volume) and not np.isnan(volume_sma_short) and volume_sma_short != 0.0:
+        volume_ratio_short = latest_volume / volume_sma_short
+
+    volume_ratio_medium = np.nan
+    if not np.isnan(latest_volume) and not np.isnan(volume_sma_medium) and volume_sma_medium != 0.0:
+        volume_ratio_medium = latest_volume / volume_sma_medium
+
+    volume_ratio_long = np.nan
+    if not np.isnan(latest_volume) and not np.isnan(volume_sma_long) and volume_sma_long != 0.0:
+        volume_ratio_long = latest_volume / volume_sma_long
+
+    momentum_short, roc_short = _compute_momentum_values(close, short_window)
+    momentum_medium, roc_medium = _compute_momentum_values(close, medium_window)
+    momentum_long, roc_long = _compute_momentum_values(close, long_window)
+
+    support_short = _nanmin_last(low, short_window)
+    support_medium = _nanmin_last(low, medium_window)
+    support_long = _nanmin_last(low, long_window)
+
+    resistance_short = _nanmax_last(high, short_window)
+    resistance_medium = _nanmax_last(high, medium_window)
+    resistance_long = _nanmax_last(high, long_window)
+
+    values = (
+        sma_short, sma_medium, sma_long,
+        ema_short, ema_medium, ema_long,
+        macd_value, macd_signal, macd_hist,
+        rsi_short, rsi_medium, rsi_long,
+        bb_middle_short, bb_upper_short, bb_lower_short, bb_width_short,
+        bb_middle_medium, bb_upper_medium, bb_lower_medium, bb_width_medium,
+        bb_middle_long, bb_upper_long, bb_lower_long, bb_width_long,
+        atr_short, atr_medium, atr_long,
+        volume_sma_short, volume_sma_medium, volume_sma_long,
+        volume_ratio_short, volume_ratio_medium, volume_ratio_long,
+        momentum_short, momentum_medium, momentum_long,
+        roc_short, roc_medium, roc_long,
+        support_short, support_medium, support_long,
+        resistance_short, resistance_medium, resistance_long,
+    )
+
+    for i in range(result.shape[0]):
+        result[i] = values[i]
+
+    return result
+
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
 settings = config['SETTINGS']
@@ -238,167 +595,46 @@ class PredictionModule:
         long_window = self.indicators_params['long']
         macd_signal_window = self.indicators_params['macd_signal']
 
-        close_series = df['close']
-        high_series = df['high']
-        low_series = df['low']
-        volume_usd_series = df['volume_usd'] if 'volume_usd' in df.columns else pd.Series(dtype=float)
+        close_np = np.ascontiguousarray(df['close'].to_numpy(dtype=np.float64, copy=False))
+        high_np = np.ascontiguousarray(df['high'].to_numpy(dtype=np.float64, copy=False))
+        low_np = np.ascontiguousarray(df['low'].to_numpy(dtype=np.float64, copy=False))
 
-        def tail(series: pd.Series, window: int) -> pd.Series:
-            window = min(window, len(series))
-            return series.iloc[-window:]
+        if 'volume_usd' in df.columns:
+            volume_np = np.ascontiguousarray(df['volume_usd'].to_numpy(dtype=np.float64, copy=False))
+        else:
+            volume_np = np.empty(0, dtype=np.float64)
 
-        def compute_sma(window: int) -> float:
-            return tail(close_series, window).mean()
+        def _prev_value(column: str) -> float:
+            if column in df.columns and len(df) > 1:
+                value = df[column].iloc[-2]
+                if pd.notna(value):
+                    try:
+                        return float(value)
+                    except (TypeError, ValueError):
+                        return np.nan
+            return np.nan
 
-        def compute_ema(column: str, span: int) -> float:
-            alpha = 2.0 / (span + 1.0)
-            current_close = close_series.iloc[-1]
-            prev_ema = df[column].iloc[-2] if len(df) > 1 and column in df else np.nan
-            if pd.isna(prev_ema):
-                prev_ema = tail(close_series, span).mean()
-            return alpha * current_close + (1 - alpha) * prev_ema
+        prev_ema_short = _prev_value('ema_short')
+        prev_ema_medium = _prev_value('ema_medium')
+        prev_ema_long = _prev_value('ema_long')
+        prev_macd_signal = _prev_value('macd_signal')
 
-        def compute_rsi(window: int) -> float:
-            if len(close_series) < 2:
-                return np.nan
-            recent_prices = close_series.iloc[-(window + 1):]
-            deltas = recent_prices.diff().dropna()
-            if deltas.empty:
-                return 50.0
-            gains = deltas.clip(lower=0)
-            losses = -deltas.clip(upper=0)
-            avg_gain = gains.tail(window).mean()
-            avg_loss = losses.tail(window).mean()
-            if avg_loss == 0:
-                return 100.0 if avg_gain > 0 else 50.0
-            if avg_gain == 0:
-                return 0.0
-            rs = avg_gain / avg_loss
-            return 100 - (100 / (1 + rs))
+        indicator_values = _compute_indicator_values(
+            close_np,
+            high_np,
+            low_np,
+            volume_np,
+            int(short_window),
+            int(medium_window),
+            int(long_window),
+            int(macd_signal_window),
+            prev_ema_short,
+            prev_ema_medium,
+            prev_ema_long,
+            prev_macd_signal,
+        )
 
-        def compute_bb(window: int):
-            window_series = tail(close_series, window)
-            middle = window_series.mean()
-            std = window_series.std(ddof=0 if len(window_series) <= 1 else 1)
-            upper = middle + (std * 2)
-            lower = middle - (std * 2)
-            width = np.nan
-            if pd.notna(middle) and middle != 0:
-                width = (upper - lower) / middle
-            return middle, upper, lower, width
-
-        def compute_atr(window: int) -> float:
-            if len(df) < 2:
-                return np.nan
-            slice_len = min(len(df), window + 1)
-            recent = df[['high', 'low', 'close']].iloc[-slice_len:]
-            high_low = recent['high'] - recent['low']
-            prev_close = recent['close'].shift(1)
-            high_close = (recent['high'] - prev_close).abs()
-            low_close = (recent['low'] - prev_close).abs()
-            true_range = pd.concat([high_low, high_close, low_close], axis=1).max(axis=1)
-            return true_range.tail(window).mean()
-
-        def compute_volume_sma(window: int) -> float:
-            if volume_usd_series.empty:
-                return np.nan
-            return tail(volume_usd_series, window).mean()
-
-        def compute_momentum(window: int):
-            if len(close_series) > window:
-                past_price = close_series.iloc[-(window + 1)]
-                if pd.isna(past_price):
-                    return np.nan, np.nan
-                momentum = close_series.iloc[-1] - past_price
-                roc = (momentum / past_price) if past_price != 0 else np.nan
-                return momentum, roc
-            return np.nan, np.nan
-
-        indicators = {}
-
-        # Simple moving averages
-        indicators['sma_short'] = compute_sma(short_window)
-        indicators['sma_medium'] = compute_sma(medium_window)
-        indicators['sma_long'] = compute_sma(long_window)
-
-        # Exponential moving averages
-        indicators['ema_short'] = compute_ema('ema_short', short_window)
-        indicators['ema_medium'] = compute_ema('ema_medium', medium_window)
-        indicators['ema_long'] = compute_ema('ema_long', long_window)
-
-        # MACD and signal
-        macd_value = indicators['ema_medium'] - indicators['ema_long']
-        prev_macd_signal = df['macd_signal'].iloc[-2] if len(df) > 1 and 'macd_signal' in df else np.nan
-        if pd.isna(prev_macd_signal):
-            prev_macd_signal = macd_value
-        alpha_signal = 2.0 / (macd_signal_window + 1.0)
-        macd_signal = alpha_signal * macd_value + (1 - alpha_signal) * prev_macd_signal
-        indicators['macd'] = macd_value
-        indicators['macd_signal'] = macd_signal
-        indicators['macd_histogram'] = macd_value - macd_signal
-
-        # RSI values
-        indicators['rsi_short'] = compute_rsi(short_window)
-        indicators['rsi_medium'] = compute_rsi(medium_window)
-        indicators['rsi_long'] = compute_rsi(long_window)
-
-        # Bollinger Bands
-        bb_middle_short, bb_upper_short, bb_lower_short, bb_width_short = compute_bb(short_window)
-        bb_middle_medium, bb_upper_medium, bb_lower_medium, bb_width_medium = compute_bb(medium_window)
-        bb_middle_long, bb_upper_long, bb_lower_long, bb_width_long = compute_bb(long_window)
-        indicators.update({
-            'bb_middle_short': bb_middle_short,
-            'bb_upper_short': bb_upper_short,
-            'bb_lower_short': bb_lower_short,
-            'bb_width_short': bb_width_short,
-            'bb_middle_medium': bb_middle_medium,
-            'bb_upper_medium': bb_upper_medium,
-            'bb_lower_medium': bb_lower_medium,
-            'bb_width_medium': bb_width_medium,
-            'bb_middle_long': bb_middle_long,
-            'bb_upper_long': bb_upper_long,
-            'bb_lower_long': bb_lower_long,
-            'bb_width_long': bb_width_long,
-        })
-
-        # ATR values
-        indicators['atr_short'] = compute_atr(short_window)
-        indicators['atr_medium'] = compute_atr(medium_window)
-        indicators['atr_long'] = compute_atr(long_window)
-
-        # Volume averages and ratios
-        volume_sma_short = compute_volume_sma(short_window)
-        volume_sma_medium = compute_volume_sma(medium_window)
-        volume_sma_long = compute_volume_sma(long_window)
-        indicators['volume_sma_short'] = volume_sma_short
-        indicators['volume_sma_medium'] = volume_sma_medium
-        indicators['volume_sma_long'] = volume_sma_long
-
-        latest_volume = volume_usd_series.iloc[-1] if not volume_usd_series.empty else np.nan
-        indicators['volume_ratio_short'] = (latest_volume / volume_sma_short) if pd.notna(volume_sma_short) and volume_sma_short != 0 else np.nan
-        indicators['volume_ratio_medium'] = (latest_volume / volume_sma_medium) if pd.notna(volume_sma_medium) and volume_sma_medium != 0 else np.nan
-        indicators['volume_ratio_long'] = (latest_volume / volume_sma_long) if pd.notna(volume_sma_long) and volume_sma_long != 0 else np.nan
-
-        # Momentum and rate of change
-        momentum_short, roc_short = compute_momentum(short_window)
-        momentum_medium, roc_medium = compute_momentum(medium_window)
-        momentum_long, roc_long = compute_momentum(long_window)
-        indicators['momentum_short'] = momentum_short
-        indicators['momentum_medium'] = momentum_medium
-        indicators['momentum_long'] = momentum_long
-        indicators['roc_short'] = roc_short
-        indicators['roc_medium'] = roc_medium
-        indicators['roc_long'] = roc_long
-
-        # Support and resistance
-        indicators['support_short'] = tail(low_series, short_window).min()
-        indicators['support_medium'] = tail(low_series, medium_window).min()
-        indicators['support_long'] = tail(low_series, long_window).min()
-        indicators['resistance_short'] = tail(high_series, short_window).max()
-        indicators['resistance_medium'] = tail(high_series, medium_window).max()
-        indicators['resistance_long'] = tail(high_series, long_window).max()
-
-        for column, value in indicators.items():
+        for column, value in zip(_INDICATOR_KEYS, indicator_values):
             df.at[last_idx, column] = value
     
     def _initialize_extremes(self, timeframe: int):
