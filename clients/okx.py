@@ -341,8 +341,8 @@ class OKXClient:
             async with session.ws_connect(endpoint) as ws:
                 await loop.create_task(self._login(ws))
                 await asyncio.sleep(3)
-                # if connection_type == 'candles':
-                #     await loop.create_task(self._subscribe_candles(ws))
+                if connection_type == 'candles':
+                    await loop.create_task(self._subscribe_candles(ws))
                 # elif connection_type == 'public_trades':
                 #     await loop.create_task(self._subscribe_public_trades(ws))
                 if connection_type == 'orderbook':
@@ -372,8 +372,8 @@ class OKXClient:
                 return
         elif obj.get('arg'):
             channel = obj['arg']['channel']
-            # if channel.startswith('candle'):
-            #     await self._update_candles(obj, loop)
+            if channel.startswith('candle'):
+                await self._update_candles(obj, loop)
             if channel == 'orders':
                 await self._update_orders(obj, loop)
             elif channel == 'account':
@@ -399,6 +399,14 @@ class OKXClient:
             # self.print(f"\nLOCAL candle ts: {time_now}")
             # self.print(f"Last candle ts: {self.last_candle_ts}")
             self.last_candle_ts = time_now
+            self.print(f"\nLOCAL candle {candle[0]}:")
+            self.print(f"open: {self.local_candle[1]}")
+            self.print(f"close: {self.local_candle[4]}")
+            self.print(f"high: {self.local_candle[2]}")
+            self.print(f"low: {self.local_candle[3]}")
+            self.print(f"volume: {self.local_candle[5]}")
+            self.print(f"volume_coin: {self.local_candle[6]}")
+            self.print(f"volume_usd: {self.local_candle[7]}\n")
             # self.print(f"new candle last update: {time_now_ms}")
             # for key, value in self.local_candle.items():
             #     self.print(f"{key}: {value}")
@@ -494,15 +502,14 @@ class OKXClient:
             if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
                 self.candles[0] = Candle(candle)
             else:
-                self.print(f"\nWS original candle {candle[0]}:")
+                self.print(f"\nWS candle {candle[0]}:")
                 self.print(f"open: {candle[1]}")
                 self.print(f"close: {candle[4]}")
                 self.print(f"high: {candle[2]}")
                 self.print(f"low: {candle[3]}")
                 self.print(f"volume: {candle[5]}")
                 self.print(f"volume_coin: {candle[6]}")
-                self.print(f"volume_usd: {candle[7]}")
-                self.print(f"timestamp: {candle[0]}\n")
+                self.print(f"volume_usd: {candle[7]}\n")
                 candles_diff = self._to_ms(candle[0]) - self._to_ms(self.candles[0].timestamp)
                 if candles_diff > 1000:
                     loop.create_task(self.telegram.async_send_message(f"Candles pause: {candles_diff / 1000} sec", TG_Groups.Alerts))
@@ -515,10 +522,10 @@ class OKXClient:
                 new = True
             # self.print(f"{self.get_current_price()=}")
             # self.print(f"{self.unpack_prediction(self.last_prediction)}\n")
-            if self.bot and new:
-                # if new:
-                #     self.print(f"{self.unpack_prediction(self.last_prediction)}")
-                await self.bot.count_order_web(Candle(candle))
+            # if self.bot and new:
+            #     # if new:
+            #     #     self.print(f"{self.unpack_prediction(self.last_prediction)}")
+            #     await self.bot.count_order_web(Candle(candle))
                 # await asyncio.sleep(0)
 
     @try_exc_async
@@ -1096,11 +1103,11 @@ class OKXClient:
                                                                   self.WS_PRV])
         wst_private.daemon = True
         wst_private.start()
-        # wst_candles = threading.Thread(target=self._run_ws, args=['candles', 
-        #                                                           asyncio.new_event_loop(), 
-        #                                                           self.WS_CND])
-        # wst_candles.daemon = True
-        # wst_candles.start()
+        wst_candles = threading.Thread(target=self._run_ws, args=['candles', 
+                                                                  asyncio.new_event_loop(), 
+                                                                  self.WS_CND])
+        wst_candles.daemon = True
+        wst_candles.start()
         # wst_public_trades = threading.Thread(target=self._run_ws, args=['public_trades', 
         #                                                           asyncio.new_event_loop(), 
         #                                                           self.WS_PBL])
