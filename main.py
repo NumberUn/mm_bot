@@ -738,7 +738,7 @@ class MMBot:
         
         # Place regular orders in batches
         while orders_to_place:
-            request_id = self.client.id_generator(size=10)
+            request_id = self.client.id_generator(size=4)
             chunk = orders_to_place[:20]
             orders_to_place = orders_to_place[20:]
             # self.print(f"Sent request {request_id}")
@@ -751,7 +751,7 @@ class MMBot:
                     # self.print(f"Response: {response}")
                     self.batch_orders_response.update(response)
                 except:
-                    time.sleep(0.0001)
+                    await asyncio.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
                 # await asyncio.sleep(0.0001)
             # self.print(f"Time: {time.time() - time_start}")
@@ -761,7 +761,7 @@ class MMBot:
         self.update_new_orders(response_place, context='place')
 
         while orders_to_change:
-            request_id = self.client.id_generator(size=10)
+            request_id = self.client.id_generator(size=4)
             chunk = orders_to_change[:20]
             orders_to_change = orders_to_change[20:]
             # self.print(f"Sent request {request_id} at: {time.time()}")
@@ -773,7 +773,7 @@ class MMBot:
                     # self.print(f"Response: {response}")
                     self.batch_orders_response.update(response)
                 except:
-                    time.sleep(0.0001)
+                    await asyncio.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
             self.print(f"Got response {request_id}")
             response_change.extend(data)
