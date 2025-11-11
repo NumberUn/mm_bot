@@ -894,25 +894,25 @@ class PredictionModule:
         # self.candles_df = self.candles_df.sort_index()
         # Add the new candle to the main DataFrame without resorting
         # time_start = time.time()
-        if self.dataframe.empty:
-            self.dataframe = pd.concat([self.dataframe, new_row], copy=False)
+        if self.candles_df.empty:
+            self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
         else:
             # new_index = new_row.index[0]
-            # if new_index <= self.dataframe.index[-1]:
+            # if new_index <= self.candles_df.index[-1]:
             #     self.print(f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.dataframe.index[-1]}). Appending without resort.")
-            self.dataframe = pd.concat([self.dataframe, new_row], copy=False)
+            self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
         # self.print(f"Extend self.dataframe with candle time: {time.time() - time_start}")
         # Keep only the required lookback window plus the latest candle
         self.updates_num += 1
         if self.updates_num >= 300:
             self.updates_num = 0
             max_rows = self.lookback_size + 1
-            self.dataframe = self.dataframe.iloc[-max_rows:]
+            self.candles_df = self.candles_df.iloc[-max_rows:]
 
         # Print last few rows for visibility
-        # tail_size = min(5, len(self.dataframe))
-        # columns_to_print = [col for col in ['open', 'high', 'low', 'close', 'volume', 'volume_coin', 'volume_usd'] if col in self.dataframe.columns]
-        # snapshot = self.dataframe[columns_to_print].tail(tail_size) if columns_to_print else self.dataframe.tail(tail_size)
+        # tail_size = min(5, len(self.candles_df))
+        # columns_to_print = [col for col in ['open', 'high', 'low', 'close', 'volume', 'volume_coin', 'volume_usd'] if col in self.candles_df.columns]
+        # snapshot = self.candles_df[columns_to_print].tail(tail_size) if columns_to_print else self.candles_df.tail(tail_size)
         # self.print("Latest candles (oldest first in window):")
         # self.print(snapshot.to_string())
         
@@ -923,14 +923,14 @@ class PredictionModule:
         # self.print(self.dataframe.tail(1).to_string())
         # self.print("=" * 80)
         # time_start = time.time()
-        self._update_indicators_for_last_row_pandas(self.dataframe)
+        self._update_indicators_for_last_row_pandas(self.candles_df)
         # self.print(f"Update indicators for last row time: {time.time() - time_start}")
-        self.print(self.dataframe.tail(3).to_string())
+        self.print(self.candles_df.tail(3).to_string())
         # self.print("=" * 80)
         # time_start = time.time()
-        # self._update_indicators_for_last_row_numba(self.dataframe)
+        # self._update_indicators_for_last_row_numba(self.candles_df)
         # self.print(f"Update indicators for last row numba time: {time.time() - time_start}")
-        # self.print(self.dataframe.tail(1).to_string())
+        # self.print(self.candles_df.tail(1).to_string())
         # self.print("=" * 80)
         # Remove any duplicates, keeping the last (newest) occurrence
         # self.candles_df = self.candles_df[~self.candles_df.index.duplicated(keep='last')]
