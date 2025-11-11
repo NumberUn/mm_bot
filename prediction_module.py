@@ -10,363 +10,6 @@ import math
 import time
 import traceback
 
-try:
-    from numba import njit  # type: ignore
-    _NUMBA_AVAILABLE = True
-except ImportError:  # pragma: no cover - fallback when numba missing
-    _NUMBA_AVAILABLE = False
-
-    def njit(*args, **kwargs):
-        if args and callable(args[0]) and not kwargs:
-            return args[0]
-
-        def decorator(func):
-            return func
-
-        return decorator
-
-
-_INDICATOR_KEYS = [
-    'sma_short', 'sma_medium', 'sma_long',
-    'ema_short', 'ema_medium', 'ema_long',
-    'macd', 'macd_signal', 'macd_histogram',
-    'rsi_short', 'rsi_medium', 'rsi_long',
-    'bb_middle_short', 'bb_upper_short', 'bb_lower_short', 'bb_width_short',
-    'bb_middle_medium', 'bb_upper_medium', 'bb_lower_medium', 'bb_width_medium',
-    'bb_middle_long', 'bb_upper_long', 'bb_lower_long', 'bb_width_long',
-    'atr_short', 'atr_medium', 'atr_long',
-    'volume_sma_short', 'volume_sma_medium', 'volume_sma_long',
-    'volume_ratio_short', 'volume_ratio_medium', 'volume_ratio_long',
-    'momentum_short', 'momentum_medium', 'momentum_long',
-    'roc_short', 'roc_medium', 'roc_long',
-    'support_short', 'support_medium', 'support_long',
-    'resistance_short', 'resistance_medium', 'resistance_long',
-]
-
-
-@njit(cache=True)
-def _nanmean_last(arr: np.ndarray, count: int) -> float:
-    n = arr.shape[0]
-    if n == 0 or count <= 0:
-        return np.nan
-    if count > n:
-        count = n
-    start = n - count
-    total = 0.0
-    valid = 0
-    for i in range(start, n):
-        value = arr[i]
-        if not np.isnan(value):
-            total += value
-            valid += 1
-    if valid == 0:
-        return np.nan
-    return total / valid
-
-
-@njit(cache=True)
-def _nanmin_last(arr: np.ndarray, count: int) -> float:
-    n = arr.shape[0]
-    if n == 0 or count <= 0:
-        return np.nan
-    if count > n:
-        count = n
-    start = n - count
-    found = False
-    min_value = 0.0
-    for i in range(start, n):
-        value = arr[i]
-        if not np.isnan(value):
-            if not found or value < min_value:
-                min_value = value
-                found = True
-    if not found:
-        return np.nan
-    return min_value
-
-
-@njit(cache=True)
-def _nanmax_last(arr: np.ndarray, count: int) -> float:
-    n = arr.shape[0]
-    if n == 0 or count <= 0:
-        return np.nan
-    if count > n:
-        count = n
-    start = n - count
-    found = False
-    max_value = 0.0
-    for i in range(start, n):
-        value = arr[i]
-        if not np.isnan(value):
-            if not found or value > max_value:
-                max_value = value
-                found = True
-    if not found:
-        return np.nan
-    return max_value
-
-
-@njit(cache=True)
-def _nanstd_last(arr: np.ndarray, count: int) -> float:
-    n = arr.shape[0]
-    if n == 0 or count <= 0:
-        return np.nan
-    if count > n:
-        count = n
-    start = n - count
-    total = 0.0
-    valid = 0
-    for i in range(start, n):
-        value = arr[i]
-        if not np.isnan(value):
-            total += value
-            valid += 1
-    if valid == 0:
-        return np.nan
-    mean = total / valid
-    if valid <= 1:
-        return 0.0
-    var = 0.0
-    for i in range(start, n):
-        value = arr[i]
-        if not np.isnan(value):
-            diff = value - mean
-            var += diff * diff
-    var /= (valid - 1)
-    return math.sqrt(var)
-
-
-@njit(cache=True)
-def _ema_update(last_value: float, span: int, prev_ema: float, fallback_mean: float) -> float:
-    if span <= 0 or np.isnan(last_value):
-        return np.nan
-    alpha = 2.0 / (span + 1.0)
-    base = prev_ema
-    if np.isnan(base):
-        base = fallback_mean
-    if np.isnan(base):
-        base = last_value
-    return alpha * last_value + (1.0 - alpha) * base
-
-
-@njit(cache=True)
-def _macd_signal_update(macd_value: float, signal_window: int, prev_signal: float) -> float:
-    if signal_window <= 0 or np.isnan(macd_value):
-        return np.nan
-    alpha = 2.0 / (signal_window + 1.0)
-    base = prev_signal
-    if np.isnan(base):
-        base = macd_value
-    return alpha * macd_value + (1.0 - alpha) * base
-
-
-@njit(cache=True)
-def _compute_rsi_value(close: np.ndarray, window: int) -> float:
-    n = close.shape[0]
-    if n < 2 or window <= 0:
-        return np.nan
-    window_plus_one = window + 1
-    if window_plus_one > n:
-        window_plus_one = n
-    start = n - window_plus_one
-    prev = close[start]
-    gains_sum = 0.0
-    losses_sum = 0.0
-    valid = 0
-    for i in range(start + 1, n):
-        current = close[i]
-        if np.isnan(current) or np.isnan(prev):
-            prev = current
-            continue
-        delta = current - prev
-        if delta > 0.0:
-            gains_sum += delta
-        elif delta < 0.0:
-            losses_sum += -delta
-        valid += 1
-        prev = current
-    if valid == 0:
-        return 50.0
-    avg_gain = gains_sum / valid
-    avg_loss = losses_sum / valid
-    if avg_loss == 0.0:
-        return 100.0 if avg_gain > 0.0 else 50.0
-    if avg_gain == 0.0:
-        return 0.0
-    rs = avg_gain / avg_loss
-    return 100.0 - (100.0 / (1.0 + rs))
-
-
-@njit(cache=True)
-def _compute_bollinger_values(close: np.ndarray, window: int):
-    middle = _nanmean_last(close, window)
-    if np.isnan(middle):
-        return middle, middle, middle, np.nan
-    std = _nanstd_last(close, window)
-    if np.isnan(std):
-        return middle, middle, middle, np.nan
-    upper = middle + (std * 2.0)
-    lower = middle - (std * 2.0)
-    width = np.nan
-    if middle != 0.0:
-        width = (upper - lower) / middle
-    return middle, upper, lower, width
-
-
-@njit(cache=True)
-def _compute_atr_value(high: np.ndarray, low: np.ndarray, close: np.ndarray, window: int) -> float:
-    n = close.shape[0]
-    if n < 2 or window <= 0:
-        return np.nan
-    slice_len = window + 1
-    if slice_len > n:
-        slice_len = n
-    start = n - slice_len
-    tr_sum = 0.0
-    count = 0
-    for i in range(start + 1, n):
-        hi = high[i]
-        lo = low[i]
-        prev_close = close[i - 1]
-        if np.isnan(hi) or np.isnan(lo) or np.isnan(prev_close):
-            continue
-        high_low = hi - lo
-        high_prev = abs(hi - prev_close)
-        low_prev = abs(lo - prev_close)
-        tr = high_low
-        if high_prev > tr:
-            tr = high_prev
-        if low_prev > tr:
-            tr = low_prev
-        tr_sum += tr
-        count += 1
-    if count == 0:
-        return np.nan
-    return tr_sum / count
-
-
-@njit(cache=True)
-def _compute_momentum_values(close: np.ndarray, window: int):
-    n = close.shape[0]
-    if window <= 0 or n <= window:
-        return np.nan, np.nan
-    current = close[n - 1]
-    past = close[n - window - 1]
-    if np.isnan(current) or np.isnan(past):
-        return np.nan, np.nan
-    momentum = current - past
-    roc = np.nan
-    if past != 0.0:
-        roc = momentum / past
-    return momentum, roc
-
-
-@njit(cache=True)
-def _compute_indicator_values(
-    close: np.ndarray,
-    high: np.ndarray,
-    low: np.ndarray,
-    volume: np.ndarray,
-    short_window: int,
-    medium_window: int,
-    long_window: int,
-    macd_signal_window: int,
-    prev_ema_short: float,
-    prev_ema_medium: float,
-    prev_ema_long: float,
-    prev_macd_signal: float,
-) -> np.ndarray:
-    result = np.empty(42, dtype=np.float64)
-    for i in range(result.shape[0]):
-        result[i] = np.nan
-
-    if close.shape[0] == 0:
-        return result
-
-    last_close = close[close.shape[0] - 1]
-
-    sma_short = _nanmean_last(close, short_window)
-    sma_medium = _nanmean_last(close, medium_window)
-    sma_long = _nanmean_last(close, long_window)
-
-    ema_short = _ema_update(last_close, short_window, prev_ema_short, sma_short)
-    ema_medium = _ema_update(last_close, medium_window, prev_ema_medium, sma_medium)
-    ema_long = _ema_update(last_close, long_window, prev_ema_long, sma_long)
-
-    macd_value = np.nan
-    if not np.isnan(ema_medium) and not np.isnan(ema_long):
-        macd_value = ema_medium - ema_long
-    macd_signal = _macd_signal_update(macd_value, macd_signal_window, prev_macd_signal)
-    macd_hist = np.nan
-    if not np.isnan(macd_value) and not np.isnan(macd_signal):
-        macd_hist = macd_value - macd_signal
-
-    rsi_short = _compute_rsi_value(close, short_window)
-    rsi_medium = _compute_rsi_value(close, medium_window)
-    rsi_long = _compute_rsi_value(close, long_window)
-
-    bb_middle_short, bb_upper_short, bb_lower_short, bb_width_short = _compute_bollinger_values(close, short_window)
-    bb_middle_medium, bb_upper_medium, bb_lower_medium, bb_width_medium = _compute_bollinger_values(close, medium_window)
-    bb_middle_long, bb_upper_long, bb_lower_long, bb_width_long = _compute_bollinger_values(close, long_window)
-
-    atr_short = _compute_atr_value(high, low, close, short_window)
-    atr_medium = _compute_atr_value(high, low, close, medium_window)
-    atr_long = _compute_atr_value(high, low, close, long_window)
-
-    volume_sma_short = _nanmean_last(volume, short_window)
-    volume_sma_medium = _nanmean_last(volume, medium_window)
-    volume_sma_long = _nanmean_last(volume, long_window)
-
-    latest_volume = np.nan
-    if volume.shape[0] > 0:
-        latest_volume = volume[volume.shape[0] - 1]
-
-    volume_ratio_short = np.nan
-    if not np.isnan(latest_volume) and not np.isnan(volume_sma_short) and volume_sma_short != 0.0:
-        volume_ratio_short = latest_volume / volume_sma_short
-
-    volume_ratio_medium = np.nan
-    if not np.isnan(latest_volume) and not np.isnan(volume_sma_medium) and volume_sma_medium != 0.0:
-        volume_ratio_medium = latest_volume / volume_sma_medium
-
-    volume_ratio_long = np.nan
-    if not np.isnan(latest_volume) and not np.isnan(volume_sma_long) and volume_sma_long != 0.0:
-        volume_ratio_long = latest_volume / volume_sma_long
-
-    momentum_short, roc_short = _compute_momentum_values(close, short_window)
-    momentum_medium, roc_medium = _compute_momentum_values(close, medium_window)
-    momentum_long, roc_long = _compute_momentum_values(close, long_window)
-
-    support_short = _nanmin_last(low, short_window)
-    support_medium = _nanmin_last(low, medium_window)
-    support_long = _nanmin_last(low, long_window)
-
-    resistance_short = _nanmax_last(high, short_window)
-    resistance_medium = _nanmax_last(high, medium_window)
-    resistance_long = _nanmax_last(high, long_window)
-
-    values = (
-        sma_short, sma_medium, sma_long,
-        ema_short, ema_medium, ema_long,
-        macd_value, macd_signal, macd_hist,
-        rsi_short, rsi_medium, rsi_long,
-        bb_middle_short, bb_upper_short, bb_lower_short, bb_width_short,
-        bb_middle_medium, bb_upper_medium, bb_lower_medium, bb_width_medium,
-        bb_middle_long, bb_upper_long, bb_lower_long, bb_width_long,
-        atr_short, atr_medium, atr_long,
-        volume_sma_short, volume_sma_medium, volume_sma_long,
-        volume_ratio_short, volume_ratio_medium, volume_ratio_long,
-        momentum_short, momentum_medium, momentum_long,
-        roc_short, roc_medium, roc_long,
-        support_short, support_medium, support_long,
-        resistance_short, resistance_medium, resistance_long,
-    )
-
-    for i in range(result.shape[0]):
-        result[i] = values[i]
-
-    return result
-
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
 settings = config['SETTINGS']
@@ -582,13 +225,12 @@ class PredictionModule:
         # Fill NaN values with reasonable defaults
         df = df.bfill()
     
-    def _update_indicators_for_last_row_pandas(self, df: pd.DataFrame | None = None):
-        """Legacy pandas-based indicator update for benchmarking/debugging."""
-        if df is None:
-            df = self.candles_df
-        if df is None or df.empty:
+    def _update_indicators_for_last_row(self):
+        """Update technical indicators only for the latest candle"""
+        if self.candles_df.empty:
             return
 
+        df = self.candles_df
         last_idx = df.index[-1]
 
         short_window = self.indicators_params['short']
@@ -758,70 +400,6 @@ class PredictionModule:
 
         for column, value in indicators.items():
             df.at[last_idx, column] = value
-
-    def _update_indicators_for_last_row_numba(self, df: pd.DataFrame | None = None):
-        """Optimised indicator update using numba-accelerated helpers."""
-        if df is None:
-            df = self.candles_df
-        if df is None or df.empty:
-            return
-
-        last_idx = df.index[-1]
-
-        short_window = int(self.indicators_params['short'])
-        medium_window = int(self.indicators_params['medium'])
-        long_window = int(self.indicators_params['long'])
-        macd_signal_window = int(self.indicators_params['macd_signal'])
-
-        close_np = np.ascontiguousarray(df['close'].to_numpy(dtype=np.float64, copy=False))
-        high_np = np.ascontiguousarray(df['high'].to_numpy(dtype=np.float64, copy=False))
-        low_np = np.ascontiguousarray(df['low'].to_numpy(dtype=np.float64, copy=False))
-
-        if 'volume_usd' in df.columns:
-            volume_values = df['volume_usd'].to_numpy(dtype=np.float64, copy=False)
-        else:
-            volume_values = np.full_like(close_np, np.nan)
-        volume_np = np.ascontiguousarray(volume_values)
-
-        def _prev_value(column: str) -> float:
-            if column in df.columns and len(df) > 1:
-                prev_raw = df[column].iloc[-2]
-                if pd.notna(prev_raw):
-                    try:
-                        return float(prev_raw)
-                    except (TypeError, ValueError):
-                        return np.nan
-            return np.nan
-
-        prev_ema_short = _prev_value('ema_short')
-        prev_ema_medium = _prev_value('ema_medium')
-        prev_ema_long = _prev_value('ema_long')
-        prev_macd_signal = _prev_value('macd_signal')
-
-        indicator_values = _compute_indicator_values(
-            close_np,
-            high_np,
-            low_np,
-            volume_np,
-            short_window,
-            medium_window,
-            long_window,
-            macd_signal_window,
-            prev_ema_short,
-            prev_ema_medium,
-            prev_ema_long,
-            prev_macd_signal,
-        )
-
-        for column, value in zip(_INDICATOR_KEYS, indicator_values):
-            df.at[last_idx, column] = value
-
-    def _update_indicators_for_last_row(self, df: pd.DataFrame | None = None):
-        """Dispatch to the best available indicator updater."""
-        # if _NUMBA_AVAILABLE:
-        #     self._update_indicators_for_last_row_numba(df)
-        # else:
-        self._update_indicators_for_last_row_pandas(df)
     
     def _initialize_extremes(self, timeframe: int):
         """Initialize market extremes for normalization"""
@@ -885,6 +463,7 @@ class PredictionModule:
             # Fallback to robust conversion without forcing unit
             new_row['timestamp'] = pd.to_datetime(new_row['timestamp'], errors='coerce')
         new_row.set_index('timestamp', inplace=True)
+        
         # Align columns with existing dataframe so indicator columns are present
         # if not self.candles_df.empty:
         #     new_row = new_row.reindex(columns=self.candles_df.columns, fill_value=np.nan)
@@ -899,9 +478,9 @@ class PredictionModule:
         else:
             # new_index = new_row.index[0]
             # if new_index <= self.candles_df.index[-1]:
-            #     self.print(f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.dataframe.index[-1]}). Appending without resort.")
+            #     self.print(f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.candles_df.index[-1]}). Appending without resort.")
             self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
-        # self.print(f"Extend self.dataframe with candle time: {time.time() - time_start}")
+        # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
         # Keep only the required lookback window plus the latest candle
         self.updates_num += 1
         if self.updates_num >= 300:
@@ -918,20 +497,9 @@ class PredictionModule:
         
         # Calculate indicators only for the latest candle
         # time_start = time.time()
-        # self._add_technical_indicators(self.dataframe)
-        # self.print(f"Recalculate all technical indicators time: {time.time() - time_start}")
-        # self.print(self.dataframe.tail(1).to_string())
-        # self.print("=" * 80)
-        # time_start = time.time()
-        self._update_indicators_for_last_row_pandas(self.candles_df)
-        # self.print(f"Update indicators for last row time: {time.time() - time_start}")
-        self.print(self.candles_df.tail(3).to_string())
-        # self.print("=" * 80)
-        # time_start = time.time()
-        # self._update_indicators_for_last_row_numba(self.candles_df)
-        # self.print(f"Update indicators for last row numba time: {time.time() - time_start}")
-        # self.print(self.candles_df.tail(1).to_string())
-        # self.print("=" * 80)
+        self._update_indicators_for_last_row()
+        # self.print(f"Add technical indicators time: {time.time() - time_start}")
+
         # Remove any duplicates, keeping the last (newest) occurrence
         # self.candles_df = self.candles_df[~self.candles_df.index.duplicated(keep='last')]
         # Debug: self.Print last 10 rows after extending DataFrame
@@ -939,57 +507,7 @@ class PredictionModule:
         # self.print("Last 10 rows after extending DataFrame (oldest first):")
         # self.print(self.candles_df.tail(3).to_string())
         # self.print("=" * 80)
-        # return self.dataframe
-
-    def benchmark_indicator_update_methods(
-        self,
-        repeats: int = 10,
-        warmup: int = 1,
-        log_results: bool = True,
-    ) -> Dict[str, float]:
-        """
-        Compare pandas vs numba-based indicator updates on a copy of the dataframe.
-
-        Returns a mapping of method name -> average execution time in seconds.
-        """
-        if self.candles_df.empty:
-            raise ValueError("Cannot benchmark indicator updates on an empty dataframe.")
-
-        baseline_df = self.candles_df.copy(deep=True)
-        missing_columns = [col for col in _INDICATOR_KEYS if col not in baseline_df.columns]
-        if missing_columns:
-            self._add_technical_indicators(baseline_df)
-
-        timings: Dict[str, float] = {}
-        methods = {
-            'pandas': self._update_indicators_for_last_row_pandas,
-        }
-        if _NUMBA_AVAILABLE:
-            methods['numba'] = self._update_indicators_for_last_row_numba
-
-        for name, method in methods.items():
-            df_under_test = baseline_df.copy(deep=True)
-            for _ in range(max(0, warmup)):
-                method(df_under_test)
-
-            if repeats <= 0:
-                timings[name] = float('nan')
-                continue
-
-            start = time.perf_counter()
-            for _ in range(repeats):
-                method(df_under_test)
-            elapsed = time.perf_counter() - start
-            average = elapsed / repeats
-            timings[name] = average
-
-            if log_results:
-                self.print(
-                    f"Benchmark [{name}]: {average * 1_000:.3f} ms "
-                    f"(repeats={repeats}, warmup={warmup})"
-                )
-
-        return timings
+        return self.candles_df
     
     def predict(self, candle: Candle = None) -> PredictionResult:
         """
