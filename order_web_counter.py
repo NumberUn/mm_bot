@@ -74,6 +74,7 @@ class OrderWebCounter:
         self.expand_pos_treshold = float(settings['EXPAND_POS_TRESHOLD'])
         self.expand_position_multiplier = float(settings['EXPAND_POS_MULTIPLIER'])
         self.new_web_position_treshold = float(settings['NEW_WEB_POS_TRESHOLD'])
+        self.similar_counts_treshold = int(settings['SIMILAR_COUNTS_TRESHOLD'])
         self.last_executed_client_id = None
         self.similar_counts = 0
 
@@ -651,9 +652,9 @@ class OrderWebCounter:
                         self.first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
                         self.first_ask_price = last_executed_order.price * (1 + params['ask_spread'])
                     self.similar_counts = 0
-        if self.first_bid_price == 0 and self.first_ask_price == 0 or self.similar_counts > 100:
-            self.first_bid_price = current_price * (1 - params['profit_spread'] / 2)
-            self.first_ask_price = current_price * (1 + params['profit_spread'] / 2)
+        if self.first_bid_price == 0 and self.first_ask_price == 0 or self.similar_counts > self.similar_counts_treshold:
+            self.first_bid_price = current_price * (1 - params['bid_spread'] / 2)
+            self.first_ask_price = current_price * (1 + params['ask_spread'] / 2)
             self.similar_counts = 0
         self.similar_counts += 1
         taker_fee_bid = False
