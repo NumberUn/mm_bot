@@ -59,7 +59,7 @@ class OKXClient:
         self.cancel_all_orders()
         self.orders = self._get_all_orders()
         self.restart_ws = False
-        self.order_loop = asyncio.new_event_loop()
+        self.order_loop = uvloop.new_event_loop()
         self.timeframe = int(settings['TIMEFRAME'])
         self.request_ids = dict()
         self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0]
@@ -341,8 +341,8 @@ class OKXClient:
             async with session.ws_connect(endpoint) as ws:
                 await loop.create_task(self._login(ws))
                 await asyncio.sleep(1)
-                if connection_type == 'candles':
-                    await loop.create_task(self._subscribe_candles(ws))
+                # if connection_type == 'candles':
+                #     await loop.create_task(self._subscribe_candles(ws))
                 # elif connection_type == 'public_trades':
                 #     await loop.create_task(self._subscribe_public_trades(ws))
                 if connection_type == 'orderbook':
@@ -1104,7 +1104,7 @@ class OKXClient:
         self.queue = queue
         self.queue_response = queue_response
         wst_private = threading.Thread(target=self._run_ws, args=['private', 
-                                                                  asyncio.new_event_loop(), 
+                                                                  uvloop.new_event_loop(), 
                                                                   self.WS_PRV])
         wst_private.daemon = True
         wst_private.start()
@@ -1119,7 +1119,7 @@ class OKXClient:
         # wst_public_trades.daemon = True
         # wst_public_trades.start()
         wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
-                                                                  asyncio.new_event_loop(), 
+                                                                  uvloop.new_event_loop(), 
                                                                   self.WS_PBL])
         wst_orderbook.daemon = True
         wst_orderbook.start()
