@@ -1161,8 +1161,13 @@ class OKXClient:
                 "sz": round(order.size * contract_value, 2),
                 "px": order.price
             })
-        # try:
-        await ws.send_json(msg)
+        try:
+            await ws.send_json(msg)
+        except Exception as e:
+            traceback.print_exc()
+            queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
+            self.restart_ws = True
+            return
         response = await ws.receive()
         response = json.loads(response.data)
         # except Exception as e:
@@ -1194,8 +1199,13 @@ class OKXClient:
                 "newPx": str(order.price),
                 "newSz": str(sz_body)
             })
-        # try:
-        await ws.send_json(msg)
+        try:
+            await ws.send_json(msg)
+        except Exception as e:
+            traceback.print_exc()
+            queue_response.put_nowait({request_id: [{'sCode': '51000'}]})
+            self.restart_ws = True
+            return
         response = await ws.receive()
         response = json.loads(response.data)
         # except Exception as e:
