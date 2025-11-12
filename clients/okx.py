@@ -64,6 +64,7 @@ class OKXClient:
         self.request_ids = dict()
         self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0]
         self.last_candle_ts = int(time.time())
+        self.last_candle = self.local_candle.copy()
         if not lite_mode:
             if not candles:
                 fetched = None
@@ -341,11 +342,11 @@ class OKXClient:
             async with session.ws_connect(endpoint) as ws:
                 await loop.create_task(self._login(ws))
                 await asyncio.sleep(0.1)
-                # if connection_type == 'candles':
-                #     await loop.create_task(self._subscribe_candles(ws))
+                if connection_type == 'candles':
+                    await loop.create_task(self._subscribe_candles(ws))
                 # elif connection_type == 'public_trades':
                 #     await loop.create_task(self._subscribe_public_trades(ws))
-                if connection_type == 'orderbook':
+                elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
                     await loop.create_task(self._subscribe_public_trades(ws))
                     loop.create_task(self._update_new_candle())
@@ -372,9 +373,9 @@ class OKXClient:
                 return
         elif obj.get('arg'):
             channel = obj['arg']['channel']
-            # if channel.startswith('candle'):
-            #     await self._update_candles(obj, loop)
-            if channel == 'orders':
+            if channel.startswith('candle'):
+                await self._update_candles(obj)
+            elif channel == 'orders':
                 await self._update_orders(obj, loop)
             elif channel == 'account':
                 await self._update_account(obj)
@@ -413,6 +414,7 @@ class OKXClient:
             # self.print(f"\n")
             # candle_to_count = Candle(new_candle)
             # self.candles.insert(0, candle_to_count)
+            self.last_candle = self.local_candle.copy()
             candle_to_count = Candle(self.local_candle)
             self.local_candle = [time_now * 1000,
                                 self.local_candle[4],
@@ -494,37 +496,52 @@ class OKXClient:
             return int(pd.to_datetime(ts).timestamp() * 1000)
 
     @try_exc_async
-    async def _update_candles(self, obj, loop):
+    async def _update_candles(self, obj):
         # last_ts = self.candles[0].timestamp
         if not obj['data']:
-            self.print(f"No data in update_candles {obj=}")
+            # self.print(f"No data in update_candles {obj=}")
             return
         for candle in obj['data']:
-            self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec")
-
+            # self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec")
+            alert_message = f"Candles not matching: \nws:\n{candle}\nlocal:\n{self.last_candle}"
+            if self.last_candle[0] != candle[0]:
+                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+            elif round(self.last_candle[1], 2) != round(candle[1], 2):
+                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+            elif round(self.last_candle[2], 2) != round(candle[2], 2):
+                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+            elif round(self.last_candle[3], 2) != round(candle[3], 2):
+                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+            elif round(self.last_candle[4], 2) != round(candle[4], 2):
+                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+            elif round(self.last_candle[5], 2) != round(candle[5], 2):
+                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+            elif round(self.last_candle[6], 2) != round(candle[6], 2):
+                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+            elif round(self.last_candle[7], 2) != round(candle[7], 2):
+                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
-            new = False
-            if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
-                self.candles[0] = Candle(candle)
-            else:
-                self.print(f"\nWS candle {candle[0]}:")
-                self.print(f"open: {candle[1]}")
-                self.print(f"close: {candle[4]}")
-                self.print(f"high: {candle[2]}")
-                self.print(f"low: {candle[3]}")
-                self.print(f"volume: {candle[5]}")
-                self.print(f"volume_coin: {candle[6]}")
-                self.print(f"volume_usd: {candle[7]}\n")
-                candles_diff = self._to_ms(candle[0]) - self._to_ms(self.candles[0].timestamp)
-                if candles_diff > 1000:
-                    loop.create_task(self.telegram.async_send_message(f"Candles pause: {candles_diff / 1000} sec", TG_Groups.Alerts))
-                    await asyncio.sleep(0)
-                self.candles.insert(0, Candle(candle))
-                # self.print(f"{self.candles[0].timestamp=}")
-                # self.print(f"{self.candles[0].volume=}")
-                # self.print(f"{self.candles[0].open=}")
-                # self.print(f"{self.candles[0].close=}\n")
-                new = True
+            # if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
+            #     self.candles[0] = Candle(candle)
+            # else:
+            #     # self.print(f"\nWS candle {candle[0]}:")
+            #     # self.print(f"open: {candle[1]}")
+            #     # self.print(f"close: {candle[4]}")
+            #     # self.print(f"high: {candle[2]}")
+            #     # self.print(f"low: {candle[3]}")
+            #     # self.print(f"volume: {candle[5]}")
+            #     # self.print(f"volume_coin: {candle[6]}")
+            #     # self.print(f"volume_usd: {candle[7]}\n")
+            #     candles_diff = self._to_ms(candle[0]) - self._to_ms(self.candles[0].timestamp)
+            #     if candles_diff > 1000:
+            #         loop.create_task(self.telegram.async_send_message(f"Candles pause: {candles_diff / 1000} sec", TG_Groups.Alerts))
+            #         await asyncio.sleep(0)
+            #     self.candles.insert(0, Candle(candle))
+            #     # self.print(f"{self.candles[0].timestamp=}")
+            #     # self.print(f"{self.candles[0].volume=}")
+            #     # self.print(f"{self.candles[0].open=}")
+            #     # self.print(f"{self.candles[0].close=}\n")
+            #     new = True
             # self.print(f"{self.get_current_price()=}")
             # self.print(f"{self.unpack_prediction(self.last_prediction)}\n")
             # if self.bot and new:
@@ -1123,11 +1140,11 @@ class OKXClient:
                                                                   self.WS_PRV])
         wst_private.daemon = True
         wst_private.start()
-        # wst_candles = threading.Thread(target=self._run_ws, args=['candles', 
-        #                                                           asyncio.new_event_loop(), 
-        #                                                           self.WS_CND])
-        # wst_candles.daemon = True
-        # wst_candles.start()
+        wst_candles = threading.Thread(target=self._run_ws, args=['candles', 
+                                                                  asyncio.new_event_loop(), 
+                                                                  self.WS_CND])
+        wst_candles.daemon = True
+        wst_candles.start()
         # wst_public_trades = threading.Thread(target=self._run_ws, args=['public_trades', 
         #                                                           asyncio.new_event_loop(), 
         #                                                           self.WS_PBL])
