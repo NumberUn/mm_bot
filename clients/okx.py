@@ -836,7 +836,7 @@ class OKXClient:
     @try_exc_async
     async def check_ghost_orders(self, ws, queue_response):
         valid_orders = [str(o.client_id) for o in self.bot.bid_orders + self.bot.ask_orders]
-        all_orders = self._get_all_orders()
+        all_orders = await self._get_all_orders_async()
         for order in all_orders.values():
             if order['client_id'] not in valid_orders:
                 await self.cancel_order(order['order_id'], None, ws, queue_response)
@@ -878,6 +878,22 @@ class OKXClient:
         headers = self.get_private_headers('GET', way)
         data = requests.get(url=self.BASE_URL + way, headers=headers).json()
         return self.unpack_all_orders(data)
+
+    @try_exc_async
+    async def _get_all_orders_async(self):
+        way = f'/api/v5/trade/orders-pending?{self.instrument["instrument_id"]}'
+        headers = self.get_private_headers('GET', way)
+        async with aiohttp.ClientSession() as session:
+            data = None
+            while not data:
+                try:
+                    async with session.get(url=self.BASE_URL + way, headers=headers) as response:
+                        data = await response.json()
+                        return self.unpack_all_orders(data)
+                except Exception as e:
+                    self.print(f"error get all orders: {e}")
+                    time.sleep(0.1)
+                    continue
 
     @try_exc_regular
     def get_order_status(self, order):
