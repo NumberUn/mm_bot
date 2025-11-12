@@ -507,7 +507,7 @@ class OKXClient:
             return
         for candle in obj['data']:
             # self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec")
-            alert_message = f"Candles not matching: \nws:\n{candle}\nlocal:\n{self.last_candle}"
+            alert_message = f"Candles not matching: \ntrades ping {self.last_trade_ping}\nws:\n{candle}\nlocal:\n{self.last_candle}"
             if self.last_candle[0] != int(candle[0]):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
             elif int(self.last_candle[1]) != int(float(candle[1])):
