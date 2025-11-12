@@ -340,7 +340,7 @@ class OKXClient:
         async with aiohttp.ClientSession() as session:
             async with session.ws_connect(endpoint) as ws:
                 await loop.create_task(self._login(ws))
-                await asyncio.sleep(1)
+                await asyncio.sleep(0.1)
                 # if connection_type == 'candles':
                 #     await loop.create_task(self._subscribe_candles(ws))
                 # elif connection_type == 'public_trades':
@@ -355,7 +355,7 @@ class OKXClient:
                     await loop.create_task(self._subscribe_account(ws))
                     await loop.create_task(self._subscribe_positions(ws))
                     await loop.create_task(self._subscribe_orders(ws))
-                await asyncio.sleep(1)
+                await asyncio.sleep(0.1)
                 loop.create_task(self._ping(ws))
                 async for msg in ws:
                     await self.process_ws_msg(msg, loop)
