@@ -62,7 +62,7 @@ class OKXClient:
         self.order_loop = uvloop.new_event_loop()
         self.timeframe = int(settings['TIMEFRAME'])
         self.request_ids = dict()
-        self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0]
+        self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0, 0]
         self.last_candle_ts = int(time.time())
         self.last_candle = self.local_candle.copy()
         self.last_trade_ping = 0
@@ -390,14 +390,14 @@ class OKXClient:
     @try_exc_async
     async def _update_new_candle(self):
         while True:
-            await asyncio.sleep(0.001)
+            await asyncio.sleep(0.002)
             await self._check_for_new_candle_end()
 
     @try_exc_async
     async def _check_for_new_candle_end(self):
         time_now_ms = time.time()
         time_now = int(time_now_ms)
-        if time_now_ms > self.last_candle_ts + 1 + self.last_trade_ping:
+        if time_now_ms > self.last_candle_ts + 1.003:
             # self.print(f"\nLOCAL candle ts: {time_now}")
             # self.print(f"Last candle ts: {self.last_candle_ts}")
             self.last_candle_ts = time_now
@@ -424,6 +424,7 @@ class OKXClient:
                                 self.local_candle[4],
                                 0,
                                 0,
+                                0,
                                 0
                                 ]
             if self.bot and self.local_candle[1] != 0:
@@ -437,7 +438,7 @@ class OKXClient:
         self.get_contract_value()
         for trade in obj['data']:
             ping = time.time() - float(trade['ts']) / 1000
-            self.print(f"public trades ping: {round(ping, 5)}")
+            # self.print(f"public trades ping: {round(ping, 5)}")
             self.last_trade_ping = ping
             px = float(trade['px'])
             sz = float(trade['sz'])
@@ -445,13 +446,13 @@ class OKXClient:
             sz_usd = sz_coin * px
             if self.local_candle[5] == 0:
                 self.local_candle[1] = px
-                self.local_candle[4] = px
                 self.local_candle[2] = px
                 self.local_candle[3] = px
             self.local_candle[5] += sz
             self.local_candle[6] += sz_coin
             self.local_candle[7] += sz_usd
             self.local_candle[4] = px
+            self.local_candle[8] += 1
             if px > self.local_candle[2]:
                 self.local_candle[2] = px
             if px < self.local_candle[3]:
