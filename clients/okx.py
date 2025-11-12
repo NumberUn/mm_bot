@@ -506,19 +506,19 @@ class OKXClient:
             alert_message = f"Candles not matching: \nws:\n{candle}\nlocal:\n{self.last_candle}"
             if self.last_candle[0] != int(candle[0]):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[1], 4) != round(float(candle[1]), 4):
+            elif round(self.last_candle[1], 1) != round(float(candle[1]), 1):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[2], 4) != round(float(candle[2]), 4):
+            elif round(self.last_candle[2], 1) != round(float(candle[2]), 1):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[3], 4) != round(float(candle[3]), 4):
+            elif round(self.last_candle[3], 1) != round(float(candle[3]), 1):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[4], 4) != round(float(candle[4]), 4):
+            elif round(self.last_candle[4], 1) != round(float(candle[4]), 1):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[5], 4) != round(float(candle[5]), 4):
+            elif round(self.last_candle[5], 1) != round(float(candle[5]), 1):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[6], 4) != round(float(candle[6]), 4):
+            elif round(self.last_candle[6], 1) != round(float(candle[6]), 1):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[7], 4) != round(float(candle[7]), 4):
+            elif round(self.last_candle[7], 1) != round(float(candle[7]), 1):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
             # if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
