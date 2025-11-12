@@ -65,6 +65,7 @@ class OKXClient:
         self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0]
         self.last_candle_ts = int(time.time())
         self.last_candle = self.local_candle.copy()
+        self.last_trade_ping = 0
         if not lite_mode:
             if not candles:
                 fetched = None
