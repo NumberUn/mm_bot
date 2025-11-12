@@ -390,7 +390,7 @@ class OKXClient:
     @try_exc_async
     async def _update_new_candle(self):
         while True:
-            await asyncio.sleep(0.002)
+            await asyncio.sleep(0.001)
             await self._check_for_new_candle_end()
 
     @try_exc_async
