@@ -506,15 +506,15 @@ class OKXClient:
         for candle in obj['data']:
             # self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec")
             alert_message = f"Candles not matching: \nws:\n{candle}\nlocal:\n{self.last_candle}"
-            if str(self.last_candle[0]) != candle[0]:
+            if self.last_candle[0] != int(candle[0]):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif str(round(self.last_candle[1], 1)) != candle[1]:
+            elif round(self.last_candle[1], 1) != round(float(candle[1]), 1):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif str(round(self.last_candle[2], 1)) != candle[2]:
+            elif round(self.last_candle[2], 1) != round(float(candle[2]), 1):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif str(round(self.last_candle[3], 1)) != candle[3]:
+            elif round(self.last_candle[3], 1) != round(float(candle[3]), 1):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif str(round(self.last_candle[4], 1)) != candle[4]:
+            elif round(self.last_candle[4], 1) != round(float(candle[4]), 1):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
             elif round(self.last_candle[5], 1) != round(float(candle[5]), 1):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
