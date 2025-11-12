@@ -504,21 +504,21 @@ class OKXClient:
         for candle in obj['data']:
             # self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec")
             alert_message = f"Candles not matching: \nws:\n{candle}\nlocal:\n{self.last_candle}"
-            if self.last_candle[0] != candle[0]:
+            if self.last_candle[0] != int(candle[0]):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[1], 2) != round(candle[1], 2):
+            elif round(self.last_candle[1], 2) != round(float(candle[1]), 2):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[2], 2) != round(candle[2], 2):
+            elif round(self.last_candle[2], 2) != round(float(candle[2]), 2):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[3], 2) != round(candle[3], 2):
+            elif round(self.last_candle[3], 2) != round(float(candle[3]), 2):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[4], 2) != round(candle[4], 2):
+            elif round(self.last_candle[4], 2) != round(float(candle[4]), 2):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[5], 2) != round(candle[5], 2):
+            elif round(self.last_candle[5], 2) != round(float(candle[5]), 2):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[6], 2) != round(candle[6], 2):
+            elif round(self.last_candle[6], 2) != round(float(candle[6]), 2):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
-            elif round(self.last_candle[7], 2) != round(candle[7], 2):
+            elif round(self.last_candle[7], 2) != round(float(candle[7]), 2):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
             # if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
