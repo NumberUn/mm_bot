@@ -436,7 +436,9 @@ class OKXClient:
     async def _update_public_trades(self, obj):
         self.get_contract_value()
         for trade in obj['data']:
-            self.last_trade_ping = time.time() - float(trade['ts']) / 1000
+            ping = time.time() - float(trade['ts']) / 1000
+            self.print(f"public trades ping: {round(ping, 5)}")
+            self.last_trade_ping = ping
             px = float(trade['px'])
             sz = float(trade['sz'])
             sz_coin = sz / self.instrument['contract_value']
