@@ -508,7 +508,7 @@ class OKXClient:
         local_candle[4] = px
         local_candle[5] += sz
         local_candle[6] += round(sz_coin, 4)
-        local_candle[7] += round(sz_coin * px, 2)
+        local_candle[7] += int(sz_coin * px)
         local_candle[8] += 1
         # self.print(f"Avg. ping: {sum(self.pings) / len(self.pings)}")
         if len(obj['data']) > 1:
