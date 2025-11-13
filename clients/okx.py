@@ -391,7 +391,7 @@ class OKXClient:
                 await self._update_positions(obj)
             elif channel.startswith('trades'):
                 trades = len(obj['data'])
-                self.print(f"trades: {trades}")
+                self.print(f"trades: {obj['data']}")
                 time_now = time.time()
                 await self._update_public_trades(obj)
                 regular_ping = time.time() - time_now
