@@ -394,7 +394,7 @@ class OKXClient:
                 # trades = len(obj['data'])
                 # self.print(f"trades: {obj['data']}")
                 # time_now = time.time()
-                await self._update_public_trades(obj)
+                await self._update_public_trades(obj, contract_value)
                 # regular_ping = time.time() - time_now
                 # time_now = time.time()
                 # await self._update_public_trades_new(obj, contract_value)
