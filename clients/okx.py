@@ -572,7 +572,6 @@ class OKXClient:
                 alert_message += f"\nTrades: {local_candle[8]}"
                 alert_message += f"\nAvg ping: {self.avg_ping}"
                 return alert_message
-            self.avg_ping = 0
             if self.last_candle[0] != int(candle[0]):
                 await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
             elif int(self.last_candle[1]) != int(float(candle[1])):
@@ -589,6 +588,7 @@ class OKXClient:
                 await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
             elif int(self.last_candle[7]) != int(float(candle[7])):
                 await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
+            self.avg_ping = 0
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
             # if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
             #     self.candles[0] = Candle(candle)
