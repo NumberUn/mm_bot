@@ -21,6 +21,7 @@ from core.enums import OrderType, Candle, OrderStatus, Order, timeframes
 from fetch_historical_data import DataFetcher
 from market_extremes_calculator import MarketExtremesCalculator
 import pandas as pd
+import numpy as np
 
 from aiohttp.resolver import AsyncResolver
 from core.wrappers import try_exc_async, try_exc_regular
@@ -63,9 +64,11 @@ class OKXClient:
         self.timeframe = int(settings['TIMEFRAME'])
         self.request_ids = dict()
         self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+        self.local_candle_np = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0], dtype=np.float64)
         self.last_candle_ts = int(time.time())
         self.last_candle = self.local_candle.copy()
         self.last_trade_ping = 0
+        self.last_trade_ping_np = 0
         if not lite_mode:
             if not candles:
                 fetched = None
@@ -385,7 +388,12 @@ class OKXClient:
             elif channel == 'positions':
                 await self._update_positions(obj)
             elif channel.startswith('trades'):
+                time_now = time.time()
                 await self._update_public_trades(obj)
+                self.print(f"Regular update public trades ping: {time.time() - time_now}")
+                time_now = time.time()
+                await self._update_public_trades_np(obj)
+                self.print(f"Numpy update public trades ping: {time.time() - time_now}")
     
     @try_exc_async
     async def _update_new_candle(self):
@@ -432,7 +440,49 @@ class OKXClient:
 
 
             # self.candles.insert(0, Candle(self.local_candle))
-            
+    @try_exc_async
+    async def _update_public_trades_np(self, obj):
+        trades = obj.get('data')
+        if not trades:
+            return
+
+        trade_count = len(trades)
+        contract_value = self.instrument['contract_value'] or self.get_contract_value()
+
+        px_array = np.fromiter((float(trade['px']) for trade in trades),
+                               dtype=np.float64,
+                               count=trade_count)
+        if px_array.size == 0:
+            return
+        sz_array = np.fromiter((float(trade['sz']) for trade in trades),
+                               dtype=np.float64,
+                               count=trade_count)
+
+        last_trade = trades[-1]
+        self.last_trade_ping_np = time.time() - float(last_trade['ts']) / 1000
+
+        if self.local_candle_np[5] == 0:
+            first_price = float(trades[0]['px'])
+            self.local_candle_np[1] = first_price
+            self.local_candle_np[2] = first_price
+            self.local_candle_np[3] = first_price
+
+        sz_coin_array = sz_array / contract_value
+        sz_usd_array = sz_coin_array * px_array
+
+        self.local_candle_np[5] += float(sz_array.sum())
+        self.local_candle_np[6] += float(sz_coin_array.sum())
+        self.local_candle_np[7] += float(sz_usd_array.sum())
+        self.local_candle_np[4] = float(px_array[-1])
+        self.local_candle_np[8] += trade_count
+
+        px_max = float(px_array.max())
+        if px_max > self.local_candle_np[2]:
+            self.local_candle_np[2] = px_max
+        px_min = float(px_array.min())
+        if px_min < self.local_candle_np[3]:
+            self.local_candle_np[3] = px_min
+
     @try_exc_async
     async def _update_public_trades(self, obj):
         self.get_contract_value()

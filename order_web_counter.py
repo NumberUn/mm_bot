@@ -347,7 +347,7 @@ class OrderWebCounter:
         open_gradient_step = max(self.min_size, 2 * open_base_size / self.open_web_depth)
         if prediction.trend_strength >= self.trend_treshold:  # Strong uptrend
             if position > self.min_size_treshold:
-                return [], []
+                return [], [], True
             # Create bid orders above resistance to ride the trend
             resistance_price = prediction.resistance
             # Close any existing short position first
@@ -408,10 +408,10 @@ class OrderWebCounter:
                         # self.print(f"Ask take profit order: {order.price}, {order.size}")
 
                         asks.append(order)
-                return bids, asks
+                return bids, asks, True
         elif prediction.trend_strength <= -self.trend_treshold:  # Strong downtrend
             if position < -self.min_size_treshold:
-                return [], []
+                return [], [], True
             # Create ask orders below support to ride the trend down
             # self.print(f"Strong downtrend detected. Creating ask web below support: {finish_price}")
             
@@ -472,8 +472,8 @@ class OrderWebCounter:
                     if order:
                         # self.print(f"Bid take profit order: {order.price}, {order.size}")
                         bids.append(order)
-                return bids, asks
-        return [], []
+                return bids, asks, True
+        return [], [], True
 
     # def create_trend_following_web(self, current_price: float, current_time: pd.Timestamp, 
     #                              prediction: PredictionResult, position: float = 0.0):
@@ -624,19 +624,20 @@ class OrderWebCounter:
         if abs(position) >= self.new_web_position_treshold * self.trade_params['max_position']:
             for o in bid_orders + ask_orders:
                 if o.order_subtype.startswith('limit'):
-                    return bid_orders, ask_orders
+                    return bid_orders, ask_orders, False
         for o in bid_orders:
-            if o.order_subtype in ['take_profit', 'trigger_open', 'trigger_close']:
+            if o.order_subtype in ['take_profit', 'trigger_open']:
                 if prediction.trend_strength >= self.trend_prev_threshold and prediction.volatility_score >= self.vol_prev_threshold:
-                    return bid_orders, ask_orders
+                    return bid_orders, ask_orders, True
         for o in ask_orders:
-            if o.order_subtype in ['take_profit', 'trigger_open', 'trigger_close']:
-                if prediction.trend_strength <= -self.trend_prev_threshold:
-                    return bid_orders, ask_orders
-                elif prediction.volatility_score >= self.vol_prev_threshold:
-                    return bid_orders, ask_orders
+            if o.order_subtype in ['take_profit', 'trigger_open']:
+                if prediction.trend_strength <= -self.trend_prev_threshold and prediction.volatility_score >= self.vol_prev_threshold:
+                    return bid_orders, ask_orders, True
         if not self.trade_params['params_changed']:
-            return bid_orders, ask_orders
+            for o in bid_orders + ask_orders:
+                if o.order_subtype.startswith('limit'):
+                    return bid_orders, ask_orders, False
+            return bid_orders, ask_orders, True
         self.trade_params['params_changed'] = False
         params = self.trade_params
         web_depth = self.trade_params['web_depth']
@@ -661,12 +662,12 @@ class OrderWebCounter:
         taker_fee_ask = False
         if self.first_bid_price >= current_price * (1 - self.base_maker_fee):
             if len(bid_orders) > 0 and len(ask_orders) > 0:
-                return bid_orders, ask_orders
+                return bid_orders, ask_orders, False
             # self.first_bid_price = current_price * (1 - self.base_maker_fee)
             # taker_fee_bid = True
         if self.first_ask_price <= current_price * (1 + self.base_maker_fee):
             if len(bid_orders) > 0 and len(ask_orders) > 0:
-                return bid_orders, ask_orders
+                return bid_orders, ask_orders, False
             # self.first_ask_price = current_price * (1 + self.base_maker_fee)
             # taker_fee_ask = True
         new_bid_orders = []
@@ -703,7 +704,7 @@ class OrderWebCounter:
                 ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i + len(sizes), web_depth, self.mm_gradient_factor)
                 order = self.prepare_order(ask_price, ask_size, ask_orders, params, i, taker_fee_ask, OrderType.ASK)
                 new_ask_orders.append(order)
-            return new_bid_orders, new_ask_orders
+            return new_bid_orders, new_ask_orders, False
         elif position > self.min_size_treshold:
             #CLOSE LONG POSITION
             sizes = []
@@ -735,7 +736,7 @@ class OrderWebCounter:
                 bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i + len(sizes), web_depth, self.mm_gradient_factor)
                 order = self.prepare_order(bid_price, bid_size, bid_orders, params, i, taker_fee_bid, OrderType.BID)
                 new_bid_orders.append(order)
-            return new_bid_orders, new_ask_orders
+            return new_bid_orders, new_ask_orders, False
         else:
             #FLAT POSITION
             bid_price = None
@@ -750,7 +751,7 @@ class OrderWebCounter:
                 ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, web_depth, self.mm_gradient_factor)
                 order = self.prepare_order(ask_price, ask_size, ask_orders, params, i, taker_fee_ask, OrderType.ASK)
                 new_ask_orders.append(order)
-        return new_bid_orders, new_ask_orders
+        return new_bid_orders, new_ask_orders, False
     
     def get_order_price(self, order_side: OrderType, index: int, params: dict[str, float], last_price: float = None):
         if index == 0:

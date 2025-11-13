@@ -100,6 +100,7 @@ class MMBot:
         self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
         self.stop_loss_price = None
         self.sent_orders_exp_px = {}
+        self.trend_regime = False
         # Dataframe gap check (detect missing candles by time)
         try:
             self._check_time_gaps_df(self.prediction_module.candles_df, label="candles_df")
@@ -290,7 +291,7 @@ class MMBot:
         balance_usd = self.client.get_balance()
         # current_price = self.client.get_current_price()
         # time_start = time.time()
-        bid_orders, ask_orders = self.order_web_counter.create_order_web(
+        bid_orders, ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
             current_price=float(candle.close),
             current_time=pd.Timestamp.now(),
             last_executed_order=self.last_executed_order,
@@ -333,14 +334,12 @@ class MMBot:
             return
         position = self.client.get_position()
         if bid_orders or ask_orders:
-            for o in self.bid_orders + self.ask_orders:
-                if o.is_algo_order and abs(position) < self.min_size_treshold:
-                    if len(self.bid_orders + self.ask_orders) > 0:
-                        self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
-                    self.bid_orders = []
-                    self.ask_orders = []
-                    self.batch_orders_response = {}
-                    break
+            if self.trend_regime and abs(position) < self.min_size_treshold:
+                if len(self.bid_orders + self.ask_orders) > 0:
+                    self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+                self.bid_orders = []
+                self.ask_orders = []
+                self.batch_orders_response = {}
             # self.print(f"New candle web {candle.timestamp}")
             # self.client.cancel_all_orders()
             self.bid_orders = bid_orders
@@ -361,15 +360,16 @@ class MMBot:
             # self.client.cancel_all_orders()
 
     @try_exc_async
-    async def close_position(self, reason: str = 'Unknown'):
+    async def close_position(self, orderbook, reason: str = 'Unknown'):
         self.order_web_counter.first_bid_price = 0
         self.order_web_counter.first_ask_price = 0
         self.last_executed_order = None
-        exp_price = self.client.get_current_price()
         self.client.position['top_pnl'] = 0
+        self.client.position['entry_price'] = 0
         self.stop_loss_price = None
         client_id = self.order_web_counter.get_client_id()
         if self.client.get_position() > 0:
+            exp_price = orderbook['bids'][0][0]
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': self.client.get_position(), 
                                                     'side': OrderType.ASK, 
@@ -383,6 +383,7 @@ class MMBot:
             self.telegram.send_message(message, TG_Groups.MainGroup)
             self.print(message)
         elif self.client.get_position() < 0:
+            exp_price = orderbook['asks'][0][0]
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': abs(self.client.get_position()), 
                                                     'side': OrderType.BID, 
@@ -424,7 +425,7 @@ class MMBot:
             #     return False
             stop_loss_price = (1 - self.stop_loss) * entry_price
             if price <= stop_loss_price:
-                await self.close_position(reason='Stop loss reached')
+                await self.close_position(orderbook, reason='Stop loss reached')
                 return True
         elif size < 0:
             price = orderbook['asks'][0][0]
@@ -443,7 +444,7 @@ class MMBot:
             #     return False
             stop_loss_price = (1 + self.stop_loss) * entry_price
             if price >= stop_loss_price:
-                await self.close_position(reason='Stop loss reached')
+                await self.close_position(orderbook, reason='Stop loss reached')
                 return True
         return False
 
@@ -535,6 +536,8 @@ class MMBot:
         if not self.bid_orders and not self.ask_orders and pos == 0:
             return
         await self.check_stop_loss(orderbook, position)
+        if not self.trend_regime:
+            return
         price = orderbook['asks'][0][0]
         for o in self.bid_orders:
             if o.trigger_price != None:
