@@ -347,7 +347,6 @@ class OKXClient:
 
     @try_exc_async
     async def _run_ws_loop(self, connection_type, loop, endpoint):
-        contract_value = self.get_contract_value()
         async with aiohttp.ClientSession() as session:
             async with session.ws_connect(endpoint) as ws:
                 await loop.create_task(self._login(ws))
@@ -369,13 +368,13 @@ class OKXClient:
                 await asyncio.sleep(0.1)
                 loop.create_task(self._ping(ws))
                 async for msg in ws:
-                    await self.process_ws_msg(msg, loop, contract_value)
+                    await self.process_ws_msg(msg, loop)
                 await ws.close()
         if connection_type == 'private':
             self.database.close()
 
     @try_exc_async
-    async def process_ws_msg(self, msg: aiohttp.WSMessage, loop, contract_value):
+    async def process_ws_msg(self, msg: aiohttp.WSMessage, loop):
         obj = json.loads(msg.data)
         if obj.get('event'):
             if obj['event'] == 'error':
@@ -396,13 +395,13 @@ class OKXClient:
             elif channel == 'trades':
                 # trades = len(obj['data'])
                 # self.print(f"trades: {obj['data']}")
-                time_start = time.time()
-                self.local_candle = await self._update_public_trades(obj, contract_value, self.local_candle)
-                new_ping = time.time() - time_start
-                time_start = time.time()
-                await self._update_public_trades_old(obj)
-                old_ping = time.time() - time_start
-                print(f"New ping - old ping: {new_ping - old_ping} sec\n")
+                # time_start = time.time()
+                # self.local_candle = await self._update_public_trades(obj, contract_value, self.local_candle)
+                # new_ping = time.time() - time_start
+                # time_start = time.time()
+                await self._update_public_trades(obj)
+                # old_ping = time.time() - time_start
+                # print(f"New ping - old ping: {new_ping - old_ping} sec\n")
                 # time_now = time.time()
                 # await self._update_public_trades_new(obj, contract_value)
                 # new_ping = time.time() - time_now
@@ -496,31 +495,31 @@ class OKXClient:
     #     px_min = float(px_array.min())
     #     if px_min < self.local_candle_np[3]:
     #         self.local_candle_np[3] = px_min
-    @try_exc_async
-    async def _update_public_trades(self, obj, contract_value, local_candle):
-        # self.pings.append(time.time() - float(obj['data'][0]['ts']) / 1000)
-        sz = float(obj['data'][0]['sz'])
-        px = float(obj['data'][0]['px'])
-        sz_coin = sz / contract_value
-        if local_candle[5] == 0:
-            local_candle[1] = px
-            local_candle[2] = px
-            local_candle[3] = px
-        else:
-            local_candle[2] = max(px, local_candle[2])
-            local_candle[3] = min(px, local_candle[3])
-        local_candle[4] = px
-        local_candle[5] += sz
-        local_candle[6] += sz_coin
-        local_candle[7] += sz_coin * px
-        local_candle[8] += 1
-        # self.print(f"Avg. ping: {sum(self.pings) / len(self.pings)}")
-        if len(obj['data']) > 1: # TODO: remove this
-            self.telegram.async_send_message(f"Trades count more than 1: {len(obj['data'])}", TG_Groups.Alerts)
-        return local_candle
+    # @try_exc_async
+    # async def _update_public_trades(self, obj, contract_value, local_candle):
+    #     # self.pings.append(time.time() - float(obj['data'][0]['ts']) / 1000)
+    #     sz = float(obj['data'][0]['sz'])
+    #     px = float(obj['data'][0]['px'])
+    #     sz_coin = sz / contract_value
+    #     if local_candle[5] == 0:
+    #         local_candle[1] = px
+    #         local_candle[2] = px
+    #         local_candle[3] = px
+    #     else:
+    #         local_candle[2] = max(px, local_candle[2])
+    #         local_candle[3] = min(px, local_candle[3])
+    #     local_candle[4] = px
+    #     local_candle[5] += sz
+    #     local_candle[6] += sz_coin
+    #     local_candle[7] += sz_coin * px
+    #     local_candle[8] += 1
+    #     # self.print(f"Avg. ping: {sum(self.pings) / len(self.pings)}")
+    #     if len(obj['data']) > 1: # TODO: remove this
+    #         self.telegram.async_send_message(f"Trades count more than 1: {len(obj['data'])}", TG_Groups.Alerts)
+    #     return local_candle
 
     @try_exc_async
-    async def _update_public_trades_old(self, obj):
+    async def _update_public_trades(self, obj):
         contract_value = self.get_contract_value()
         for trade in obj['data']:
             # self.print(f"public trades ping: {round(ping, 5)}")
