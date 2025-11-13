@@ -489,12 +489,18 @@ class OKXClient:
     async def _update_public_trades_new(self, obj):
         self.get_contract_value()
         local_candle = self.local_candle_new.copy()
-        sz = sum([float(trade['sz']) for trade in obj['data']])
+        sz = 0
+        max_px = 0
+        min_px = float('inf')
+        num_trades = len(obj['data'])
+        pxs = []
+        for trade in obj['data']:
+            sz += float(trade['sz'])
+            px = float(trade['px'])
+            pxs.append(px)
+            max_px = max(max_px, px)
+            min_px = min(min_px, px)
         sz_coin = sz / self.instrument['contract_value']
-        pxs = [float(trade['px']) for trade in obj['data']]
-        num_trades = len(pxs)
-        max_px = max(pxs)
-        min_px = min(pxs)
         avg_px = sum(pxs) / num_trades
         sz_usd = sz_coin * avg_px
         if local_candle[5] == 0:
