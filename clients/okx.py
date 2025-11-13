@@ -397,7 +397,7 @@ class OKXClient:
                 # trades = len(obj['data'])
                 # self.print(f"trades: {obj['data']}")
                 time_start = time.time()
-                await self._update_public_trades(obj, contract_value)
+                self.local_candle = await self._update_public_trades(obj, contract_value, self.local_candle)
                 print(f"Count time: {time.time() - time_start} sec")
                 # time_now = time.time()
                 # await self._update_public_trades_new(obj, contract_value)
@@ -493,26 +493,27 @@ class OKXClient:
     #     if px_min < self.local_candle_np[3]:
     #         self.local_candle_np[3] = px_min
     @try_exc_async
-    async def _update_public_trades(self, obj, contract_value):
+    async def _update_public_trades(self, obj, contract_value, local_candle):
         # self.pings.append(time.time() - float(obj['data'][0]['ts']) / 1000)
         sz = float(obj['data'][0]['sz'])
         px = float(obj['data'][0]['px'])
         sz_coin = sz / contract_value
-        if self.local_candle[5] == 0:
-            self.local_candle[1] = px
-            self.local_candle[2] = px
-            self.local_candle[3] = px
+        if local_candle[5] == 0:
+            local_candle[1] = px
+            local_candle[2] = px
+            local_candle[3] = px
         else:
-            self.local_candle[2] = max(px, self.local_candle[2])
-            self.local_candle[3] = min(px, self.local_candle[3])
-        self.local_candle[4] = px
-        self.local_candle[5] += sz
-        self.local_candle[6] += sz_coin
-        self.local_candle[7] += sz_coin * px
-        self.local_candle[8] += 1
+            local_candle[2] = max(px, local_candle[2])
+            local_candle[3] = min(px, local_candle[3])
+        local_candle[4] = px
+        local_candle[5] += sz
+        local_candle[6] += sz_coin
+        local_candle[7] += sz_coin * px
+        local_candle[8] += 1
         # self.print(f"Avg. ping: {sum(self.pings) / len(self.pings)}")
         if len(obj['data']) > 1:
             self.telegram.async_send_message(f"Trades count more than 1: {len(obj['data'])}", TG_Groups.Alerts)
+        return local_candle
 
     # @try_exc_async
     # async def _update_public_trades(self, obj):
