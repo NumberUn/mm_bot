@@ -67,7 +67,8 @@ class OKXClient:
         # self.local_candle_np = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0], dtype=np.float64)
         self.last_candle_ts = int(time.time())
         self.last_candle = self.local_candle.copy()
-        self.last_trade_ping = 0
+        # self.last_trade_ping = 0
+        self.avg_ping = 0
         # self.last_trade_ping_np = 0
         if not lite_mode:
             if not candles:
