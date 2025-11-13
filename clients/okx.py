@@ -349,12 +349,12 @@ class OKXClient:
                 await asyncio.sleep(0.1)
                 if connection_type == 'candles':
                     await loop.create_task(self._subscribe_candles(ws))
-                # elif connection_type == 'public_trades':
-                #     await loop.create_task(self._subscribe_public_trades(ws))
+                elif connection_type == 'public_trades':
+                    await loop.create_task(self._subscribe_public_trades(ws))
+                    loop.create_task(self._update_new_candle(loop))
                 elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
-                    await loop.create_task(self._subscribe_public_trades(ws))
-                    loop.create_task(self._update_new_candle())
+                    # await loop.create_task(self._subscribe_public_trades(ws))
                 else:
                     self.database = Database()
                     self._ws_private = ws
@@ -397,13 +397,13 @@ class OKXClient:
                 # self.print(f"Numpy update public trades ping: {time.time() - time_now}")
     
     @try_exc_async
-    async def _update_new_candle(self):
+    async def _update_new_candle(self, loop):
         while True:
             await asyncio.sleep(0.001)
-            await self._check_for_new_candle_end()
+            await self._check_for_new_candle_end(loop)
 
     @try_exc_async
-    async def _check_for_new_candle_end(self):
+    async def _check_for_new_candle_end(self, loop):
         time_now_ms = time.time()
         time_now = int(time_now_ms)
         if time_now_ms > self.last_candle_ts + 1.003:
@@ -436,8 +436,9 @@ class OKXClient:
                                 0,
                                 0
                                 ]
-            # if self.bot and self.local_candle[1] != 0:
-            #     await self.bot.count_order_web(candle_to_count)
+            if self.bot and self.local_candle[1] != 0:
+                await loop.create_task(self.bot.count_order_web(candle_to_count))
+                await asyncio.sleep(0)
 
 
             # self.candles.insert(0, Candle(self.local_candle))
@@ -1214,11 +1215,11 @@ class OKXClient:
                                                                   self.WS_CND])
         wst_candles.daemon = True
         wst_candles.start()
-        # wst_public_trades = threading.Thread(target=self._run_ws, args=['public_trades', 
-        #                                                           asyncio.new_event_loop(), 
-        #                                                           self.WS_PBL])
-        # wst_public_trades.daemon = True
-        # wst_public_trades.start()
+        wst_public_trades = threading.Thread(target=self._run_ws, args=['public_trades', 
+                                                                  asyncio.new_event_loop(), 
+                                                                  self.WS_PBL])
+        wst_public_trades.daemon = True
+        wst_public_trades.start()
         wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
                                                                   uvloop.new_event_loop(), 
                                                                   self.WS_PBL])
