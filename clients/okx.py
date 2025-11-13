@@ -501,35 +501,32 @@ class OKXClient:
     @try_exc_async
     async def _update_public_trades_new(self, obj):
         self.get_contract_value()
-        sz = 0
-        num_trades = len(obj['data'])
-        pxs = []
-        for trade in obj['data']:
-            sz += float(trade['sz'])
-            px = float(trade['px'])
-            pxs.append(px)
+        sz = float(obj['data'][0]['sz'])
+        px = float(obj['data'][0]['px'])
         sz_coin = sz / self.instrument['contract_value']
-        avg_px = sum(pxs) / num_trades
-        sz_usd = sz_coin * avg_px
+        sz_usd = sz_coin * px
         if self.local_candle_new[5] == 0:
-            self.local_candle_new[1] = pxs[0]
-            self.local_candle_new[2] = max(pxs)
-            self.local_candle_new[3] = min(pxs)
+            self.local_candle_new[1] = px
+            self.local_candle_new[2] = px
+            self.local_candle_new[3] = px
         else:
-            self.local_candle_new[2] = max(pxs + [self.local_candle_new[2]])
-            self.local_candle_new[3] = min(pxs + [self.local_candle_new[3]])
-        self.local_candle_new[4] = pxs[-1]
+            self.local_candle_new[2] = max(px, self.local_candle_new[2])
+            self.local_candle_new[3] = min(px, self.local_candle_new[3])
+        self.local_candle_new[4] = px
         self.local_candle_new[5] += sz
         self.local_candle_new[6] += sz_coin
         self.local_candle_new[7] += sz_usd
-        self.local_candle_new[8] += num_trades
+        self.local_candle_new[8] += 1
+        if len(obj['data']) > 1:
+            self.telegram.async_send_message(f"Trades count more than 1: {len(obj['data'])}", TG_Groups.Alerts)
+
 
     @try_exc_async
     async def _update_public_trades(self, obj):
         self.get_contract_value()
         for trade in obj['data']:
-            ping = time.time() - float(trade['ts']) / 1000
-            self.print(f"public trades ping: {round(ping, 5)}")
+            # ping = time.time() - float(trade['ts']) / 1000
+            # self.print(f"public trades ping: {round(ping, 5)}")
             px = float(trade['px'])
             sz = float(trade['sz'])
             sz_coin = sz / self.instrument['contract_value']
