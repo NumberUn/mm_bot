@@ -406,7 +406,7 @@ class OKXClient:
     async def _check_for_new_candle_end(self, loop):
         time_now_ms = time.time()
         time_now = int(time_now_ms)
-        if time_now_ms > self.last_candle_ts + 1.003:
+        if time_now_ms > self.last_candle_ts + 1 + self.avg_ping:
             # self.print(f"\nLOCAL candle ts: {time_now}")
             # self.print(f"Last candle ts: {self.last_candle_ts}")
             self.last_candle_ts = time_now
