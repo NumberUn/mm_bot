@@ -67,7 +67,9 @@ class OKXClient:
         self.local_candle_all = [0, 0, 0, 0, 0, 0, 0, 0, 0]
         # self.local_candle_np = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0], dtype=np.float64)
         self.last_candle_ts = int(time.time())
+        self.last_candle_ts_all = int(time.time())
         self.last_candle = self.local_candle.copy()
+        self.last_candle_all = self.local_candle_all.copy()
         # self.last_trade_ping = 0
         self.pings = []
         self.pings_all = []
@@ -357,7 +359,7 @@ class OKXClient:
                     loop.create_task(self._update_new_candle(loop))
                 elif connection_type == 'public_trades_all':
                     await loop.create_task(self._subscribe_public_trades_all(ws))
-                    loop.create_task(self._update_new_candle(loop))
+                    loop.create_task(self._update_new_candle_all(loop))
                 elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
                     # await loop.create_task(self._subscribe_public_trades(ws))
@@ -412,6 +414,50 @@ class OKXClient:
         while True:
             await asyncio.sleep(0.001)
             await self._check_for_new_candle_end(loop)
+
+    @try_exc_async
+    async def _update_new_candle_all(self, loop):
+        while True:
+            await asyncio.sleep(0.001)
+            await self._check_for_new_candle_end_all(loop)
+    
+    @try_exc_async
+    async def _check_for_new_candle_end_all(self, loop):
+        time_now_ms = time.time()
+        time_now = int(time_now_ms)
+        if time_now_ms > self.last_candle_ts_all + 1.003:
+            # self.print(f"\nLOCAL candle ts: {time_now}")
+            # self.print(f"Last candle ts: {self.last_candle_ts}")
+            self.last_candle_ts_all = time_now
+            # self.print(f"\nLOCAL candle {self.local_candle[0]}:")
+            # self.print(f"open: {self.local_candle[1]}")
+            # self.print(f"close: {self.local_candle[4]}")
+            # self.print(f"high: {self.local_candle[2]}")
+            # self.print(f"low: {self.local_candle[3]}")
+            # self.print(f"volume: {self.local_candle[5]}")
+            # self.print(f"volume_coin: {self.local_candle[6]}")
+            # self.print(f"volume_usd: {self.local_candle[7]}\n")
+            # self.print(f"new candle last update: {time_now_ms}")
+            # for key, value in self.local_candle.items():
+            #     self.print(f"{key}: {value}")
+            # self.print(f"\n")
+            # candle_to_count = Candle(new_candle)
+            # self.candles.insert(0, candle_to_count)
+            self.last_candle_all = self.local_candle_all.copy()
+            candle_to_count = Candle(self.local_candle_all)
+            self.local_candle_all = [time_now * 1000,
+                                self.local_candle_all[4],
+                                self.local_candle_all[4],
+                                self.local_candle_all[4],
+                                self.local_candle_all[4],
+                                0,
+                                0,
+                                0,
+                                0
+                                ]
+            if self.bot and self.local_candle_all[1] != 0:
+                await loop.create_task(self.bot.count_order_web(candle_to_count))
+                await asyncio.sleep(0)
 
     @try_exc_async
     async def _check_for_new_candle_end(self, loop):
