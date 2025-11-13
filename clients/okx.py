@@ -436,8 +436,8 @@ class OKXClient:
                                 0,
                                 0
                                 ]
-            if self.bot and self.local_candle[1] != 0:
-                await self.bot.count_order_web(candle_to_count)
+            # if self.bot and self.local_candle[1] != 0:
+            #     await self.bot.count_order_web(candle_to_count)
 
 
             # self.candles.insert(0, Candle(self.local_candle))
