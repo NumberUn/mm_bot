@@ -531,8 +531,8 @@ class OKXClient:
     async def _update_public_trades(self, obj):
         self.get_contract_value()
         for trade in obj['data']:
-            # ping = time.time() - float(trade['ts']) / 1000
-            # self.print(f"public trades ping: {round(ping, 5)}")
+            ping = time.time() - float(trade['ts']) / 1000
+            self.print(f"public trades ping: {round(ping, 5)}")
             px = float(trade['px'])
             sz = float(trade['sz'])
             sz_coin = sz / self.instrument['contract_value']
@@ -761,7 +761,7 @@ class OKXClient:
                 "op": "subscribe",
                 "args": [
                     {
-                    "channel": "trades",
+                    "channel": "trades_all",
                     "instId": self.instrument['instrument_id']
                     }
                 ]
@@ -1259,7 +1259,7 @@ class OKXClient:
         wst_candles.start()
         wst_public_trades = threading.Thread(target=self._run_ws, args=['public_trades', 
                                                                   asyncio.new_event_loop(), 
-                                                                  self.WS_PBL])
+                                                                  self.WS_CND])
         wst_public_trades.daemon = True
         wst_public_trades.start()
         wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
