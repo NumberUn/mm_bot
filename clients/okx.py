@@ -510,8 +510,8 @@ class OKXClient:
             local_candle[3] = min(px, local_candle[3])
         local_candle[4] = px
         local_candle[5] += sz
-        local_candle[6] += sz_coin, 4)
-        local_candle[7] += int(sz_coin * px)
+        local_candle[6] += sz_coin
+        local_candle[7] += sz_coin * px
         local_candle[8] += 1
         # self.print(f"Avg. ping: {sum(self.pings) / len(self.pings)}")
         if len(obj['data']) > 1: # TODO: remove this
