@@ -520,26 +520,28 @@ class OKXClient:
 
     @try_exc_async
     async def _update_public_trades_old(self, obj):
-        self.get_contract_value()
+        contract_value = self.get_contract_value()
         for trade in obj['data']:
             # self.print(f"public trades ping: {round(ping, 5)}")
             px = float(trade['px'])
             sz = float(trade['sz'])
-            sz_coin = sz / self.instrument['contract_value']
+            sz_coin = sz / contract_value
             sz_usd = sz_coin * px
             if self.local_candle[5] == 0:
                 self.local_candle[1] = px
                 self.local_candle[2] = px
                 self.local_candle[3] = px
+            else:
+                if px > self.local_candle[2]:
+                    self.local_candle[2] = px
+                if px < self.local_candle[3]:
+                    self.local_candle[3] = px
             self.local_candle[5] += sz
             self.local_candle[6] += sz_coin
             self.local_candle[7] += sz_usd
             self.local_candle[4] = px
             self.local_candle[8] += 1
-            if px > self.local_candle[2]:
-                self.local_candle[2] = px
-            if px < self.local_candle[3]:
-                self.local_candle[3] = px
+            
         # self.print(f"local candle: {self.local_candle}")
             
             # ts_trade = float(trade['ts']) / 1000
