@@ -391,6 +391,7 @@ class OKXClient:
                 await self._update_positions(obj)
             elif channel.startswith('trades'):
                 trades = len(obj['data'])
+                self.print(f"trades: {trades}")
                 time_now = time.time()
                 await self._update_public_trades(obj)
                 regular_ping = time.time() - time_now
@@ -515,12 +516,8 @@ class OKXClient:
             self.local_candle_new[2] = max(pxs)
             self.local_candle_new[3] = min(pxs)
         else:
-            max_px = max(pxs)
-            min_px = min(pxs)
-            if max_px > self.local_candle_new[2]:
-                self.local_candle_new[2] = max_px
-            if min_px > self.local_candle_new[3]:
-                self.local_candle_new[3] = min_px
+            self.local_candle_new[2] = max(pxs, self.local_candle_new[2])
+            self.local_candle_new[3] = min(pxs, self.local_candle_new[3])
         self.local_candle_new[4] = pxs[-1]
         self.local_candle_new[5] += sz
         self.local_candle_new[6] += sz_coin
