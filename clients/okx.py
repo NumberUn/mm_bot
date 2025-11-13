@@ -440,48 +440,48 @@ class OKXClient:
 
 
             # self.candles.insert(0, Candle(self.local_candle))
-    @try_exc_async
-    async def _update_public_trades_np(self, obj):
-        trades = obj.get('data')
-        if not trades:
-            return
+    # @try_exc_async
+    # async def _update_public_trades_np(self, obj):
+    #     trades = obj.get('data')
+    #     if not trades:
+    #         return
 
-        trade_count = len(trades)
-        contract_value = self.instrument['contract_value'] or self.get_contract_value()
+    #     trade_count = len(trades)
+    #     contract_value = self.instrument['contract_value'] or self.get_contract_value()
 
-        px_array = np.fromiter((float(trade['px']) for trade in trades),
-                               dtype=np.float64,
-                               count=trade_count)
-        if px_array.size == 0:
-            return
-        sz_array = np.fromiter((float(trade['sz']) for trade in trades),
-                               dtype=np.float64,
-                               count=trade_count)
+    #     px_array = np.fromiter((float(trade['px']) for trade in trades),
+    #                            dtype=np.float64,
+    #                            count=trade_count)
+    #     if px_array.size == 0:
+    #         return
+    #     sz_array = np.fromiter((float(trade['sz']) for trade in trades),
+    #                            dtype=np.float64,
+    #                            count=trade_count)
 
-        last_trade = trades[-1]
-        self.last_trade_ping_np = time.time() - float(last_trade['ts']) / 1000
+    #     last_trade = trades[-1]
+    #     self.last_trade_ping_np = time.time() - float(last_trade['ts']) / 1000
 
-        if self.local_candle_np[5] == 0:
-            first_price = float(trades[0]['px'])
-            self.local_candle_np[1] = first_price
-            self.local_candle_np[2] = first_price
-            self.local_candle_np[3] = first_price
+    #     if self.local_candle_np[5] == 0:
+    #         first_price = float(trades[0]['px'])
+    #         self.local_candle_np[1] = first_price
+    #         self.local_candle_np[2] = first_price
+    #         self.local_candle_np[3] = first_price
 
-        sz_coin_array = sz_array / contract_value
-        sz_usd_array = sz_coin_array * px_array
+    #     sz_coin_array = sz_array / contract_value
+    #     sz_usd_array = sz_coin_array * px_array
 
-        self.local_candle_np[5] += float(sz_array.sum())
-        self.local_candle_np[6] += float(sz_coin_array.sum())
-        self.local_candle_np[7] += float(sz_usd_array.sum())
-        self.local_candle_np[4] = float(px_array[-1])
-        self.local_candle_np[8] += trade_count
+    #     self.local_candle_np[5] += float(sz_array.sum())
+    #     self.local_candle_np[6] += float(sz_coin_array.sum())
+    #     self.local_candle_np[7] += float(sz_usd_array.sum())
+    #     self.local_candle_np[4] = float(px_array[-1])
+    #     self.local_candle_np[8] += trade_count
 
-        px_max = float(px_array.max())
-        if px_max > self.local_candle_np[2]:
-            self.local_candle_np[2] = px_max
-        px_min = float(px_array.min())
-        if px_min < self.local_candle_np[3]:
-            self.local_candle_np[3] = px_min
+    #     px_max = float(px_array.max())
+    #     if px_max > self.local_candle_np[2]:
+    #         self.local_candle_np[2] = px_max
+    #     px_min = float(px_array.min())
+    #     if px_min < self.local_candle_np[3]:
+    #         self.local_candle_np[3] = px_min
 
     @try_exc_async
     async def _update_public_trades(self, obj):
@@ -489,7 +489,6 @@ class OKXClient:
         for trade in obj['data']:
             ping = time.time() - float(trade['ts']) / 1000
             # self.print(f"public trades ping: {round(ping, 5)}")
-            self.last_trade_ping = ping
             px = float(trade['px'])
             sz = float(trade['sz'])
             sz_coin = sz / self.instrument['contract_value']
@@ -503,6 +502,7 @@ class OKXClient:
             self.local_candle[7] += sz_usd
             self.local_candle[4] = px
             self.local_candle[8] += 1
+            self.avg_ping = (self.avg_ping * self.local_candle[8] + ping) / (self.local_candle[8] + 1)
             if px > self.local_candle[2]:
                 self.local_candle[2] = px
             if px < self.local_candle[3]:
@@ -558,7 +558,18 @@ class OKXClient:
             return
         for candle in obj['data']:
             # self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec")
-            alert_message = f"Candles not matching: \ntrades ping {self.last_trade_ping}\nws:\n{candle}\nlocal:\n{self.last_candle}"
+            alert_message = f"\nCandles not matching (ws | local):"
+            alert_message += f"\n{candle[0]} | {self.last_candle[0]}"
+            alert_message += f"\n{candle[1]} | {self.last_candle[1]}"
+            alert_message += f"\n{candle[2]} | {self.last_candle[2]}"
+            alert_message += f"\n{candle[3]} | {self.last_candle[3]}"
+            alert_message += f"\n{candle[4]} | {self.last_candle[4]}"
+            alert_message += f"\n{candle[5]} | {self.last_candle[5]}"
+            alert_message += f"\n{candle[6]} | {self.last_candle[6]}"
+            alert_message += f"\n{candle[7]} | {self.last_candle[7]}"
+            alert_message += f"\nTrades: {self.last_candle[8]}"
+            alert_message += f"\nAvg ping: {self.avg_ping}"
+            self.avg_ping = 0
             if self.last_candle[0] != int(candle[0]):
                 await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
             elif int(self.last_candle[1]) != int(float(candle[1])):
