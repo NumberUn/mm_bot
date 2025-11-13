@@ -357,9 +357,6 @@ class OKXClient:
                 elif connection_type == 'public_trades':
                     await loop.create_task(self._subscribe_public_trades(ws))
                     loop.create_task(self._update_new_candle(loop))
-                elif connection_type == 'public_trades_all':
-                    await loop.create_task(self._subscribe_public_trades_all(ws))
-                    loop.create_task(self._update_new_candle_all(loop))
                 elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
                     # await loop.create_task(self._subscribe_public_trades(ws))
@@ -399,11 +396,9 @@ class OKXClient:
             elif channel == 'trades':
                 # trades = len(obj['data'])
                 # self.print(f"trades: {obj['data']}")
-                # time_now = time.time()
+                time_start = time.time()
                 await self._update_public_trades(obj, contract_value)
-            elif channel == 'trades-all':
-                await self._update_public_trades_all(obj, contract_value)
-                # regular_ping = time.time() - time_now
+                print(f"Count time: {time.time() - time_start} sec")
                 # time_now = time.time()
                 # await self._update_public_trades_new(obj, contract_value)
                 # new_ping = time.time() - time_now
@@ -414,50 +409,6 @@ class OKXClient:
         while True:
             await asyncio.sleep(0.001)
             await self._check_for_new_candle_end(loop)
-
-    @try_exc_async
-    async def _update_new_candle_all(self, loop):
-        while True:
-            await asyncio.sleep(0.001)
-            await self._check_for_new_candle_end_all(loop)
-    
-    @try_exc_async
-    async def _check_for_new_candle_end_all(self, loop):
-        time_now_ms = time.time()
-        time_now = int(time_now_ms)
-        if time_now_ms > self.last_candle_ts_all + 1.003:
-            # self.print(f"\nLOCAL candle ts: {time_now}")
-            # self.print(f"Last candle ts: {self.last_candle_ts}")
-            self.last_candle_ts_all = time_now
-            # self.print(f"\nLOCAL candle {self.local_candle[0]}:")
-            # self.print(f"open: {self.local_candle[1]}")
-            # self.print(f"close: {self.local_candle[4]}")
-            # self.print(f"high: {self.local_candle[2]}")
-            # self.print(f"low: {self.local_candle[3]}")
-            # self.print(f"volume: {self.local_candle[5]}")
-            # self.print(f"volume_coin: {self.local_candle[6]}")
-            # self.print(f"volume_usd: {self.local_candle[7]}\n")
-            # self.print(f"new candle last update: {time_now_ms}")
-            # for key, value in self.local_candle.items():
-            #     self.print(f"{key}: {value}")
-            # self.print(f"\n")
-            # candle_to_count = Candle(new_candle)
-            # self.candles.insert(0, candle_to_count)
-            self.last_candle_all = self.local_candle_all.copy()
-            candle_to_count = Candle(self.local_candle_all)
-            self.local_candle_all = [time_now * 1000,
-                                self.local_candle_all[4],
-                                self.local_candle_all[4],
-                                self.local_candle_all[4],
-                                self.local_candle_all[4],
-                                0,
-                                0,
-                                0,
-                                0
-                                ]
-            if self.bot and self.local_candle_all[1] != 0:
-                await loop.create_task(self.bot.count_order_web(candle_to_count))
-                await asyncio.sleep(0)
 
     @try_exc_async
     async def _check_for_new_candle_end(self, loop):
@@ -488,16 +439,6 @@ class OKXClient:
                                 self.local_candle[4],
                                 self.local_candle[4],
                                 self.local_candle[4],
-                                0,
-                                0,
-                                0,
-                                0
-                                ]
-            self.local_candle_all = [time_now * 1000,
-                                self.local_candle_all[4],
-                                self.local_candle_all[4],
-                                self.local_candle_all[4],
-                                self.local_candle_all[4],
                                 0,
                                 0,
                                 0,
@@ -553,7 +494,7 @@ class OKXClient:
     #         self.local_candle_np[3] = px_min
     @try_exc_async
     async def _update_public_trades(self, obj, contract_value):
-        self.pings.append(time.time() - float(obj['data'][0]['ts']) / 1000)
+        # self.pings.append(time.time() - float(obj['data'][0]['ts']) / 1000)
         sz = float(obj['data'][0]['sz'])
         px = float(obj['data'][0]['px'])
         sz_coin = sz / contract_value
@@ -569,31 +510,10 @@ class OKXClient:
         self.local_candle[6] += sz_coin
         self.local_candle[7] += sz_coin * px
         self.local_candle[8] += 1
-        self.print(f"Avg. ping: {sum(self.pings) / len(self.pings)}")
+        # self.print(f"Avg. ping: {sum(self.pings) / len(self.pings)}")
         if len(obj['data']) > 1:
             self.telegram.async_send_message(f"Trades count more than 1: {len(obj['data'])}", TG_Groups.Alerts)
 
-    @try_exc_async
-    async def _update_public_trades_all(self, obj, contract_value):
-        self.pings_all.append(time.time() - float(obj['data'][0]['ts']) / 1000)
-        sz = float(obj['data'][0]['sz'])
-        px = float(obj['data'][0]['px'])
-        sz_coin = sz / contract_value
-        if self.local_candle_all[5] == 0:
-            self.local_candle_all[1] = px
-            self.local_candle_all[2] = px
-            self.local_candle_all[3] = px
-        else:
-            self.local_candle_all[2] = max(px, self.local_candle_all[2])
-            self.local_candle_all[3] = min(px, self.local_candle_all[3])
-        self.local_candle_all[4] = px
-        self.local_candle_all[5] += sz
-        self.local_candle_all[6] += sz_coin
-        self.local_candle_all[7] += sz_coin * px
-        self.local_candle_all[8] += 1
-        self.print(f"Avg. ping all: {sum(self.pings_all) / len(self.pings_all)}")
-        if len(obj['data']) > 1:
-            self.telegram.async_send_message(f"Trades count more than 1: {len(obj['data'])}", TG_Groups.Alerts)
     # @try_exc_async
     # async def _update_public_trades(self, obj):
     #     self.get_contract_value()
@@ -816,19 +736,6 @@ class OKXClient:
                 "op": "subscribe",
                 "args": [{"channel": "candle" + timeframe,
                         "instId": self.instrument['instrument_id']}]}
-        await ws.send_json(msg)
-
-    @try_exc_async
-    async def _subscribe_public_trades_all(self, ws):
-        msg = {"id": self.id_generator(),
-                "op": "subscribe",
-                "args": [
-                    {
-                    "channel": "trades-all",
-                    "instId": self.instrument['instrument_id']
-                    }
-                ]
-                }
         await ws.send_json(msg)
 
     @try_exc_async
@@ -1338,11 +1245,6 @@ class OKXClient:
                                                                   self.WS_PBL])
         wst_public_trades.daemon = True
         wst_public_trades.start()
-        wst_public_trades_all = threading.Thread(target=self._run_ws, args=['public_trades_all', 
-                                                                  asyncio.new_event_loop(), 
-                                                                  self.WS_CND])
-        wst_public_trades_all.daemon = True
-        wst_public_trades_all.start()
         wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
                                                                   uvloop.new_event_loop(), 
                                                                   self.WS_PBL])
