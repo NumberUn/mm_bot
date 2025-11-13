@@ -344,6 +344,7 @@ class OKXClient:
 
     @try_exc_async
     async def _run_ws_loop(self, connection_type, loop, endpoint):
+        contract_value = self.get_contract_value()
         async with aiohttp.ClientSession() as session:
             async with session.ws_connect(endpoint) as ws:
                 await loop.create_task(self._login(ws))
@@ -365,13 +366,13 @@ class OKXClient:
                 await asyncio.sleep(0.1)
                 loop.create_task(self._ping(ws))
                 async for msg in ws:
-                    await self.process_ws_msg(msg, loop)
+                    await self.process_ws_msg(msg, loop, contract_value)
                 await ws.close()
         if connection_type == 'private':
             self.database.close()
 
     @try_exc_async
-    async def process_ws_msg(self, msg: aiohttp.WSMessage, loop):
+    async def process_ws_msg(self, msg: aiohttp.WSMessage, loop, contract_value):
         obj = json.loads(msg.data)
         if obj.get('event'):
             if obj['event'] == 'error':
@@ -396,7 +397,7 @@ class OKXClient:
                 await self._update_public_trades(obj)
                 regular_ping = time.time() - time_now
                 time_now = time.time()
-                await self._update_public_trades_new(obj)
+                await self._update_public_trades_new(obj, contract_value)
                 new_ping = time.time() - time_now
                 self.print(f"New fastr for, sec: {regular_ping - new_ping}, {trades=}")
     
@@ -499,12 +500,10 @@ class OKXClient:
     #     if px_min < self.local_candle_np[3]:
     #         self.local_candle_np[3] = px_min
     @try_exc_async
-    async def _update_public_trades_new(self, obj):
-        self.get_contract_value()
+    async def _update_public_trades_new(self, obj, contract_value):
         sz = float(obj['data'][0]['sz'])
         px = float(obj['data'][0]['px'])
-        sz_coin = sz / self.instrument['contract_value']
-        sz_usd = sz_coin * px
+        sz_coin = sz / contract_value
         if self.local_candle_new[5] == 0:
             self.local_candle_new[1] = px
             self.local_candle_new[2] = px
@@ -515,7 +514,7 @@ class OKXClient:
         self.local_candle_new[4] = px
         self.local_candle_new[5] += sz
         self.local_candle_new[6] += sz_coin
-        self.local_candle_new[7] += sz_usd
+        self.local_candle_new[7] += sz_coin * px
         self.local_candle_new[8] += 1
         if len(obj['data']) > 1:
             self.telegram.async_send_message(f"Trades count more than 1: {len(obj['data'])}", TG_Groups.Alerts)
