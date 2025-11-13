@@ -559,34 +559,36 @@ class OKXClient:
             return
         for candle in obj['data']:
             # self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec")
-            alert_message = f"\nCandles not matching (ws | local):"
-            alert_message += f"\n{candle[0]} | {self.last_candle[0]}"
-            alert_message += f"\n{candle[1]} | {self.last_candle[1]}"
-            alert_message += f"\n{candle[2]} | {self.last_candle[2]}"
-            alert_message += f"\n{candle[3]} | {self.last_candle[3]}"
-            alert_message += f"\n{candle[4]} | {self.last_candle[4]}"
-            alert_message += f"\n{candle[5]} | {self.last_candle[5]}"
-            alert_message += f"\n{candle[6]} | {self.last_candle[6]}"
-            alert_message += f"\n{candle[7]} | {self.last_candle[7]}"
-            alert_message += f"\nTrades: {self.last_candle[8]}"
-            alert_message += f"\nAvg ping: {self.avg_ping}"
+            def create_alert_message(candle, local_candle):
+                alert_message = f"\nCandles not matching (ws | local):"
+                alert_message += f"\n{candle[0]} | {local_candle[0]}"
+                alert_message += f"\n{candle[1]} | {local_candle[1]}"
+                alert_message += f"\n{candle[2]} | {local_candle[2]}"
+                alert_message += f"\n{candle[3]} | {local_candle[3]}"
+                alert_message += f"\n{candle[4]} | {local_candle[4]}"
+                alert_message += f"\n{round(float(candle[5]), 2)} | {round(local_candle[5], 2)}"
+                alert_message += f"\n{round(float(candle[6]), 2)} | {round(local_candle[6], 2)}"
+                alert_message += f"\n{round(float(candle[7]), 2)} | {round(local_candle[7], 2)}"
+                alert_message += f"\nTrades: {local_candle[8]}"
+                alert_message += f"\nAvg ping: {self.avg_ping}"
+                return alert_message
             self.avg_ping = 0
             if self.last_candle[0] != int(candle[0]):
-                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
             elif int(self.last_candle[1]) != int(float(candle[1])):
-                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
             elif int(self.last_candle[2]) != int(float(candle[2])):
-                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
             elif int(self.last_candle[3]) != int(float(candle[3])):
-                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
             elif int(self.last_candle[4]) != int(float(candle[4])):
-                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
             elif int(self.last_candle[5]) != int(float(candle[5])):
-                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
             elif int(self.last_candle[6]) != int(float(candle[6])):
-                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
             elif int(self.last_candle[7]) != int(float(candle[7])):
-                await self.telegram.async_send_message(alert_message, TG_Groups.Alerts)
+                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
             # if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
             #     self.candles[0] = Candle(candle)
