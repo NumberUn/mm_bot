@@ -64,12 +64,13 @@ class OKXClient:
         self.timeframe = int(settings['TIMEFRAME'])
         self.request_ids = dict()
         self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0, 0]
-        self.local_candle_new = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+        self.local_candle_all = [0, 0, 0, 0, 0, 0, 0, 0, 0]
         # self.local_candle_np = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0], dtype=np.float64)
         self.last_candle_ts = int(time.time())
         self.last_candle = self.local_candle.copy()
         # self.last_trade_ping = 0
         self.pings = []
+        self.pings_all = []
         # self.last_trade_ping_np = 0
         if not lite_mode:
             if not candles:
@@ -354,6 +355,9 @@ class OKXClient:
                 elif connection_type == 'public_trades':
                     await loop.create_task(self._subscribe_public_trades(ws))
                     loop.create_task(self._update_new_candle(loop))
+                elif connection_type == 'public_trades_all':
+                    await loop.create_task(self._subscribe_public_trades_all(ws))
+                    loop.create_task(self._update_new_candle(loop))
                 elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
                     # await loop.create_task(self._subscribe_public_trades(ws))
@@ -390,11 +394,13 @@ class OKXClient:
                 await self._update_orderbook(obj)
             elif channel == 'positions':
                 await self._update_positions(obj)
-            elif channel.startswith('trades'):
+            elif channel == 'trades':
                 # trades = len(obj['data'])
                 # self.print(f"trades: {obj['data']}")
                 # time_now = time.time()
                 await self._update_public_trades(obj, contract_value)
+            elif channel == 'trades-all':
+                await self._update_public_trades_all(obj, contract_value)
                 # regular_ping = time.time() - time_now
                 # time_now = time.time()
                 # await self._update_public_trades_new(obj, contract_value)
@@ -436,6 +442,16 @@ class OKXClient:
                                 self.local_candle[4],
                                 self.local_candle[4],
                                 self.local_candle[4],
+                                0,
+                                0,
+                                0,
+                                0
+                                ]
+            self.local_candle_all = [time_now * 1000,
+                                self.local_candle_all[4],
+                                self.local_candle_all[4],
+                                self.local_candle_all[4],
+                                self.local_candle_all[4],
                                 0,
                                 0,
                                 0,
@@ -511,7 +527,27 @@ class OKXClient:
         if len(obj['data']) > 1:
             self.telegram.async_send_message(f"Trades count more than 1: {len(obj['data'])}", TG_Groups.Alerts)
 
-
+    @try_exc_async
+    async def _update_public_trades_all(self, obj, contract_value):
+        self.pings_all.append(time.time() - float(obj['data'][0]['ts']) / 1000)
+        sz = float(obj['data'][0]['sz'])
+        px = float(obj['data'][0]['px'])
+        sz_coin = sz / contract_value
+        if self.local_candle_all[5] == 0:
+            self.local_candle_all[1] = px
+            self.local_candle_all[2] = px
+            self.local_candle_all[3] = px
+        else:
+            self.local_candle_all[2] = max(px, self.local_candle_all[2])
+            self.local_candle_all[3] = min(px, self.local_candle_all[3])
+        self.local_candle_all[4] = px
+        self.local_candle_all[5] += sz
+        self.local_candle_all[6] += sz_coin
+        self.local_candle_all[7] += sz_coin * px
+        self.local_candle_all[8] += 1
+        self.print(f"Avg. ping all: {sum(self.pings_all) / len(self.pings_all)}")
+        if len(obj['data']) > 1:
+            self.telegram.async_send_message(f"Trades count more than 1: {len(obj['data'])}", TG_Groups.Alerts)
     # @try_exc_async
     # async def _update_public_trades(self, obj):
     #     self.get_contract_value()
@@ -543,19 +579,17 @@ class OKXClient:
     @try_exc_async
     async def _update_orderbook(self, obj):
         orderbook = obj['data'][0]
-        ts_ms = time.time()
+        # ts_ms = time.time()
         # if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.5:
         #     loop.create_task(self.telegram.async_send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts))
         #     await asyncio.sleep(0)
-        ts_ob = float(orderbook['ts']) / 1000
+        # ts_ob = float(orderbook['ts']) / 1000
         # self.print(f"orderbook ping: {ts_ms - ts_ob}")
         # last_ask = self.orderbook.get('asks', [[None]])[0][0]
         # last_bid = self.orderbook.get('bids', [[None]])[0][0]
         # self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
         orderbook = {'asks': [[float(x[0]), x[1]] for x in orderbook['asks']],
-                    'bids': [[float(x[0]), x[1]] for x in orderbook['bids']],
-                    'timestamp': ts_ob,
-                    'ts_ms': ts_ms}
+                    'bids': [[float(x[0]), x[1]] for x in orderbook['bids']]}
  
         # new_candle = self._update_new_candle(orderbook, new_candle)
         # self.print(f"ask: {self.orderbook['asks'][0][0]}")
@@ -744,7 +778,7 @@ class OKXClient:
                 "op": "subscribe",
                 "args": [
                     {
-                    "channel": "trades",
+                    "channel": "trades-all",
                     "instId": self.instrument['instrument_id']
                     }
                 ]
@@ -1245,6 +1279,11 @@ class OKXClient:
                                                                   self.WS_PBL])
         wst_public_trades.daemon = True
         wst_public_trades.start()
+        wst_public_trades_all = threading.Thread(target=self._run_ws, args=['public_trades_all', 
+                                                                  asyncio.new_event_loop(), 
+                                                                  self.WS_CND])
+        wst_public_trades_all.daemon = True
+        wst_public_trades_all.start()
         wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
                                                                   uvloop.new_event_loop(), 
                                                                   self.WS_PBL])
