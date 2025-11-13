@@ -438,7 +438,8 @@ class OKXClient:
                                 0
                                 ]
             if self.bot and self.local_candle[1] != 0:
-                loop.create_task(self.bot.count_order_web(candle_to_count))
+                await loop.create_task(self.bot.count_order_web(candle_to_count))
+                await asyncio.sleep(0)
 
 
             # self.candles.insert(0, Candle(self.local_candle))
