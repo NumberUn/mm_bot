@@ -64,6 +64,7 @@ class OKXClient:
         self.timeframe = int(settings['TIMEFRAME'])
         self.request_ids = dict()
         self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0, 0]
+        self.local_candle_new = [0, 0, 0, 0, 0, 0, 0, 0, 0]
         # self.local_candle_np = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0], dtype=np.float64)
         self.last_candle_ts = int(time.time())
         self.last_candle = self.local_candle.copy()
@@ -389,12 +390,12 @@ class OKXClient:
             elif channel == 'positions':
                 await self._update_positions(obj)
             elif channel.startswith('trades'):
-                # time_now = time.time()
+                time_now = time.time()
                 await self._update_public_trades(obj)
-                # self.print(f"Regular update public trades ping: {time.time() - time_now}")
-                # time_now = time.time()
-                # await self._update_public_trades_np(obj)
-                # self.print(f"Numpy update public trades ping: {time.time() - time_now}")
+                self.print(f"Regular update public trades ping: {time.time() - time_now}")
+                time_now = time.time()
+                await self._update_public_trades_new(obj)
+                self.print(f"New update public trades ping: {time.time() - time_now}")
     
     @try_exc_async
     async def _update_new_candle(self, loop):
@@ -406,7 +407,7 @@ class OKXClient:
     async def _check_for_new_candle_end(self, loop):
         time_now_ms = time.time()
         time_now = int(time_now_ms)
-        if time_now_ms > self.last_candle_ts + 1 + self.avg_ping:
+        if time_now_ms > self.last_candle_ts + 1.003:
             # self.print(f"\nLOCAL candle ts: {time_now}")
             # self.print(f"Last candle ts: {self.last_candle_ts}")
             self.last_candle_ts = time_now
@@ -437,8 +438,7 @@ class OKXClient:
                                 0
                                 ]
             if self.bot and self.local_candle[1] != 0:
-                await loop.create_task(self.bot.count_order_web(candle_to_count))
-                await asyncio.sleep(0)
+                loop.create_task(self.bot.count_order_web(candle_to_count))
 
 
             # self.candles.insert(0, Candle(self.local_candle))
@@ -484,12 +484,39 @@ class OKXClient:
     #     px_min = float(px_array.min())
     #     if px_min < self.local_candle_np[3]:
     #         self.local_candle_np[3] = px_min
+    @try_exc_async
+    async def _update_public_trades_new(self, obj):
+        self.get_contract_value()
+        local_candle = self.local_candle_new.copy()
+        sz = sum([float(trade['sz']) for trade in obj['data']])
+        sz_coin = sz / self.instrument['contract_value']
+        pxs = [float(trade['px']) for trade in obj['data']]
+        num_trades = len(pxs)
+        max_px = max(pxs)
+        min_px = min(pxs)
+        avg_px = sum(pxs) / num_trades
+        sz_usd = sz_coin * avg_px
+        if local_candle[5] == 0:
+            local_candle[1] = pxs[0]
+            local_candle[2] = max_px
+            local_candle[3] = min_px
+        else:
+            if max_px > local_candle[2]:
+                local_candle[2] = max_px
+            if min_px < local_candle[3]:
+                local_candle[3] = min_px
+        local_candle[4] = pxs[-1]
+        local_candle[5] += sz
+        local_candle[6] += sz_coin
+        local_candle[7] += sz_usd
+        local_candle[8] += num_trades
+        self.local_candle_new = local_candle
 
     @try_exc_async
     async def _update_public_trades(self, obj):
         self.get_contract_value()
         for trade in obj['data']:
-            ping = time.time() - float(trade['ts']) / 1000
+            # ping = time.time() - float(trade['ts']) / 1000
             # self.print(f"public trades ping: {round(ping, 5)}")
             px = float(trade['px'])
             sz = float(trade['sz'])
@@ -504,7 +531,7 @@ class OKXClient:
             self.local_candle[7] += sz_usd
             self.local_candle[4] = px
             self.local_candle[8] += 1
-            self.avg_ping = (self.avg_ping * self.local_candle[8] + ping) / (self.local_candle[8] + 1)
+            # self.avg_ping = (self.avg_ping * self.local_candle[8] + ping) / (self.local_candle[8] + 1)
             if px > self.local_candle[2]:
                 self.local_candle[2] = px
             if px < self.local_candle[3]:
