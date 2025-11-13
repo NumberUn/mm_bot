@@ -64,11 +64,11 @@ class OKXClient:
         self.timeframe = int(settings['TIMEFRAME'])
         self.request_ids = dict()
         self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0, 0]
-        self.local_candle_np = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0], dtype=np.float64)
+        # self.local_candle_np = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0], dtype=np.float64)
         self.last_candle_ts = int(time.time())
         self.last_candle = self.local_candle.copy()
         self.last_trade_ping = 0
-        self.last_trade_ping_np = 0
+        # self.last_trade_ping_np = 0
         if not lite_mode:
             if not candles:
                 fetched = None
@@ -388,12 +388,12 @@ class OKXClient:
             elif channel == 'positions':
                 await self._update_positions(obj)
             elif channel.startswith('trades'):
-                time_now = time.time()
+                # time_now = time.time()
                 await self._update_public_trades(obj)
-                self.print(f"Regular update public trades ping: {time.time() - time_now}")
-                time_now = time.time()
-                await self._update_public_trades_np(obj)
-                self.print(f"Numpy update public trades ping: {time.time() - time_now}")
+                # self.print(f"Regular update public trades ping: {time.time() - time_now}")
+                # time_now = time.time()
+                # await self._update_public_trades_np(obj)
+                # self.print(f"Numpy update public trades ping: {time.time() - time_now}")
     
     @try_exc_async
     async def _update_new_candle(self):
