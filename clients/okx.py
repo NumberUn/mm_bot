@@ -819,12 +819,25 @@ class OKXClient:
         await ws.send_json(msg)
 
     @try_exc_async
-    async def _subscribe_public_trades(self, ws):
+    async def _subscribe_public_trades_all(self, ws):
         msg = {"id": self.id_generator(),
                 "op": "subscribe",
                 "args": [
                     {
                     "channel": "trades-all",
+                    "instId": self.instrument['instrument_id']
+                    }
+                ]
+                }
+        await ws.send_json(msg)
+
+    @try_exc_async
+    async def _subscribe_public_trades(self, ws):
+        msg = {"id": self.id_generator(),
+                "op": "subscribe",
+                "args": [
+                    {
+                    "channel": "trades",
                     "instId": self.instrument['instrument_id']
                     }
                 ]
