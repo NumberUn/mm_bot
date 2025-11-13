@@ -390,12 +390,14 @@ class OKXClient:
             elif channel == 'positions':
                 await self._update_positions(obj)
             elif channel.startswith('trades'):
+                trades = len(obj['data'])
                 time_now = time.time()
                 await self._update_public_trades(obj)
-                self.print(f"Regular update public trades ping: {time.time() - time_now}")
+                regular_ping = time.time() - time_now
                 time_now = time.time()
                 await self._update_public_trades_new(obj)
-                self.print(f"New update public trades ping: {time.time() - time_now}")
+                new_ping = time.time() - time_now
+                self.print(f"New fastr for, sec: {regular_ping - new_ping}, {trades=}")
     
     @try_exc_async
     async def _update_new_candle(self, loop):
