@@ -437,6 +437,16 @@ class OKXClient:
                                 0,
                                 0
                                 ]
+            self.local_candle_new = [time_now * 1000,
+                                self.local_candle_new[4],
+                                self.local_candle_new[4],
+                                self.local_candle_new[4],
+                                self.local_candle_new[4],
+                                0,
+                                0,
+                                0,
+                                0
+                                ]
             if self.bot and self.local_candle[1] != 0:
                 await loop.create_task(self.bot.count_order_web(candle_to_count))
                 await asyncio.sleep(0)
@@ -488,7 +498,6 @@ class OKXClient:
     @try_exc_async
     async def _update_public_trades_new(self, obj):
         self.get_contract_value()
-        local_candle = self.local_candle_new.copy()
         sz = 0
         num_trades = len(obj['data'])
         pxs = []
@@ -499,23 +508,22 @@ class OKXClient:
         sz_coin = sz / self.instrument['contract_value']
         avg_px = sum(pxs) / num_trades
         sz_usd = sz_coin * avg_px
-        if local_candle[5] == 0:
-            local_candle[1] = pxs[0]
-            local_candle[2] = max(pxs)
-            local_candle[3] = min(pxs)
+        if self.local_candle_new[5] == 0:
+            self.local_candle_new[1] = pxs[0]
+            self.local_candle_new[2] = max(pxs)
+            self.local_candle_new[3] = min(pxs)
         else:
             max_px = max(pxs)
             min_px = min(pxs)
-            if max_px > local_candle[2]:
-                local_candle[2] = max_px
-            if min_px > local_candle[3]:
-                local_candle[3] = min_px
-        local_candle[4] = pxs[-1]
-        local_candle[5] += sz
-        local_candle[6] += sz_coin
-        local_candle[7] += sz_usd
-        local_candle[8] += num_trades
-        self.local_candle_new = local_candle
+            if max_px > self.local_candle_new[2]:
+                self.local_candle_new[2] = max_px
+            if min_px > self.local_candle_new[3]:
+                self.local_candle_new[3] = min_px
+        self.local_candle_new[4] = pxs[-1]
+        self.local_candle_new[5] += sz
+        self.local_candle_new[6] += sz_coin
+        self.local_candle_new[7] += sz_usd
+        self.local_candle_new[8] += num_trades
 
     @try_exc_async
     async def _update_public_trades(self, obj):
