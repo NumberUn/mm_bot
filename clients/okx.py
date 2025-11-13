@@ -965,10 +965,10 @@ class OKXClient:
                 ghost_orders.append(Order(client_id=int(order['client_id']) if order['client_id'] != '' else None, 
                                         order_id=order['ordId']))
         if len(ghost_orders) > 0:
-            await self.ws_batch_orders_cancel(ghost_orders, ws)
-        message = f"cancelled {len(ghost_orders)} ghost orders"
-        self.print(message)
-        await self.telegram.async_send_message(message, TG_Groups.Alerts)
+            await self.ws_batch_orders_cancel(ghost_orders, ws, queue_response)
+            message = f"cancelled {len(ghost_orders)} ghost orders"
+            self.print(message)
+            await self.telegram.async_send_message(message, TG_Groups.Alerts)
 
     @try_exc_async
     async def _ping(self, ws):
