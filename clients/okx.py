@@ -516,8 +516,8 @@ class OKXClient:
             self.local_candle_new[2] = max(pxs)
             self.local_candle_new[3] = min(pxs)
         else:
-            self.local_candle_new[2] = max(pxs, self.local_candle_new[2])
-            self.local_candle_new[3] = min(pxs, self.local_candle_new[3])
+            self.local_candle_new[2] = max(pxs + [self.local_candle_new[2]])
+            self.local_candle_new[3] = min(pxs + [self.local_candle_new[3]])
         self.local_candle_new[4] = pxs[-1]
         self.local_candle_new[5] += sz
         self.local_candle_new[6] += sz_coin
