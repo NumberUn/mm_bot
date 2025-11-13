@@ -398,10 +398,11 @@ class OKXClient:
                 # self.print(f"trades: {obj['data']}")
                 time_start = time.time()
                 self.local_candle = await self._update_public_trades(obj, contract_value, self.local_candle)
-                print(f"Count time: {time.time() - time_start} sec")
+                new_ping = time.time() - time_start
                 time_start = time.time()
                 await self._update_public_trades_old(obj)
-                print(f"Count time old: {time.time() - time_start} sec\n")
+                old_ping = time.time() - time_start
+                print(f"New ping - old ping: {new_ping - old_ping} sec\n")
                 # time_now = time.time()
                 # await self._update_public_trades_new(obj, contract_value)
                 # new_ping = time.time() - time_now
