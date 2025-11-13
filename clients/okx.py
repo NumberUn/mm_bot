@@ -399,6 +399,9 @@ class OKXClient:
                 time_start = time.time()
                 self.local_candle = await self._update_public_trades(obj, contract_value, self.local_candle)
                 print(f"Count time: {time.time() - time_start} sec")
+                time_start = time.time()
+                await self._update_public_trades_old(obj)
+                print(f"Count time old: {time.time() - time_start} sec")
                 # time_now = time.time()
                 # await self._update_public_trades_new(obj, contract_value)
                 # new_ping = time.time() - time_now
@@ -507,36 +510,36 @@ class OKXClient:
             local_candle[3] = min(px, local_candle[3])
         local_candle[4] = px
         local_candle[5] += sz
-        local_candle[6] += round(sz_coin, 4)
+        local_candle[6] += sz_coin, 4)
         local_candle[7] += int(sz_coin * px)
         local_candle[8] += 1
         # self.print(f"Avg. ping: {sum(self.pings) / len(self.pings)}")
-        if len(obj['data']) > 1:
+        if len(obj['data']) > 1: # TODO: remove this
             self.telegram.async_send_message(f"Trades count more than 1: {len(obj['data'])}", TG_Groups.Alerts)
         return local_candle
 
-    # @try_exc_async
-    # async def _update_public_trades(self, obj):
-    #     self.get_contract_value()
-    #     for trade in obj['data']:
-    #         # self.print(f"public trades ping: {round(ping, 5)}")
-    #         px = float(trade['px'])
-    #         sz = float(trade['sz'])
-    #         sz_coin = sz / self.instrument['contract_value']
-    #         sz_usd = sz_coin * px
-    #         if self.local_candle[5] == 0:
-    #             self.local_candle[1] = px
-    #             self.local_candle[2] = px
-    #             self.local_candle[3] = px
-    #         self.local_candle[5] += sz
-    #         self.local_candle[6] += sz_coin
-    #         self.local_candle[7] += sz_usd
-    #         self.local_candle[4] = px
-    #         self.local_candle[8] += 1
-    #         if px > self.local_candle[2]:
-    #             self.local_candle[2] = px
-    #         if px < self.local_candle[3]:
-    #             self.local_candle[3] = px
+    @try_exc_async
+    async def _update_public_trades_old(self, obj):
+        self.get_contract_value()
+        for trade in obj['data']:
+            # self.print(f"public trades ping: {round(ping, 5)}")
+            px = float(trade['px'])
+            sz = float(trade['sz'])
+            sz_coin = sz / self.instrument['contract_value']
+            sz_usd = sz_coin * px
+            if self.local_candle[5] == 0:
+                self.local_candle[1] = px
+                self.local_candle[2] = px
+                self.local_candle[3] = px
+            self.local_candle[5] += sz
+            self.local_candle[6] += sz_coin
+            self.local_candle[7] += sz_usd
+            self.local_candle[4] = px
+            self.local_candle[8] += 1
+            if px > self.local_candle[2]:
+                self.local_candle[2] = px
+            if px < self.local_candle[3]:
+                self.local_candle[3] = px
         # self.print(f"local candle: {self.local_candle}")
             
             # ts_trade = float(trade['ts']) / 1000
