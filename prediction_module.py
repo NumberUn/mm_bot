@@ -60,7 +60,7 @@ class PredictionModule:
         self.extremes_calculator = extremes_calculator
         if self.extremes_calculator:
             self._initialize_extremes(self.timeframe)
-
+        self.last_index = None
         # Default indicator weights (can be optimized)
         self.indicator_weights = {
             'multi_timeframe': 0.2,
@@ -476,10 +476,16 @@ class PredictionModule:
         if self.candles_df.empty:
             self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
         else:
-            # new_index = new_row.index[0]
-            # if new_index <= self.candles_df.index[-1]:
-            #     self.print(f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.candles_df.index[-1]}). Appending without resort.")
-            self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
+            new_index = new_row.index[0]
+            if new_index == self.last_index:
+                self.candles_df.loc[self.last_index, new_row.columns] = new_row.iloc[0]
+            else:
+                if new_index < self.last_index and self.debug:
+                    self.print(
+                        f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.last_index}). Appending without resort."
+                    )
+                self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
+            self.last_index = new_index
         # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
         # Keep only the required lookback window plus the latest candle
         self.updates_num += 1
