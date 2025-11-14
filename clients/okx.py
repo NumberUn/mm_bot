@@ -589,7 +589,7 @@ class OKXClient:
                 alert_message += f"\n{round(float(candle[5]), 2)} | {round(local_candle[5], 2)}"
                 alert_message += f"\n{round(float(candle[6]), 2)} | {round(local_candle[6], 2)}"
                 alert_message += f"\n{round(float(candle[7]), 2)} | {round(local_candle[7], 2)}"
-                alert_message += f"\Updates: {local_candle[8]}"
+                alert_message += f"\nUpdates: {local_candle[8]}"
                 # alert_message += f"\nAvg ping: {self.avg_ping}"
                 return alert_message
             if self.last_candle[0] != int(candle[0]):
