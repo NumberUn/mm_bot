@@ -609,7 +609,7 @@ class OKXClient:
                     await loop.create_task(self.bot.count_order_web(candle_to_count))
                     await asyncio.sleep(0)
                     loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
-                self.print('NOT MATCH')
+                # self.print('NOT MATCH')
             # self.avg_ping = 0
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
             # if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
