@@ -592,16 +592,23 @@ class OKXClient:
                 alert_message += f"\nUpdates: {local_candle[8]}"
                 # alert_message += f"\nAvg ping: {self.avg_ping}"
                 return alert_message
+            not_match = False
             if self.last_candle[0] != int(candle[0]):
-                loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
+                not_match = True
             elif int(self.last_candle[1]) != int(float(candle[1])):
-                loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
+                not_match = True
             elif int(self.last_candle[2]) != int(float(candle[2])):
-                loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
+                not_match = True
             elif int(self.last_candle[3]) != int(float(candle[3])):
-                loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
+                not_match = True
             elif int(self.last_candle[4]) != int(float(candle[4])):
-                loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
+                not_match = True
+            if not_match:
+                candle_to_count = Candle(candle)
+                if self.bot and self.local_candle[1] != 0:
+                    await loop.create_task(self.bot.count_order_web(candle_to_count))
+                    await asyncio.sleep(0)
+                    loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
             # self.avg_ping = 0
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
             # if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
