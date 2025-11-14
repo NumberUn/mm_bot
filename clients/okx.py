@@ -387,11 +387,11 @@ class OKXClient:
             elif channel == 'orders':
                 await self._update_orders(obj, loop)
             elif channel == 'account':
-                loop.create_task(self._update_account(obj, loop))
+                loop.create_task(self._update_account(obj))
             elif channel in ['bbo-tbt', 'books50-l2-tbt', 'books5']:
                 loop.create_task(self._update_orderbook(obj))
             elif channel == 'positions':
-                loop.create_task(self._update_positions(obj, loop))
+                loop.create_task(self._update_positions(obj))
             elif channel == 'trades':
                 await self._update_public_trades(obj)
     
