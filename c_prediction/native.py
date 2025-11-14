@@ -1,0 +1,321 @@
+import configparser
+import ctypes
+import math
+import os
+import platform
+import sys
+from pathlib import Path
+from typing import Iterable, Optional, Sequence
+
+import pandas as pd
+
+from core.enums import Candle, PredictionResult, indicators_params, timeframe_weights
+
+PM_MAX_COIN_LENGTH = 32
+
+
+def _default_config_path() -> Path:
+    if len(sys.argv) > 1:
+        return Path(sys.argv[1])
+    return Path(__file__).resolve().parents[1] / "config.ini"
+
+
+def _load_settings(config_path: Optional[Path] = None) -> configparser.SectionProxy:
+    path = config_path or _default_config_path()
+    config = configparser.ConfigParser()
+    if not path.exists():
+        raise FileNotFoundError(f"Config file not found at {path}")
+    config.read(path, encoding="utf-8")
+    if "SETTINGS" not in config:
+        raise KeyError("SETTINGS section missing in config")
+    return config["SETTINGS"]
+
+
+def _resolve_library_path(explicit: Optional[Path] = None) -> Path:
+    if explicit and explicit.exists():
+        return explicit
+    base = Path(__file__).resolve().parent
+    system = platform.system()
+    if system == "Darwin":
+        name = "libprediction_module.dylib"
+    elif system == "Windows":
+        name = "prediction_module.dll"
+    else:
+        name = "libprediction_module.so"
+    lib_path = base / name
+    if not lib_path.exists():
+        raise FileNotFoundError(
+            f"Compiled prediction module not found at {lib_path}. "
+            "Run `make` inside c_prediction/ to build the native library."
+        )
+    return lib_path
+
+
+class PM_ModuleConfig(ctypes.Structure):
+    _fields_ = [
+        ("timeframe", ctypes.c_int),
+        ("sec_candle_multiplier", ctypes.c_int),
+        ("coin", ctypes.c_char * PM_MAX_COIN_LENGTH),
+        ("short_window", ctypes.c_int),
+        ("medium_window", ctypes.c_int),
+        ("long_window", ctypes.c_int),
+        ("macd_signal_window", ctypes.c_int),
+        ("indicator_weights_multi_timeframe", ctypes.c_double),
+        ("indicator_weights_momentum", ctypes.c_double),
+        ("indicator_weights_moving_averages", ctypes.c_double),
+        ("indicator_weights_macd", ctypes.c_double),
+        ("indicator_weights_rsi", ctypes.c_double),
+        ("timeframe_weight_short", ctypes.c_double),
+        ("timeframe_weight_medium", ctypes.c_double),
+        ("timeframe_weight_long", ctypes.c_double),
+        ("volatility_weight_atr", ctypes.c_double),
+        ("volatility_weight_price", ctypes.c_double),
+        ("lookback_size", ctypes.c_int),
+    ]
+
+
+class PM_Candle(ctypes.Structure):
+    _fields_ = [
+        ("timestamp_ms", ctypes.c_double),
+        ("open", ctypes.c_double),
+        ("high", ctypes.c_double),
+        ("low", ctypes.c_double),
+        ("close", ctypes.c_double),
+        ("volume", ctypes.c_double),
+        ("volume_coin", ctypes.c_double),
+        ("volume_usd", ctypes.c_double),
+    ]
+
+
+class PM_PredictionResult(ctypes.Structure):
+    _fields_ = [
+        ("volatility_score", ctypes.c_double),
+        ("trend_strength", ctypes.c_double),
+        ("timestamp_ms", ctypes.c_double),
+        ("resistance", ctypes.c_double),
+        ("support", ctypes.c_double),
+        ("bb_upper", ctypes.c_double),
+        ("bb_lower", ctypes.c_double),
+        ("atr_upper", ctypes.c_double),
+        ("atr_lower", ctypes.c_double),
+        ("has_values", ctypes.c_int),
+    ]
+
+
+def _load_library(library_path: Optional[Path] = None) -> ctypes.CDLL:
+    lib_path = _resolve_library_path(library_path)
+    return ctypes.CDLL(str(lib_path))
+
+
+def _to_epoch_ms(ts) -> float:
+    if ts is None:
+        return math.nan
+    if isinstance(ts, (int, float)):
+        return float(ts)
+    if isinstance(ts, pd.Timestamp):
+        return ts.value / 1_000_000.0
+    return float(pd.Timestamp(ts).value / 1_000_000.0)
+
+
+def _coerce_candle(candle: Candle) -> PM_Candle:
+    return PM_Candle(
+        timestamp_ms=_to_epoch_ms(candle.timestamp),
+        open=float(candle.open),
+        high=float(candle.high),
+        low=float(candle.low),
+        close=float(candle.close),
+        volume=float(getattr(candle, "volume", 0.0)),
+        volume_coin=float(getattr(candle, "volume_coin", 0.0)),
+        volume_usd=float(getattr(candle, "volume_usd", 0.0)),
+    )
+
+
+class NativePredictionModule:
+    """
+    High-performance drop-in replacement for PredictionModule that delegates heavy
+    indicator computations to the C implementation.
+    """
+
+    def __init__(
+        self,
+        candles: Sequence[Candle],
+        tests: bool = False,
+        extremes_calculator=None,
+        *,
+        library_path: Optional[Path] = None,
+        config_path: Optional[Path] = None,
+    ):
+        self._lib = _load_library(library_path)
+        self._register_signatures()
+
+        self.settings = _load_settings(config_path)
+        self.timeframe = int(self.settings.get("TIMEFRAME", 0))
+        self.sec_candle_multiplier = int(self.settings.get("SEC_CANDLE_MULTIPLIER", 1))
+        self.coin = self.settings.get("COIN", "BTC")
+
+        self.indicators_params = indicators_params.copy()
+        if self.timeframe == 0:
+            self.indicators_params["short"] *= self.sec_candle_multiplier
+            self.indicators_params["medium"] *= self.sec_candle_multiplier
+            self.indicators_params["long"] *= self.sec_candle_multiplier
+            self.indicators_params["macd_signal"] *= self.sec_candle_multiplier
+
+        self.lookback_size = max(
+            max(self.indicators_params.values()),
+            self.indicators_params["long"] * 3,
+            self.indicators_params["medium"] * 2,
+            self.indicators_params["macd_signal"] * 2,
+        )
+
+        self._config = self._create_config()
+        self._module = self._lib.pm_module_create(ctypes.byref(self._config))
+        if not self._module:
+            raise RuntimeError("Failed to create native prediction module")
+
+        self.tests = tests
+        self.extremes_calculator = extremes_calculator
+        self.file_name = Path(__file__).name
+        self.candles_df = pd.DataFrame()
+
+        if candles:
+            self._load_initial_candles(candles)
+
+    def __del__(self):
+        if getattr(self, "_module", None):
+            self._lib.pm_module_destroy(self._module)
+            self._module = None
+
+    def _register_signatures(self):
+        self._lib.pm_module_create.argtypes = [ctypes.POINTER(PM_ModuleConfig)]
+        self._lib.pm_module_create.restype = ctypes.c_void_p
+
+        self._lib.pm_module_destroy.argtypes = [ctypes.c_void_p]
+        self._lib.pm_module_destroy.restype = None
+
+        self._lib.pm_module_batch_load.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(PM_Candle),
+            ctypes.c_size_t,
+        ]
+        self._lib.pm_module_batch_load.restype = ctypes.c_int
+
+        self._lib.pm_module_add_candle.argtypes = [ctypes.c_void_p, ctypes.POINTER(PM_Candle)]
+        self._lib.pm_module_add_candle.restype = ctypes.c_int
+
+        self._lib.pm_module_is_ready.argtypes = [ctypes.c_void_p]
+        self._lib.pm_module_is_ready.restype = ctypes.c_int
+
+        self._lib.pm_module_predict_latest.argtypes = [ctypes.c_void_p]
+        self._lib.pm_module_predict_latest.restype = PM_PredictionResult
+
+    def _create_config(self) -> PM_ModuleConfig:
+        cfg = PM_ModuleConfig()
+        cfg.timeframe = self.timeframe
+        cfg.sec_candle_multiplier = self.sec_candle_multiplier
+        cfg.coin = self.coin.encode("utf-8")[: PM_MAX_COIN_LENGTH - 1]
+        cfg.short_window = self.indicators_params["short"]
+        cfg.medium_window = self.indicators_params["medium"]
+        cfg.long_window = self.indicators_params["long"]
+        cfg.macd_signal_window = self.indicators_params["macd_signal"]
+
+        cfg.indicator_weights_multi_timeframe = 0.2
+        cfg.indicator_weights_momentum = 0.35
+        cfg.indicator_weights_moving_averages = 0.2
+        cfg.indicator_weights_macd = 0.15
+        cfg.indicator_weights_rsi = 0.1
+
+        cfg.timeframe_weight_short = timeframe_weights["short"]
+        cfg.timeframe_weight_medium = timeframe_weights["medium"]
+        cfg.timeframe_weight_long = timeframe_weights["long"]
+
+        cfg.volatility_weight_atr = 0.5
+        cfg.volatility_weight_price = 0.5
+
+        cfg.lookback_size = self.lookback_size
+        return cfg
+
+    def _load_initial_candles(self, candles: Sequence[Candle]):
+        candle_array = (PM_Candle * len(candles))(*[_coerce_candle(c) for c in candles])
+        ok = self._lib.pm_module_batch_load(self._module, candle_array, len(candles))
+        if not ok:
+            raise RuntimeError("Failed to batch load candles into native module")
+        self.candles_df = self._candles_to_dataframe(candles)
+
+    def _candles_to_dataframe(self, candles: Iterable[Candle]) -> pd.DataFrame:
+        rows = []
+        for candle in candles:
+            rows.append(
+                {
+                    "timestamp": pd.to_datetime(_to_epoch_ms(candle.timestamp), unit="ms"),
+                    "open": float(candle.open),
+                    "high": float(candle.high),
+                    "low": float(candle.low),
+                    "close": float(candle.close),
+                    "volume": float(getattr(candle, "volume", 0.0)),
+                    "volume_coin": float(getattr(candle, "volume_coin", 0.0)),
+                    "volume_usd": float(getattr(candle, "volume_usd", 0.0)),
+                }
+            )
+        df = pd.DataFrame(rows)
+        if not df.empty:
+            df.set_index("timestamp", inplace=True)
+            df.sort_index(inplace=True)
+        return df
+
+    def extend_dataframe_with_candle(self, new_candle: Candle):
+        pm_candle = _coerce_candle(new_candle)
+        ok = self._lib.pm_module_add_candle(self._module, ctypes.byref(pm_candle))
+        if not ok:
+            raise RuntimeError("Failed to add candle to native module")
+        # Keep lightweight DataFrame for compatibility
+        df_row = {
+            "open": pm_candle.open,
+            "high": pm_candle.high,
+            "low": pm_candle.low,
+            "close": pm_candle.close,
+            "volume": pm_candle.volume,
+            "volume_coin": pm_candle.volume_coin,
+            "volume_usd": pm_candle.volume_usd,
+        }
+        ts = pd.to_datetime(pm_candle.timestamp_ms, unit="ms")
+        self.candles_df.loc[ts] = df_row
+        if len(self.candles_df) > self.lookback_size + 10:
+            self.candles_df = self.candles_df.iloc[-(self.lookback_size + 10) :]
+        return self.candles_df
+
+    def is_ready(self) -> bool:
+        return bool(self._lib.pm_module_is_ready(self._module))
+
+    def _predict_native(self) -> Optional[PredictionResult]:
+        native = self._lib.pm_module_predict_latest(self._module)
+        if not native.has_values:
+            return None
+        timestamp = pd.to_datetime(native.timestamp_ms, unit="ms", utc=False)
+        return PredictionResult(
+            volatility_score=float(native.volatility_score),
+            trend_strength=float(native.trend_strength),
+            timestamp=timestamp,
+            resistance=float(native.resistance),
+            support=float(native.support),
+            bb_upper=float(native.bb_upper),
+            bb_lower=float(native.bb_lower),
+            atr_upper=float(native.atr_upper),
+            atr_lower=float(native.atr_lower),
+        )
+
+    def predict(self, candle: Optional[Candle] = None) -> PredictionResult:
+        if candle is not None:
+            self.extend_dataframe_with_candle(candle)
+        if not self.is_ready():
+            raise ValueError(
+                f"Not enough historical data to predict. Need {self.lookback_size + 1} candles."
+            )
+        result = self._predict_native()
+        if result is None:
+            raise RuntimeError("Native module returned no result despite being ready")
+        return result
+
+    def predict_latest(self) -> PredictionResult:
+        return self.predict()
+
+

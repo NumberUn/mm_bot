@@ -2035,7 +2035,7 @@ if __name__ == "__main__":
     # last_executed_order = None
     results = simulate_market_making(df, 
                                     source_name=source_name, 
-                                    start_balance=100000, 
+                                    start_balance=10000, 
                                     lite_mode=True,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,

@@ -37,6 +37,8 @@ class Database:
 
     @try_exc_regular
     def get_profit(self, price, entry_price, position, side):
+        if entry_price == 0:
+            return 0
         if side == 'buy':
             if position and position['side'] == 'SHORT':
                 profit = (entry_price - price) / price

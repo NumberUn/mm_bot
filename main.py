@@ -364,9 +364,6 @@ class MMBot:
         self.order_web_counter.first_bid_price = 0
         self.order_web_counter.first_ask_price = 0
         self.last_executed_order = None
-        self.client.position['top_pnl'] = 0
-        self.client.position['entry_price'] = 0
-        self.stop_loss_price = None
         client_id = self.order_web_counter.get_client_id()
         if self.client.get_position() > 0:
             exp_price = orderbook['bids'][0][0]
@@ -403,6 +400,9 @@ class MMBot:
         self.bid_orders = []
         self.ask_orders = []
         self.batch_orders_response = {}
+        self.client.position['top_pnl'] = 0
+        self.client.position['entry_price'] = 0
+        self.stop_loss_price = None
         
     @try_exc_async
     async def check_stop_loss(self, orderbook, position):
