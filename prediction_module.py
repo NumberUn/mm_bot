@@ -480,11 +480,12 @@ class PredictionModule:
             if new_index == self.last_index:
                 self.candles_df.loc[self.last_index, new_row.columns] = new_row.iloc[0]
             else:
-                if new_index < self.last_index and self.debug:
-                    self.print(
-                        f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.last_index}). Appending without resort."
-                    )
-                self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
+                if self.last_index != None:
+                    if new_index < self.last_index and self.debug:
+                        self.print(
+                            f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.last_index}). Appending without resort."
+                        )
+                    self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
             self.last_index = new_index
         # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
         # Keep only the required lookback window plus the latest candle
