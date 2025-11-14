@@ -943,8 +943,8 @@ class OKXClient:
             if order_id not in valid_orders:
                 ghost_orders.append(Order(order_id=order_id))
         if len(ghost_orders) > 0:
-            await self.ws_batch_orders_cancel(ghost_orders, ws, queue_response)
             message = f"cancelled {len(ghost_orders)} ghost orders"
+            loop.create_task(self.ws_batch_orders_cancel(ghost_orders, ws, queue_response))
             self.print(message)
             loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
 
