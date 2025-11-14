@@ -380,7 +380,8 @@ class MMBot:
                                         'reason': reason,
                                         'timestamp': time.time()}
             message = f"Closed long position {self.client.get_position()} {client_id=} {reason=}"
-            self.telegram.send_message(message, TG_Groups.MainGroup)
+            loop = asyncio.get_event_loop()
+            loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
             self.print(message)
         elif self.client.get_position() < 0:
             exp_price = orderbook['asks'][0][0]
@@ -394,7 +395,8 @@ class MMBot:
                                             'reason': reason,
                                             'timestamp': time.time()}
             message = f"Closed short position {self.client.get_position()} {client_id=} {reason=}"
-            self.telegram.send_message(message, TG_Groups.MainGroup)
+            loop = asyncio.get_event_loop()
+            loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
             self.print(message)
         if len(self.bid_orders + self.ask_orders) > 0:
             self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))

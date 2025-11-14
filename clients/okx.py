@@ -366,7 +366,7 @@ class OKXClient:
                     await loop.create_task(self._subscribe_positions(ws))
                     await loop.create_task(self._subscribe_orders(ws))
                 await asyncio.sleep(0.3)
-                loop.create_task(self._ping(ws))
+                loop.create_task(self._ping(ws, loop))
                 async for msg in ws:
                     await self.process_ws_msg(msg, loop)
                 await ws.close()
@@ -383,32 +383,17 @@ class OKXClient:
         elif obj.get('arg'):
             channel = obj['arg']['channel']
             if channel.startswith('candle'):
-                await self._update_candles(obj)
+                loop.create_task(self._update_candles(obj, loop))
             elif channel == 'orders':
-                await loop.create_task(self._update_orders(obj, loop))
-                await asyncio.sleep(0)
+                await self._update_orders(obj, loop)
             elif channel == 'account':
-                await self._update_account(obj)
+                loop.create_task(self._update_account(obj, loop))
             elif channel in ['bbo-tbt', 'books50-l2-tbt', 'books5']:
-                await loop.create_task(self._update_orderbook(obj))
-                await asyncio.sleep(0)
+                loop.create_task(self._update_orderbook(obj))
             elif channel == 'positions':
-                await self._update_positions(obj)
+                loop.create_task(self._update_positions(obj, loop))
             elif channel == 'trades':
-                # trades = len(obj['data'])
-                # self.print(f"trades: {obj['data']}")
-                # time_start = time.time()
-                # self.local_candle = await self._update_public_trades(obj, contract_value, self.local_candle)
-                # new_ping = time.time() - time_start
-                # time_start = time.time()
-                await loop.create_task(self._update_public_trades(obj))
-                await asyncio.sleep(0)
-                # old_ping = time.time() - time_start
-                # print(f"New ping - old ping: {new_ping - old_ping} sec\n")
-                # time_now = time.time()
-                # await self._update_public_trades_new(obj, contract_value)
-                # new_ping = time.time() - time_now
-                # self.print(f"New fastr for, sec: {regular_ping - new_ping}, {trades=}")
+                await self._update_public_trades(obj)
     
     @try_exc_async
     async def _update_new_candle(self, loop):
@@ -587,7 +572,7 @@ class OKXClient:
             return int(pd.to_datetime(ts).timestamp() * 1000)
 
     @try_exc_async
-    async def _update_candles(self, obj):
+    async def _update_candles(self, obj, loop):
         # last_ts = self.candles[0].timestamp
         if not obj['data']:
             # self.print(f"No data in update_candles {obj=}")
@@ -604,25 +589,19 @@ class OKXClient:
                 alert_message += f"\n{round(float(candle[5]), 2)} | {round(local_candle[5], 2)}"
                 alert_message += f"\n{round(float(candle[6]), 2)} | {round(local_candle[6], 2)}"
                 alert_message += f"\n{round(float(candle[7]), 2)} | {round(local_candle[7], 2)}"
-                alert_message += f"\nTrades: {local_candle[8]}"
+                alert_message += f"\Updates: {local_candle[8]}"
                 # alert_message += f"\nAvg ping: {self.avg_ping}"
                 return alert_message
             if self.last_candle[0] != int(candle[0]):
-                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
+                loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
             elif int(self.last_candle[1]) != int(float(candle[1])):
-                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
+                loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
             elif int(self.last_candle[2]) != int(float(candle[2])):
-                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
+                loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
             elif int(self.last_candle[3]) != int(float(candle[3])):
-                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
+                loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
             elif int(self.last_candle[4]) != int(float(candle[4])):
-                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
-            elif int(self.last_candle[5]) != int(float(candle[5])):
-                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
-            elif int(self.last_candle[6]) != int(float(candle[6])):
-                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
-            elif int(self.last_candle[7]) != int(float(candle[7])):
-                await self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts)
+                loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
             # self.avg_ping = 0
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
             # if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
@@ -797,7 +776,7 @@ class OKXClient:
                 response = json.loads(response.data)
                 if response.get('event') == 'error':
                     self.print(f"login response orders_loop: {response}")
-                ping_task = loop.create_task(self._ping(ws))
+                ping_task = loop.create_task(self._ping(ws, loop))
                 self.print(f"orders_processing_loop started")
                 # Ultra-optimized processing loop with ring buffer
                 while True:
@@ -812,7 +791,8 @@ class OKXClient:
                                 task_data['side'],
                                 task_data['client_id'],
                                 task_data['reduceOnly'],
-                                queue_response)
+                                queue_response, 
+                                loop)
                         elif task[0] == 'cancel_order':
                             if task_data.get('client_id'):
                                 await self.cancel_order(None, task_data['client_id'], ws, queue_response)
@@ -839,7 +819,7 @@ class OKXClient:
                                 pass
                             await ws.close()
                             self.restart_ws = False
-                            self.telegram.send_message(f"OKX: restarting order loop ws", TG_Groups.Alerts)
+                            loop.create_task(self.telegram.async_send_message(f"OKX: restarting order loop ws", TG_Groups.Alerts))
                             return
                         await asyncio.sleep(0.0011)
                         continue
@@ -901,7 +881,7 @@ class OKXClient:
         return "".join(random.choice(chars) for _ in range(size))
 
     @try_exc_async
-    async def create_order(self, price, size, side, client_id=None, reduceOnly=False, queue_response=None):
+    async def create_order(self, price, size, side, client_id=None, reduceOnly=False, queue_response=None, loop=None):
         contract_value = self.get_contract_value()
         sz_body = round(size * contract_value, 2)
         side = 'buy' if side == OrderType.BID else 'sell'
@@ -946,7 +926,7 @@ class OKXClient:
             self.restart_ws = True
             return
         if response.get('code') != '0':
-            self.telegram.send_message(f"OKX: {response['data']}", TG_Groups.Alerts)
+            loop.create_task(self.telegram.async_send_message(f"OKX: {response['data']}", TG_Groups.Alerts))
             self.print(f"create order error: {response}")
         # order_id = response['data'][0]['ordId'] if response['code'] == '0' else 'default'
         return response['data'][0]['ordId'] if response['code'] == '0' else None
@@ -955,29 +935,27 @@ class OKXClient:
         #      "sMsg": "Order successfully placed."}], "inTime": "1706882631273262", "outTime": "1706882631274259"}
     
     @try_exc_async
-    async def check_ghost_orders(self, ws, queue_response):
+    async def check_ghost_orders(self, ws, queue_response, loop):
         valid_orders = [str(o.client_id) for o in self.bot.bid_orders + self.bot.ask_orders]
         all_orders = await self._get_all_orders_async()
         ghost_orders = []
-        for order in all_orders.values():
-            if order['client_id'] not in valid_orders:
-                # await self.cancel_order(order['order_id'], None, ws, queue_response)
-                ghost_orders.append(Order(client_id=int(order['client_id']) if order['client_id'] != '' else None, 
-                                        order_id=order['ordId']))
+        for order_id in all_orders.keys():
+            if order_id not in valid_orders:
+                ghost_orders.append(Order(order_id=order_id))
         if len(ghost_orders) > 0:
             await self.ws_batch_orders_cancel(ghost_orders, ws, queue_response)
             message = f"cancelled {len(ghost_orders)} ghost orders"
             self.print(message)
-            await self.telegram.async_send_message(message, TG_Groups.Alerts)
+            loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
 
     @try_exc_async
-    async def _ping(self, ws):
+    async def _ping(self, ws, loop):
         queue_response = self.queue_response
         while True:
             try:
                 await ws.ping()
                 if self.bot:
-                    await self.check_ghost_orders(ws, queue_response)
+                    await self.check_ghost_orders(ws, queue_response, loop)
             except:
                 if ws == self.orders_ws:
                     self.restart_ws = True
