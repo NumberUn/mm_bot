@@ -939,8 +939,8 @@ class OKXClient:
         valid_orders = [str(o.client_id) for o in self.bot.bid_orders + self.bot.ask_orders]
         all_orders = await self._get_all_orders_async()
         ghost_orders = []
-        for order_id in all_orders.keys():
-            if order_id not in valid_orders:
+        for order_id, order in all_orders.items():
+            if order.get('client_id') not in valid_orders:
                 ghost_orders.append(Order(order_id=order_id))
                 if len(ghost_orders) == 20:
                     message = f"cancelled {len(ghost_orders)} ghost orders"
