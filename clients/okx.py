@@ -608,11 +608,12 @@ class OKXClient:
                 if self.bot and self.local_candle[1] != 0:
                     await self.bot.count_order_web(candle_to_count)
                     loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
-            self.bot.simulator.simulate_candle(Candle(candle), 
-                                                self.bot.prediction, 
-                                                self.bot.prediction_module.candles_df, 
-                                                len(self.bot.prediction_module.candles_df) - 1, 
-                                                live_mode=True)
+            if self.bot and self.bot.prediction != None:
+                self.bot.simulator.simulate_candle(Candle(candle), 
+                                                    self.bot.prediction, 
+                                                    self.bot.prediction_module.candles_df, 
+                                                    len(self.bot.prediction_module.candles_df) - 1, 
+                                                    live_mode=True)
                 # self.print('NOT MATCH')
             # self.avg_ping = 0
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
