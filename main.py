@@ -3,6 +3,7 @@ import pandas as pd
 import numpy as np
 from clients.okx import OKXClient
 from prediction_module import PredictionModule
+from c_prediction.native import NativePredictionModule
 from core.enums import OrderType, Candle, Order, OrderStatus, PredictionResult
 from order_web_counter import OrderWebCounter
 import configparser
@@ -40,6 +41,10 @@ class MMBot:
         # Initialize prediction module with extremes calculator
         extremes_calc = MarketExtremesCalculator(self.client)
         self.prediction_module = PredictionModule(
+            candles=self.client.candles,
+            extremes_calculator=extremes_calc
+        )
+        self.native_prediction_module = NativePredictionModule(
             candles=self.client.candles,
             extremes_calculator=extremes_calc
         )
@@ -102,6 +107,7 @@ class MMBot:
         self.sent_orders_exp_px = {}
         self.trend_regime = False
         self.prediction = None
+        self.prediction_native = None
         # Dataframe gap check (detect missing candles by time)
         try:
             self._check_time_gaps_df(self.prediction_module.candles_df, label="candles_df")
@@ -259,8 +265,21 @@ class MMBot:
         # else:
         #     self.candles_count += 1
         #     return
-        # time_start = time.time()
+        time_start = time.time()
         self.prediction = self.cache_manager.get_prediction_for_candle(candle)
+        self.print(f"Old prediction time: {time.time() - time_start}")
+        # try:
+        self.print(self.unpack_prediction(self.prediction))
+        time_start = time.time()
+        self.prediction_native = self.native_prediction_module.predict(candle)
+        self.print(f"Native prediction time: {time.time() - time_start}")
+        self.print(self.unpack_prediction(self.prediction_native))
+        print()
+        # except Exception as e:
+        #     self.print(f"Native prediction failed: {e}")
+        #     self.prediction_native = None
+
+        return
         # prediction = self.prediction_module.predict(candle)
         # self.print(f"Prediction time: {time.time() - time_start}")
         # return

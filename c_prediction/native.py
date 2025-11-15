@@ -102,6 +102,16 @@ class PM_PredictionResult(ctypes.Structure):
     ]
 
 
+class PM_TrendComponents(ctypes.Structure):
+    _fields_ = [
+        ("multi_timeframe", ctypes.c_double),
+        ("momentum", ctypes.c_double),
+        ("moving_averages", ctypes.c_double),
+        ("macd", ctypes.c_double),
+        ("rsi", ctypes.c_double),
+        ("trend_strength", ctypes.c_double),
+    ]
+
 def _load_library(library_path: Optional[Path] = None) -> ctypes.CDLL:
     lib_path = _resolve_library_path(library_path)
     return ctypes.CDLL(str(lib_path))
@@ -176,6 +186,7 @@ class NativePredictionModule:
         self.extremes_calculator = extremes_calculator
         self.file_name = Path(__file__).name
         self.candles_df = pd.DataFrame()
+        self._last_index: Optional[pd.Timestamp] = None
 
         if candles:
             self._load_initial_candles(candles)
@@ -207,6 +218,12 @@ class NativePredictionModule:
 
         self._lib.pm_module_predict_latest.argtypes = [ctypes.c_void_p]
         self._lib.pm_module_predict_latest.restype = PM_PredictionResult
+
+        self._lib.pm_module_get_trend_components.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(PM_TrendComponents),
+        ]
+        self._lib.pm_module_get_trend_components.restype = ctypes.c_int
 
     def _create_config(self) -> PM_ModuleConfig:
         cfg = PM_ModuleConfig()
@@ -240,6 +257,7 @@ class NativePredictionModule:
         if not ok:
             raise RuntimeError("Failed to batch load candles into native module")
         self.candles_df = self._candles_to_dataframe(candles)
+        self._last_index = None
 
     def _candles_to_dataframe(self, candles: Iterable[Candle]) -> pd.DataFrame:
         rows = []
@@ -263,22 +281,43 @@ class NativePredictionModule:
         return df
 
     def extend_dataframe_with_candle(self, new_candle: Candle):
-        pm_candle = _coerce_candle(new_candle)
-        ok = self._lib.pm_module_add_candle(self._module, ctypes.byref(pm_candle))
-        if not ok:
-            raise RuntimeError("Failed to add candle to native module")
-        # Keep lightweight DataFrame for compatibility
+        ts = pd.to_datetime(_to_epoch_ms(new_candle.timestamp), unit="ms")
         df_row = {
-            "open": pm_candle.open,
-            "high": pm_candle.high,
-            "low": pm_candle.low,
-            "close": pm_candle.close,
-            "volume": pm_candle.volume,
-            "volume_coin": pm_candle.volume_coin,
-            "volume_usd": pm_candle.volume_usd,
+            "open": float(new_candle.open),
+            "high": float(new_candle.high),
+            "low": float(new_candle.low),
+            "close": float(new_candle.close),
+            "volume": float(getattr(new_candle, "volume", 0.0)),
+            "volume_coin": float(getattr(new_candle, "volume_coin", 0.0)),
+            "volume_usd": float(getattr(new_candle, "volume_usd", 0.0)),
         }
-        ts = pd.to_datetime(pm_candle.timestamp_ms, unit="ms")
-        self.candles_df.loc[ts] = df_row
+
+        if self.candles_df.empty:
+            pm_candle = _coerce_candle(new_candle)
+            ok = self._lib.pm_module_add_candle(self._module, ctypes.byref(pm_candle))
+            if not ok:
+                raise RuntimeError("Failed to add candle to native module")
+            new_row_df = pd.DataFrame([df_row], index=[ts])
+            self.candles_df = pd.concat([self.candles_df, new_row_df])
+            self._last_index = ts
+        else:
+            if self._last_index is None:
+                self._last_index = ts
+                return self.candles_df
+
+            pm_candle = _coerce_candle(new_candle)
+            ok = self._lib.pm_module_add_candle(self._module, ctypes.byref(pm_candle))
+            if not ok:
+                raise RuntimeError("Failed to add candle to native module")
+
+            if ts == self._last_index:
+                for column, value in df_row.items():
+                    self.candles_df.at[self._last_index, column] = value
+            else:
+                new_row_df = pd.DataFrame([df_row], index=[ts])
+                self.candles_df = pd.concat([self.candles_df, new_row_df])
+            self._last_index = ts
+
         if len(self.candles_df) > self.lookback_size + 10:
             self.candles_df = self.candles_df.iloc[-(self.lookback_size + 10) :]
         return self.candles_df
@@ -317,5 +356,12 @@ class NativePredictionModule:
 
     def predict_latest(self) -> PredictionResult:
         return self.predict()
+
+    def get_trend_components(self) -> Optional[PM_TrendComponents]:
+        components = PM_TrendComponents()
+        ok = self._lib.pm_module_get_trend_components(self._module, ctypes.byref(components))
+        if not ok:
+            return None
+        return components
 
 

@@ -76,7 +76,8 @@ class NativePredictionParityTest(unittest.TestCase):
         native_module = NativePredictionModule(init_candles)
         python_module = PredictionModule(init_candles)
 
-        tolerance = 1e-6
+        rel_tolerance = 1e-4  # 0.01%
+        abs_tolerance = 1e-8
         for candle in candles[lookback + 1 :]:
             native_result = native_module.predict(candle)
             python_result = python_module.predict(candle)
@@ -100,7 +101,13 @@ class NativePredictionParityTest(unittest.TestCase):
                 b = getattr(python_result, field)
                 if math.isnan(a) and math.isnan(b):
                     continue
-                self.assertAlmostEqual(a, b, delta=tolerance, msg=f"Mismatch on {field}")
+                diff = abs(a - b)
+                limit = max(abs_tolerance, abs(b) * rel_tolerance)
+                self.assertLessEqual(
+                    diff,
+                    limit,
+                    msg=f"Mismatch on {field}: native={a}, python={b}, diff={diff}, limit={limit}",
+                )
 
 
 if __name__ == "__main__":

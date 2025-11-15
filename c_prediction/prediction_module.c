@@ -72,6 +72,14 @@ struct PM_Module {
     size_t size;
     int updates_since_trim;
     double *series[SERIES_COUNT];
+    double ema_short_num;
+    double ema_short_den;
+    double ema_medium_num;
+    double ema_medium_den;
+    double ema_long_num;
+    double ema_long_den;
+    double macd_signal_num;
+    double macd_signal_den;
 };
 
 static double *pm_alloc_series(size_t capacity) {
@@ -155,25 +163,22 @@ static double pm_compute_std_sample(const double *data, size_t size) {
     return sqrt(variance);
 }
 
-static double pm_compute_ema(const double *input, double *output, size_t idx, int span) {
+static double pm_compute_ema(const double *input, double *output, size_t idx, int span,
+                             double *num_state, double *den_state) {
     double alpha = 2.0 / (span + 1.0);
     double current = input[idx];
-    if (idx == 0) {
+    if (idx == 0 || !isfinite(*num_state) || !isfinite(*den_state)) {
+        *num_state = current;
+        *den_state = 1.0;
         output[idx] = current;
         return current;
     }
-    double prev = output[idx - 1];
-    if (isnan(prev)) {
-        size_t size = idx + 1;
-        size_t count = (size_t)span < size ? (size_t)span : size;
-        double sum = 0.0;
-        size_t start = size - count;
-        for (size_t i = start; i < size; ++i) {
-            sum += input[i];
-        }
-        prev = count > 0 ? sum / (double)count : current;
-    }
-    double value = alpha * current + (1.0 - alpha) * prev;
+    double factor = 1.0 - alpha;
+    double num = current + factor * (*num_state);
+    double den = 1.0 + factor * (*den_state);
+    *num_state = num;
+    *den_state = den;
+    double value = den != 0.0 ? (num / den) : current;
     output[idx] = value;
     return value;
 }
@@ -221,20 +226,23 @@ static void pm_compute_bollinger(const double *close, size_t size, int window,
         return;
     }
     size_t count = pm_min_size((size_t)window, size);
-    double sum = 0.0;
-    double sum_sq = 0.0;
     size_t start = size - count;
+    double sum = 0.0;
     for (size_t i = start; i < size; ++i) {
-        double v = close[i];
-        sum += v;
-        sum_sq += v * v;
+        sum += close[i];
     }
     double mean = (count > 0) ? (sum / (double)count) : NAN;
     double variance = 0.0;
-    if (count > 1) {
-        double mean_sq = sum_sq / (double)count;
-        double tmp_var = mean_sq - (mean * mean);
-        variance = tmp_var > 0.0 ? tmp_var : 0.0;
+    if (count > 1 && !isnan(mean)) {
+        double accum = 0.0;
+        for (size_t i = start; i < size; ++i) {
+            double diff = close[i] - mean;
+            accum += diff * diff;
+        }
+        variance = accum / (double)(count - 1);
+        if (variance < 0.0) {
+            variance = 0.0;
+        }
     }
     double std_dev = sqrt(variance);
     double upper_val = mean + 2.0 * std_dev;
@@ -256,8 +264,14 @@ static double pm_compute_atr(const PM_Module *module, size_t idx, int window) {
     size_t size = idx + 1;
     size_t slice_len = pm_min_size((size_t)(window + 1), size);
     size_t start = size - slice_len;
-    double sum = 0.0;
-    size_t count = 0;
+    if (slice_len == 0) {
+        return NAN;
+    }
+    double *tr_values = (double *)malloc(sizeof(double) * slice_len);
+    if (!tr_values) {
+        return NAN;
+    }
+    size_t tr_count = 0;
     for (size_t i = start; i < size; ++i) {
         double high_low = high[i] - low[i];
         double prev_close = (i == 0) ? close[i] : close[i - 1];
@@ -270,12 +284,15 @@ static double pm_compute_atr(const PM_Module *module, size_t idx, int window) {
         if (low_close > tr) {
             tr = low_close;
         }
-        if (!isnan(tr)) {
-            sum += tr;
-            ++count;
-        }
+        tr_values[tr_count++] = tr;
     }
-    return (count > 0) ? (sum / (double)count) : NAN;
+    size_t window_count = pm_min_size((size_t)window, tr_count);
+    double sum = 0.0;
+    for (size_t i = tr_count - window_count; i < tr_count; ++i) {
+        sum += tr_values[i];
+    }
+    free(tr_values);
+    return (window_count > 0) ? (sum / (double)window_count) : NAN;
 }
 
 static double pm_compute_volume_sma(const double *volume_usd, size_t size, int window) {
@@ -506,12 +523,12 @@ static void pm_compute_indicators_for_index(PM_Module *module, size_t idx) {
     module->series[SERIES_SMA_MEDIUM][idx] = pm_compute_sma(close, size, cfg->medium_window);
     module->series[SERIES_SMA_LONG][idx] = pm_compute_sma(close, size, cfg->long_window);
 
-    pm_compute_ema(close, ema_short, idx, cfg->short_window);
-    pm_compute_ema(close, ema_medium, idx, cfg->medium_window);
-    pm_compute_ema(close, ema_long, idx, cfg->long_window);
+    pm_compute_ema(close, ema_short, idx, cfg->short_window, &module->ema_short_num, &module->ema_short_den);
+    pm_compute_ema(close, ema_medium, idx, cfg->medium_window, &module->ema_medium_num, &module->ema_medium_den);
+    pm_compute_ema(close, ema_long, idx, cfg->long_window, &module->ema_long_num, &module->ema_long_den);
 
     macd[idx] = ema_medium[idx] - ema_long[idx];
-    pm_compute_ema(macd, macd_signal, idx, cfg->macd_signal_window);
+    pm_compute_ema(macd, macd_signal, idx, cfg->macd_signal_window, &module->macd_signal_num, &module->macd_signal_den);
     macd_hist[idx] = macd[idx] - macd_signal[idx];
 
     rsi_short[idx] = pm_compute_rsi(close, size, cfg->short_window);
@@ -842,8 +859,11 @@ static double pm_calculate_rsi_trend(PM_Module *module, size_t idx) {
     return rsi_level * 0.5 + rsi_momentum * 0.3 + divergence_factor * 0.2;
 }
 
-static double pm_calculate_trend_strength(PM_Module *module, size_t idx) {
+static double pm_calculate_trend_strength_internal(PM_Module *module, size_t idx, PM_TrendComponents *out_components) {
     if (!module || idx >= module->size) {
+        if (out_components) {
+            memset(out_components, 0, sizeof(PM_TrendComponents));
+        }
         return NAN;
     }
     PM_ModuleConfig *cfg = &module->cfg;
@@ -887,7 +907,20 @@ static double pm_calculate_trend_strength(PM_Module *module, size_t idx) {
         macd_trend * cfg->indicator_weights_macd +
         rsi_trend * cfg->indicator_weights_rsi;
 
+    if (out_components) {
+        out_components->multi_timeframe = multi_timeframe_trend;
+        out_components->momentum = momentum_trend;
+        out_components->moving_averages = ma_trend;
+        out_components->macd = macd_trend;
+        out_components->rsi = rsi_trend;
+        out_components->trend_strength = trend_strength;
+    }
+
     return trend_strength;
+}
+
+static double pm_calculate_trend_strength(PM_Module *module, size_t idx) {
+    return pm_calculate_trend_strength_internal(module, idx, NULL);
 }
 
 static void pm_calculate_price_targets(PM_Module *module, size_t idx,
@@ -1007,6 +1040,15 @@ PM_PredictionResult pm_module_predict_latest(PM_Module *module) {
     result.timestamp_ms = module->series[SERIES_TIMESTAMP][idx];
     result.has_values = 1;
     return result;
+}
+
+int pm_module_get_trend_components(PM_Module *module, PM_TrendComponents *out_components) {
+    if (!module || !out_components || module->size == 0) {
+        return 0;
+    }
+    size_t idx = module->size - 1;
+    pm_calculate_trend_strength_internal(module, idx, out_components);
+    return 1;
 }
 
 

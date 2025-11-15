@@ -36,6 +36,15 @@ typedef struct {
 } PM_PredictionResult;
 
 typedef struct {
+    double multi_timeframe;
+    double momentum;
+    double moving_averages;
+    double macd;
+    double rsi;
+    double trend_strength;
+} PM_TrendComponents;
+
+typedef struct {
     int timeframe;
     int sec_candle_multiplier;
     char coin[PM_MAX_COIN_LENGTH];
@@ -72,6 +81,7 @@ int pm_module_batch_load(PM_Module *module, const PM_Candle *candles, size_t can
 int pm_module_add_candle(PM_Module *module, const PM_Candle *candle);
 
 PM_PredictionResult pm_module_predict_latest(PM_Module *module);
+int pm_module_get_trend_components(PM_Module *module, PM_TrendComponents *out_components);
 
 #ifdef __cplusplus
 }
