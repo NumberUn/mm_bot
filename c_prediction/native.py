@@ -359,6 +359,7 @@ class NativePredictionModule:
         result = self._predict_native()
         if result is None:
             raise RuntimeError("Native module returned no result despite being ready")
+        self._apply_extremes(result)
         return result
 
     def predict_latest(self) -> PredictionResult:
@@ -370,5 +371,54 @@ class NativePredictionModule:
         if not ok:
             return None
         return components
+
+    def _apply_extremes(self, result: PredictionResult) -> None:
+        if not self.extremes_calculator or not hasattr(self.extremes_calculator, "extremes"):
+            return
+        components = self.get_trend_components()
+        if components is None:
+            return
+        ec = self.extremes_calculator
+        weights = self._config
+
+        multi = float(components.multi_timeframe)
+
+        momentum_parts = []
+        for raw, group, method in [
+            (float(components.momentum_roc_trend), "roc", "directional"),
+            (float(components.momentum_momentum), "momentum", "directional"),
+            (float(components.momentum_acceleration), "acceleration", "directional"),
+            (float(components.momentum_volume_factor), "volume_factor", "strength"),
+        ]:
+            if math.isnan(raw):
+                continue
+            momentum_parts.append(
+                ec.normalize_value(raw, group, "weighted", method)
+            )
+        momentum_trend = sum(momentum_parts) / len(momentum_parts) if momentum_parts else 0.0
+
+        ma_trend = float(
+            ec.normalize_value(float(components.moving_averages), "price_vs_sma", "weighted", "directional")
+        )
+
+        macd_cross = float(components.macd_cross)
+        macd_hist = ec.normalize_value(float(components.macd_hist_trend), "macd", "histogram_trend", "directional")
+        macd_momentum = ec.normalize_value(float(components.macd_momentum), "macd", "momentum", "directional")
+        macd_trend = macd_cross * 0.4 + macd_hist * 0.3 + macd_momentum * 0.3
+
+        rsi_level = ec.normalize_value(float(components.rsi_level), "rsi_level", "weighted", "directional")
+        rsi_momentum = float(components.rsi_momentum)
+        rsi_divergence = float(components.rsi_divergence)
+        rsi_trend = rsi_level * 0.5 + rsi_momentum * 0.3 + rsi_divergence * 0.2
+
+        trend_strength = (
+            multi * weights.indicator_weights_multi_timeframe
+            + momentum_trend * weights.indicator_weights_momentum
+            + ma_trend * weights.indicator_weights_moving_averages
+            + macd_trend * weights.indicator_weights_macd
+            + rsi_trend * weights.indicator_weights_rsi
+        )
+
+        result.trend_strength = trend_strength
 
 

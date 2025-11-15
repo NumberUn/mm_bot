@@ -42,6 +42,16 @@ typedef struct {
     double macd;
     double rsi;
     double trend_strength;
+    double momentum_roc_trend;
+    double momentum_momentum;
+    double momentum_acceleration;
+    double momentum_volume_factor;
+    double macd_cross;
+    double macd_hist_trend;
+    double macd_momentum;
+    double rsi_level;
+    double rsi_momentum;
+    double rsi_divergence;
 } PM_TrendComponents;
 
 typedef struct {

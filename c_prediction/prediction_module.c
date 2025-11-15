@@ -80,6 +80,7 @@ struct PM_Module {
     double ema_long_den;
     double macd_signal_num;
     double macd_signal_den;
+    PM_TrendComponents last_components;
 };
 
 static double *pm_alloc_series(size_t capacity) {
@@ -734,10 +735,12 @@ static double pm_calculate_momentum_trend(PM_Module *module, size_t idx) {
         accum += volume_factor;
         count += 1.0;
     }
-    if (count == 0.0) {
-        return 0.0;
-    }
-    return accum / count;
+    double result = (count == 0.0) ? 0.0 : (accum / count);
+    module->last_components.momentum_roc_trend = roc_trend;
+    module->last_components.momentum_momentum = momentum_weighted;
+    module->last_components.momentum_acceleration = acceleration;
+    module->last_components.momentum_volume_factor = volume_factor;
+    return result;
 }
 
 static double pm_calculate_macd_trend(PM_Module *module, size_t idx) {
@@ -782,6 +785,9 @@ static double pm_calculate_macd_trend(PM_Module *module, size_t idx) {
         }
     }
 
+    module->last_components.macd_cross = macd_cross;
+    module->last_components.macd_hist_trend = hist_trend;
+    module->last_components.macd_momentum = macd_momentum;
     return macd_cross * 0.4 + hist_trend * 0.3 + macd_momentum * 0.3;
 }
 
@@ -856,6 +862,9 @@ static double pm_calculate_rsi_trend(PM_Module *module, size_t idx) {
         }
     }
 
+    module->last_components.rsi_level = rsi_level;
+    module->last_components.rsi_momentum = rsi_momentum;
+    module->last_components.rsi_divergence = divergence_factor;
     return rsi_level * 0.5 + rsi_momentum * 0.3 + divergence_factor * 0.2;
 }
 
@@ -907,13 +916,15 @@ static double pm_calculate_trend_strength_internal(PM_Module *module, size_t idx
         macd_trend * cfg->indicator_weights_macd +
         rsi_trend * cfg->indicator_weights_rsi;
 
+    module->last_components.multi_timeframe = multi_timeframe_trend;
+    module->last_components.momentum = momentum_trend;
+    module->last_components.moving_averages = ma_trend;
+    module->last_components.macd = macd_trend;
+    module->last_components.rsi = rsi_trend;
+    module->last_components.trend_strength = trend_strength;
+
     if (out_components) {
-        out_components->multi_timeframe = multi_timeframe_trend;
-        out_components->momentum = momentum_trend;
-        out_components->moving_averages = ma_trend;
-        out_components->macd = macd_trend;
-        out_components->rsi = rsi_trend;
-        out_components->trend_strength = trend_strength;
+        *out_components = module->last_components;
     }
 
     return trend_strength;
@@ -959,6 +970,15 @@ PM_Module *pm_module_create(const PM_ModuleConfig *config) {
             return NULL;
         }
     }
+    module->ema_short_num = NAN;
+    module->ema_short_den = NAN;
+    module->ema_medium_num = NAN;
+    module->ema_medium_den = NAN;
+    module->ema_long_num = NAN;
+    module->ema_long_den = NAN;
+    module->macd_signal_num = NAN;
+    module->macd_signal_den = NAN;
+    memset(&module->last_components, 0, sizeof(PM_TrendComponents));
     return module;
 }
 
