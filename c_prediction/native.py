@@ -111,6 +111,16 @@ class PM_TrendComponents(ctypes.Structure):
         ("macd", ctypes.c_double),
         ("rsi", ctypes.c_double),
         ("trend_strength", ctypes.c_double),
+        ("momentum_roc_trend", ctypes.c_double),
+        ("momentum_momentum", ctypes.c_double),
+        ("momentum_acceleration", ctypes.c_double),
+        ("momentum_volume_factor", ctypes.c_double),
+        ("macd_cross", ctypes.c_double),
+        ("macd_hist_trend", ctypes.c_double),
+        ("macd_momentum", ctypes.c_double),
+        ("rsi_level", ctypes.c_double),
+        ("rsi_momentum", ctypes.c_double),
+        ("rsi_divergence", ctypes.c_double),
     ]
 
 def _load_library(library_path: Optional[Path] = None) -> ctypes.CDLL:
