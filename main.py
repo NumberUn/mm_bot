@@ -265,21 +265,21 @@ class MMBot:
         # else:
         #     self.candles_count += 1
         #     return
-        # time_start = time.time()
+        time_start = time.time()
         self.prediction = self.cache_manager.get_prediction_for_candle(candle)
-        # self.print(f"Old prediction time: {time.time() - time_start}")
-        # # try:
-        # self.print(self.unpack_prediction(self.prediction))
-        # time_start = time.time()
-        # self.prediction_native = self.native_prediction_module.predict(candle)
-        # self.print(f"Native prediction time: {time.time() - time_start}")
-        # self.print(self.unpack_prediction(self.prediction_native))
-        # print()
+        self.print(f"Old prediction time: {time.time() - time_start}")
+        # try:
+        self.print(self.unpack_prediction(self.prediction))
+        time_start = time.time()
+        self.prediction_native = self.native_prediction_module.predict(candle)
+        self.print(f"Native prediction time: {time.time() - time_start}")
+        self.print(self.unpack_prediction(self.prediction_native))
+        print()
         # except Exception as e:
         #     self.print(f"Native prediction failed: {e}")
         #     self.prediction_native = None
 
-        # return
+        return
         # prediction = self.prediction_module.predict(candle)
         # self.print(f"Prediction time: {time.time() - time_start}")
         # return
