@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from typing import Iterable, Optional, Sequence
 
+import numpy as np
 import pandas as pd
 
 from core.enums import Candle, PredictionResult, indicators_params, timeframe_weights
@@ -120,8 +121,14 @@ def _load_library(library_path: Optional[Path] = None) -> ctypes.CDLL:
 def _to_epoch_ms(ts) -> float:
     if ts is None:
         return math.nan
-    if isinstance(ts, (int, float)):
+    if isinstance(ts, (int, float, np.integer, np.floating)):
         return float(ts)
+    if isinstance(ts, str):
+        stripped = ts.strip()
+        try:
+            return float(stripped)
+        except ValueError:
+            pass
     if isinstance(ts, pd.Timestamp):
         return ts.value / 1_000_000.0
     return float(pd.Timestamp(ts).value / 1_000_000.0)
