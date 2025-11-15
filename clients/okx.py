@@ -606,9 +606,9 @@ class OKXClient:
             if not_match:
                 candle_to_count = Candle(candle)
                 if self.bot and self.local_candle[1] != 0:
-                    await loop.create_task(self.bot.count_order_web(candle_to_count))
-                    await asyncio.sleep(0)
+                    await self.bot.count_order_web(candle_to_count)
                     loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
+            self.bot.trade_simulator.simulate_candle(Candle(candle), self.bot.prediction, self.bot.candles_df, len(self.bot.candles_df) - 1, live_mode=True)
                 # self.print('NOT MATCH')
             # self.avg_ping = 0
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
@@ -1631,7 +1631,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=9)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=6)
     while True:
         time_start = time.time()
         # data = client.single_candle_request(candle_type='1s')

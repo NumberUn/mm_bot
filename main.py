@@ -101,6 +101,7 @@ class MMBot:
         self.stop_loss_price = None
         self.sent_orders_exp_px = {}
         self.trend_regime = False
+        self.prediction = None
         # Dataframe gap check (detect missing candles by time)
         try:
             self._check_time_gaps_df(self.prediction_module.candles_df, label="candles_df")
@@ -259,7 +260,7 @@ class MMBot:
         #     self.candles_count += 1
         #     return
         # time_start = time.time()
-        prediction = self.cache_manager.get_prediction_for_candle(candle)
+        self.prediction = self.cache_manager.get_prediction_for_candle(candle)
         # prediction = self.prediction_module.predict(candle)
         # self.print(f"Prediction time: {time.time() - time_start}")
         # return
@@ -297,7 +298,7 @@ class MMBot:
             last_executed_order=self.last_executed_order,
             position=pos,
             balance=balance_usd,
-            prediction=prediction,
+            prediction=self.prediction,
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders
         )
@@ -330,7 +331,7 @@ class MMBot:
         #     return
         if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
             # self.print(f"No changes in order web")
-            self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
+            # self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
             return
         position = self.client.get_position()
         if bid_orders or ask_orders:
@@ -353,7 +354,7 @@ class MMBot:
                 self.ask_orders = []
                 self.batch_orders_response = {}
         # time_start = time.time()
-        self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
+        # self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
         # self.print(f"Simulator time: {time.time() - time_start}")
         # self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
         # quit()
