@@ -274,7 +274,10 @@ class NativePredictionModule:
         if not ok:
             raise RuntimeError("Failed to batch load candles into native module")
         self.candles_df = self._candles_to_dataframe(candles)
-        self._last_index = None
+        if not self.candles_df.empty:
+            self._last_index = self.candles_df.index[-1]
+        else:
+            self._last_index = None
 
     def _candles_to_dataframe(self, candles: Iterable[Candle]) -> pd.DataFrame:
         rows = []
@@ -318,10 +321,6 @@ class NativePredictionModule:
             self.candles_df = pd.concat([self.candles_df, new_row_df])
             self._last_index = ts
         else:
-            if self._last_index is None:
-                self._last_index = ts
-                return self.candles_df
-
             pm_candle = _coerce_candle(new_candle)
             ok = self._lib.pm_module_add_candle(self._module, ctypes.byref(pm_candle))
             if not ok:
