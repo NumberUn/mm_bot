@@ -295,7 +295,7 @@ class MMBot:
         bid_orders, ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
             current_price=float(candle.close),
             current_time=pd.Timestamp.now(),
-            last_executed_order=self.last_executed_order,
+            last_executed_order=self.simulator.last_executed_order,
             position=pos,
             balance=balance_usd,
             prediction=self.prediction,
