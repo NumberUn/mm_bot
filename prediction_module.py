@@ -79,7 +79,6 @@ class PredictionModule:
             'price_volatility': 0.5
         }
         self.updates_num = 0
-        self.d
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
