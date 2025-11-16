@@ -4,7 +4,7 @@ import numpy as np
 import os
 from typing import Optional, List, Tuple
 from core.enums import PredictionResult, Candle
-
+import time
 
 class PredictionCacheDB:
     def __init__(self, db_path: str):
@@ -70,12 +70,12 @@ class PredictionCacheDB:
                 volatility_score=float(vol) if vol is not None else 0.0,
                 trend_strength=float(trend) if trend is not None else 0.0,
                 timestamp=ts_parsed,
-                resistance=res,
-                support=sup,
-                bb_upper=bb_u,
-                bb_lower=bb_l,
-                atr_upper=atr_u,
-                atr_lower=atr_l
+                resistance=float(res) if res is not None else None,
+                support=float(sup) if sup is not None else None,
+                bb_upper=float(bb_u) if bb_u is not None else None,
+                bb_lower=float(bb_l) if bb_l is not None else None,
+                atr_upper=float(atr_u) if atr_u is not None else None,
+                atr_lower=float(atr_l) if atr_l is not None else None
             )
         except Exception:
             print(f"Error getting prediction by ts PREDICTION CACHE: {ts_ms}")
@@ -261,6 +261,7 @@ class PredictionCacheManager:
         #     return pr
         # Fallback: compute and upsert
         pr = self.prediction_module.predict(candle)
+        time_start = time.time()
         row = [(
             self._to_epoch_ms(pr.timestamp),
             None,
@@ -276,6 +277,7 @@ class PredictionCacheManager:
         )]
         with sqlite3.connect(self.db.db_path) as conn:
             self.db.insert_predictions(row, conn)
+        print(f"PREDICTION CACHE: get_prediction_for_candle time: {time.time() - time_start}")
         return pr
 
 
