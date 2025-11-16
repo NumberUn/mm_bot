@@ -357,7 +357,7 @@ class PredictionModule:
         # MACD and signal
         macd_value = indicators['ema_medium'] - indicators['ema_long']
         # Use reference dataframe (candles_df_compare) for previous MACD signal
-        prev_macd_signal = df_ref['macd_signal'].iloc[-2] if len(df_ref) > 1 and 'macd_signal' in df_ref.columns else np.nan
+        prev_macd_signal = df['macd_signal'].iloc[-2] if len(df) > 1 and 'macd_signal' in df.columns else np.nan
         if pd.isna(prev_macd_signal):
             # Fallback to main dataframe
             prev_macd_signal = df['macd_signal'].iloc[-2] if len(df) > 1 and 'macd_signal' in df.columns else np.nan
