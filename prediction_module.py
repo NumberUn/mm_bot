@@ -350,9 +350,9 @@ class PredictionModule:
         indicators['sma_long'] = compute_sma(long_window)
 
         # Exponential moving averages
-        indicators['ema_short'] = compute_ema('ema_short', short_window)
-        indicators['ema_medium'] = compute_ema('ema_medium', medium_window)
-        indicators['ema_long'] = compute_ema('ema_long', long_window)
+        df['ema_short'] = df['close'].ewm(span=short_window).mean()         # Short-term
+        df['ema_medium'] = df['close'].ewm(span=medium_window).mean()         # Medium-term
+        df['ema_long'] = df['close'].ewm(span=long_window).mean()       # Long-term
 
         # MACD and signal
         macd_value = indicators['ema_medium'] - indicators['ema_long']
