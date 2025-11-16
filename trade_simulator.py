@@ -1196,8 +1196,8 @@ class MarketMakingSimulator:
         # self.print(f"{candle.volume=}")
         # self.print(f"{candle.volume_coin=}")
         # self.print(f"{candle.volume_usd=}\n")
-        if not live_mode:
-            self.print(f"{self.unpack_prediction(prediction)}\n")
+        # if not live_mode:
+        #     self.print(f"{self.unpack_prediction(prediction)}\n")
         # self.print(f"{self.unpack_prediction(prediction)}\n")
         if bid_orders or ask_orders:
             # if abs(self.position.total_size) > 1.5:
@@ -2038,11 +2038,11 @@ if __name__ == "__main__":
     # last_executed_order = None
     results = simulate_market_making(df, 
                                     source_name=source_name, 
-                                    start_balance=1577.4, 
+                                    start_balance=100000, 
                                     lite_mode=False,
-                                    start_position=-0.0067, #-0.0697,
-                                    start_pos_price=96202.83, #99833.25,
-                                    last_executed_order=last_executed_order) #last_executed_order)
+                                    start_position=0, #-0.0697,
+                                    start_pos_price=0, #99833.25,
+                                    last_executed_order=None) #last_executed_order)
     
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")
