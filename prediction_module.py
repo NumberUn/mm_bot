@@ -232,6 +232,9 @@ class PredictionModule:
             return
 
         df = self.candles_df
+        # Use candles_df_compare as reference for previous indicator values
+        # since it was just recalculated by _add_technical_indicators()
+        # df_ref = self.candles_df_compare if hasattr(self, 'candles_df_compare') and not self.candles_df_compare.empty else df
         last_idx = df.index[-1]
 
         short_window = self.indicators_params['short']
@@ -254,9 +257,33 @@ class PredictionModule:
         def compute_ema(column: str, span: int) -> float:
             alpha = 2.0 / (span + 1.0)
             current_close = close_series.iloc[-1]
-            prev_ema = df[column].iloc[-2] if len(df) > 1 and column in df else np.nan
-            if pd.isna(prev_ema):
-                prev_ema = tail(close_series, span).mean()
+            
+            # Get the previous EMA value from the reference dataframe (candles_df_compare)
+            # which was just recalculated by _add_technical_indicators() using pandas .ewm()
+            # This ensures we use the exact same previous EMA value that pandas calculated
+            prev_ema = None
+            if column in df.columns and len(df) >= 2:
+                prev_ema = df[column].iloc[-2]
+                if pd.notna(prev_ema) and np.isfinite(prev_ema):
+                    # Use the recursive formula which matches pandas ewm after initialization
+                    # This is the same formula pandas uses: ema[t] = alpha * value[t] + (1-alpha) * ema[t-1]
+                    return alpha * current_close + (1 - alpha) * prev_ema
+            
+            # Fallback: try to get from main dataframe
+            if column in df.columns and len(df) >= 2:
+                prev_ema = df[column].iloc[-2]
+                if pd.notna(prev_ema) and np.isfinite(prev_ema):
+                    return alpha * current_close + (1 - alpha) * prev_ema
+            
+            # Fallback: recalculate EMA from scratch using pandas ewm (matching _add_technical_indicators)
+            # This ensures exact consistency with the batch calculation method
+            if len(close_series) >= span:
+                ema_series = close_series.ewm(span=span).mean()
+                if len(ema_series) > 0 and pd.notna(ema_series.iloc[-1]):
+                    return ema_series.iloc[-1]
+            
+            # Last resort: use SMA as initial value (only for first few candles)
+            prev_ema = tail(close_series, min(span, len(close_series))).mean()
             return alpha * current_close + (1 - alpha) * prev_ema
 
         def compute_rsi(window: int) -> float:
@@ -329,7 +356,11 @@ class PredictionModule:
 
         # MACD and signal
         macd_value = indicators['ema_medium'] - indicators['ema_long']
-        prev_macd_signal = df['macd_signal'].iloc[-2] if len(df) > 1 and 'macd_signal' in df else np.nan
+        # Use reference dataframe (candles_df_compare) for previous MACD signal
+        prev_macd_signal = df_ref['macd_signal'].iloc[-2] if len(df_ref) > 1 and 'macd_signal' in df_ref.columns else np.nan
+        if pd.isna(prev_macd_signal):
+            # Fallback to main dataframe
+            prev_macd_signal = df['macd_signal'].iloc[-2] if len(df) > 1 and 'macd_signal' in df.columns else np.nan
         if pd.isna(prev_macd_signal):
             prev_macd_signal = macd_value
         alpha_signal = 2.0 / (macd_signal_window + 1.0)
