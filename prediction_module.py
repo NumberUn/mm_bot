@@ -580,13 +580,15 @@ class PredictionModule:
         
         if candle_index < self.lookback_size:
             raise ValueError(f"Not enough historical data: candle_index {candle_index} < required {self.lookback_size}")
-            
-        df = self.candles_df[-self.lookback_size+1:]
+        start_index = max(0, candle_index - self.lookback_size - 1)
+        df = self.candles_df[start_index:candle_index+1]
+        # Adjust candle_index to be relative to the sliced dataframe
+        relative_candle_index = candle_index - start_index
         # Get the candle we're predicting for
         # Calculate indicators using data up to this point
-        volatility_score = self.calculate_volatility_score(df, candle_index)
+        volatility_score = self.calculate_volatility_score(df, relative_candle_index)
         
-        trend_strength = self.calculate_trend_strength(df, candle_index)
+        trend_strength = self.calculate_trend_strength(df, relative_candle_index)
         
         # Determine regime
         # regime = self.determine_market_regime(df, volatility_score, trend_strength)
@@ -596,10 +598,10 @@ class PredictionModule:
         # Debug regime decision
         # if self.debug:
             # self.print(f"REGIME: {regime}, Confidence: {confidence:.3f}, Volatility: {volatility_score:.3f}, Trend: {trend_strength:.3f}")
-        price_targets = self.calculate_price_targets(df, candle_index)
+        price_targets = self.calculate_price_targets(df, relative_candle_index)
         
         # Get timestamp for this candle
-        current_timestamp = df.index[candle_index]
+        current_timestamp = df.index[relative_candle_index]
         
         # Create prediction result
         result = PredictionResult(
