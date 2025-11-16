@@ -349,10 +349,10 @@ class PredictionModule:
         indicators['sma_medium'] = compute_sma(medium_window)
         indicators['sma_long'] = compute_sma(long_window)
 
-        # Exponential moving averages
-        indicators['ema_short'] = close_series.ewm(span=short_window).mean()         # Short-term
-        indicators['ema_medium'] = close_series.ewm(span=medium_window).mean()         # Medium-term
-        indicators['ema_long'] = close_series.ewm(span=long_window).mean()       # Long-term
+        # Exponential moving averages - using original pandas ewm method
+        indicators['ema_short'] = close_series.ewm(span=short_window).mean().iloc[-1]
+        indicators['ema_medium'] = close_series.ewm(span=medium_window).mean().iloc[-1]
+        indicators['ema_long'] = close_series.ewm(span=long_window).mean().iloc[-1]
 
         # MACD and signal
         macd_value = indicators['ema_medium'] - indicators['ema_long']
