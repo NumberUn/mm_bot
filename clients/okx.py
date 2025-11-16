@@ -74,6 +74,7 @@ class OKXClient:
         self.pings = []
         self.pings_all = []
         # self.last_trade_ping_np = 0
+        self.last_candle_update = int(time.time() * 1000)
         if not lite_mode:
             if not candles:
                 fetched = None
@@ -382,14 +383,14 @@ class OKXClient:
                 return
         elif obj.get('arg'):
             channel = obj['arg']['channel']
-            if channel.startswith('candle'):
-                loop.create_task(self._update_candles(obj, loop))
+            if channel == 'candle1s':
+                await self._update_candles(obj, loop)
             elif channel == 'orders':
                 await self._update_orders(obj, loop)
             elif channel == 'account':
                 loop.create_task(self._update_account(obj))
-            elif channel in ['bbo-tbt', 'books50-l2-tbt', 'books5']:
-                loop.create_task(self._update_orderbook(obj))
+            elif channel == 'bbo-tbt':
+                await self._update_orderbook(obj)
             elif channel == 'positions':
                 loop.create_task(self._update_positions(obj))
             elif channel == 'trades':
@@ -548,8 +549,8 @@ class OKXClient:
         # last_ask = self.orderbook.get('asks', [[None]])[0][0]
         # last_bid = self.orderbook.get('bids', [[None]])[0][0]
         # self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
-        orderbook = {'asks': [[float(x[0]), x[1]] for x in orderbook['asks']],
-                    'bids': [[float(x[0]), x[1]] for x in orderbook['bids']]}
+        # orderbook = {'asks': [[x[0], x[1]] for x in orderbook['asks']],
+        #             'bids': [[x[0], x[1]] for x in orderbook['bids']]}
  
         # new_candle = self._update_new_candle(orderbook, new_candle)
         # self.print(f"ask: {self.orderbook['asks'][0][0]}")
@@ -571,6 +572,21 @@ class OKXClient:
         except Exception:
             return int(pd.to_datetime(ts).timestamp() * 1000)
 
+    @staticmethod
+    def create_alert_message(candle, local_candle):
+        alert_message = f"\nCandles not matching (ws | local):"
+        alert_message += f"\n{candle[0]} | {local_candle[0]}"
+        alert_message += f"\n{candle[1]} | {local_candle[1]}"
+        alert_message += f"\n{candle[2]} | {local_candle[2]}"
+        alert_message += f"\n{candle[3]} | {local_candle[3]}"
+        alert_message += f"\n{candle[4]} | {local_candle[4]}"
+        alert_message += f"\n{round(float(candle[5]), 2)} | {round(local_candle[5], 2)}"
+        alert_message += f"\n{round(float(candle[6]), 2)} | {round(local_candle[6], 2)}"
+        alert_message += f"\n{round(float(candle[7]), 2)} | {round(local_candle[7], 2)}"
+        alert_message += f"\nUpdates: {local_candle[8]}"
+        # alert_message += f"\nAvg ping: {self.avg_ping}"
+        return alert_message
+
     @try_exc_async
     async def _update_candles(self, obj, loop):
         # last_ts = self.candles[0].timestamp
@@ -578,20 +594,9 @@ class OKXClient:
             # self.print(f"No data in update_candles {obj=}")
             return
         for candle in obj['data']:
+            if int(candle[0]) - self.last_candle_update > 1000:
+                loop.create_task(self.telegram.async_send_message(f"Candles pause: {int(candle[0]) - self.last_candle_update / 1000} sec"))
             # self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec")
-            def create_alert_message(candle, local_candle):
-                alert_message = f"\nCandles not matching (ws | local):"
-                alert_message += f"\n{candle[0]} | {local_candle[0]}"
-                alert_message += f"\n{candle[1]} | {local_candle[1]}"
-                alert_message += f"\n{candle[2]} | {local_candle[2]}"
-                alert_message += f"\n{candle[3]} | {local_candle[3]}"
-                alert_message += f"\n{candle[4]} | {local_candle[4]}"
-                alert_message += f"\n{round(float(candle[5]), 2)} | {round(local_candle[5], 2)}"
-                alert_message += f"\n{round(float(candle[6]), 2)} | {round(local_candle[6], 2)}"
-                alert_message += f"\n{round(float(candle[7]), 2)} | {round(local_candle[7], 2)}"
-                alert_message += f"\nUpdates: {local_candle[8]}"
-                # alert_message += f"\nAvg ping: {self.avg_ping}"
-                return alert_message
             not_match = False
             if self.last_candle[0] != int(candle[0]):
                 not_match = True
@@ -607,13 +612,16 @@ class OKXClient:
                 candle_to_count = Candle(candle)
                 if self.bot and self.local_candle[1] != 0:
                     await self.bot.count_order_web(candle_to_count)
-                    loop.create_task(self.telegram.async_send_message(create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
+                    loop.create_task(self.telegram.async_send_message(
+                        self.create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
             if self.bot and self.bot.prediction != None:
                 self.bot.simulator.simulate_candle(Candle(candle), 
                                                     self.bot.prediction, 
                                                     self.bot.prediction_module.candles_df, 
                                                     len(self.bot.prediction_module.candles_df) - 1, 
                                                     live_mode=True)
+            self.last_candle_update = int(candle[0])
+            
                 # self.print('NOT MATCH')
             # self.avg_ping = 0
             # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
@@ -677,9 +685,9 @@ class OKXClient:
                     # Fallback to markPx if orderbook not available
                     real_pnl = float(position.get('upl', 0))
                 elif float(position['pos']) > 0:
-                    real_pnl = (ob['bids'][0][0] - float(position['avgPx'])) * float(position['pos'])
+                    real_pnl = (float(ob['bids'][0][0]) - float(position['avgPx'])) * float(position['pos'])
                 else:
-                    real_pnl = (float(position['avgPx']) - ob['asks'][0][0]) * abs(float(position['pos']))
+                    real_pnl = (float(position['avgPx']) - float(ob['asks'][0][0])) * abs(float(position['pos']))
                 self.position = {'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
                                 'amount_usd': amount_usd,
                                 'amount': self.fit_size(amount_usd / float(position['markPx'])),
