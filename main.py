@@ -44,10 +44,10 @@ class MMBot:
             candles=self.client.candles,
             extremes_calculator=extremes_calc
         )
-        self.native_prediction_module = NativePredictionModule(
-            candles=self.client.candles,
-            extremes_calculator=extremes_calc
-        )
+        # self.native_prediction_module = NativePredictionModule(
+        #     candles=self.client.candles,
+        #     extremes_calculator=extremes_calc
+        # )
         self.close_on_weak_trend = True if settings['CLOSE_ON_WEAK_TREND'] == "1" else False
         self.min_size = self.client.get_min_size()
         # One-off: compare last-day cached predictions vs freshly computed
@@ -116,13 +116,13 @@ class MMBot:
         # self.check_order_web()
 
         # Initialize prediction cache and precompute up to latest df
-        try:
-            cache_path = self._cache_db_path()
-            self.cache_manager = PredictionCacheManager(self.prediction_module, self.client, settings, cache_path)
-            # Ensure cache is up to date using live candles
-            self.cache_manager.ensure_up_to_date()
-        except Exception as e:
-            self.print(f"Prediction cache init failed: {e}")
+        # try:
+        #     cache_path = self._cache_db_path()
+        #     self.cache_manager = PredictionCacheManager(self.prediction_module, self.client, settings, cache_path)
+        #     # Ensure cache is up to date using live candles
+        #     self.cache_manager.ensure_up_to_date()
+        # except Exception as e:
+        #     self.print(f"Prediction cache init failed: {e}")
 
     def check_order_web(self):
         lookback = 3 * 120 * 40
@@ -266,7 +266,8 @@ class MMBot:
         #     self.candles_count += 1
         #     return
         # time_start = time.time()
-        self.prediction = self.cache_manager.get_prediction_for_candle(candle)
+        # self.prediction = self.cache_manager.get_prediction_for_candle(candle)
+        self.prediction = self.prediction_module.predict(candle)
         # self.print(f"Old prediction time: {time.time() - time_start}")
         # # try:
         self.print(f"{self.unpack_prediction(self.prediction)}\n")
