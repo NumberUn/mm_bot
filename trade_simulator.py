@@ -1196,7 +1196,9 @@ class MarketMakingSimulator:
         # self.print(f"{candle.volume=}")
         # self.print(f"{candle.volume_coin=}")
         # self.print(f"{candle.volume_usd=}\n")
-        self.print(f"{self.unpack_prediction(prediction)}\n")
+        if not live_mode:
+            self.print(f"{self.unpack_prediction(prediction)}\n")
+        # self.print(f"{self.unpack_prediction(prediction)}\n")
         if bid_orders or ask_orders:
             # if abs(self.position.total_size) > 1.5:
             #     if bid_orders != self.bid_orders and ask_orders != self.ask_orders:
