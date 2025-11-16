@@ -595,7 +595,7 @@ class OKXClient:
             return
         for candle in obj['data']:
             if int(candle[0]) - self.last_candle_update > 1000:
-                loop.create_task(self.telegram.async_send_message(f"Candles pause: {int(candle[0]) - self.last_candle_update / 1000} sec"))
+                loop.create_task(self.telegram.async_send_message(f"Candles pause: {int(candle[0]) - self.last_candle_update / 1000} sec"), TG_Groups.Alerts)
             # self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec")
             not_match = False
             if self.last_candle[0] != int(candle[0]):
