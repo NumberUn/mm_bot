@@ -317,19 +317,22 @@ class PredictionModule:
         indicators['sma_medium'] = compute_sma(medium_window)
         indicators['sma_long'] = compute_sma(long_window)
 
+        ema_medium_series = close_series.ewm(span=medium_window).mean()
+        ema_long_series = close_series.ewm(span=long_window).mean()
         # Exponential moving averages - using original pandas ewm method
         indicators['ema_short'] = close_series.ewm(span=short_window).mean().iloc[-1]
-        indicators['ema_medium'] = close_series.ewm(span=medium_window).mean().iloc[-1]
-        indicators['ema_long'] = close_series.ewm(span=long_window).mean().iloc[-1]
+        indicators['ema_medium'] = ema_medium_series.iloc[-1]
+        indicators['ema_long'] = ema_long_series.iloc[-1]
 
         # MACD and signal
-        macd_value = indicators['ema_medium'] - indicators['ema_long']
+        # Calculate full EMA series first (matching _add_technical_indicators method)
+
+        # Calculate MACD series from EMA series (same as _add_technical_indicators)
+        macd_series = ema_medium_series - ema_long_series
+        macd_value = macd_series.iloc[-1]
         indicators['macd'] = macd_value
         
         # Calculate MACD signal as EMA of MACD series (matching _add_technical_indicators method)
-        # Get the MACD series and update the last value with our newly calculated value
-        macd_series = df['macd'].copy()
-        macd_series.loc[last_idx] = macd_value
         indicators['macd_signal'] = macd_series.ewm(span=macd_signal_window).mean().iloc[-1]
         indicators['macd_histogram'] = macd_value - indicators['macd_signal']
 
