@@ -269,7 +269,7 @@ class MMBot:
         self.prediction = self.cache_manager.get_prediction_for_candle(candle)
         # self.print(f"Old prediction time: {time.time() - time_start}")
         # # try:
-        # self.print(self.unpack_prediction(self.prediction))
+        self.print(f"{self.unpack_prediction(self.prediction)}")
         # time_start = time.time()
         # self.prediction_native = self.native_prediction_module.predict(candle)
         # self.print(f"Native prediction time: {time.time() - time_start}")

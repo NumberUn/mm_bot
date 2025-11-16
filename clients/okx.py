@@ -810,7 +810,8 @@ class OKXClient:
                     try:
                         task = queue.get_nowait()
                         task_data = task[1]
-                        if task[0] == 'create_order':
+                        task_type = task[0]
+                        if task_type == 'create_order':
                             # Create task immediately for faster processing
                             await self.create_order(
                                 task_data['price'], 
@@ -820,19 +821,19 @@ class OKXClient:
                                 task_data['reduceOnly'],
                                 queue_response, 
                                 loop)
-                        elif task[0] == 'cancel_order':
+                        elif task_type == 'cancel_order':
                             if task_data.get('client_id'):
                                 await self.cancel_order(None, task_data['client_id'], ws, queue_response)
                             elif task_data.get('order_id'):
                                 await self.cancel_order(task_data['order_id'], None, ws, queue_response)
                             else:
                                 self.print(f"cancel_order: no order_id or client_id {task_data=}")
-                        elif task[0] == 'batch_orders':
+                        elif task_type == 'batch_orders':
                             await self.ws_batch_orders(task_data[1], task_data[0], queue_response, ws)
-                        elif task[0] == 'batch_orders_modify':
+                        elif task_type == 'batch_orders_modify':
                             # self.print(f"Got {task_data[0]} batch_orders_modify task at: {time.time()}")
                             await self.ws_batch_orders_modify(task_data[1], task_data[0], queue_response, ws)
-                        elif task[0] == 'batch_orders_cancel':
+                        elif task_type == 'batch_orders_cancel':
                             await self.ws_batch_orders_cancel(task_data, ws, queue_response)
                         await asyncio.sleep(self.rate_limit)
                     except:
