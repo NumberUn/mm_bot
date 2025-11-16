@@ -57,6 +57,7 @@ class OKXClient:
         self.position = self.get_http_position()
         self.fee_maker = 0.0002
         self.fee_taker = 0.0005
+        self.stop_loss = float(settings['STOP_LOSS'])
         self.cancel_all_orders()
         self.orders = self._get_all_orders()
         self.restart_ws = False
@@ -388,11 +389,11 @@ class OKXClient:
             elif channel == 'orders':
                 await self._update_orders(obj, loop)
             elif channel == 'account':
-                loop.create_task(self._update_account(obj))
+                await self._update_account(obj)
             elif channel == 'bbo-tbt':
                 await self._update_orderbook(obj)
             elif channel == 'positions':
-                loop.create_task(self._update_positions(obj))
+                await self._update_positions(obj)
             elif channel == 'trades':
                 await self._update_public_trades(obj)
     
@@ -551,14 +552,19 @@ class OKXClient:
         # self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
         orderbook = {'asks': [[float(orderbook['asks'][0][0]), orderbook['asks'][0][1]]],
                     'bids': [[float(orderbook['bids'][0][0]), orderbook['bids'][0][1]]]}
- 
+        stop_loss_trigger = False
+        if self.position['amount'] > 0:
+            stop_loss_trigger = (1 - self.stop_loss) * float(self.position['entry_price']) < float(orderbook['asks'][0][0])
+        elif self.position['amount'] < 0:
+            stop_loss_trigger = (1 + self.stop_loss) * float(self.position['entry_price']) > float(orderbook['bids'][0][0])
         # new_candle = self._update_new_candle(orderbook, new_candle)
         # self.print(f"ask: {self.orderbook['asks'][0][0]}")
         # self.print(f"bid: {self.orderbook['bids'][0][0]}")
         # self.print(f"ping: {ts_ms - ts_ob}\n")
         if self.bot:
+            if self.bot.trend_regime or stop_loss_trigger:
             # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
-            await self.bot.check_for_triggers(orderbook, self.position)
+                await self.bot.check_for_triggers(orderbook, self.position)
         self.orderbook = orderbook
         
 
