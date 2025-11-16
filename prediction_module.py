@@ -327,8 +327,9 @@ class PredictionModule:
         indicators['macd'] = macd_value
         
         # Calculate MACD signal as EMA of MACD series (matching _add_technical_indicators method)
-        # Update the MACD series with the new value before calculating the signal
-        macd_series = df['macd'].copy() + pd.Series([macd_value])
+        # Get the MACD series and update the last value with our newly calculated value
+        macd_series = df['macd'].copy()
+        macd_series.loc[last_idx] = macd_value
         indicators['macd_signal'] = macd_series.ewm(span=macd_signal_window).mean().iloc[-1]
         indicators['macd_histogram'] = macd_value - indicators['macd_signal']
 
