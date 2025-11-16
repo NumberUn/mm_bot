@@ -386,7 +386,7 @@ class MMBot:
         self.last_executed_order = None
         client_id = self.order_web_counter.get_client_id()
         if self.client.get_position() > 0:
-            exp_price = float(orderbook['bids'][0][0])
+            exp_price = orderbook['bids'][0][0]
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': self.client.get_position(), 
                                                     'side': OrderType.ASK, 
@@ -401,7 +401,7 @@ class MMBot:
             loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
             self.print(message)
         elif self.client.get_position() < 0:
-            exp_price = float(orderbook['asks'][0][0])
+            exp_price = orderbook['asks'][0][0]
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': abs(self.client.get_position()), 
                                                     'side': OrderType.BID, 
@@ -430,7 +430,7 @@ class MMBot:
         size = position['amount']
         # top_pnl = position['top_pnl']
         if size > 0:
-            price = float(orderbook['bids'][0][0])
+            price = orderbook['bids'][0][0]
             # pnl = (price - entry_price) * size
             # if self.stop_loss_price and price <= self.stop_loss_price:
             #     await self.close_position(reason='PNL limit reached')
@@ -450,7 +450,7 @@ class MMBot:
                 await self.close_position(orderbook, reason='Stop loss reached')
                 return True
         elif size < 0:
-            price = float(orderbook['asks'][0][0])
+            price = orderbook['asks'][0][0]
             # limit_pnl = abs(size) * price * self.base_fee * self.pnl_step
             # pnl = (entry_price - price) * abs(size)
             # if self.stop_loss_price and price >= self.stop_loss_price:
@@ -475,7 +475,7 @@ class MMBot:
         size = position['amount']
         # self.print(f"check_take_profit {size=} {position=}")
         # self.print(f"{self.take_profit_order=}")
-        price = (float(orderbook['bids'][0][0]) + float(orderbook['asks'][0][0])) / 2
+        price = (orderbook['bids'][0][0] + orderbook['asks'][0][0]) / 2
         if size < 0:
             take_profit_price = position['entry_price'] * (1 - self.take_profit)
             take_profit_price = self.client.fit_price(take_profit_price)
@@ -560,7 +560,7 @@ class MMBot:
         await self.check_stop_loss(orderbook, position)
         if not self.trend_regime:
             return
-        price = float(orderbook['asks'][0][0])
+        price = orderbook['asks'][0][0]
         for o in self.bid_orders:
             if o.trigger_price != None:
             #     if not self.web_close_mode:
@@ -592,7 +592,7 @@ class MMBot:
                     self.bid_orders.remove(o)
                     if o.order_subtype.startswith('trigger'):
                         self.client.position['top_pnl'] = 0
-        price = float(orderbook['bids'][0][0])
+        price = orderbook['bids'][0][0]
         for o in self.ask_orders:
             if o.trigger_price != None:
             #     if not self.web_close_mode:

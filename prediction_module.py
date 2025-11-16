@@ -31,6 +31,7 @@ class PredictionModule:
             self.indicators_params['macd_signal'] *= self.sec_candle_multiplier
         # self.print(f"PREDICTION MODULE: indicators_params after multiplier: {self.indicators_params}")
         self.candles_df = self.get_start_candles_dataframe(candles)
+        self.candles_df_compare = self.candles_df.copy()
         self.last_prediction = None
         self.prediction_history = []
         self.evaluation_history = []  # Store evaluation results
@@ -475,10 +476,12 @@ class PredictionModule:
         # time_start = time.time()
         if self.candles_df.empty:
             self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
+            self.candles_df_compare = pd.concat([self.candles_df_compare, new_row], copy=False)
         else:
             new_index = new_row.index[0]
             if new_index == self.last_index:
                 self.candles_df.loc[self.last_index, new_row.columns] = new_row.iloc[0]
+                self.candles_df_compare.loc[self.last_index, new_row.columns] = new_row.iloc[0]
             else:
                 if self.last_index != None:
                     if new_index < self.last_index and self.debug:
@@ -486,6 +489,7 @@ class PredictionModule:
                             f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.last_index}). Appending without resort."
                         )
                     self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
+                    self.candles_df_compare = pd.concat([self.candles_df_compare, new_row], copy=False)
             self.last_index = new_index
         # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
         # Keep only the required lookback window plus the latest candle
@@ -501,19 +505,28 @@ class PredictionModule:
         # snapshot = self.candles_df[columns_to_print].tail(tail_size) if columns_to_print else self.candles_df.tail(tail_size)
         # self.print("Latest candles (oldest first in window):")
         # self.print(snapshot.to_string())
-        
+        time_start = time.time()
+        self._add_technical_indicators(self.candles_df_compare)
+        self.print(f"All dataframe recalc time: {time.time() - time_start}")
         # Calculate indicators only for the latest candle
-        # time_start = time.time()
+        time_start = time.time()
         self._update_indicators_for_last_row()
-        # self.print(f"Add technical indicators time: {time.time() - time_start}")
+        self.print(f"Last row recalc time: {time.time() - time_start}")
 
         # Remove any duplicates, keeping the last (newest) occurrence
-        # self.candles_df = self.candles_df[~self.candles_df.index.duplicated(keep='last')]
+        self.candles_df = self.candles_df[~self.candles_df.index.duplicated(keep='last')]
         # Debug: self.Print last 10 rows after extending DataFrame
-        # self.print(f"\n=== DataFrame extended with new candle (total: {len(self.candles_df)}) ===")
-        # self.print("Last 10 rows after extending DataFrame (oldest first):")
-        # self.print(self.candles_df.tail(3).to_string())
-        # self.print("=" * 80)
+        self.print(f"\n=== DataFrame extended with new candle (total: {len(self.candles_df)}) ===")
+        self.print("Last 10 rows after extending DataFrame (oldest first):")
+        self.print(self.candles_df.tail(3).to_string())
+        self.print("=" * 80)
+
+        self.candles_df_compare = self.candles_df_compare[~self.candles_df_compare.index.duplicated(keep='last')]
+        # Debug: self.Print last 10 rows after extending DataFrame
+        self.print(f"\n=== DataFrame compare extended with new candle (total: {len(self.candles_df_compare)}) ===")
+        self.print("Last 10 rows after extending DataFrame (oldest first):")
+        self.print(self.candles_df_compare.tail(3).to_string())
+        self.print("=" * 80)
         return self.candles_df
     
     def predict(self, candle: Candle = None) -> PredictionResult:

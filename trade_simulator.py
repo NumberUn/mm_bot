@@ -3,6 +3,7 @@
 Enhanced Market Making Bot Simulator with Dynamic Parameters
 """
 
+from tkinter.constants import TRUE
 import pandas as pd
 import numpy as np
 from dataclasses import dataclass
@@ -2019,7 +2020,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_159d.csv'
+    source_name = 'test.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -2028,17 +2029,17 @@ if __name__ == "__main__":
     for key, value in config['SETTINGS'].items():
         print(f"    {key}: {value}")
     # Run simulation
-    last_executed_order = Order(order_side=OrderType.ASK, 
+    last_executed_order = Order(order_side=OrderType.BID, 
                                 order_subtype="limit", 
-                                price=100296.7, 
-                                size=0.008)
+                                price=96021.6, 
+                                size=0.0016)
     # last_executed_order = None
     results = simulate_market_making(df, 
                                     source_name=source_name, 
-                                    start_balance=100000, 
+                                    start_balance=1577.4, 
                                     lite_mode=True,
-                                    start_position=0, #-0.0697,
-                                    start_pos_price=0, #99833.25,
+                                    start_position=-0.0067, #-0.0697,
+                                    start_pos_price=96202.83, #99833.25,
                                     last_executed_order=None) #last_executed_order)
     
     # Print results

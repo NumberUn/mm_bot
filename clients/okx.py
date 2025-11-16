@@ -549,8 +549,8 @@ class OKXClient:
         # last_ask = self.orderbook.get('asks', [[None]])[0][0]
         # last_bid = self.orderbook.get('bids', [[None]])[0][0]
         # self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
-        # orderbook = {'asks': [[x[0], x[1]] for x in orderbook['asks']],
-        #             'bids': [[x[0], x[1]] for x in orderbook['bids']]}
+        orderbook = {'asks': [[float(orderbook['asks'][0][0]), orderbook['asks'][0][1]]],
+                    'bids': [[float(orderbook['bids'][0][0]), orderbook['bids'][0][1]]]}
  
         # new_candle = self._update_new_candle(orderbook, new_candle)
         # self.print(f"ask: {self.orderbook['asks'][0][0]}")
@@ -685,9 +685,9 @@ class OKXClient:
                     # Fallback to markPx if orderbook not available
                     real_pnl = float(position.get('upl', 0))
                 elif float(position['pos']) > 0:
-                    real_pnl = (float(ob['bids'][0][0]) - float(position['avgPx'])) * float(position['pos'])
+                    real_pnl = (ob['bids'][0][0] - float(position['avgPx'])) * float(position['pos'])
                 else:
-                    real_pnl = (float(position['avgPx']) - float(ob['asks'][0][0])) * abs(float(position['pos']))
+                    real_pnl = (float(position['avgPx']) - ob['asks'][0][0]) * abs(float(position['pos']))
                 self.position = {'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
                                 'amount_usd': amount_usd,
                                 'amount': self.fit_size(amount_usd / float(position['markPx'])),
@@ -1644,7 +1644,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=6)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=2)
     while True:
         time_start = time.time()
         # data = client.single_candle_request(candle_type='1s')
