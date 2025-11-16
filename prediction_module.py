@@ -31,7 +31,6 @@ class PredictionModule:
             self.indicators_params['macd_signal'] *= self.sec_candle_multiplier
         # self.print(f"PREDICTION MODULE: indicators_params after multiplier: {self.indicators_params}")
         self.candles_df = self.get_start_candles_dataframe(candles)
-        self.candles_df_compare = self.candles_df.copy()
         self.last_prediction = None
         self.prediction_history = []
         self.evaluation_history = []  # Store evaluation results
@@ -80,6 +79,7 @@ class PredictionModule:
             'price_volatility': 0.5
         }
         self.updates_num = 0
+        self.d
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -765,7 +765,8 @@ class PredictionModule:
     
     def _calculate_trend(self, df: pd.DataFrame, candle_index: int, lookback_window: int) -> float:
         # Use data from candle_index-min_candles_needed to candle_index for short-term trend (oldest-first data)
-        start_idx = candle_index - lookback_window + 1
+        # Ensure start_idx is not negative (same as _calculate_momentum_trend)
+        start_idx = max(0, candle_index - lookback_window + 1)
         recent_prices = df['close'].iloc[start_idx:candle_index+1]
         
         # Linear regression slope
