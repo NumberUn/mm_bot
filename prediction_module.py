@@ -945,14 +945,19 @@ class PredictionModule:
         
         # MACD histogram trend (last 5 periods)
         macd_hist_window = self.indicators_params['macd_signal']  # 9 periods
-        start_idx = candle_index - macd_hist_window + 1
+        start_idx = max(0, candle_index - macd_hist_window + 1)
         
-        hist_trend = df['macd_histogram'].iloc[start_idx:candle_index+1].diff().mean()  # Get data up to this candle
+        hist_series = df['macd_histogram'].iloc[start_idx:candle_index+1]
+        hist_diff = hist_series.diff().dropna()  # Drop NaN from first diff
+        hist_trend = hist_diff.mean() if len(hist_diff) > 0 else 0.0  # Get data up to this candle
         
         # MACD momentum (change over time)
         macd_momentum_window = self.indicators_params['macd_signal'] * 2  # 18 periods
-        macd_shifted = df['macd'].iloc[candle_index - macd_momentum_window]
-        macd_momentum = 0.0 if abs(macd_shifted) <= 1e-12 else (macd_current - macd_shifted) / abs(macd_shifted)
+        if candle_index >= macd_momentum_window:
+            macd_shifted = df['macd'].iloc[candle_index - macd_momentum_window]
+            macd_momentum = 0.0 if abs(macd_shifted) <= 1e-12 else (macd_current - macd_shifted) / abs(macd_shifted)
+        else:
+            macd_momentum = 0.0
         
         # Normalize using long-term market extremes if available
         if self.extremes_calculator and hasattr(self.extremes_calculator, 'extremes'):
