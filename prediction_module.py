@@ -356,17 +356,18 @@ class PredictionModule:
 
         # MACD and signal
         macd_value = indicators['ema_medium'] - indicators['ema_long']
-        # Use reference dataframe (candles_df_compare) for previous MACD signal
-        # prev_macd_signal = df['macd_signal'].iloc[-2] if len(df) > 1 and 'macd_signal' in df.columns else np.nan
-        # if pd.isna(prev_macd_signal):
-        #     # Fallback to main dataframe
-        #     prev_macd_signal = df['macd_signal'].iloc[-2] if len(df) > 1 and 'macd_signal' in df.columns else np.nan
-        # if pd.isna(prev_macd_signal):
-        #     prev_macd_signal = macd_value
-        # alpha_signal = 2.0 / (macd_signal_window + 1.0)
-        # macd_signal = alpha_signal * macd_value + (1 - alpha_signal) * prev_macd_signal
         indicators['macd'] = macd_value
-        indicators['macd_signal'] = close_series.ewm(span=macd_signal_window).mean().iloc[-1]
+        
+        # Calculate MACD signal as EMA of MACD series (matching _add_technical_indicators method)
+        # Get the MACD series from dataframe and update last value, then calculate EMA
+        if 'macd' in df.columns:
+            macd_series = df['macd'].copy()
+            macd_series.iloc[-1] = macd_value
+        else:
+            # If MACD column doesn't exist yet, create a series with just the current value
+            macd_series = pd.Series([macd_value], index=[last_idx])
+        
+        indicators['macd_signal'] = macd_series.ewm(span=macd_signal_window).mean().iloc[-1]
         indicators['macd_histogram'] = macd_value - indicators['macd_signal']
 
         # RSI values
