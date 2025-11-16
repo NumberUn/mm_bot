@@ -245,7 +245,8 @@ class PredictionModule:
         close_series = df['close']
         high_series = df['high']
         low_series = df['low']
-        volume_usd_series = df['volume_usd'] if 'volume_usd' in df.columns else pd.Series(dtype=float)
+        volume_usd_series = df['volume_usd']
+        macd_series = df['macd']
 
         def tail(series: pd.Series, window: int) -> pd.Series:
             window = min(window, len(series))
@@ -360,13 +361,6 @@ class PredictionModule:
         
         # Calculate MACD signal as EMA of MACD series (matching _add_technical_indicators method)
         # Get the MACD series from dataframe and update last value, then calculate EMA
-        if 'macd' in df.columns:
-            macd_series = df['macd'].copy()
-            macd_series.iloc[-1] = macd_value
-        else:
-            # If MACD column doesn't exist yet, create a series with just the current value
-            macd_series = pd.Series([macd_value], index=[last_idx])
-        
         indicators['macd_signal'] = macd_series.ewm(span=macd_signal_window).mean().iloc[-1]
         indicators['macd_histogram'] = macd_value - indicators['macd_signal']
 
