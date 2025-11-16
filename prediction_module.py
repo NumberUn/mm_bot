@@ -581,7 +581,7 @@ class PredictionModule:
         if candle_index < self.lookback_size:
             raise ValueError(f"Not enough historical data: candle_index {candle_index} < required {self.lookback_size}")
             
-        df = self.candles_df[:candle_index+1]
+        df = self.candles_df[-self.lookback_size+1:]
         # Get the candle we're predicting for
         # Calculate indicators using data up to this point
         volatility_score = self.calculate_volatility_score(df, candle_index)
