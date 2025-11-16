@@ -801,7 +801,7 @@ class MMBot:
                 except:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
-            self.print(f"Got response {request_id}")
+            # self.print(f"Got response {request_id}")
             response_change.extend(data)
         # print()
         # print()
