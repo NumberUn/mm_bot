@@ -800,7 +800,7 @@ class MMBot:
             request_id = self.client.id_generator(size=4)
             chunk = orders_to_change[:20]
             orders_to_change = orders_to_change[20:]
-            # self.print(f"Sent request {request_id}")
+            self.print(f"Sent request {request_id}")
             self.queue.put_nowait(('batch_orders_modify', [request_id, chunk]))
             # time_start = time.time()
             while self.batch_orders_response.get(request_id, None) is None:
@@ -811,10 +811,10 @@ class MMBot:
                 except:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
-            # self.print(f"Got response {request_id}")
+            self.print(f"Got response {request_id}")
             response_change.extend(data)
         # print()
-            # self.print(f"Response change: {data}")
+            self.print(f"Response change: {data}")
         self.update_new_orders(response_change, context='change')
 
         # 2) Then cancel any marked-for-deletion orders to avoid race with placement
