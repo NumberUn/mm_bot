@@ -326,9 +326,12 @@ class MMBot:
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders
         )
-        # if pos_difference != 0: # TODO: check if this is needed
-        #     bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
-        #     ask_orders[0].size = min(self.client.fit_size(ask_orders[0].size + pos_difference), self.min_size)
+        if pos_difference > 0: # TODO: check if this is needed
+            ask_orders[0].size = self.client.fit_size(ask_orders[0].size + pos_difference)
+            bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
+        elif pos_difference < 0:
+            bid_orders[0].size = self.client.fit_size(bid_orders[0].size - pos_difference)
+            ask_orders[0].size = min(self.client.fit_size(ask_orders[0].size + pos_difference), self.min_size)
         # self.print(f"Create order web time: {time.time() - time_start}")
         # self.print('\n\nNEW ORDER WEB')
         # for o in ask_orders[::-1]:
@@ -797,7 +800,7 @@ class MMBot:
             request_id = self.client.id_generator(size=4)
             chunk = orders_to_change[:20]
             orders_to_change = orders_to_change[20:]
-            self.print(f"Sent request {request_id}")
+            # self.print(f"Sent request {request_id}")
             self.queue.put_nowait(('batch_orders_modify', [request_id, chunk]))
             # time_start = time.time()
             while self.batch_orders_response.get(request_id, None) is None:
@@ -808,9 +811,9 @@ class MMBot:
                 except:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
-            self.print(f"Got response {request_id}")
+            # self.print(f"Got response {request_id}")
             response_change.extend(data)
-        print()
+        # print()
             # self.print(f"Response change: {data}")
         self.update_new_orders(response_change, context='change')
 
