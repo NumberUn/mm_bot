@@ -159,14 +159,14 @@ class OrderWebCounter:
         # base_ask_size /= risk_widen
 
         # Inventory skew (reduce size on the side that increases exposure)
-        current_exposure_value = position * current_price
-        exposure_ratio = current_exposure_value / max_position_value  # [-1..1]
-        long_bias = 1 + max(0, exposure_ratio)
-        short_bias = 1 + max(0, -exposure_ratio)
-        if short_bias > 1:
-            bid_spread /= max(1, short_bias * self.bias_multiplier)
-        if long_bias > 1:
-            ask_spread /= max(1, long_bias * self.bias_multiplier)
+        # current_exposure_value = position * current_price
+        # exposure_ratio = current_exposure_value / max_position_value  # [-1..1]
+        # long_bias = 1 + max(0, exposure_ratio)
+        # short_bias = 1 + max(0, -exposure_ratio)
+        # if short_bias > 1:
+        #     bid_spread /= max(1, short_bias * self.bias_multiplier)
+        # if long_bias > 1:
+        #     ask_spread /= max(1, long_bias * self.bias_multiplier)
         # size_bias = self.inventory_skew_strength
         # bid_size_mult = max(0.1, 1.0 - long_bias * size_bias + short_bias * size_bias)
         # ask_size_mult = max(0.1, 1.0 - short_bias * size_bias + long_bias * size_bias)
