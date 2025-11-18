@@ -75,6 +75,7 @@ class OrderWebCounter:
         self.expand_position_multiplier = float(settings['EXPAND_POS_MULTIPLIER'])
         self.new_web_position_treshold = float(settings['NEW_WEB_POS_TRESHOLD'])
         self.similar_counts_treshold = int(settings['SIMILAR_COUNTS_TRESHOLD'])
+        self.bias_multiplier = float(settings['BIAS_MULTIPLIER'])
         self.last_executed_client_id = None
         self.similar_counts = 0
 
@@ -140,7 +141,6 @@ class OrderWebCounter:
             max_position_value = balance * self.max_leverage
         # max_position_value = self.base_balance * self.max_leverage
         max_position_coin = max_position_value / current_price
-        # current_exposure_value = position * current_price
         # remaining_exposure_value = max(0, max_position_value - abs(current_exposure_value))
         # rem_exposure_coin = remaining_exposure_value / current_price
         # web_depth = self.calculate_dynamic_web_depth(volatility_score, trend_strength)
@@ -159,9 +159,14 @@ class OrderWebCounter:
         # base_ask_size /= risk_widen
 
         # Inventory skew (reduce size on the side that increases exposure)
-        # exposure_ratio = current_exposure_value / max_position_value  # [-1..1]
-        # long_bias = max(0.0, exposure_ratio)
-        # short_bias = max(0.0, -exposure_ratio)
+        current_exposure_value = position * current_price
+        exposure_ratio = current_exposure_value / max_position_value  # [-1..1]
+        long_bias = 1 + max(0, exposure_ratio)
+        short_bias = 1 + max(0, -exposure_ratio)
+        if short_bias > 1:
+            bid_spread /= max(1, short_bias * self.bias_multiplier)
+        if long_bias > 1:
+            ask_spread /= max(1, long_bias * self.bias_multiplier)
         # size_bias = self.inventory_skew_strength
         # bid_size_mult = max(0.1, 1.0 - long_bias * size_bias + short_bias * size_bias)
         # ask_size_mult = max(0.1, 1.0 - short_bias * size_bias + long_bias * size_bias)
@@ -197,7 +202,7 @@ class OrderWebCounter:
     
     def update_market_indicators(self, df: pd.DataFrame, candle_index: int):
         """Update market indicators for dynamic parameter calculation"""
-        lookback_size = self.prediction_module.lookback_size if self.prediction_module else 120
+        lookback_size = self.prediction_module.lookback_size if self.prediction_module else 14400
         if candle_index < lookback_size:  # Need enough data for indicators
             return
         # If DB-backed indicators are provided and flagged, skip recomputation

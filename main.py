@@ -326,9 +326,9 @@ class MMBot:
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders
         )
-        if pos_difference != 0:
-            bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
-            ask_orders[0].size = min(self.client.fit_size(ask_orders[0].size + pos_difference), self.min_size)
+        # if pos_difference != 0: # TODO: check if this is needed
+        #     bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
+        #     ask_orders[0].size = min(self.client.fit_size(ask_orders[0].size + pos_difference), self.min_size)
         # self.print(f"Create order web time: {time.time() - time_start}")
         # self.print('\n\nNEW ORDER WEB')
         # for o in ask_orders[::-1]:
