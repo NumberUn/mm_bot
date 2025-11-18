@@ -534,8 +534,8 @@ class OKXClient:
             
         # self.print(f"local candle: {self.local_candle}")
             
-            ts_trade = float(trade['ts']) / 1000
-            self.print(f"public trades ping: {time.time() - ts_trade}\n")
+            # ts_trade = float(trade['ts']) / 1000
+            # self.print(f"public trades ping: {time.time() - ts_trade}\n")
         # self.print(f"public trades: {obj['data'][0]}")
 
     @try_exc_async
