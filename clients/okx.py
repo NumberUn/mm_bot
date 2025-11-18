@@ -580,7 +580,7 @@ class OKXClient:
 
     @staticmethod
     def create_alert_message(candle, local_candle):
-        alert_message = f"\nCandles not matching (ws | local):"
+        alert_message = f"\nCandles do not match\nwebsocket | local:"
         alert_message += f"\n{candle[0]} | {local_candle[0]}"
         alert_message += f"\n{candle[1]} | {local_candle[1]}"
         alert_message += f"\n{candle[2]} | {local_candle[2]}"
@@ -589,7 +589,7 @@ class OKXClient:
         alert_message += f"\n{round(float(candle[5]), 2)} | {round(local_candle[5], 2)}"
         alert_message += f"\n{round(float(candle[6]), 2)} | {round(local_candle[6], 2)}"
         alert_message += f"\n{round(float(candle[7]), 2)} | {round(local_candle[7], 2)}"
-        alert_message += f"\nUpdates: {local_candle[8]}"
+        alert_message += f"\nUpdates, num: {local_candle[8]}"
         # alert_message += f"\nAvg ping: {self.avg_ping}"
         return alert_message
 

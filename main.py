@@ -305,6 +305,10 @@ class MMBot:
         # if not new_candle:
         #     return
         pos = float(self.client.get_position())
+        pos_simulator = self.simulator.position.total_size
+        pos_difference = pos - pos_simulator
+        # pos_difference = 1 (pos = 100 pos_simulator = 99) (pos = -100 pos_simulator = -101)
+        # pos_difference = -1 (pos = 100 pos_simulator = 101) (pos = -100 pos_simulator = -99)
         # if pos > 0:
         #     await self.check_for_takeprofit(ob['bids'][0][0], self.client.position['entry_price'], pos)
         # elif pos < 0:
@@ -322,6 +326,9 @@ class MMBot:
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders
         )
+        if pos_difference != 0:
+            bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
+            ask_orders[0].size = min(self.client.fit_size(ask_orders[0].size + pos_difference), self.min_size)
         # self.print(f"Create order web time: {time.time() - time_start}")
         # self.print('\n\nNEW ORDER WEB')
         # for o in ask_orders[::-1]:
