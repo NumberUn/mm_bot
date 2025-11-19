@@ -87,6 +87,9 @@ class PredictionModule:
 
     def get_start_candles_dataframe(self, candles: list[Candle]) -> pd.DataFrame:
         """Get candles and convert to pandas DataFrame with technical indicators"""
+        if self.debug:
+            self.print(f"get_start_candles_dataframe: received {len(candles)} candles")
+        
         data = []
         for candle in candles:
             data.append({
@@ -101,28 +104,54 @@ class PredictionModule:
             })
         
         df = pd.DataFrame(data)
+        if self.debug:
+            self.print(f"get_start_candles_dataframe: created DataFrame with {len(df)} rows")
         
         # Handle timestamp conversion - check if it's already a datetime or needs conversion
-        if isinstance(df['timestamp'].iloc[0], (pd.Timestamp, datetime.datetime)):
-            # Already datetime objects, just convert to pandas datetime
-            df['timestamp'] = pd.to_datetime(df['timestamp'])
-        else:
-            # Assume numeric timestamp in milliseconds
-            df['timestamp'] = pd.to_datetime(pd.to_numeric(df['timestamp']), unit='ms')
+        if len(df) > 0:
+            if isinstance(df['timestamp'].iloc[0], (pd.Timestamp, datetime.datetime)):
+                # Already datetime objects, just convert to pandas datetime
+                df['timestamp'] = pd.to_datetime(df['timestamp'])
+            else:
+                # Assume numeric timestamp in milliseconds
+                df['timestamp'] = pd.to_datetime(pd.to_numeric(df['timestamp']), unit='ms')
+        
+        # Check for invalid timestamps before setting index
+        invalid_before = df['timestamp'].isna().sum()
+        if invalid_before > 0 and self.debug:
+            self.print(f"WARNING: {invalid_before} invalid timestamps (NaT) before setting index")
         
         df.set_index('timestamp', inplace=True)
+        
+        # Filter out invalid timestamps (NaT, 1970-01-01, or future dates)
+        now = pd.Timestamp.now()
+        min_valid_date = pd.Timestamp('2020-01-01')
+        valid_mask = (
+            df.index.notna() & 
+            (df.index >= min_valid_date) & 
+            (df.index <= now)
+        )
+        invalid_count = (~valid_mask).sum()
+        if invalid_count > 0:
+            if self.debug:
+                self.print(f"WARNING: Filtering out {invalid_count} rows with invalid timestamps")
+                invalid_samples = df[~valid_mask].head(5)
+                self.print(f"  Sample invalid timestamps: {invalid_samples.index.tolist()}")
+            df = df[valid_mask]
         
         # Sort by timestamp to ensure oldest-first order (newest at the end)
         df = df.sort_index()
         
+        if self.debug:
+            self.print(f"get_start_candles_dataframe: after filtering and sorting: {len(df)} rows")
+            if len(df) > 0:
+                self.print(f"  First timestamp: {df.index[0]}, Last timestamp: {df.index[-1]}")
+        
         # Add technical indicators
         self._add_technical_indicators(df)
         
-        # # Debug: self.Print last 10 rows after creating DataFrame
-        # self.print(f"\n=== DataFrame created (total: {len(df)}) ===")
-        # self.print("Last 10 rows after creating DataFrame (oldest first):")
-        # self.print(df.tail(3).to_string())
-        # self.print("=" * 80)
+        if self.debug:
+            self.print(f"get_start_candles_dataframe: after adding indicators: {len(df)} rows")
         
         return df
     
