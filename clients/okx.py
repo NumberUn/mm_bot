@@ -1203,10 +1203,10 @@ class OKXClient:
                 time.sleep(0.1)
                 return candles
             success = True
-        for candle in data['data']:
+        for candle in reversed(data['data']):
             if candle[-1] == '1':
                 # self.print(datetime.datetime.fromtimestamp(float(candle[0]) / 1000, datetime.timezone.utc))
-                candles.insert(0, Candle(candle))
+                candles.append(Candle(candle))
         return candles
 
     # @try_exc_regular
