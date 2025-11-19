@@ -652,7 +652,7 @@ class PredictionModule:
         # self._add_technical_indicators(df)
 
         # Adjust candle_index to be relative to the sliced dataframe
-        relative_candle_index = candle_index - start_index
+        # relative_candle_index = candle_index - start_index
         # Get the candle we're predicting for
         # Calculate indicators using data up to this point
         volatility_score = self.calculate_volatility_score(df, relative_candle_index)
