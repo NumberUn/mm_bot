@@ -28,8 +28,6 @@ config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
 settings = config['SETTINGS']
 
-
-
 class MMBot:
     def __init__(self):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
@@ -39,11 +37,7 @@ class MMBot:
         self.candles_count = int(settings['REPLACE_WEB_CANDLES'])
         self.client = OKXClient(config['OKX'], settings, self)
         # Initialize prediction module with extremes calculator
-        extremes_calc = MarketExtremesCalculator(self.client)
-        self.prediction_module = PredictionModule(
-            candles=self.client.candles,
-            extremes_calculator=extremes_calc
-        )
+
         # self.native_prediction_module = NativePredictionModule(
         #     candles=self.client.candles,
         #     extremes_calculator=extremes_calc
@@ -80,6 +74,31 @@ class MMBot:
                             {self.last_executed_order.client_id}
                             {self.last_executed_order.order_id}""")
             self.print(f"Order subtype: {self.last_executed_order.order_subtype}")
+
+        self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
+        self.stop_loss_price = None
+        self.sent_orders_exp_px = {}
+        self.trend_regime = False
+        self.prediction = None
+        self.prediction_native = None
+        # Dataframe gap check (detect missing candles by time)
+        # self.check_order_web()
+
+        # Initialize prediction cache and precompute up to latest df
+        # try:
+        #     cache_path = self._cache_db_path()
+        #     self.cache_manager = PredictionCacheManager(self.prediction_module, self.client, settings, cache_path)
+        #     # Ensure cache is up to date using live candles
+        #     self.cache_manager.ensure_up_to_date()
+        # except Exception as e:
+        #     self.print(f"Prediction cache init failed: {e}")
+
+    def run_modules(self):
+        extremes_calc = MarketExtremesCalculator(self.client)
+        self.prediction_module = PredictionModule(
+            candles=self.client.candles,
+            extremes_calculator=extremes_calc
+        )
         last_id = int(self.last_executed_order.client_id) if self.last_executed_order else 0
         self.order_web_counter = OrderWebCounter(
             prediction_module=self.prediction_module, 
@@ -102,27 +121,10 @@ class MMBot:
             order_web_counter=self.order_web_counter,
             client=self.client
         )
-        self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
-        self.stop_loss_price = None
-        self.sent_orders_exp_px = {}
-        self.trend_regime = False
-        self.prediction = None
-        self.prediction_native = None
-        # Dataframe gap check (detect missing candles by time)
         try:
             self._check_time_gaps_df(self.prediction_module.candles_df, label="candles_df")
         except Exception as e:
             self.print(f"Gaps check failed: {e}")
-        # self.check_order_web()
-
-        # Initialize prediction cache and precompute up to latest df
-        # try:
-        #     cache_path = self._cache_db_path()
-        #     self.cache_manager = PredictionCacheManager(self.prediction_module, self.client, settings, cache_path)
-        #     # Ensure cache is up to date using live candles
-        #     self.cache_manager.ensure_up_to_date()
-        # except Exception as e:
-        #     self.print(f"Prediction cache init failed: {e}")
 
     def check_order_web(self):
         lookback = 3 * 120 * 40
@@ -954,6 +956,7 @@ class MMBot:
         self.queue = asyncio.Queue()
         self.queue_response = asyncio.Queue()
         self.client.run(self.queue, self.queue_response)
+        self.run_modules()
         time.sleep(3)
         orders = self.client._get_all_orders()
         num_orders = len(orders)

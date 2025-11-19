@@ -114,6 +114,13 @@ class OKXClient:
         message += f"ATR lower: {prediction.atr_lower}\n\n"
         return message
 
+    def get_and_update_candle_gaps(self):
+        gaps = []
+        for i in range(len(self.candles_df) - 1):
+            if self.candles_df.index[i + 1] - self.candles_df.index[i] > pd.Timedelta(seconds=1):
+                gaps.append(self.candles_df.index[i + 1])
+        return gaps
+
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
@@ -424,9 +431,9 @@ class OKXClient:
             #     self.print(f"{key}: {value}")
             # self.print(f"\n")
             # candle_to_count = Candle(new_candle)
-            # self.candles.insert(0, candle_to_count)
             self.last_candle = self.local_candle.copy()
             candle_to_count = Candle(self.local_candle)
+            self.candles.insert(0, candle_to_count)
             self.local_candle = [time_now * 1000,
                                 self.local_candle[4],
                                 self.local_candle[4],
@@ -1151,16 +1158,16 @@ class OKXClient:
             candle_type = str(timeframe) + 'm'
             timeframe *= 60
         days_to_seconds = days * 24 * 60 * 60 * 1000
-        now = int(time.time() * 1000)
-        limit_ts = now - days_to_seconds
+        now = int(time.time() * 1000) + 60000
+        before = now - days_to_seconds
         after = now
         pause = 2 / 20
         step_in_seconds = timeframe * 1000 * 300
         candles = list()
         candles = self._candles_request(candles, candle_type, after, symbol)
-        while limit_ts <= after:
+        while before >= after:
             time.sleep(pause)
-            after -= step_in_seconds
+            before += step_in_seconds
             candles = self._candles_request(candles, candle_type, after, symbol)
             self.print(f"Got candles: {after=}")
         return candles
@@ -1195,7 +1202,7 @@ class OKXClient:
         for candle in data['data']:
             if candle[-1] == '1':
                 # self.print(datetime.datetime.fromtimestamp(float(candle[0]) / 1000, datetime.timezone.utc))
-                candles.append(Candle(candle))
+                candles.insert(0, Candle(candle))
         return candles
 
     # @try_exc_regular
