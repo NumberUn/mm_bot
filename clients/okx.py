@@ -1168,7 +1168,7 @@ class OKXClient:
             time.sleep(pause)
             before += step_in_seconds
             # before = min(before, now)
-            candles = self._candles_request(candles, candle_type, before, symbol)
+            candles += self._candles_request(candles, candle_type, before, symbol)
             self.print(f"Got candles: {before=}")
         return candles
 
