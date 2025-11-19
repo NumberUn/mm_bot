@@ -1160,17 +1160,17 @@ class OKXClient:
             timeframe *= 60
         days_to_seconds = int(days * 24 * 60 * 60 * 1000)
         now = int(int(time.time()) * 1000 + 60000)
-        before = int(now - days_to_seconds)
+        after = int(now - days_to_seconds)
         pause = 2 / 20
         step_in_seconds = int(timeframe * 1000 * 300)
         candles = list()
-        candles = self._candles_request(candles, candle_type, before, symbol)
-        while before <= now:
+        candles = self._candles_request(candles, candle_type, after, symbol)
+        while after <= now:
             time.sleep(pause)
-            before += step_in_seconds
-            # before = min(before, now)
-            candles = self._candles_request(candles, candle_type, before, symbol)
-            self.print(f"Got candles: {before=}")
+            after += step_in_seconds
+            # after = min(after, now)
+            candles = self._candles_request(candles, candle_type, after, symbol)
+            self.print(f"Got candles: {after=}")
         self.print(f"candles first: {candles[0].timestamp}")
         self.print(f"candles last: {candles[-1].timestamp}")
         return candles
@@ -1179,14 +1179,14 @@ class OKXClient:
     def _candles_request(self, 
                         candles: list,
                         candle_type: str, 
-                        before: int,
+                        after: int,
                         symbol: str = None):
         symbol = symbol + '-SWAP' if symbol != None else self.instrument['instrument_id']
         way = f'/api/v5/market/history-candles'
         params = {
             'instId': symbol,
             'bar': candle_type,
-            'before': str(before),
+            'after': str(after),
             'limit': '300'
         }
         success = False
