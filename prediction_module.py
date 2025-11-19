@@ -112,6 +112,20 @@ class PredictionModule:
         
         df.set_index('timestamp', inplace=True)
         
+        # Filter out invalid timestamps (NaT, 1970-01-01, or future dates)
+        now = pd.Timestamp.now()
+        min_valid_date = pd.Timestamp('2020-01-01')  # Reasonable minimum date
+        valid_mask = (
+            df.index.notna() & 
+            (df.index >= min_valid_date) & 
+            (df.index <= now)
+        )
+        invalid_count = (~valid_mask).sum()
+        if invalid_count > 0:
+            if self.debug:
+                self.print(f"WARNING: Removing {invalid_count} rows with invalid timestamps from initial dataframe")
+            df = df[valid_mask]
+        
         # Sort by timestamp to ensure oldest-first order (newest at the end)
         df = df.sort_index()
         
