@@ -94,6 +94,7 @@ class MMBot:
         #     self.print(f"Prediction cache init failed: {e}")
 
     def run_modules(self):
+        self.print(f"Running modules. {len(self.client.candles)=}")
         extremes_calc = MarketExtremesCalculator(self.client)
         self.prediction_module = PredictionModule(
             candles=self.client.candles,

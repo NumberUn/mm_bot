@@ -433,7 +433,7 @@ class OKXClient:
             # candle_to_count = Candle(new_candle)
             self.last_candle = self.local_candle.copy()
             candle_to_count = Candle(self.local_candle)
-            self.candles.insert(0, candle_to_count)
+            self.candles.append(candle_to_count)
             self.local_candle = [time_now * 1000,
                                 self.local_candle[4],
                                 self.local_candle[4],
@@ -622,6 +622,7 @@ class OKXClient:
             elif int(self.last_candle[4]) != int(float(candle[4])):
                 not_match = True
             if not_match:
+                self.candles[-1] = Candle(candle)
                 candle_to_count = Candle(candle)
                 if self.bot and self.local_candle[1] != 0:
                     await self.bot.count_order_web(candle_to_count)
@@ -1204,7 +1205,7 @@ class OKXClient:
                 return candles
             success = True
         for candle in reversed(data['data']):
-            self.print(datetime.datetime.fromtimestamp(float(candle[0]) / 1000, datetime.timezone.utc))
+            # self.print(datetime.datetime.fromtimestamp(float(candle[0]) / 1000, datetime.timezone.utc))
             candles.append(Candle(candle))
         return candles
 
