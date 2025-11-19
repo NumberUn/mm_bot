@@ -623,11 +623,28 @@ class PredictionModule:
         
         # Calculate the slice to get the correct historical window
         # We need lookback_size candles of history + 1 current candle = lookback_size + 1 total
-        # Original calculation: start_index = candle_index - lookback_size - 1 gives us lookback_size + 2 candles
-        # Correct calculation: start_index = candle_index - lookback_size gives us lookback_size + 1 candles
-        start_index = max(0, candle_index - self.lookback_size)
-        end_index = candle_index + 1
-        df = self.candles_df[start_index:end_index].copy()
+        # Use timestamp-based slicing to ensure we get the correct time window even if candles are missing
+        current_timestamp = self.candles_df.index[candle_index]
+        expected_interval = pd.Timedelta(seconds=1) if self.timeframe == 0 else pd.Timedelta(minutes=self.timeframe)
+        # Calculate the start timestamp based on the expected time window
+        start_timestamp = current_timestamp - (expected_interval * self.lookback_size)
+        
+        # Find the index range that covers this time window
+        # Get all candles from start_timestamp to current_timestamp (inclusive)
+        mask = (self.candles_df.index >= start_timestamp) & (self.candles_df.index <= current_timestamp)
+        df = self.candles_df[mask].copy()
+        
+        # If we don't have enough candles, use index-based fallback
+        if len(df) < self.lookback_size + 1:
+            if self.debug:
+                self.print(f"WARNING: Timestamp-based slice only has {len(df)} candles, using index-based fallback")
+            start_index = max(0, candle_index - self.lookback_size)
+            end_index = candle_index + 1
+            df = self.candles_df[start_index:end_index].copy()
+        
+        # Adjust candle_index to be relative to the sliced dataframe
+        # Find the index of current_timestamp in the sliced dataframe
+        relative_candle_index = len(df) - 1  # Current candle is always the last in the slice
         
         # Recalculate indicators on the slice to ensure consistency
         # This is critical because the dataframe may have been trimmed, causing different historical data
