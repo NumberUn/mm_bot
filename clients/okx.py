@@ -1157,11 +1157,11 @@ class OKXClient:
         else:
             candle_type = str(timeframe) + 'm'
             timeframe *= 60
-        days_to_seconds = days * 24 * 60 * 60 * 1000
-        now = int(time.time() * 1000) + 60000
-        before = now - days_to_seconds
+        days_to_seconds = int(days * 24 * 60 * 60 * 1000)
+        now = int(int(time.time()) * 1000 + 60000)
+        before = int(now - days_to_seconds)
         pause = 2 / 20
-        step_in_seconds = timeframe * 1000 * 300
+        step_in_seconds = int(timeframe * 1000 * 300)
         candles = list()
         candles = self._candles_request(candles, candle_type, before, symbol)
         while before <= now:
@@ -1182,8 +1182,8 @@ class OKXClient:
         params = {
             'instId': symbol,
             'bar': candle_type,
-            'before': before,
-            'limit': 300
+            'before': str(before),
+            'limit': '300'
         }
         success = False
         while not success:
