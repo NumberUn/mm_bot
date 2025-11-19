@@ -499,11 +499,12 @@ class PredictionModule:
         # self.print("Latest candles (oldest first in window):")
         # self.print(snapshot.to_string())
         # time_start = time.time()
-        # self._add_technical_indicators(self.candles_df_compare)
         # self.print(f"All dataframe recalc time: {time.time() - time_start}")
         # Calculate indicators only for the latest candle
         # time_start = time.time()
-        self._update_indicators_for_last_row()
+        # self._update_indicators_for_last_row()
+        self._add_technical_indicators(self.candles_df)
+
         # self.print(f"Last row recalc time: {time.time() - time_start}")
 
         # # Remove any duplicates, keeping the last (newest) occurrence
@@ -534,8 +535,8 @@ class PredictionModule:
             # self.print(f"volume: {candle.volume}")
             # self.print(f"volume_coin: {candle.volume_coin}")
             # self.print(f"volume_usd: {candle.volume_usd}")
-            # self.extend_dataframe_with_candle(candle)
-            self._add_technical_indicators(self.candles_df)
+            self.extend_dataframe_with_candle(candle)
+            # self._add_technical_indicators(self.candles_df)
             # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
             # time_start = time.time()
             result = self._predict_single_candle(len(self.candles_df) - 1)
