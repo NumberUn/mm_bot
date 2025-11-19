@@ -376,6 +376,12 @@ class MarketMakingSimulator:
                 self.position.add_long(start_position, start_pos_price, pd.Timestamp.now())
             else:
                 self.position.add_short(abs(start_position), start_pos_price, pd.Timestamp.now())
+            message = f"SIMULATOR INITIALIZED:\n"
+            message += f"Starting position: {start_position} at {start_pos_price}\n"
+            message += f"Starting balance: {start_balance}\n"
+            message += f"Last executed price: {last_executed_order.price}\n"
+            message += f"Last executed order side: {last_executed_order.order_side}\n"
+            telegram.send_message(message, TG_Groups.MainGroup)
         self.trade_params: Optional[Dict[str, float]] = None
         self.min_size = self.client.get_min_size()
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
@@ -633,8 +639,9 @@ class MarketMakingSimulator:
                 message += f"Price {round(current_price, 2)}\n" 
                 message += f"Size, coin: {round(change, 5)}\n"
                 message += f"Size, USD: {round(trade_value, 2)}\n"
+                message += f"Deals P&L, USD: {round(pnl, 2)}\n"
                 message += f"Balance, USD: {int(balance)}\n"
-                message += f"Updated position, coin: {round(self.position.total_size, 5)}\n"
+                message += f"Position, coin: {round(self.position.total_size, 5)}\n"
                 message += f"Position AvPx, USD: {round(self.position.avg_entry_price, 2)}\n"
                 asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
                 self.print(message)
@@ -688,8 +695,9 @@ class MarketMakingSimulator:
                 message += f"Price, USD: {round(current_price, 2)}\n" 
                 message += f"Size, coin: {round(change, 5)}\n"
                 message += f"Size, USD: {round(trade_value, 2)}\n"
+                message += f"Deals P&L, USD: {round(pnl, 2)}\n"
                 message += f"Balance, USD: {int(balance)}\n"
-                message += f"Updated position, coin: {round(self.position.total_size, 5)}\n"
+                message += f"Position, coin: {round(self.position.total_size, 5)}\n"
                 message += f"Position AvPx, USD: {round(self.position.avg_entry_price, 2)}\n"
                 asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
                 self.print(message)
