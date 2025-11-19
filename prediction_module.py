@@ -732,6 +732,28 @@ class PredictionModule:
                 self.print(f"  First price in slice: {df['close'].iloc[0]}")
                 self.print(f"  First index in slice: {df.index[0]}")
                 self.print(f"  Last index in slice: {df.index[-1]}")
+                # Check for gaps in timestamps (missing candles)
+                if len(df) > 1:
+                    time_diffs = df.index.to_series().diff().dropna()
+                    expected_interval = pd.Timedelta(seconds=1) if self.timeframe == 0 else pd.Timedelta(minutes=self.timeframe)
+                    gaps = time_diffs[time_diffs > expected_interval * 1.5]  # Allow 50% tolerance
+                    if len(gaps) > 0:
+                        self.print(f"  WARNING: Found {len(gaps)} timestamp gaps in slice (missing candles)")
+                        self.print(f"  Largest gap: {gaps.max()} at index {gaps.idxmax()}")
+                    # Show first few and last few timestamps to compare
+                    if len(df) >= 5:
+                        self.print(f"  First 3 timestamps: {df.index[:3].tolist()}")
+                        self.print(f"  Last 3 timestamps: {df.index[-3:].tolist()}")
+                # Check dataframe length vs expected
+                expected_length = self.lookback_size + 1
+                if len(df) != expected_length:
+                    self.print(f"  WARNING: Slice length {len(df)} != expected {expected_length}")
+                # Check if the slice covers the expected time range
+                if len(df) > 1:
+                    actual_time_span = df.index[-1] - df.index[0]
+                    expected_time_span = expected_interval * self.lookback_size
+                    if abs((actual_time_span - expected_time_span).total_seconds()) > expected_interval.total_seconds():
+                        self.print(f"  WARNING: Time span mismatch - actual: {actual_time_span}, expected: {expected_time_span}")
         # 1. Multi-timeframe price analysis using all 3 periods
         short_lookback_window = self.indicators_params['short']
         short_term_trend = self._calculate_trend(df, candle_index, short_lookback_window)
