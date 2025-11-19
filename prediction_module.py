@@ -19,7 +19,7 @@ class PredictionModule:
     
     def __init__(self, candles: list[Candle], tests: bool = False, extremes_calculator=None):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
-        self.debug = True
+        self.debug = False
         self.timeframe = int(settings['TIMEFRAME'])  # 3-minute candles
         self.sec_candle_multiplier = int(settings['SEC_CANDLE_MULTIPLIER'])
         self.coin = settings['COIN']
