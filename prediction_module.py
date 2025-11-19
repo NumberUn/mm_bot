@@ -19,6 +19,7 @@ class PredictionModule:
     
     def __init__(self, candles: list[Candle], tests: bool = False, extremes_calculator=None):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
+        self.debug = True
         self.timeframe = int(settings['TIMEFRAME'])  # 3-minute candles
         self.sec_candle_multiplier = int(settings['SEC_CANDLE_MULTIPLIER'])
         self.coin = settings['COIN']
@@ -54,7 +55,6 @@ class PredictionModule:
         )
         self.print(f"lookback_size: {self.lookback_size}")
         # Single timeframe configuration - 3min candles only
-        self.debug = False
         
         # Market extremes for proper normalization
         self.extremes_calculator = extremes_calculator
@@ -582,6 +582,7 @@ class PredictionModule:
             raise ValueError(f"Not enough historical data: candle_index {candle_index} < required {self.lookback_size}")
         start_index = max(0, candle_index - self.lookback_size - 1)
         df = self.candles_df[start_index:candle_index+1]
+
         # Adjust candle_index to be relative to the sliced dataframe
         relative_candle_index = candle_index - start_index
         # Get the candle we're predicting for
@@ -691,11 +692,17 @@ class PredictionModule:
             
         # Get values for the specific candle
         current_price = df['close'].iloc[candle_index]
-        
         sma_short = df['sma_short'].iloc[candle_index]
         sma_medium = df['sma_medium'].iloc[candle_index]
         sma_long = df['sma_long'].iloc[candle_index]
-        
+        if self.debug:
+            self.print(f"DEBUG: Index: {df.index[-1]} to {df.index[candle_index]}")
+            self.print(f"  Length dataframe: {len(df)}")
+            self.print(f"  Candle index: {candle_index}")
+            self.print(f"  Current price: {current_price}")
+            self.print(f"  SMA short: {sma_short}")
+            self.print(f"  SMA medium: {sma_medium}")
+            self.print(f"  SMA long: {sma_long}")
         # 1. Multi-timeframe price analysis using all 3 periods
         short_lookback_window = self.indicators_params['short']
         short_term_trend = self._calculate_trend(df, candle_index, short_lookback_window)
@@ -704,9 +711,9 @@ class PredictionModule:
         long_lookback_window = self.indicators_params['long']
         long_term_trend = self._calculate_trend(df, candle_index, long_lookback_window)
         if self.debug:
-            self.print(f"DEBUG: Short term trend: {short_term_trend}")
-            self.print(f"DEBUG: Medium term trend: {medium_term_trend}")
-            self.print(f"DEBUG: Long term trend: {long_term_trend}")
+            self.print(f"  Short term trend: {short_term_trend}")
+            self.print(f"  Medium term trend: {medium_term_trend}")
+            self.print(f"  Long term trend: {long_term_trend}")
         
         # Weight multi-timeframe trends using 50/30/20 weights
         multi_timeframe_trend = (
@@ -717,7 +724,6 @@ class PredictionModule:
         
         # 2. Enhanced momentum indicators
         momentum_trend = self._calculate_momentum_trend(df, candle_index)
-        
         # 3. Price vs moving averages using all 3 timeframes
         price_vs_sma_short = (current_price - sma_short) / sma_short if sma_short > 0 else 0.0
         price_vs_sma_medium = (current_price - sma_medium) / sma_medium if sma_medium > 0 else 0.0
@@ -735,18 +741,15 @@ class PredictionModule:
         
         # 4. MACD trend
         macd_trend = self._calculate_macd_trend(df, candle_index)
-        
         # 5. RSI trend
         rsi_trend = self._calculate_rsi_trend(df, candle_index)
-        
         # Debug: Check for NaN values in components
         if self.debug:
-            self.print(f"DEBUG Trend Components:")
             self.print(f"  multi_timeframe_trend: {multi_timeframe_trend}")
             self.print(f"  momentum_trend: {momentum_trend}")
             self.print(f"  ma_trend: {ma_trend}")
             self.print(f"  macd_trend: {macd_trend}")
-            self.print(f"  rsi_trend: {rsi_trend}")
+            self.print(f"  rsi_trend: {rsi_trend}\n\n")
         
         # All components should be valid since we ensure enough historical data
         
