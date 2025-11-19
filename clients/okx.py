@@ -622,8 +622,8 @@ class OKXClient:
             elif int(self.last_candle[4]) != int(float(candle[4])):
                 not_match = True
             if not_match:
-                self.candles[-1] = Candle(candle)
                 candle_to_count = Candle(candle)
+                self.candles[-1] = candle_to_count
                 if self.bot and self.local_candle[1] != 0:
                     await self.bot.count_order_web(candle_to_count)
                     loop.create_task(self.telegram.async_send_message(
@@ -1171,6 +1171,8 @@ class OKXClient:
             # before = min(before, now)
             candles = self._candles_request(candles, candle_type, before, symbol)
             self.print(f"Got candles: {before=}")
+        self.print(f"candles first: {candles[0].timestamp}")
+        self.print(f"candles last: {candles[-1].timestamp}")
         return candles
 
     @try_exc_regular
