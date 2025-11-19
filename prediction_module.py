@@ -502,9 +502,8 @@ class PredictionModule:
         # self.print(f"All dataframe recalc time: {time.time() - time_start}")
         # Calculate indicators only for the latest candle
         # time_start = time.time()
-        # self._update_indicators_for_last_row()
-        self._add_technical_indicators(self.candles_df)
-
+        self._update_indicators_for_last_row()
+        
         # self.print(f"Last row recalc time: {time.time() - time_start}")
 
         # # Remove any duplicates, keeping the last (newest) occurrence
@@ -705,6 +704,13 @@ class PredictionModule:
             self.print(f"  SMA short: {sma_short}")
             self.print(f"  SMA medium: {sma_medium}")
             self.print(f"  SMA long: {sma_long}")
+            # Debug: Check if underlying data matches by comparing a few historical prices
+            if candle_index >= 20:
+                self.print(f"  Price 20 candles ago: {df['close'].iloc[candle_index - 20]}")
+                self.print(f"  Price 100 candles ago: {df['close'].iloc[candle_index - 100] if candle_index >= 100 else 'N/A'}")
+                self.print(f"  First price in slice: {df['close'].iloc[0]}")
+                self.print(f"  First index in slice: {df.index[0]}")
+                self.print(f"  Last index in slice: {df.index[-1]}")
         # 1. Multi-timeframe price analysis using all 3 periods
         short_lookback_window = self.indicators_params['short']
         short_term_trend = self._calculate_trend(df, candle_index, short_lookback_window)
