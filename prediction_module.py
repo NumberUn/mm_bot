@@ -468,29 +468,42 @@ class PredictionModule:
         # # Add the new candle to the main DataFrame
         # self.candles_df = pd.concat([self.candles_df, new_row])
         # self.candles_df = self.candles_df.sort_index()
-        # Add the new candle to the main DataFrame without resorting
+        # Add the new candle to the main DataFrame
         # time_start = time.time()
         if self.candles_df.empty:
             self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
         else:
             new_index = new_row.index[0]
             if new_index == self.last_index:
+                # Update existing candle with same timestamp
                 self.candles_df.loc[self.last_index, new_row.columns] = new_row.iloc[0]
             else:
                 if self.last_index != None:
                     if new_index < self.last_index and self.debug:
                         self.print(
-                            f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.last_index}). Appending without resort."
+                            f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.last_index}). Will sort."
                         )
-                    self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
+                # Append new candle
+                self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
             self.last_index = new_index
-        # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
+        
+        # Remove duplicates, keeping the last (newest) occurrence
+        self.candles_df = self.candles_df[~self.candles_df.index.duplicated(keep='last')]
+        
+        # Sort by timestamp to ensure chronological order (critical for correct slicing)
+        self.candles_df = self.candles_df.sort_index()
+        
         # Keep only the required lookback window plus the latest candle
+        # Trim by timestamp (last N rows after sorting) to ensure we keep the most recent candles
         self.updates_num += 1
         if self.updates_num >= 300:
             self.updates_num = 0
             max_rows = self.lookback_size + 1
+            # After sorting, take the last N rows (most recent by timestamp)
             self.candles_df = self.candles_df.iloc[-max_rows:]
+            # Update last_index after trimming
+            if not self.candles_df.empty:
+                self.last_index = self.candles_df.index[-1]
 
         # Print last few rows for visibility
         # tail_size = min(5, len(self.candles_df))
@@ -505,9 +518,6 @@ class PredictionModule:
         self._update_indicators_for_last_row()
         
         # self.print(f"Last row recalc time: {time.time() - time_start}")
-
-        # # Remove any duplicates, keeping the last (newest) occurrence
-        # self.candles_df = self.candles_df[~self.candles_df.index.duplicated(keep='last')]
         # # Debug: self.Print last 10 rows after extending DataFrame
         # self.print(f"\n=== DataFrame extended with new candle (total: {len(self.candles_df)}) ===")
         # self.print("Last 10 rows after extending DataFrame (oldest first):")
