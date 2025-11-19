@@ -88,7 +88,7 @@ class OKXClient:
                 self.candles = fetched
             else:
                 self.candles = candles
-            
+            self.print(f"Candles: {len(self.candles)}")
 
             self.data_fetcher = DataFetcher(self, self.symbol, 0.2)
             # extremes_calc = MarketExtremesCalculator(self)
