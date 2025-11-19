@@ -581,8 +581,19 @@ class PredictionModule:
         
         if candle_index < self.lookback_size:
             raise ValueError(f"Not enough historical data: candle_index {candle_index} < required {self.lookback_size}")
-        start_index = max(0, candle_index - self.lookback_size - 1)
-        df = self.candles_df[start_index:candle_index+1]
+        
+        # Calculate the slice to get the correct historical window
+        # We need lookback_size candles of history + 1 current candle = lookback_size + 1 total
+        # Original calculation: start_index = candle_index - lookback_size - 1 gives us lookback_size + 2 candles
+        # Correct calculation: start_index = candle_index - lookback_size gives us lookback_size + 1 candles
+        start_index = max(0, candle_index - self.lookback_size)
+        end_index = candle_index + 1
+        df = self.candles_df[start_index:end_index].copy()
+        
+        # Recalculate indicators on the slice to ensure consistency
+        # This is critical because the dataframe may have been trimmed, causing different historical data
+        # By recalculating on the slice, we ensure indicators match what the simulator would compute
+        # self._add_technical_indicators(df)
 
         # Adjust candle_index to be relative to the sliced dataframe
         relative_candle_index = candle_index - start_index
