@@ -534,8 +534,8 @@ class OKXClient:
             
         # self.print(f"local candle: {self.local_candle}")
             
-            ts_trade = float(trade['ts']) / 1000
-            self.print(f"public trades ping: {time.time() - ts_trade}\n")
+            # ts_trade = float(trade['ts']) / 1000
+            # self.print(f"public trades ping: {time.time() - ts_trade}\n")
         # self.print(f"public trades: {obj['data'][0]}")
 
     @try_exc_async
@@ -602,7 +602,7 @@ class OKXClient:
         for candle in obj['data']:
             if int(candle[0]) - self.last_candle_update > 1000:
                 loop.create_task(self.telegram.async_send_message(f"Candles pause: {int(candle[0]) - self.last_candle_update / 1000} sec", TG_Groups.Alerts))
-            self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec\n")
+            # self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec\n")
             not_match = False
             if self.last_candle[0] != int(candle[0]):
                 not_match = True
