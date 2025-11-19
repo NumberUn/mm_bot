@@ -1681,6 +1681,282 @@ def compute_predictions(df: pd.DataFrame, to_compute: list[int], prediction_modu
     except Exception as e:
         print(f"Failed to finalize prediction cache {cache_db_path}: {e}")
         
+def _process_daily_chunk_worker(chunk_data: dict, cache_db_path: str, existing_keys: set, config_path: str) -> tuple:
+    """
+    Worker function to process a single daily chunk.
+    This runs in a separate process and only keeps the chunk data in memory.
+    
+    Args:
+        chunk_data: Dict containing 'combined_df' (DataFrame with lookback+day), 'day_start_idx', 'day_end_idx'
+        cache_db_path: Path to cache database
+        existing_keys: Set of already cached timestamp keys
+        config_path: Path to config file
+    
+    Returns:
+        Tuple of (rows_count, rows_list) where rows_list contains prediction tuples
+    """
+    try:
+        import configparser as _cp
+        _cfg = _cp.ConfigParser()
+        _cfg.read(config_path, "utf-8")
+    except Exception:
+        pass
+    
+    import pandas as pd
+    from prediction_module import PredictionModule
+    from market_extremes_calculator import MarketExtremesCalculator
+    
+    combined_df = chunk_data['combined_df']
+    day_start_idx = chunk_data['day_start_idx']
+    day_end_idx = chunk_data['day_end_idx']
+    
+    # Convert DataFrame to Candle objects (only for this chunk)
+    chunk_candles = []
+    for ts, row in combined_df.iterrows():
+        chunk_candles.append(Candle([
+            ts,
+            float(row['open']),
+            float(row['high']),
+            float(row['low']),
+            float(row['close']),
+            float(row.get('volume', 0.0)),
+            float(row.get('volume_coin', 0.0)),
+            float(row.get('volume_usd', 0.0)),
+        ]))
+    
+    # Create fresh PredictionModule for this chunk (simulating daily reboot)
+    class _StubClient:
+        def __init__(self):
+            self.data_fetcher = type("DF", (), {"fetch_historical_data": lambda *a, **k: None})()
+    
+    stub = _StubClient()
+    extremes_calc = MarketExtremesCalculator(stub)
+    prediction_module = PredictionModule(
+        candles=chunk_candles,
+        tests=True,
+        extremes_calculator=extremes_calc
+    )
+    
+    # Build index to timestamp mapping and determine which candles need predictions
+    idx_to_ts = {}
+    indices_to_compute = []
+    
+    for i in range(day_start_idx, day_end_idx):
+        if i < prediction_module.lookback_size:
+            continue  # Skip if not enough history
+        
+        ts = combined_df.index[i]
+        ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
+        idx_to_ts[i] = ts_ms
+        
+        # Only compute if not already in cache
+        if ts_ms not in existing_keys:
+            indices_to_compute.append(i)
+    
+    if not indices_to_compute:
+        return (0, [])
+    
+    # Compute predictions for this chunk
+    rows = []
+    for i in indices_to_compute:
+        try:
+            pr = prediction_module._predict_single_candle(i)
+            if pr is None:
+                continue
+            
+            ts_ms = idx_to_ts[i]
+            rows.append((
+                ts_ms,
+                i,
+                float(pr.volatility_score),
+                float(pr.trend_strength),
+                pr.timestamp.isoformat() if pr.timestamp is not None else None,
+                pr.resistance,
+                pr.support,
+                getattr(pr, 'bb_upper', None),
+                getattr(pr, 'bb_lower', None),
+                getattr(pr, 'atr_upper', None),
+                getattr(pr, 'atr_lower', None)
+            ))
+        except Exception as e:
+            print(f"  Error computing prediction for index {i}: {e}")
+            continue
+    
+    return (len(rows), rows)
+
+def precompute_daily_chunked_predictions(historical_data: pd.DataFrame, 
+                                         cache_db_path: str,
+                                         lookback_size: int,
+                                         meta: dict) -> None:
+    """
+    Precompute predictions using daily chunks with daily resets (simulating 12:00 daily reboot).
+    Uses multiprocessing and only keeps sliced dataframes in memory to save RAM.
+    
+    This function:
+    1. Splits historical data into 24h chunks starting at midnight
+    2. For each chunk, includes lookback_size candles from the previous day
+    3. Creates a fresh PredictionModule for each chunk (simulating daily reboot)
+    4. Calculates indicators and predictions for each chunk and caches them using multiprocessing
+    
+    Args:
+        historical_data: Full historical DataFrame with datetime index
+        cache_db_path: Path to SQLite cache database
+        lookback_size: Number of candles needed for lookback
+        meta: Metadata dict for cache
+    """
+    print(f"Starting daily chunked prediction precomputation (multiprocessing)...")
+    print(f"Total historical data: {len(historical_data)} candles")
+    print(f"Date range: {historical_data.index[0]} to {historical_data.index[-1]}")
+    
+    # Work on a copy to avoid modifying the original
+    df = historical_data.copy()
+    
+    # Ensure datetime index
+    if not isinstance(df.index, pd.DatetimeIndex):
+        df.index = pd.to_datetime(df.index)
+    
+    # Remove duplicates
+    duplicates = df.index.duplicated().sum()
+    if duplicates > 0:
+        print(f"WARNING: Found {duplicates} duplicate timestamps, removing (keeping last)")
+        df = df[~df.index.duplicated(keep='last')]
+        df = df.sort_index()
+    
+    # Calculate timeframe interval in seconds
+    timeframe = int(config['SETTINGS'].get('TIMEFRAME', 3))
+    sec_mult = int(config['SETTINGS'].get('SEC_CANDLE_MULTIPLIER', 40))
+    if timeframe == 0:
+        interval_seconds = sec_mult
+    else:
+        interval_seconds = timeframe * 60
+    
+    # Split into daily chunks (24h starting at midnight)
+    # Find first midnight in the data
+    first_date = df.index[0].normalize()  # Start of day
+    last_date = df.index[-1].normalize()
+    
+    # Generate daily boundaries (midnight to midnight) and prepare chunk data
+    # We'll slice the dataframe for each chunk to save memory
+    daily_chunk_tasks = []
+    current_date = first_date
+    
+    while current_date <= last_date:
+        day_start = current_date  # Midnight
+        day_end = current_date + pd.Timedelta(days=1)  # Next midnight
+        
+        # Get candles for this day (inclusive start, exclusive end)
+        day_mask = (df.index >= day_start) & (df.index < day_end)
+        day_df = df[day_mask].copy()
+        
+        if len(day_df) > 0:
+            # Get lookback candles from previous day (slice only what we need)
+            lookback_start = day_start - pd.Timedelta(seconds=lookback_size * interval_seconds)
+            lookback_mask = (df.index >= lookback_start) & (df.index < day_start)
+            lookback_df = df[lookback_mask].copy()
+            
+            # Combine lookback + day data (only this slice in memory)
+            if len(lookback_df) > 0:
+                combined_df = pd.concat([lookback_df, day_df]).sort_index()
+            else:
+                combined_df = day_df.copy()
+            
+            # Remove duplicates
+            combined_df = combined_df[~combined_df.index.duplicated(keep='last')].sort_index()
+            
+            # Determine day start index (after lookback)
+            day_start_idx = len(lookback_df) if len(lookback_df) > 0 else 0
+            day_end_idx = len(combined_df)
+            
+            # Store only the sliced dataframe and indices (not full df)
+            daily_chunk_tasks.append({
+                'date': current_date,
+                'combined_df': combined_df,  # Only this chunk's data
+                'day_start_idx': day_start_idx,
+                'day_end_idx': day_end_idx
+            })
+        
+        current_date += pd.Timedelta(days=1)
+    
+    # Free the full dataframe from memory (we only need the chunks now)
+    del df
+    print(f"Split into {len(daily_chunk_tasks)} daily chunks")
+    
+    # Initialize cache DB
+    cache_db = PredictionCacheDB(cache_db_path)
+    cache_db.write_meta(meta)
+    
+    # Check existing predictions to skip already computed chunks
+    existing_keys = cache_db.existing_keys()
+    print(f"Found {len(existing_keys)} existing predictions in cache")
+    
+    # Setup multiprocessing
+    sim_procs = max(1, os.cpu_count() - 1)
+    print(f"Using {sim_procs} processes for parallel computation")
+    
+    is_linux = platform.system() == 'Linux'
+    if is_linux:
+        try:
+            mp.set_start_method('fork', force=True)
+        except RuntimeError:
+            pass
+    
+    # Process chunks in parallel
+    total_predictions = 0
+    processed_chunks = 0
+    
+    if is_linux:
+        # Use fork context on Linux (shared memory)
+        ctx = mp.get_context('fork')
+        with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx) as pool:
+            futures = []
+            for chunk_idx, chunk_task in enumerate(daily_chunk_tasks):
+                future = pool.submit(_process_daily_chunk_worker, chunk_task, cache_db_path, existing_keys, sys.argv[1])
+                futures.append((chunk_idx, chunk_task['date'], future))
+            
+            # Collect results and save to database
+            for chunk_idx, day_date, future in futures:
+                try:
+                    count, rows = future.result()
+                    if rows:
+                        with sqlite3.connect(cache_db_path) as conn:
+                            cache_db.insert_predictions(rows, conn)
+                        total_predictions += count
+                        processed_chunks += 1
+                        print(f"Chunk {chunk_idx + 1}/{len(daily_chunk_tasks)} ({day_date.date()}): saved {count} predictions (total: {total_predictions})")
+                    else:
+                        print(f"Chunk {chunk_idx + 1}/{len(daily_chunk_tasks)} ({day_date.date()}): already cached, skipped")
+                except Exception as e:
+                    print(f"Chunk {chunk_idx + 1}/{len(daily_chunk_tasks)} ({day_date.date()}): failed: {e}")
+    else:
+        # Use spawn context on macOS/Windows
+        ctx = mp.get_context('spawn')
+        with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx) as pool:
+            futures = []
+            for chunk_idx, chunk_task in enumerate(daily_chunk_tasks):
+                future = pool.submit(_process_daily_chunk_worker, chunk_task, cache_db_path, existing_keys, sys.argv[1])
+                futures.append((chunk_idx, chunk_task['date'], future))
+            
+            # Collect results and save to database
+            for chunk_idx, day_date, future in futures:
+                try:
+                    count, rows = future.result()
+                    if rows:
+                        with sqlite3.connect(cache_db_path) as conn:
+                            cache_db.insert_predictions(rows, conn)
+                        total_predictions += count
+                        processed_chunks += 1
+                        print(f"Chunk {chunk_idx + 1}/{len(daily_chunk_tasks)} ({day_date.date()}): saved {count} predictions (total: {total_predictions})")
+                    else:
+                        print(f"Chunk {chunk_idx + 1}/{len(daily_chunk_tasks)} ({day_date.date()}): already cached, skipped")
+                except Exception as e:
+                    print(f"Chunk {chunk_idx + 1}/{len(daily_chunk_tasks)} ({day_date.date()}): failed: {e}")
+    
+    print(f"\nDaily chunked precomputation complete!")
+    print(f"Processed {processed_chunks}/{len(daily_chunk_tasks)} chunks")
+    print(f"Total predictions computed and cached: {total_predictions}")
+    final_count = cache_db.count_predictions()
+    print(f"Total predictions in cache: {final_count}")
+
 def simulate_market_making(historical_data: pd.DataFrame, 
                           start_balance: float = 1000,
                           source_name: str = "",
@@ -1821,24 +2097,37 @@ def simulate_market_making(historical_data: pd.DataFrame,
         # Overwrite meta if mismatch
         cache_db.write_meta(meta)
     if not cache_loaded and indices:
-        # Determine which indices are missing in the DB to compute only those
+        # Use daily chunked precomputation (simulating 12:00 daily reboot)
+        print(f"Using daily chunked precomputation method (simulating daily reboot at 12:00)")
         try:
-            have = cache_db.existing_keys()
-        except Exception:
-            have = set()
-        # Build map index->timestamp ms for keying
-        idx_to_ts = {}
-        for i in indices:
-            ts = historical_data.index[i]
-            ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
-            idx_to_ts[i] = ts_ms
-        to_compute = [i for i in indices if idx_to_ts[i] not in have]
-        if not to_compute:
+            precompute_daily_chunked_predictions(
+                historical_data=historical_data,
+                cache_db_path=cache_db_path,
+                lookback_size=lookback,
+                meta=meta)
             cache_loaded = True
-            print(f"All {len(indices)} predictions already cached in {cache_db_path}")
-        else:
-            compute_predictions(historical_data, to_compute, prediction_module, indices,
-                    idx_to_ts, cache_db, cache_db_path, meta, sim_candles)
+            print(f"Daily chunked precomputation completed")
+        except Exception as e:
+            print(f"Daily chunked precomputation failed: {e}")
+            print(f"Falling back to standard prediction computation...")
+            # Fallback to standard method
+            try:
+                have = cache_db.existing_keys()
+            except Exception:
+                have = set()
+            # Build map index->timestamp ms for keying
+            idx_to_ts = {}
+            for i in indices:
+                ts = historical_data.index[i]
+                ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
+                idx_to_ts[i] = ts_ms
+            to_compute = [i for i in indices if idx_to_ts[i] not in have]
+            if not to_compute:
+                cache_loaded = True
+                print(f"All {len(indices)} predictions already cached in {cache_db_path}")
+            else:
+                compute_predictions(historical_data, to_compute, prediction_module, indices,
+                        idx_to_ts, cache_db, cache_db_path, meta, sim_candles)
     # Precompute and cache essential indicators (ATR long, BB long) by timestamp
     try:
         # Build idx->ts map for all indices we will simulate
@@ -2040,7 +2329,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_0.2d.csv'
+    source_name = 'historical_1s_BTC_160d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
