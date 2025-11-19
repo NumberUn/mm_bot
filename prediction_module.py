@@ -123,6 +123,14 @@ class PredictionModule:
         
         df.set_index('timestamp', inplace=True)
         
+        # Remove duplicates BEFORE filtering invalid timestamps
+        # This ensures we don't have duplicate timestamps in the dataframe
+        duplicates_before = df.index.duplicated().sum()
+        if duplicates_before > 0:
+            if self.debug:
+                self.print(f"WARNING: Found {duplicates_before} duplicate timestamps, removing (keeping last)")
+            df = df[~df.index.duplicated(keep='last')]
+        
         # Filter out invalid timestamps (NaT, 1970-01-01, or future dates)
         now = pd.Timestamp.now()
         min_valid_date = pd.Timestamp('2020-01-01')

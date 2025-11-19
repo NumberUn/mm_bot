@@ -1686,6 +1686,14 @@ def simulate_market_making(historical_data: pd.DataFrame,
     # Ensure datetime index
     if not isinstance(historical_data.index, pd.DatetimeIndex):
         historical_data.index = pd.to_datetime(historical_data.index)
+    
+    # Remove duplicate timestamps (keep last occurrence) before processing
+    duplicates = historical_data.index.duplicated().sum()
+    if duplicates > 0:
+        print(f"WARNING: Found {duplicates} duplicate timestamps in historical_data, removing (keeping last)")
+        historical_data = historical_data[~historical_data.index.duplicated(keep='last')]
+        historical_data = historical_data.sort_index()
+    
     total_rows = len(historical_data)
     print(f"len_df={total_rows}")
     # Derive indicator windows from config (mirror PredictionModule)
