@@ -629,11 +629,12 @@ class OKXClient:
                     loop.create_task(self.telegram.async_send_message(
                         self.create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
             if self.bot and self.bot.prediction != None:
-                self.bot.simulator.simulate_candle(Candle(candle), 
-                                                    self.bot.prediction, 
-                                                    self.bot.prediction_module.candles_df, 
-                                                    len(self.bot.prediction_module.candles_df) - 1, 
-                                                    live_mode=True)
+                if getattr(self.bot, 'simulator', False):
+                    self.bot.simulator.simulate_candle(Candle(candle), 
+                                                        self.bot.prediction, 
+                                                        self.bot.prediction_module.candles_df, 
+                                                        len(self.bot.prediction_module.candles_df) - 1, 
+                                                        live_mode=True)
             self.last_candle_update = int(candle[0])
             
                 # self.print('NOT MATCH')
