@@ -1193,11 +1193,15 @@ class OKXClient:
                 self.print(f"error getting candles: {e}")
                 time.sleep(0.1)
                 continue
-            if not data['data']:
-                self.print(data)
+            if data['code'] != '0':
+                self.print(f"error getting candles: {data['msg']}")
                 time.sleep(0.1)
-            else:
-                success = True
+                continue
+            elif not data['data']:
+                self.print(f"no data getting candles")
+                time.sleep(0.1)
+                return candles
+            success = True
         for candle in data['data']:
             if candle[-1] == '1':
                 # self.print(datetime.datetime.fromtimestamp(float(candle[0]) / 1000, datetime.timezone.utc))
