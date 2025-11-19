@@ -275,7 +275,7 @@ class MMBot:
         self.prediction = self.prediction_module.predict(candle)
         # self.print(f"Old prediction time: {time.time() - time_start}")
         # # try:
-        # self.print(f"{self.unpack_prediction(self.prediction)}\n")
+        self.print(f"{self.unpack_prediction(self.prediction)}\n")
         # time_start = time.time()
         # self.prediction_native = self.native_prediction_module.predict(candle)
         # self.print(f"Native prediction time: {time.time() - time_start}")
@@ -816,9 +816,9 @@ class MMBot:
                 except:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
-            # self.print(f"Got response {request_id}")
+            self.print(f"Got response {request_id}")
             response_change.extend(data)
-        # print()
+        print()
             # self.print(f"Response change: {data}")
         self.update_new_orders(response_change, context='change')
 
