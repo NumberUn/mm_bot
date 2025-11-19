@@ -1207,7 +1207,7 @@ class OKXClient:
                 return candles
             success = True
         for candle in reversed(data['data']):
-            # self.print(datetime.datetime.fromtimestamp(float(candle[0]) / 1000, datetime.timezone.utc))
+            self.print(datetime.datetime.fromtimestamp(float(candle[0]) / 1000, datetime.timezone.utc))
             candles.append(Candle(candle))
         return candles
 
