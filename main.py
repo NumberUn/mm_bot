@@ -263,7 +263,7 @@ class MMBot:
     async def count_order_web(self, candle: Candle):
         if getattr(self, 'prediction_module', None) is None:
             return
-        if getattr(self, 'simulator', False) is None:
+        if getattr(self, 'simulator', None) is None:
             return
         # Indicator-driven web (simulator strategy)
         # Try to fetch prediction from cache by timestamp

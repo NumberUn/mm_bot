@@ -639,8 +639,8 @@ class MarketMakingSimulator:
                 message += f"Price {round(current_price, 2)}\n" 
                 message += f"Size, coin: {round(change, 5)}\n"
                 message += f"Size, USD: {round(trade_value, 2)}\n"
-                message += f"Deals P&L, USD: {round(pnl, 2)}\n"
-                message += f"Balance, USD: {int(balance)}\n"
+                message += f"Deals P&L, USD: {round(self.position.realized_pnl, 2)}\n"
+                message += f"Balance, USD: {round(balance, 2)}\n"
                 message += f"Position, coin: {round(self.position.total_size, 5)}\n"
                 message += f"Position AvPx, USD: {round(self.position.avg_entry_price, 2)}\n"
                 asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
@@ -695,8 +695,8 @@ class MarketMakingSimulator:
                 message += f"Price, USD: {round(current_price, 2)}\n" 
                 message += f"Size, coin: {round(change, 5)}\n"
                 message += f"Size, USD: {round(trade_value, 2)}\n"
-                message += f"Deals P&L, USD: {round(pnl, 2)}\n"
-                message += f"Balance, USD: {int(balance)}\n"
+                message += f"Deals P&L, USD: {round(self.position.realized_pnl, 2)}\n"
+                message += f"Balance, USD: {round(balance, 2)}\n"
                 message += f"Position, coin: {round(self.position.total_size, 5)}\n"
                 message += f"Position AvPx, USD: {round(self.position.avg_entry_price, 2)}\n"
                 asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
@@ -1567,13 +1567,41 @@ class PredictionCacheDB:
             atr_lower=atr_l
         )
 
-def compute_predictions(df: pd.DataFrame, to_compute: list[int], prediction_module: PredictionModule, indices: list[int],
-                    idx_to_ts: dict[int, int], cache_db: PredictionCacheDB, cache_db_path: str, meta: dict, sim_candles: list[Candle]):
+def _ranges_from_sorted_list(sorted_list):
+    if not sorted_list:
+        return []
+    ranges_local = []
+    start = prev = sorted_list[0]
+    for x in sorted_list[1:]:
+        if x == prev + 1:
+            prev = x
+            continue
+        ranges_local.append((start, prev + 1))
+        start = prev = x
+    ranges_local.append((start, prev + 1))
+    return ranges_local
+
+def compute_predictions(to_compute: list[int], 
+                        prediction_module: PredictionModule, 
+                        indices: list[int],
+                        idx_to_ts: dict[int, int], 
+                        cache_db: PredictionCacheDB, 
+                        cache_db_path: str, 
+                        meta: dict, 
+                        sim_candles: list[Candle],
+                        lookback_size: int,
+                        historical_data: pd.DataFrame):
     print(f"Computing {len(to_compute)} predictions")
-            # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
-            # choose chunk size to limit task overhead while keeping load balanced
+    # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
+    # choose chunk size to limit task overhead while keeping load balanced
+    slice_size = 86400 # in seconds
+        
+    slices = []
+    for i in range(len(to_compute) // slice_size):
+        slices.append((i * slice_size, (i + 1) * slice_size + lookback_size))
+    slices.append((slices[-1][1] - lookback_size, len(to_compute)))
+    to_compute.sort()
     sim_procs = os.cpu_count() - 1
-    # sim_procs = 1
     print(f"{sim_procs=}")
     is_linux = platform.system() == 'Linux'
     if is_linux:
@@ -1584,65 +1612,24 @@ def compute_predictions(df: pd.DataFrame, to_compute: list[int], prediction_modu
     if is_linux:
         global _PM
         _PM = prediction_module
-    def _ranges_from_sorted_list(sorted_list):
-        if not sorted_list:
-            return []
-        ranges_local = []
-        start = prev = sorted_list[0]
-        for x in sorted_list[1:]:
-            if x == prev + 1:
-                prev = x
-                continue
-            ranges_local.append((start, prev + 1))
-            start = prev = x
-        ranges_local.append((start, prev + 1))
-        return ranges_local
-    to_compute.sort()
-    chunk = max(10000, len(indices) // max(1, sim_procs * 100))
-    # Split contiguous ranges and then further chunk large ranges
-    contiguous = _ranges_from_sorted_list(to_compute)
-    ranges = []
-    for s, e in contiguous:
-        cur = s
-        while cur < e:
-            ranges.append((cur, min(cur + chunk, e)))
-            cur += chunk
-    if is_linux and prediction_module is not None:
+
+    while to_compute:
+
+        chunk = max(10000, len(indices) // max(1, sim_procs * 100))
+        # Split contiguous ranges and then further chunk large ranges
+        contiguous = _ranges_from_sorted_list(to_compute)
+        ranges = []
+        for s, e in contiguous:
+            cur = s
+            while cur < e:
+                ranges.append((cur, min(cur + chunk, e)))
+                cur += chunk
+        ctx = mp.get_context('fork') if is_linux else mp.get_context('spawn')
         with sqlite3.connect(cache_db_path) as conn:
-            ctx = mp.get_context('fork')
-            with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx) as pool:
-                futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
-                for s, e, fut in futures:
-                    try:
-                        res_list = fut.result()
-                        rows = []
-                        for offset, pr in enumerate(res_list):
-                            if pr is None:
-                                continue
-                            idx = s + offset
-                            ts_ms = idx_to_ts.get(idx)
-                            rows.append(
-                                (
-                                    ts_ms,
-                                    idx,
-                                    float(pr.volatility_score),
-                                    float(pr.trend_strength),
-                                    pr.timestamp.isoformat() if pr.timestamp is not None else None,
-                                    pr.resistance,
-                                    pr.support,
-                                    getattr(pr, 'bb_upper', None),
-                                    getattr(pr, 'bb_lower', None),
-                                    getattr(pr, 'atr_upper', None),
-                                    getattr(pr, 'atr_lower', None)
-                                )
-                            )
-                        cache_db.insert_predictions(rows, conn)
-                    except Exception as e:
-                        print(f"Process chunk {s}-{e} failed: {e}")
-    elif prediction_module is not None:
-        with sqlite3.connect(cache_db_path) as conn:
-            ctx = mp.get_context('spawn')
-            with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx, initializer=_init_prediction_worker, initargs=(sim_candles, sys.argv[1])) as pool:
+            with ProcessPoolExecutor(max_workers=sim_procs, 
+                                    mp_context=ctx, 
+                                    initializer=_init_prediction_worker, 
+                                    initargs=(sim_candles, sys.argv[1])) as pool:
                 futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
                 for s, e, fut in futures:
                     try:
@@ -1672,317 +1659,147 @@ def compute_predictions(df: pd.DataFrame, to_compute: list[int], prediction_modu
                         print(f"Saved/updated {len(rows)} predictions to {cache_db_path}")
                     except Exception as e:
                         print(f"Process chunk {s}-{e} failed: {e}")
-    # Save meta and report
-    try:
-        cache_db.write_meta(meta)
-        total = cache_db.count_predictions()
-        print(f"Saved/updated {total} predictions to {cache_db_path}")
-        telegram.send_message(f"Saved/updated {total} predictions to {cache_db_path}", TG_Groups.MainGroup)
-    except Exception as e:
-        print(f"Failed to finalize prediction cache {cache_db_path}: {e}")
-        
-def _process_daily_chunk_worker(chunk_data: dict, cache_db_path: str, existing_keys: set, config_path: str) -> tuple:
-    """
-    Worker function to process a single daily chunk.
-    This runs in a separate process and only keeps the chunk data in memory.
-    
-    Args:
-        chunk_data: Dict containing 'combined_df' (DataFrame with lookback+day), 'day_start_idx', 'day_end_idx'
-        cache_db_path: Path to cache database
-        existing_keys: Set of already cached timestamp keys
-        config_path: Path to config file
-    
-    Returns:
-        Tuple of (rows_count, rows_list) where rows_list contains prediction tuples
-    """
-    try:
-        import configparser as _cp
-        _cfg = _cp.ConfigParser()
-        _cfg.read(config_path, "utf-8")
-    except Exception:
-        pass
-    
-    import pandas as pd
-    from prediction_module import PredictionModule
-    from market_extremes_calculator import MarketExtremesCalculator
-    
-    combined_df = chunk_data['combined_df']
-    day_start_idx = chunk_data['day_start_idx']
-    day_end_idx = chunk_data['day_end_idx']
-    
-    # Convert DataFrame to Candle objects (only for this chunk)
-    chunk_candles = []
-    for ts, row in combined_df.iterrows():
-        chunk_candles.append(Candle([
-            ts,
-            float(row['open']),
-            float(row['high']),
-            float(row['low']),
-            float(row['close']),
-            float(row.get('volume', 0.0)),
-            float(row.get('volume_coin', 0.0)),
-            float(row.get('volume_usd', 0.0)),
-        ]))
-    
-    # Create fresh PredictionModule for this chunk (simulating daily reboot)
-    class _StubClient:
-        def __init__(self):
-            self.data_fetcher = type("DF", (), {"fetch_historical_data": lambda *a, **k: None})()
-    
-    stub = _StubClient()
-    extremes_calc = MarketExtremesCalculator(stub)
-    prediction_module = PredictionModule(
-        candles=chunk_candles,
-        tests=True,
-        extremes_calculator=extremes_calc
-    )
-    
-    # Build index to timestamp mapping and determine which candles need predictions
-    idx_to_ts = {}
-    indices_to_compute = []
-    
-    for i in range(day_start_idx, day_end_idx):
-        if i < prediction_module.lookback_size:
-            continue  # Skip if not enough history
-        
-        ts = combined_df.index[i]
-        ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
-        idx_to_ts[i] = ts_ms
-        
-        # Only compute if not already in cache
-        if ts_ms not in existing_keys:
-            indices_to_compute.append(i)
-    
-    if not indices_to_compute:
-        return (0, [])
-    
-    # Compute predictions for this chunk
-    rows = []
-    for i in indices_to_compute:
+        # Save meta and report
         try:
-            pr = prediction_module._predict_single_candle(i)
-            if pr is None:
-                continue
-            
-            ts_ms = idx_to_ts[i]
-            rows.append((
-                ts_ms,
-                i,
-                float(pr.volatility_score),
-                float(pr.trend_strength),
-                pr.timestamp.isoformat() if pr.timestamp is not None else None,
-                pr.resistance,
-                pr.support,
-                getattr(pr, 'bb_upper', None),
-                getattr(pr, 'bb_lower', None),
-                getattr(pr, 'atr_upper', None),
-                getattr(pr, 'atr_lower', None)
-            ))
+            cache_db.write_meta(meta)
+            total = cache_db.count_predictions()
+            print(f"Saved/updated {total} predictions to {cache_db_path}")
+            telegram.send_message(f"Saved/updated {total} predictions to {cache_db_path}", TG_Groups.MainGroup)
         except Exception as e:
-            print(f"  Error computing prediction for index {i}: {e}")
-            continue
-    
-    return (len(rows), rows)
+            print(f"Failed to finalize prediction cache {cache_db_path}: {e}")
 
-def precompute_daily_chunked_predictions(historical_data: pd.DataFrame, 
-                                         cache_db_path: str,
-                                         lookback_size: int,
-                                         meta: dict) -> None:
-    """
-    Precompute predictions using daily chunks with daily resets (simulating 12:00 daily reboot).
-    Uses multiprocessing and only keeps sliced dataframes in memory to save RAM.
-    
-    This function:
-    1. Splits historical data into 24h chunks starting at midnight
-    2. For each chunk, includes lookback_size candles from the previous day
-    3. Creates a fresh PredictionModule for each chunk (simulating daily reboot)
-    4. Calculates indicators and predictions for each chunk and caches them using multiprocessing
-    
-    Args:
-        historical_data: Full historical DataFrame with datetime index
-        cache_db_path: Path to SQLite cache database
-        lookback_size: Number of candles needed for lookback
-        meta: Metadata dict for cache
-    """
-    print(f"Starting daily chunked prediction precomputation (multiprocessing)...")
-    print(f"Total historical data: {len(historical_data)} candles")
-    print(f"Date range: {historical_data.index[0]} to {historical_data.index[-1]}")
-    
-    # Work on a copy to avoid modifying the original
-    df = historical_data.copy()
-    
-    # Ensure datetime index
-    if not isinstance(df.index, pd.DatetimeIndex):
-        df.index = pd.to_datetime(df.index)
-    
-    # Remove duplicates
-    duplicates = df.index.duplicated().sum()
-    if duplicates > 0:
-        print(f"WARNING: Found {duplicates} duplicate timestamps, removing (keeping last)")
-        df = df[~df.index.duplicated(keep='last')]
-        df = df.sort_index()
-    
-    # Calculate timeframe interval in seconds
+def get_cache_db_path() -> tuple[str, str]:
     timeframe = int(config['SETTINGS'].get('TIMEFRAME', 3))
     sec_mult = int(config['SETTINGS'].get('SEC_CANDLE_MULTIPLIER', 40))
+    tf_label = '1s' if timeframe == 0 else f"{timeframe}m" if timeframe < 60 else f"{timeframe//60}H"
+    # Cache name independent of source file, keyed by timeframe only
+    cache_name = f"pred_cache_{config['SETTINGS']['COIN']}_{tf_label}"
     if timeframe == 0:
-        interval_seconds = sec_mult
-    else:
-        interval_seconds = timeframe * 60
-    
-    # Split into daily chunks (24h starting at midnight)
-    # Find first midnight in the data
-    first_date = df.index[0].normalize()  # Start of day
-    last_date = df.index[-1].normalize()
-    
-    # Generate daily boundaries (midnight to midnight) and prepare chunk data
-    # We'll slice the dataframe for each chunk to save memory
-    daily_chunk_tasks = []
-    current_date = first_date
-    
-    while current_date <= last_date:
-        day_start = current_date  # Midnight
-        day_end = current_date + pd.Timedelta(days=1)  # Next midnight
-        
-        # Get candles for this day (inclusive start, exclusive end)
-        day_mask = (df.index >= day_start) & (df.index < day_end)
-        day_df = df[day_mask].copy()
-        
-        if len(day_df) > 0:
-            # Get lookback candles from previous day (slice only what we need)
-            lookback_start = day_start - pd.Timedelta(seconds=lookback_size * interval_seconds)
-            lookback_mask = (df.index >= lookback_start) & (df.index < day_start)
-            lookback_df = df[lookback_mask].copy()
-            
-            # Combine lookback + day data (only this slice in memory)
-            if len(lookback_df) > 0:
-                combined_df = pd.concat([lookback_df, day_df]).sort_index()
-            else:
-                combined_df = day_df.copy()
-            
-            # Remove duplicates
-            combined_df = combined_df[~combined_df.index.duplicated(keep='last')].sort_index()
-            
-            # Determine day start index (after lookback)
-            day_start_idx = len(lookback_df) if len(lookback_df) > 0 else 0
-            day_end_idx = len(combined_df)
-            
-            # Store only the sliced dataframe and indices (not full df)
-            daily_chunk_tasks.append({
-                'date': current_date,
-                'combined_df': combined_df,  # Only this chunk's data
-                'day_start_idx': day_start_idx,
-                'day_end_idx': day_end_idx
-            })
-        
-        current_date += pd.Timedelta(days=1)
-    
-    # Free the full dataframe from memory (we only need the chunks now)
-    del df
-    print(f"Split into {len(daily_chunk_tasks)} daily chunks")
-    
-    # Initialize cache DB
-    cache_db = PredictionCacheDB(cache_db_path)
-    cache_db.write_meta(meta)
-    
-    # Check existing predictions to skip already computed chunks
-    existing_keys = cache_db.existing_keys()
-    print(f"Found {len(existing_keys)} existing predictions in cache")
-    
-    # Setup multiprocessing
-    sim_procs = max(1, os.cpu_count() - 1)
-    print(f"Using {sim_procs} processes for parallel computation")
-    
-    is_linux = platform.system() == 'Linux'
-    if is_linux:
-        try:
-            mp.set_start_method('fork', force=True)
-        except RuntimeError:
-            pass
-    
-    # Process chunks in parallel
-    total_predictions = 0
-    processed_chunks = 0
-    
-    if is_linux:
-        # Use fork context on Linux (shared memory)
-        ctx = mp.get_context('fork')
-        with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx) as pool:
-            futures = []
-            for chunk_idx, chunk_task in enumerate(daily_chunk_tasks):
-                future = pool.submit(_process_daily_chunk_worker, chunk_task, cache_db_path, existing_keys, sys.argv[1])
-                futures.append((chunk_idx, chunk_task['date'], future))
-            
-            # Collect results and save to database
-            for chunk_idx, day_date, future in futures:
-                try:
-                    count, rows = future.result()
-                    if rows:
-                        with sqlite3.connect(cache_db_path) as conn:
-                            cache_db.insert_predictions(rows, conn)
-                        total_predictions += count
-                        processed_chunks += 1
-                        print(f"Chunk {chunk_idx + 1}/{len(daily_chunk_tasks)} ({day_date.date()}): saved {count} predictions (total: {total_predictions})")
-                    else:
-                        print(f"Chunk {chunk_idx + 1}/{len(daily_chunk_tasks)} ({day_date.date()}): already cached, skipped")
-                except Exception as e:
-                    print(f"Chunk {chunk_idx + 1}/{len(daily_chunk_tasks)} ({day_date.date()}): failed: {e}")
-    else:
-        # Use spawn context on macOS/Windows
-        ctx = mp.get_context('spawn')
-        with ProcessPoolExecutor(max_workers=sim_procs, mp_context=ctx) as pool:
-            futures = []
-            for chunk_idx, chunk_task in enumerate(daily_chunk_tasks):
-                future = pool.submit(_process_daily_chunk_worker, chunk_task, cache_db_path, existing_keys, sys.argv[1])
-                futures.append((chunk_idx, chunk_task['date'], future))
-            
-            # Collect results and save to database
-            for chunk_idx, day_date, future in futures:
-                try:
-                    count, rows = future.result()
-                    if rows:
-                        with sqlite3.connect(cache_db_path) as conn:
-                            cache_db.insert_predictions(rows, conn)
-                        total_predictions += count
-                        processed_chunks += 1
-                        print(f"Chunk {chunk_idx + 1}/{len(daily_chunk_tasks)} ({day_date.date()}): saved {count} predictions (total: {total_predictions})")
-                    else:
-                        print(f"Chunk {chunk_idx + 1}/{len(daily_chunk_tasks)} ({day_date.date()}): already cached, skipped")
-                except Exception as e:
-                    print(f"Chunk {chunk_idx + 1}/{len(daily_chunk_tasks)} ({day_date.date()}): failed: {e}")
-    
-    print(f"\nDaily chunked precomputation complete!")
-    print(f"Processed {processed_chunks}/{len(daily_chunk_tasks)} chunks")
-    print(f"Total predictions computed and cached: {total_predictions}")
-    final_count = cache_db.count_predictions()
-    print(f"Total predictions in cache: {final_count}")
+        cache_name += f"_secx{sec_mult}"
+    cache_db_path = f"{cache_name}.db"
+    return cache_db_path, tf_label
 
-def simulate_market_making(historical_data: pd.DataFrame, 
-                          start_balance: float = 1000,
-                          source_name: str = "",
-                          lite_mode: bool = True,
-                          start_position: float = 0.0,
-                          start_pos_price: float = 0.0,
-                          last_executed_order: Order = None) -> TradingResult:
-    """Run the complete market making simulation"""
-    # ensure minimal memory usage for simulation dataframe
-    historical_data = optimize_df_dtypes(historical_data)
-    # Ensure datetime index
-    if not isinstance(historical_data.index, pd.DatetimeIndex):
-        historical_data.index = pd.to_datetime(historical_data.index)
-    
-    # Remove duplicate timestamps (keep last occurrence) before processing
-    duplicates = historical_data.index.duplicated().sum()
-    if duplicates > 0:
-        print(f"WARNING: Found {duplicates} duplicate timestamps in historical_data, removing (keeping last)")
-        historical_data = historical_data[~historical_data.index.duplicated(keep='last')]
-        historical_data = historical_data.sort_index()
-    
-    total_rows = len(historical_data)
-    print(f"len_df={total_rows}")
-    # Derive indicator windows from config (mirror PredictionModule)
-    timeframe = int(config['SETTINGS'].get('TIMEFRAME', 3))
-    sec_mult = int(config['SETTINGS'].get('SEC_CANDLE_MULTIPLIER', 40))
+def precompute_indicators_cache(historical_data: pd.DataFrame, 
+                                cache_db: PredictionCacheDB, 
+                                cache_db_path: str, 
+                                indices: list[int],
+                                long_w) -> None:
+    # Build idx->ts map for all indices we will simulate
+    idx_to_ts_ind = {}
+    for i in indices:
+        ts = historical_data.index[i]
+        ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
+        idx_to_ts_ind[i] = ts_ms
+    have_ind = set()
+    try:
+        have_ind = cache_db.existing_indicator_keys()
+    except Exception:
+        have_ind = set()
+    to_insert_ind = [i for i in indices if idx_to_ts_ind[i] not in have_ind]
+    if to_insert_ind:
+        rows_ind = []
+        # Compute minimal indicators directly on the historical df to save memory
+        df_ind = pd.DataFrame(index=historical_data.index)
+        df_ind['close'] = historical_data['close'].astype(np.float32)
+        df_ind['high'] = historical_data['high'].astype(np.float32)
+        df_ind['low'] = historical_data['low'].astype(np.float32)
+        # ATR long
+        high_low = (df_ind['high'] - df_ind['low']).astype(np.float32)
+        prev_close = df_ind['close'].shift(1)
+        high_close = (df_ind['high'] - prev_close).abs().astype(np.float32)
+        low_close = (df_ind['low'] - prev_close).abs().astype(np.float32)
+        true_range = np.maximum(high_low, np.maximum(high_close, low_close)).astype(np.float32)
+        df_ind['atr_long'] = true_range.rolling(window=long_w).mean().astype(np.float32)
+        # BB long
+        bb_mid = df_ind['close'].rolling(window=long_w).mean().astype(np.float32)
+        bb_std = df_ind['close'].rolling(window=long_w).std().astype(np.float32)
+        df_ind['bb_upper_long'] = (bb_mid + 2 * bb_std).astype(np.float32)
+        df_ind['bb_lower_long'] = (bb_mid - 2 * bb_std).astype(np.float32)
+        # Prepare wide-table columns for all numeric indicators
+        try:
+            numeric_cols = []
+            for col, dtype in df_ind.dtypes.items():
+                try:
+                    if pd.api.types.is_numeric_dtype(dtype):
+                        numeric_cols.append(col)
+                except Exception:
+                    # Fallback simple check
+                    if str(dtype) in ("float32", "float64", "int32", "int64"):
+                        numeric_cols.append(col)
+            # Ensure deterministic order
+            numeric_cols = [c for c in numeric_cols if c not in ("ts", "i")]
+            cache_db.ensure_indicators_all_table(numeric_cols)
+        except Exception:
+            numeric_cols = []
+        rows_all = []
+        for i in to_insert_ind:
+            ts_ms = idx_to_ts_ind[i]
+            row = df_ind.iloc[i]
+            atr_l = row.get('atr_long', None) if hasattr(row, 'get') else (row['atr_long'] if 'atr_long' in df_ind.columns else None)
+            bb_u_l = row.get('bb_upper_long', None) if hasattr(row, 'get') else (row['bb_upper_long'] if 'bb_upper_long' in df_ind.columns else None)
+            bb_l_l = row.get('bb_lower_long', None) if hasattr(row, 'get') else (row['bb_lower_long'] if 'bb_lower_long' in df_ind.columns else None)
+            # Build JSON payload with all indicator columns
+            payload_dict = {}
+            try:
+                for col in df_ind.columns:
+                    try:
+                        val = row[col]
+                    except Exception:
+                        continue
+                    # Normalize NaNs and numpy types to JSON-friendly
+                    if pd.isna(val):
+                        payload_dict[col] = None
+                    elif isinstance(val, (np.floating, float)):
+                        payload_dict[col] = float(val)
+                    elif isinstance(val, (np.integer, int)):
+                        payload_dict[col] = int(val)
+                    else:
+                        # Leave as-is for simple types; skip complex types
+                        try:
+                            float_val = float(val)
+                            if np.isfinite(float_val):
+                                payload_dict[col] = float_val
+                            else:
+                                payload_dict[col] = None
+                        except Exception:
+                            # Non-numeric types are not stored
+                            pass
+            except Exception:
+                payload_dict = {}
+            payload_json = None
+            try:
+                payload_json = json.dumps(payload_dict)
+            except Exception:
+                payload_json = None
+            rows_ind.append((ts_ms, i, float(atr_l) if atr_l is not None else None, bb_u_l, bb_l_l, payload_json))
+            # Build wide row for indicators_all
+            if numeric_cols:
+                values = []
+                for col in numeric_cols:
+                    try:
+                        val = row[col]
+                    except Exception:
+                        values.append(None)
+                        continue
+                    try:
+                        if pd.isna(val):
+                            values.append(None)
+                        elif isinstance(val, (np.floating, float)):
+                            values.append(float(val))
+                        elif isinstance(val, (np.integer, int)):
+                            values.append(int(val))
+                        else:
+                            values.append(float(val))
+                    except Exception:
+                        values.append(None)
+                rows_all.append((ts_ms, i, *values))
+        with sqlite3.connect(cache_db_path) as _conn_ind:
+            cache_db.insert_indicators(rows_ind, _conn_ind)
+            if numeric_cols and rows_all:
+                cache_db.insert_indicators_all(rows_all, numeric_cols, _conn_ind)
+        print(f"Saved/updated {len(rows_ind)} indicators to {cache_db_path}")
+
+def get_minimal_indicators_windows(timeframe: int, sec_mult: int) -> tuple[int, int]:
     if timeframe == 0:
         short_w = 20 * sec_mult
         med_w = 60 * sec_mult
@@ -1994,6 +1811,9 @@ def simulate_market_making(historical_data: pd.DataFrame,
         long_w = 120
         macd_sig = 9
     lookback_size = max(long_w * 3, med_w * 2, macd_sig * 2, short_w, med_w, long_w)
+    return lookback_size, long_w
+
+def add_minimal_indicators(historical_data: pd.DataFrame, long_w) -> None:
     # Precompute minimal indicators once for simulation and caching
     df_ind = pd.DataFrame(index=historical_data.index)
     df_ind['close'] = historical_data['close'].astype(np.float32)
@@ -2010,10 +1830,9 @@ def simulate_market_making(historical_data: pd.DataFrame,
     df_ind.loc[:, 'bb_upper_long'] = (_bb_mid + 2 * _bb_std).astype(np.float32)
     df_ind.loc[:, 'bb_lower_long'] = (_bb_mid - 2 * _bb_std).astype(np.float32)
     print(f"Indicators added")
-    # Initialize simulator in lite mode on macOS/local runs
-    # lite_mode = (platform.system() == 'Darwin')
-    # lite_mode = False
-    # Build Candle list only when not in lite mode (heavy memory)
+    return df_ind
+
+def build_sim_candles(historical_data: pd.DataFrame, lite_mode: bool) -> list[Candle]:
     sim_candles = None
     if not lite_mode:
         sim_candles = []
@@ -2028,6 +1847,58 @@ def simulate_market_making(historical_data: pd.DataFrame,
                 float(row.get('volume_coin', 0.0)),
                 float(row.get('volume_usd', 0.0)),
             ]))
+    return sim_candles
+
+def check_if_cache_is_valid(cache_db: PredictionCacheDB, 
+                            cache_db_path: str,
+                            tf_label: str,
+                            sec_mult: int,
+                            timeframe: int) -> dict:
+    meta = {
+        'tf_label': tf_label,
+        'sec_mult': sec_mult if timeframe == 0 else None
+    }
+    existing_meta = cache_db.read_meta()
+    valid = (
+        str(existing_meta.get('tf_label')) == str(meta['tf_label']) and
+        (str(existing_meta.get('sec_mult')) == str(meta['sec_mult']))
+    ) if existing_meta else False
+    if valid:
+        existing_count = cache_db.count_predictions()
+        print(f"Existing cache contains {existing_count} predictions in {cache_db_path}")
+    else:
+        # Overwrite meta if mismatch
+        cache_db.write_meta(meta)
+    return meta
+
+def simulate_market_making(historical_data: pd.DataFrame, 
+                          start_balance: float = 1000,
+                          source_name: str = "",
+                          lite_mode: bool = True,
+                          start_position: float = 0.0,
+                          start_pos_price: float = 0.0,
+                          last_executed_order: Order = None) -> TradingResult:
+    """Run the complete market making simulation"""
+    # ensure minimal memory usage for simulation dataframe
+    # historical_data = optimize_df_dtypes(historical_data)
+    # Ensure datetime index
+    if not isinstance(historical_data.index, pd.DatetimeIndex):
+        historical_data.index = pd.to_datetime(historical_data.index)
+    timeframe = int(config['SETTINGS'].get('TIMEFRAME', 3))
+    sec_mult = int(config['SETTINGS'].get('SEC_CANDLE_MULTIPLIER', 40))
+    # Remove duplicate timestamps (keep last occurrence) before processing
+    duplicates = historical_data.index.duplicated().sum()
+    if duplicates > 0:
+        print(f"WARNING: Found {duplicates} duplicate timestamps in historical_data, removing (keeping last)")
+        historical_data = historical_data[~historical_data.index.duplicated(keep='last')]
+        historical_data = historical_data.sort_index()
+    
+    lookback_size, long_w = get_minimal_indicators_windows(timeframe, sec_mult)
+    total_rows = len(historical_data)
+    print(f"len_df={total_rows}")
+    # Derive indicator windows from config (mirror PredictionModule)
+    # Build Candle list only when not in lite mode (heavy memory)
+    sim_candles = build_sim_candles(historical_data, lite_mode)
     print(f"Candles added")
     simulator = MarketMakingSimulator(
         start_balance=start_balance,
@@ -2041,13 +1912,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
         last_executed_order=last_executed_order
     )
     print(f"Simulator initialized")
-    if config['SETTINGS']['ENV'] != 'TEST_MM_BOT_LOCAL':
-        telegram.send_message(f"Simulator initialized", TG_Groups.MainGroup)
-    
-    # For lite mode, we won't instantiate heavy prediction_module; use cached predictions
     prediction_module = simulator.prediction_module
-    # print(f"{os.cpu_count()=}")
-    # Prefer 'fork' on Linux to share memory with workers and reduce per-process RAM
 
     # Cap BLAS/NumPy thread usage inside each process to avoid oversubscription
     for _var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
@@ -2055,198 +1920,60 @@ def simulate_market_making(historical_data: pd.DataFrame,
     # Expose prediction module to forked children so they reuse parent's memory pages
 
     # Build cache filename for precomputed predictions based on data source and settings
-    timeframe = int(config['SETTINGS'].get('TIMEFRAME', 3))
-    sec_mult = int(config['SETTINGS'].get('SEC_CANDLE_MULTIPLIER', 40))
-    tf_label = '1s' if timeframe == 0 else f"{timeframe}m" if timeframe < 60 else f"{timeframe//60}H"
-    # Cache name independent of source file, keyed by timeframe only
-    cache_name = f"pred_cache_{config['SETTINGS']['COIN']}_{tf_label}"
-    if timeframe == 0:
-        cache_name += f"_secx{sec_mult}"
-    cache_db_path = f"{cache_name}.db"
+    cache_db_path, tf_label = get_cache_db_path()
     print(f"cache_db_path='{cache_db_path}'")
-    # Ensure cache up to date using common manager
-    # try:
-    #     pcm = PredictionCacheManager(simulator.prediction_module, simulator.client, config['SETTINGS'], cache_db_path)
-    #     pcm.ensure_up_to_date(historical_data)
-    # except Exception as e:
-    #     print(f"Failed to update prediction cache: {e}")
-    # Precompute predictions in parallel threads to utilize multiple CPU cores
-    # sim_procs = max(1, (os.cpu_count() or 2) - 2)
     lookback = lookback_size if prediction_module is None else prediction_module.lookback_size
-    indices = list(range(lookback, total_rows))
     # Initialize SQLite prediction cache
     cache_db = PredictionCacheDB(cache_db_path)
-    cache_loaded = False
     # Validate existing cache metadata if present
-    meta = {
-        'tf_label': tf_label,
-        'sec_mult': sec_mult if timeframe == 0 else None
-    }
-    existing_meta = cache_db.read_meta()
-    valid = (
-        str(existing_meta.get('tf_label')) == str(meta['tf_label']) and
-        (str(existing_meta.get('sec_mult')) == str(meta['sec_mult']))
-    ) if existing_meta else False
-    print(f"{valid=}")
-    print(f"{existing_meta=}")
-    print(f"{meta=}")
-    if valid:
-        existing_count = cache_db.count_predictions()
-        print(f"Existing cache contains {existing_count} predictions in {cache_db_path}")
-    else:
-        # Overwrite meta if mismatch
-        cache_db.write_meta(meta)
-    if not cache_loaded and indices:
-        # Use daily chunked precomputation (simulating 12:00 daily reboot)
-        print(f"Using daily chunked precomputation method (simulating daily reboot at 12:00)")
-        try:
-            precompute_daily_chunked_predictions(
-                historical_data=historical_data,
-                cache_db_path=cache_db_path,
-                lookback_size=lookback,
-                meta=meta)
-            cache_loaded = True
-            print(f"Daily chunked precomputation completed")
-        except Exception as e:
-            print(f"Daily chunked precomputation failed: {e}")
-            print(f"Falling back to standard prediction computation...")
-            # Fallback to standard method
-            try:
-                have = cache_db.existing_keys()
-            except Exception:
-                have = set()
-            # Build map index->timestamp ms for keying
-            idx_to_ts = {}
-            for i in indices:
-                ts = historical_data.index[i]
-                ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
-                idx_to_ts[i] = ts_ms
-            to_compute = [i for i in indices if idx_to_ts[i] not in have]
-            if not to_compute:
-                cache_loaded = True
-                print(f"All {len(indices)} predictions already cached in {cache_db_path}")
-            else:
-                compute_predictions(historical_data, to_compute, prediction_module, indices,
-                        idx_to_ts, cache_db, cache_db_path, meta, sim_candles)
-    # Precompute and cache essential indicators (ATR long, BB long) by timestamp
+    meta = check_if_cache_is_valid(cache_db, cache_db_path, tf_label, sec_mult, timeframe)
     try:
-        # Build idx->ts map for all indices we will simulate
-        idx_to_ts_ind = {}
-        for i in indices:
-            ts = historical_data.index[i]
-            ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
-            idx_to_ts_ind[i] = ts_ms
-        have_ind = set()
-        try:
-            have_ind = cache_db.existing_indicator_keys()
-        except Exception:
-            have_ind = set()
-        to_insert_ind = [i for i in indices if idx_to_ts_ind[i] not in have_ind]
-        if to_insert_ind:
-            rows_ind = []
-            # Compute minimal indicators directly on the historical df to save memory
-            df_ind = pd.DataFrame(index=historical_data.index)
-            df_ind['close'] = historical_data['close'].astype(np.float32)
-            df_ind['high'] = historical_data['high'].astype(np.float32)
-            df_ind['low'] = historical_data['low'].astype(np.float32)
-            # ATR long
-            high_low = (df_ind['high'] - df_ind['low']).astype(np.float32)
-            prev_close = df_ind['close'].shift(1)
-            high_close = (df_ind['high'] - prev_close).abs().astype(np.float32)
-            low_close = (df_ind['low'] - prev_close).abs().astype(np.float32)
-            true_range = np.maximum(high_low, np.maximum(high_close, low_close)).astype(np.float32)
-            df_ind['atr_long'] = true_range.rolling(window=long_w).mean().astype(np.float32)
-            # BB long
-            bb_mid = df_ind['close'].rolling(window=long_w).mean().astype(np.float32)
-            bb_std = df_ind['close'].rolling(window=long_w).std().astype(np.float32)
-            df_ind['bb_upper_long'] = (bb_mid + 2 * bb_std).astype(np.float32)
-            df_ind['bb_lower_long'] = (bb_mid - 2 * bb_std).astype(np.float32)
-            # Prepare wide-table columns for all numeric indicators
-            try:
-                numeric_cols = []
-                for col, dtype in df_ind.dtypes.items():
-                    try:
-                        if pd.api.types.is_numeric_dtype(dtype):
-                            numeric_cols.append(col)
-                    except Exception:
-                        # Fallback simple check
-                        if str(dtype) in ("float32", "float64", "int32", "int64"):
-                            numeric_cols.append(col)
-                # Ensure deterministic order
-                numeric_cols = [c for c in numeric_cols if c not in ("ts", "i")]
-                cache_db.ensure_indicators_all_table(numeric_cols)
-            except Exception:
-                numeric_cols = []
-            rows_all = []
-            for i in to_insert_ind:
-                ts_ms = idx_to_ts_ind[i]
-                row = df_ind.iloc[i]
-                atr_l = row.get('atr_long', None) if hasattr(row, 'get') else (row['atr_long'] if 'atr_long' in df_ind.columns else None)
-                bb_u_l = row.get('bb_upper_long', None) if hasattr(row, 'get') else (row['bb_upper_long'] if 'bb_upper_long' in df_ind.columns else None)
-                bb_l_l = row.get('bb_lower_long', None) if hasattr(row, 'get') else (row['bb_lower_long'] if 'bb_lower_long' in df_ind.columns else None)
-                # Build JSON payload with all indicator columns
-                payload_dict = {}
-                try:
-                    for col in df_ind.columns:
-                        try:
-                            val = row[col]
-                        except Exception:
-                            continue
-                        # Normalize NaNs and numpy types to JSON-friendly
-                        if pd.isna(val):
-                            payload_dict[col] = None
-                        elif isinstance(val, (np.floating, float)):
-                            payload_dict[col] = float(val)
-                        elif isinstance(val, (np.integer, int)):
-                            payload_dict[col] = int(val)
-                        else:
-                            # Leave as-is for simple types; skip complex types
-                            try:
-                                float_val = float(val)
-                                if np.isfinite(float_val):
-                                    payload_dict[col] = float_val
-                                else:
-                                    payload_dict[col] = None
-                            except Exception:
-                                # Non-numeric types are not stored
-                                pass
-                except Exception:
-                    payload_dict = {}
-                payload_json = None
-                try:
-                    payload_json = json.dumps(payload_dict)
-                except Exception:
-                    payload_json = None
-                rows_ind.append((ts_ms, i, float(atr_l) if atr_l is not None else None, bb_u_l, bb_l_l, payload_json))
-                # Build wide row for indicators_all
-                if numeric_cols:
-                    values = []
-                    for col in numeric_cols:
-                        try:
-                            val = row[col]
-                        except Exception:
-                            values.append(None)
-                            continue
-                        try:
-                            if pd.isna(val):
-                                values.append(None)
-                            elif isinstance(val, (np.floating, float)):
-                                values.append(float(val))
-                            elif isinstance(val, (np.integer, int)):
-                                values.append(int(val))
-                            else:
-                                values.append(float(val))
-                        except Exception:
-                            values.append(None)
-                    rows_all.append((ts_ms, i, *values))
-            with sqlite3.connect(cache_db_path) as _conn_ind:
-                cache_db.insert_indicators(rows_ind, _conn_ind)
-                if numeric_cols and rows_all:
-                    cache_db.insert_indicators_all(rows_all, numeric_cols, _conn_ind)
-            print(f"Saved/updated {len(rows_ind)} indicators to {cache_db_path}")
-    except Exception as e:
-        print(f"Failed to precompute indicator cache: {e}")
+        have = cache_db.existing_keys()
+    except Exception:
+        have = set()
+    # Build map index->timestamp ms for keying
+    # Determine which indices are missing in the DB to compute only those
+    idx_to_ts = {}
+    indices = list(range(lookback, total_rows))
+    for i in indices:
+        ts = historical_data.index[i]
+        ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
+        idx_to_ts[i] = ts_ms
+    to_compute = [i for i in indices if idx_to_ts[i] not in have]
+    if not to_compute:
+        print(f"All {len(indices)} predictions already cached in {cache_db_path}")
+    else:
+        compute_predictions(to_compute, 
+                            prediction_module, 
+                            indices,
+                            idx_to_ts, 
+                            cache_db, 
+                            cache_db_path, 
+                            meta, 
+                            sim_candles,
+                            lookback,
+                            historical_data)
+    # Precompute and cache essential indicators (ATR long, BB long) by timestamp
+    if not lite_mode:
+        precompute_indicators_cache(historical_data, cache_db, cache_db_path, indices, long_w)
     # Run simulation
+    df_ind = add_minimal_indicators(historical_data, long_w)
+    return run_simulation(simulator, 
+                        historical_data, 
+                        total_rows, 
+                        lookback, 
+                        cache_db_path, 
+                        cache_db, 
+                        df_ind)
+
+def run_simulation(simulator: MarketMakingSimulator, 
+                   historical_data: pd.DataFrame, 
+                   total_rows: int,
+                   lookback_size: int,
+                   cache_db_path: str,
+                   cache_db: PredictionCacheDB,
+                   df_ind: pd.DataFrame
+                   ) -> None:
     tot_len = total_rows
     percents = []
     with sqlite3.connect(cache_db_path) as conn:
@@ -2262,7 +1989,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
                 print(f"Reversals: {simulator.reversals['i']} Volume: ${simulator.reversals['volume']:,.2f} PnL: ${simulator.reversals['pnl']:,.2f}")
                 print(f"Limit Orders: {simulator.limit_orders['i']} Volume: ${simulator.limit_orders['volume']:,.2f} PnL: ${simulator.limit_orders['pnl']:,.2f}")
                 print(f"Fees: ${simulator.fees:,.2f}")
-            if i < lookback:
+            if i < lookback_size:
                 continue  # Skip initial candles for indicator calculation
             # Get regime prediction (from SQLite cache by timestamp; compute on-demand if missing)
             ts = historical_data.index[i]
@@ -2331,7 +2058,7 @@ if __name__ == "__main__":
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
     source_name = 'historical_1s_BTC_160d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
-    df = optimize_df_dtypes(df)
+    # df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
 
     print(f"==CONFIG==")
@@ -2346,11 +2073,11 @@ if __name__ == "__main__":
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=False,
+                                    lite_mode=True,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,
                                     last_executed_order=None) #last_executed_order)
-    
+
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")
     print(f"Starting Balance: ${results.final_balance - results.total_pnl:,.2f}")
