@@ -365,21 +365,23 @@ class MMBot:
             # self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
             return
         if bid_orders or ask_orders:
-            pos_simulator = self.simulator.position.total_size
-            pos_difference = position - pos_simulator
-            if pos_difference > 0: # TODO: check if this is needed
-                ask_orders[0].size = self.client.fit_size(ask_orders[0].size + pos_difference)
-                # bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
-            elif pos_difference < 0:
-                bid_orders[0].size = self.client.fit_size(bid_orders[0].size - pos_difference)
-            if self.trend_regime and abs(position) < self.min_size_treshold:
-                if len(self.bid_orders + self.ask_orders) > 0:
-                    self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
-                self.bid_orders = []
-                self.ask_orders = []
-                self.batch_orders_response = {}
+            if self.trend_regime:
+                if abs(position) < self.min_size_treshold:
+                    if len(self.bid_orders + self.ask_orders) > 0:
+                        self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+                    self.bid_orders = []
+                    self.ask_orders = []
+                    self.batch_orders_response = {}
             # self.print(f"New candle web {candle.timestamp}")
             # self.client.cancel_all_orders()
+            else:
+                pos_simulator = self.simulator.position.total_size
+                pos_difference = position - pos_simulator
+                if pos_difference > 0: # TODO: check if this is needed
+                    ask_orders[0].size = self.client.fit_size(ask_orders[0].size + pos_difference)
+                    # bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
+                elif pos_difference < 0:
+                    bid_orders[0].size = self.client.fit_size(bid_orders[0].size - pos_difference)
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
             await self.manage_orders()
