@@ -311,9 +311,7 @@ class MMBot:
         # ob = self.client.get_orderbook() # TODO: get orderbook from prediction module
         # if not new_candle:
         #     return
-        pos = float(self.client.get_position())
-        pos_simulator = self.simulator.position.total_size
-        pos_difference = pos - pos_simulator
+        position = float(self.client.get_position())
         # pos_difference = 1 (pos = 100 pos_simulator = 99) (pos = -100 pos_simulator = -101)
         # pos_difference = -1 (pos = 100 pos_simulator = 101) (pos = -100 pos_simulator = -99)
         # if pos > 0:
@@ -327,17 +325,13 @@ class MMBot:
             current_price=float(candle.close),
             current_time=pd.Timestamp.now(),
             last_executed_order=self.simulator.last_executed_order,
-            position=pos,
+            position=position,
             balance=balance_usd,
             prediction=self.prediction,
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders
         )
-        if pos_difference > 0: # TODO: check if this is needed
-            ask_orders[0].size = self.client.fit_size(ask_orders[0].size + pos_difference)
-            # bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
-        elif pos_difference < 0:
-            bid_orders[0].size = self.client.fit_size(bid_orders[0].size - pos_difference)
+
             # ask_orders[0].size = min(self.client.fit_size(ask_orders[0].size + pos_difference), self.min_size)
         # self.print(f"Create order web time: {time.time() - time_start}")
         # self.print('\n\nNEW ORDER WEB')
@@ -370,8 +364,14 @@ class MMBot:
             # self.print(f"No changes in order web")
             # self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
             return
-        position = self.client.get_position()
         if bid_orders or ask_orders:
+            pos_simulator = self.simulator.position.total_size
+            pos_difference = position - pos_simulator
+            if pos_difference > 0: # TODO: check if this is needed
+                ask_orders[0].size = self.client.fit_size(ask_orders[0].size + pos_difference)
+                # bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
+            elif pos_difference < 0:
+                bid_orders[0].size = self.client.fit_size(bid_orders[0].size - pos_difference)
             if self.trend_regime and abs(position) < self.min_size_treshold:
                 if len(self.bid_orders + self.ask_orders) > 0:
                     self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))

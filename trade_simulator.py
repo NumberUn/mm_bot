@@ -99,6 +99,38 @@ def compute_prediction_chunk(start_idx: int, end_idx: int) -> list:
         out.append(pr)
     return out
 
+def compute_indicators_chunk(start_idx: int, end_idx: int) -> list:
+    """Extract indicators from prediction module's dataframe for [start_idx, end_idx).
+    Returns a list of dicts with indicator values, or None for invalid indices.
+    """
+    import pandas as pd
+    import numpy as np
+    out: list = []
+    for i in range(start_idx, end_idx):
+        try:
+            if i >= len(_PM.candles_df):
+                out.append(None)
+                continue
+            row = _PM.candles_df.iloc[i]
+            # Extract all numeric indicator columns
+            indicators = {}
+            for col in _PM.candles_df.columns:
+                if col not in ['open', 'high', 'low', 'close', 'volume', 'volume_coin', 'volume_usd']:
+                    try:
+                        val = row[col]
+                        if pd.isna(val):
+                            indicators[col] = None
+                        elif isinstance(val, (np.floating, float, np.integer, int)):
+                            indicators[col] = float(val)
+                        else:
+                            indicators[col] = None
+                    except Exception:
+                        indicators[col] = None
+            out.append(indicators)
+        except Exception:
+            out.append(None)
+    return out
+
 @dataclass
 class AccumulatingPosition:
     """Single accumulating position for market making"""
@@ -1594,42 +1626,143 @@ def compute_predictions(to_compute: list[int],
     print(f"Computing {len(to_compute)} predictions")
     # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
     # choose chunk size to limit task overhead while keeping load balanced
-    slice_size = 86400 # in seconds
-        
-    slices = []
-    for i in range(len(to_compute) // slice_size):
-        slices.append((i * slice_size, (i + 1) * slice_size + lookback_size))
-    slices.append((slices[-1][1] - lookback_size, len(to_compute)))
+    slice_size = 86400# in seconds (1 day)
+    
+    # Ensure historical_data index is datetime
+    if not isinstance(historical_data.index, pd.DatetimeIndex):
+        historical_data.index = pd.to_datetime(historical_data.index)
+    
+    # Sort to_compute to ensure proper ordering
     to_compute.sort()
-    sim_procs = os.cpu_count() - 1
-    print(f"{sim_procs=}")
+    
+    # Calculate time-based slices from historical_data
+    if len(to_compute) == 0:
+        print("No predictions to compute")
+        return
+    
+    # Get the time range of indices we need to compute
+    first_idx = min(to_compute)
+    last_idx = max(to_compute)
+    start_ts = historical_data.index[first_idx]
+    end_ts = historical_data.index[last_idx]
+    
+    # Calculate number of slices based on time range
+    time_span_seconds = (end_ts - start_ts).total_seconds()
+    num_slices = max(1, int(time_span_seconds / slice_size) + 1)
+    
+    # Create time-based slices
+    slices = []
+    for i in range(num_slices):
+        slice_start_ts = start_ts + pd.Timedelta(seconds=i * slice_size)
+        slice_end_ts = start_ts + pd.Timedelta(seconds=(i + 1) * slice_size)
+        if i == num_slices - 1:
+            # Last slice includes the end timestamp
+            slice_end_ts = end_ts
+        slices.append((slice_start_ts, slice_end_ts))
+    
+    sim_procs = os.cpu_count()
+    print(f"{sim_procs=}, {num_slices=} slices")
     is_linux = platform.system() == 'Linux'
     if is_linux:
         try:
             mp.set_start_method('fork', force=True)
         except RuntimeError:
             pass
-    if is_linux:
-        global _PM
-        _PM = prediction_module
 
-    while to_compute:
-
-        chunk = max(10000, len(indices) // max(1, sim_procs * 100))
+    # Process each slice
+    for slice_idx, (slice_start_ts, slice_end_ts) in enumerate(slices):
+        print(f"Processing slice {slice_idx + 1}/{num_slices}: {slice_start_ts} to {slice_end_ts}")
+        
+        # Filter to_compute to only include indices within this slice's time range
+        slice_to_compute = []
+        for idx in to_compute:
+            ts = historical_data.index[idx]
+            if slice_start_ts <= ts <= slice_end_ts:
+                slice_to_compute.append(idx)
+        
+        if not slice_to_compute:
+            print(f"  No predictions to compute in this slice")
+            continue
+        
+        print(f"  Computing {len(slice_to_compute)} predictions in this slice")
+        
+        # Calculate the data window needed (include lookback padding)
+        # We need data from before slice_start_ts for lookback
+        # Add some extra padding for safety
+        slice_data_start_ts = slice_start_ts - pd.Timedelta(seconds=lookback_size)
+        slice_data_end_ts = slice_end_ts
+        
+        # Slice historical_data to get only the relevant portion
+        mask = (historical_data.index >= slice_data_start_ts) & (historical_data.index <= slice_data_end_ts)
+        print(f"  Mask: {mask}")
+        slice_data = historical_data[mask].copy()
+        
+        if len(slice_data) == 0:
+            print(f"  WARNING: No data in slice range, skipping")
+            continue
+        
+        print(f"  Slice data: {len(slice_data)} rows ({slice_data.index[0]} to {slice_data.index[-1]})")
+        
+        # Convert sliced dataframe to candles
+        slice_candles = []
+        for ts, row in slice_data.iterrows():
+            slice_candles.append(Candle([
+                ts,
+                float(row['open']),
+                float(row['high']),
+                float(row['low']),
+                float(row['close']),
+                float(row.get('volume', 0.0)),
+                float(row.get('volume_coin', 0.0)),
+                float(row.get('volume_usd', 0.0)),
+            ]))
+        
+        # Create mapping from absolute indices to relative indices in the slice
+        # Build a timestamp -> relative index mapping
+        ts_to_rel_idx = {}
+        for rel_idx, ts in enumerate(slice_data.index):
+            ts_to_rel_idx[ts] = rel_idx
+        
+        # Map absolute indices to relative indices
+        abs_to_rel_idx = {}
+        for abs_idx in slice_to_compute:
+            ts = historical_data.index[abs_idx]
+            rel_idx = ts_to_rel_idx.get(ts)
+            if rel_idx is not None:
+                abs_to_rel_idx[abs_idx] = rel_idx
+        
+        # Get relative indices to compute
+        rel_to_compute = sorted(set(abs_to_rel_idx.values()))
+        
+        if not rel_to_compute:
+            print(f"  No valid relative indices found, skipping")
+            continue
+        
+        # Create reverse mapping for results (relative index -> absolute index)
+        # Note: This assumes one-to-one mapping (no duplicate timestamps)
+        rel_to_abs_idx = {}
+        for abs_idx, rel_idx in abs_to_rel_idx.items():
+            if rel_idx not in rel_to_abs_idx:
+                rel_to_abs_idx[rel_idx] = abs_idx
+            # If there's a duplicate (shouldn't happen with proper data), keep the first one
+        
+        # Process this slice with the sliced data
+        chunk = max(10000, len(rel_to_compute) // max(1, sim_procs * 100))
         # Split contiguous ranges and then further chunk large ranges
-        contiguous = _ranges_from_sorted_list(to_compute)
+        contiguous = _ranges_from_sorted_list(rel_to_compute)
         ranges = []
         for s, e in contiguous:
             cur = s
             while cur < e:
                 ranges.append((cur, min(cur + chunk, e)))
                 cur += chunk
+        
         ctx = mp.get_context('fork') if is_linux else mp.get_context('spawn')
         with sqlite3.connect(cache_db_path) as conn:
             with ProcessPoolExecutor(max_workers=sim_procs, 
                                     mp_context=ctx, 
                                     initializer=_init_prediction_worker, 
-                                    initargs=(sim_candles, sys.argv[1])) as pool:
+                                    initargs=(slice_candles, sys.argv[1])) as pool:
                 futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
                 for s, e, fut in futures:
                     try:
@@ -1638,12 +1771,17 @@ def compute_predictions(to_compute: list[int],
                         for offset, pr in enumerate(res_list):
                             if pr is None:
                                 continue
-                            idx = s + offset
-                            ts_ms = idx_to_ts.get(idx)
+                            rel_idx = s + offset
+                            abs_idx = rel_to_abs_idx.get(rel_idx)
+                            if abs_idx is None:
+                                continue
+                            ts_ms = idx_to_ts.get(abs_idx)
+                            if ts_ms is None:
+                                continue
                             rows.append(
                                 (
                                     ts_ms,
-                                    idx,
+                                    abs_idx,
                                     float(pr.volatility_score),
                                     float(pr.trend_strength),
                                     pr.timestamp.isoformat() if pr.timestamp is not None else None,
@@ -1655,18 +1793,158 @@ def compute_predictions(to_compute: list[int],
                                     getattr(pr, 'atr_lower', None)
                                 )
                             )
-                        cache_db.insert_predictions(rows, conn)
-                        print(f"Saved/updated {len(rows)} predictions to {cache_db_path}")
+                        if rows:
+                            cache_db.insert_predictions(rows, conn)
+                            print(f"  Saved/updated {len(rows)} predictions to {cache_db_path}")
                     except Exception as e:
-                        print(f"Process chunk {s}-{e} failed: {e}")
-        # Save meta and report
-        try:
-            cache_db.write_meta(meta)
-            total = cache_db.count_predictions()
-            print(f"Saved/updated {total} predictions to {cache_db_path}")
-            telegram.send_message(f"Saved/updated {total} predictions to {cache_db_path}", TG_Groups.MainGroup)
-        except Exception as e:
-            print(f"Failed to finalize prediction cache {cache_db_path}: {e}")
+                        print(f"  Process chunk {s}-{e} failed: {e}")
+                
+                # Extract indicators from prediction module's dataframe
+                # Check which indicators already exist
+                insert_indicators_chunk(slice_to_compute, 
+                                        idx_to_ts, 
+                                        historical_data, 
+                                        ts_to_rel_idx, 
+                                        cache_db, 
+                                        cache_db_path, 
+                                        conn, 
+                                        ranges,
+                                        pool)
+        # Clear slice data from memory
+        del slice_data
+        del slice_candles
+        del abs_to_rel_idx
+        del rel_to_abs_idx
+        print(f"  Counter slice for {slice_idx + 1}/{num_slices} done")
+    
+    # Save meta and report
+    try:
+        cache_db.write_meta(meta)
+        total = cache_db.count_predictions()
+        print(f"Saved/updated {total} predictions to {cache_db_path}")
+        telegram.send_message(f"Saved/updated {total} predictions to {cache_db_path}", TG_Groups.MainGroup)
+    except Exception as e:
+        print(f"Failed to finalize prediction cache {cache_db_path}: {e}")
+
+def insert_indicators_chunk(slice_to_compute: list[int], 
+                            idx_to_ts: dict[int, int], 
+                            historical_data: pd.DataFrame,
+                            ts_to_rel_idx: dict[pd.Timestamp, int],
+                            cache_db: PredictionCacheDB, 
+                            cache_db_path: str, 
+                            conn: sqlite3.Connection,
+                            ranges: list[tuple[int, int]],
+                            pool: ProcessPoolExecutor):
+    have_ind = set()
+    try:
+        have_ind = cache_db.existing_indicator_keys()
+    except Exception:
+        have_ind = set()
+    
+    # Filter to only compute indicators for indices that don't exist and are in this slice
+    slice_to_compute_ind = []
+    for abs_idx in slice_to_compute:
+        ts_ms = idx_to_ts.get(abs_idx)
+        if ts_ms is not None and ts_ms not in have_ind:
+            slice_to_compute_ind.append(abs_idx)
+    
+    if slice_to_compute_ind:
+        # Get relative indices for indicator extraction
+        rel_indices_for_indicators = []
+        abs_indices_for_indicators = []
+        for abs_idx in slice_to_compute_ind:
+            ts = historical_data.index[abs_idx]
+            if ts in ts_to_rel_idx:
+                rel_idx = ts_to_rel_idx[ts]
+                rel_indices_for_indicators.append(rel_idx)
+                abs_indices_for_indicators.append(abs_idx)
+        
+        if rel_indices_for_indicators:
+            # Extract indicators in chunks using the same ranges
+            indicator_futures = []
+            for s, e in ranges:
+                # Check if any of our relative indices fall in this range
+                chunk_rel_indices = [rel_idx for rel_idx in rel_indices_for_indicators if s <= rel_idx < e]
+                if chunk_rel_indices:
+                    chunk_start = min(chunk_rel_indices)
+                    chunk_end = max(chunk_rel_indices) + 1
+                    indicator_futures.append((chunk_start, chunk_end, pool.submit(compute_indicators_chunk, chunk_start, chunk_end)))
+            
+            rows_ind = []
+            rows_all = []
+            numeric_cols = []
+            
+            for s, e, fut in indicator_futures:
+                try:
+                    indicators_list = fut.result()
+                    for offset, indicators_dict in enumerate(indicators_list):
+                        if indicators_dict is None:
+                            continue
+                        rel_idx = s + offset
+                        # Find corresponding absolute index
+                        abs_idx = None
+                        for i, ridx in enumerate(rel_indices_for_indicators):
+                            if ridx == rel_idx:
+                                abs_idx = abs_indices_for_indicators[i]
+                                break
+                        if abs_idx is None:
+                            continue
+                        
+                        ts_ms = idx_to_ts.get(abs_idx)
+                        if ts_ms is None:
+                            continue
+                        
+                        # Extract key indicators (atr_long, bb_upper_long, bb_lower_long)
+                        atr_l = indicators_dict.get('atr_long')
+                        bb_u_l = indicators_dict.get('bb_upper_long')
+                        bb_l_l = indicators_dict.get('bb_lower_long')
+                        
+                        # Build JSON payload with all indicator columns
+                        payload_dict = {}
+                        for col, val in indicators_dict.items():
+                            if val is not None:
+                                payload_dict[col] = val
+                        
+                        payload_json = None
+                        try:
+                            payload_json = json.dumps(payload_dict) if payload_dict else None
+                        except Exception:
+                            payload_json = None
+                        
+                        rows_ind.append((ts_ms, abs_idx, float(atr_l) if atr_l is not None else None, bb_u_l, bb_l_l, payload_json))
+                        
+                        # Build wide row for indicators_all
+                        if not numeric_cols:
+                            # Determine numeric columns on first iteration
+                            try:
+                                numeric_cols = [col for col in indicators_dict.keys() 
+                                                if col not in ('ts', 'i') and indicators_dict[col] is not None]
+                                cache_db.ensure_indicators_all_table(numeric_cols)
+                            except Exception:
+                                numeric_cols = []
+                        
+                        if numeric_cols:
+                            values = []
+                            for col in numeric_cols:
+                                val = indicators_dict.get(col)
+                                if val is None or pd.isna(val):
+                                    values.append(None)
+                                else:
+                                    try:
+                                        values.append(float(val))
+                                    except Exception:
+                                        values.append(None)
+                            rows_all.append((ts_ms, abs_idx, *values))
+                except Exception as e:
+                    print(f"  Failed to extract indicators for chunk {s}-{e}: {e}")
+            
+            # Insert indicators into database
+            if rows_ind:
+                cache_db.insert_indicators(rows_ind, conn)
+                if numeric_cols and rows_all:
+                    cache_db.insert_indicators_all(rows_all, numeric_cols, conn)
+                print(f"  Saved/updated {len(rows_ind)} indicators to {cache_db_path}")
+        
 
 def get_cache_db_path() -> tuple[str, str]:
     timeframe = int(config['SETTINGS'].get('TIMEFRAME', 3))
@@ -1953,9 +2231,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
                             sim_candles,
                             lookback,
                             historical_data)
-    # Precompute and cache essential indicators (ATR long, BB long) by timestamp
-    if not lite_mode:
-        precompute_indicators_cache(historical_data, cache_db, cache_db_path, indices, long_w)
+    # Indicators are now extracted per-slice from prediction module's dataframe (memory efficient)
     # Run simulation
     df_ind = add_minimal_indicators(historical_data, long_w)
     return run_simulation(simulator, 

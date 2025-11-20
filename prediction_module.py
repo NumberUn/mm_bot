@@ -261,6 +261,7 @@ class PredictionModule:
         
         # Fill NaN values with reasonable defaults
         df = df.bfill()
+        return
     
     def _update_indicators_for_last_row(self):
         """Update technical indicators only for the latest candle"""
