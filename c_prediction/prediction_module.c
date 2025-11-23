@@ -261,17 +261,29 @@ static double pm_compute_ema(const double *input, double *output, size_t idx, in
                              double *num_state, double *den_state) {
     double alpha = 2.0 / (span + 1.0);
     double current = input[idx];
+    
+    // Initialize EMA if it's the first point or state is invalid
     if (idx == 0 || !isfinite(*num_state) || !isfinite(*den_state)) {
         *num_state = current;
         *den_state = 1.0;
         output[idx] = current;
         return current;
     }
+    
+    // Use a simplified state update that matches pandas ewm(adjust=True) more closely
+    // pandas: y[i] = (x[i] + (1-alpha)*x[i-1] + (1-alpha)^2*x[i-2] + ...) / (1 + (1-alpha) + (1-alpha)^2 + ...)
+    // This is equivalent to:
+    // num[i] = x[i] + (1-alpha) * num[i-1]
+    // den[i] = 1 + (1-alpha) * den[i-1]
+    // y[i] = num[i] / den[i]
+    
     double factor = 1.0 - alpha;
     double num = current + factor * (*num_state);
     double den = 1.0 + factor * (*den_state);
+    
     *num_state = num;
     *den_state = den;
+    
     double value = den != 0.0 ? (num / den) : current;
     output[idx] = value;
     return value;
@@ -281,25 +293,43 @@ static double pm_compute_rsi(const double *close, size_t size, int window) {
     if (!close || size < 2) {
         return NAN;
     }
+    // Ensure we match Python's rolling behavior exactly
+    // Python: rolling(window).mean() includes the current value and window-1 previous values
+    // For RSI, we calculate gains/losses on diffs.
+    // If we have N prices, we have N-1 diffs.
+    // We need at least 'window' diffs to calculate the first RSI value properly?
+    // Actually, Python's implementation uses rolling mean of gains/losses.
+    
+    // Calculate gains/losses over the last 'window' periods
     size_t count = pm_min_size((size_t)window, size - 1);
-    size_t start = size - count - 1;
+    size_t start = size - 1 - count; // Start index for diffs (diff[i] = close[i+1] - close[i])
+    
     double gain_sum = 0.0;
     double loss_sum = 0.0;
     size_t actual = 0;
-    for (size_t i = start + 1; i < size; ++i) {
-        double delta = close[i] - close[i - 1];
+    
+    for (size_t i = 0; i < count; ++i) {
+        // i corresponds to the diff index backwards from the end
+        // diff[end] = close[size-1] - close[size-2]
+        size_t curr_idx = size - 1 - i;
+        size_t prev_idx = curr_idx - 1;
+        
+        double delta = close[curr_idx] - close[prev_idx];
         if (delta > 0) {
             gain_sum += delta;
         } else if (delta < 0) {
-            loss_sum -= delta;
+            loss_sum -= delta; // loss is positive magnitude
         }
         actual++;
     }
+
     if (actual == 0) {
         return 50.0;
     }
+    
     double avg_gain = gain_sum / (double)actual;
     double avg_loss = loss_sum / (double)actual;
+    
     if (avg_loss == 0.0) {
         return (avg_gain > 0.0) ? 100.0 : 50.0;
     }
