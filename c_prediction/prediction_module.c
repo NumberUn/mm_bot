@@ -180,25 +180,22 @@ static void pm_shift_left(PM_Module *module) {
     // This is critical: the state variables must match the actual data after shifting
     size_t last_idx = module->size - 1;
     if (last_idx > 0) {
-        double *close = module->series[SERIES_CLOSE];
-        double *ema_short = module->series[SERIES_EMA_SHORT];
-        double *ema_medium = module->series[SERIES_EMA_MEDIUM];
-        double *ema_long = module->series[SERIES_EMA_LONG];
-        double *macd = module->series[SERIES_MACD];
-        double *macd_signal = module->series[SERIES_MACD_SIGNAL];
+        /* 
+           CRITICAL FIX: Do NOT restore EMA state from array values here!
+           The EMA state (num/den accumulators) stored in the module struct is already
+           correct and corresponds to the *latest* processed candle (which is now at
+           position `size-1` before shift, or effectively the "prev" state for the next new candle).
+           
+           Shifting the history buffer (series arrays) moves the past data window,
+           but the recursive EMA state is a summary of ALL past data and does not
+           change just because we discard the oldest point from the view buffer.
+           
+           Calling pm_restore_ema_state here was incorrectly resetting the high-precision
+           accumulators to an approximation, destroying the `adjust=True` denominator.
+        */
         
-        pm_restore_ema_state(module, module->cfg.short_window, 
-                            &module->ema_short_num, &module->ema_short_den,
-                            close, ema_short, last_idx);
-        pm_restore_ema_state(module, module->cfg.medium_window,
-                            &module->ema_medium_num, &module->ema_medium_den,
-                            close, ema_medium, last_idx);
-        pm_restore_ema_state(module, module->cfg.long_window,
-                            &module->ema_long_num, &module->ema_long_den,
-                            close, ema_long, last_idx);
-        pm_restore_ema_state(module, module->cfg.macd_signal_window,
-                            &module->macd_signal_num, &module->macd_signal_den,
-                            macd, macd_signal, last_idx);
+        // pm_restore_ema_state calls removed to preserve persistent state.
+        
     } else {
         // Reset all EMA states if no data left
         module->ema_short_num = NAN;
