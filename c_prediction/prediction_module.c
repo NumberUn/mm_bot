@@ -302,7 +302,6 @@ static double pm_compute_rsi(const double *close, size_t size, int window) {
     
     // Calculate gains/losses over the last 'window' periods
     size_t count = pm_min_size((size_t)window, size - 1);
-    size_t start = size - 1 - count; // Start index for diffs (diff[i] = close[i+1] - close[i])
     
     double gain_sum = 0.0;
     double loss_sum = 0.0;
@@ -1199,5 +1198,4 @@ int pm_module_get_trend_components(PM_Module *module, PM_TrendComponents *out_co
     pm_calculate_trend_strength_internal(module, idx, out_components);
     return 1;
 }
-
 
