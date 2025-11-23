@@ -106,51 +106,20 @@ static void pm_free_series(double **series, size_t count) {
 
 static void pm_restore_ema_state(PM_Module *module, int span, double *num_state, double *den_state, 
                                   const double *input, const double *output, size_t last_idx) {
+    (void)span;
+    (void)input;
     if (!module || last_idx == 0 || !isfinite(output[last_idx])) {
-        // Reset to initial state
+        // Reset to initial state if no valid data
         *num_state = NAN;
         *den_state = NAN;
         return;
     }
-    // Reconstruct EMA state from the last valid EMA value
-    // EMA formula: ema[i] = (num[i] / den[i])
-    // where num[i] = current + factor * num[i-1], den[i] = 1 + factor * den[i-1]
-    // We need to work backwards from the stored EMA value
-    double alpha = 2.0 / (span + 1.0);
-    double factor = 1.0 - alpha;
-    double last_ema = output[last_idx];
-    double last_input = input[last_idx];
+    // For the standard recursive EMA: ema[i] = alpha*x[i] + (1-alpha)*ema[i-1]
+    // The state we maintain in num_state is simply the last EMA value.
+    // So restoring state is trivial: just load the last computed EMA value.
     
-    // Reverse the EMA calculation to get the state
-    // ema = num / den, where num = input + factor * prev_num, den = 1 + factor * prev_den
-    // We can approximate by using the last EMA value and input
-    // For a more accurate reconstruction, we'd need to look at more history
-    // But for now, we'll use a simplified approach: reset if we can't accurately reconstruct
-    if (last_idx > 0 && isfinite(output[last_idx - 1])) {
-        // We have previous EMA, can reconstruct state more accurately
-        double prev_ema = output[last_idx - 1];
-        // num = last_input + factor * prev_num
-        // den = 1 + factor * prev_den
-        // ema = num / den
-        // Solving: num = ema * den, and num = last_input + factor * prev_num
-        // This is complex, so we'll use a simpler approach:
-        // Estimate state from the EMA value itself
-        *num_state = last_ema;
-        *den_state = 1.0;
-        // Adjust to account for the recursive nature
-        // We approximate by scaling based on the factor
-        if (isfinite(prev_ema)) {
-            // More accurate: work backwards
-            double estimated_prev_num = prev_ema;
-            double estimated_prev_den = 1.0;
-            *num_state = last_input + factor * estimated_prev_num;
-            *den_state = 1.0 + factor * estimated_prev_den;
-        }
-    } else {
-        // Reset to current value
-        *num_state = last_input;
-        *den_state = 1.0;
-    }
+    *num_state = output[last_idx];
+    *den_state = 1.0; // Not used in recursive formula, but kept for consistency
 }
 
 static void pm_shift_left(PM_Module *module) {
@@ -259,34 +228,30 @@ static double pm_compute_std_sample(const double *data, size_t size) {
 
 static double pm_compute_ema(const double *input, double *output, size_t idx, int span,
                              double *num_state, double *den_state) {
+    // Use a more standard recursive formula with alpha = 2 / (span + 1)
+    // This aligns closer to standard EMA definitions where we don't use 'adjust=True' logic
+    // but rather a direct recursive update: ema[i] = alpha * x[i] + (1-alpha) * ema[i-1]
+    
     double alpha = 2.0 / (span + 1.0);
     double current = input[idx];
     
     // Initialize EMA if it's the first point or state is invalid
-    if (idx == 0 || !isfinite(*num_state) || !isfinite(*den_state)) {
-        *num_state = current;
-        *den_state = 1.0;
+    if (idx == 0 || !isfinite(*num_state)) {
+        *num_state = current; // Use num_state to store the previous EMA value directly
+        *den_state = 1.0;     // den_state is not strictly needed for this form, but keeping signature
         output[idx] = current;
         return current;
     }
     
-    // Use a simplified state update that matches pandas ewm(adjust=True) more closely
-    // pandas: y[i] = (x[i] + (1-alpha)*x[i-1] + (1-alpha)^2*x[i-2] + ...) / (1 + (1-alpha) + (1-alpha)^2 + ...)
-    // This is equivalent to:
-    // num[i] = x[i] + (1-alpha) * num[i-1]
-    // den[i] = 1 + (1-alpha) * den[i-1]
-    // y[i] = num[i] / den[i]
+    // Standard recursive EMA:
+    // ema_new = alpha * current + (1 - alpha) * ema_prev
+    double prev_ema = *num_state;
+    double new_ema = (alpha * current) + ((1.0 - alpha) * prev_ema);
     
-    double factor = 1.0 - alpha;
-    double num = current + factor * (*num_state);
-    double den = 1.0 + factor * (*den_state);
+    *num_state = new_ema;
+    output[idx] = new_ema;
     
-    *num_state = num;
-    *den_state = den;
-    
-    double value = den != 0.0 ? (num / den) : current;
-    output[idx] = value;
-    return value;
+    return new_ema;
 }
 
 static double pm_compute_rsi(const double *close, size_t size, int window) {
