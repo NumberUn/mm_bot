@@ -106,20 +106,41 @@ static void pm_free_series(double **series, size_t count) {
 
 static void pm_restore_ema_state(PM_Module *module, int span, double *num_state, double *den_state, 
                                   const double *input, const double *output, size_t last_idx) {
+    (void)module; // Suppress unused variable warning if module isn't used in macro
     (void)span;
     (void)input;
-    if (!module || last_idx == 0 || !isfinite(output[last_idx])) {
+    (void)output; // output is used below but keeping style consistent
+    if (last_idx == 0 || !isfinite(output[last_idx])) {
         // Reset to initial state if no valid data
         *num_state = NAN;
         *den_state = NAN;
         return;
     }
-    // For the standard recursive EMA: ema[i] = alpha*x[i] + (1-alpha)*ema[i-1]
-    // The state we maintain in num_state is simply the last EMA value.
-    // So restoring state is trivial: just load the last computed EMA value.
+    // For adjust=True, we CANNOT perfectly restore state from just the last output value
+    // because we need both the numerator and denominator sums.
+    // y[t] = num[t] / den[t]
+    // We only have y[t]. We don't know den[t] (which depends on the exact number of periods processed)
+    //
+    // However, since we are running in a continuous stream, we should NOT be "restoring" state
+    // from the array values. The state variables in PM_Module struct (ema_short_num, etc.)
+    // should ALREADY contain the correct num[t] and den[t] from the previous step!
+    //
+    // This function was only used in pm_shift_left to "fix" state after shifting arrays.
+    // But shifting arrays DOES NOT change the EMA state!
+    // So this function should actually do NOTHING if we trust the module state.
+    //
+    // BUT, if we are reloading or something weird happened, we might want a fallback.
+    // For now, I will leave this function EMPTY because calling it destroys the perfect state
+    // we accumulated.
+    //
+    // Wait, if I remove the calls in pm_shift_left, this function becomes dead code.
+    // I will effectively disable it here but I must also remove the calls or make them no-ops.
+    // Since I am keeping the function signature to minimize diff noise for now,
+    // I will make it do nothing.
     
-    *num_state = output[last_idx];
-    *den_state = 1.0; // Not used in recursive formula, but kept for consistency
+    // INTENTIONAL NO-OP: Trust the persistent state in the module struct.
+    // Do not overwrite it with approximations.
+    return;
 }
 
 static void pm_shift_left(PM_Module *module) {
@@ -228,30 +249,26 @@ static double pm_compute_std_sample(const double *data, size_t size) {
 
 static double pm_compute_ema(const double *input, double *output, size_t idx, int span,
                              double *num_state, double *den_state) {
-    // Use a more standard recursive formula with alpha = 2 / (span + 1)
-    // This aligns closer to standard EMA definitions where we don't use 'adjust=True' logic
-    // but rather a direct recursive update: ema[i] = alpha * x[i] + (1-alpha) * ema[i-1]
-    
     double alpha = 2.0 / (span + 1.0);
     double current = input[idx];
     
-    // Initialize EMA if it's the first point or state is invalid
-    if (idx == 0 || !isfinite(*num_state)) {
-        *num_state = current; // Use num_state to store the previous EMA value directly
-        *den_state = 1.0;     // den_state is not strictly needed for this form, but keeping signature
+    if (idx == 0 || !isfinite(*num_state) || !isfinite(*den_state)) {
+        *num_state = current;
+        *den_state = 1.0;
         output[idx] = current;
         return current;
     }
     
-    // Standard recursive EMA:
-    // ema_new = alpha * current + (1 - alpha) * ema_prev
-    double prev_ema = *num_state;
-    double new_ema = (alpha * current) + ((1.0 - alpha) * prev_ema);
+    double factor = 1.0 - alpha;
+    double num = current + factor * (*num_state);
+    double den = 1.0 + factor * (*den_state);
     
-    *num_state = new_ema;
-    output[idx] = new_ema;
+    *num_state = num;
+    *den_state = den;
     
-    return new_ema;
+    double value = den != 0.0 ? (num / den) : current;
+    output[idx] = value;
+    return value;
 }
 
 static double pm_compute_rsi(const double *close, size_t size, int window) {
