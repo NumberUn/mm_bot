@@ -339,9 +339,11 @@ class NativePredictionModule:
 
                 for column, value in df_row.items():
                     self.candles_df.at[self._last_index, column] = value
+            
             elif ts < self._last_index:
-                # Historical correction logic
-                # 1. Update Python DataFrame
+                # Historical correction logic (mismatched candle)
+                # 1. Update Python DataFrame at the historical timestamp
+                # We use a loop to update columns because .at[ts, col] is safe for single value updates
                 if ts in self.candles_df.index:
                     for column, value in df_row.items():
                         self.candles_df.at[ts, column] = value
@@ -352,6 +354,9 @@ class NativePredictionModule:
                     self.candles_df.sort_index(inplace=True)
                 
                 # 2. Trigger full reload of C module to ensure consistency
+                # The C module's state is now invalid because a past candle changed.
+                # We must rebuild it from the corrected history.
+                
                 # We load the last 'lookback_size' + buffer candles to ensure indicators are primed
                 reload_count = self.lookback_size * 2  # Load enough history for EMAs to stabilize
                 if len(self.candles_df) > reload_count:
@@ -362,6 +367,7 @@ class NativePredictionModule:
                 # Convert subset back to PM_Candle array
                 candles_to_load = []
                 for t, row in subset.iterrows():
+                    # Reconstruct Candle object from DataFrame row
                     c_data = Candle([
                         t,
                         row['open'],
@@ -379,20 +385,24 @@ class NativePredictionModule:
                     self._lib.pm_module_destroy(self._module)
                 self._module = self._lib.pm_module_create(ctypes.byref(self._config))
                 
-                c_array = (PM_Candle * len(candles_to_load))(*candles_to_load)
-                ok = self._lib.pm_module_batch_load(self._module, c_array, len(candles_to_load))
-                if not ok:
-                    raise RuntimeError("Failed to reload native module after correction")
+                if candles_to_load:
+                    c_array = (PM_Candle * len(candles_to_load))(*candles_to_load)
+                    ok = self._lib.pm_module_batch_load(self._module, c_array, len(candles_to_load))
+                    if not ok:
+                        raise RuntimeError("Failed to reload native module after correction")
                 
+                # Update last_index to the true last index of the dataframe (which should still be the same max timestamp)
+                self._last_index = self.candles_df.index[-1]
+
             else:
-                # Append new candle to C module
+                # Append new candle to C module (standard case: new timestamp > last_index)
                 ok = self._lib.pm_module_add_candle(self._module, ctypes.byref(pm_candle))
                 if not ok:
                     raise RuntimeError("Failed to add candle to native module")
 
                 new_row_df = pd.DataFrame([df_row], index=[ts])
                 self.candles_df = pd.concat([self.candles_df, new_row_df])
-            self._last_index = ts
+                self._last_index = ts
 
         if len(self.candles_df) > self.lookback_size + 10:
             self.candles_df = self.candles_df.iloc[-(self.lookback_size + 10) :]
