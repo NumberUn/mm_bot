@@ -632,7 +632,6 @@ class OKXClient:
                 if getattr(self.bot, 'simulator', False):
                     self.bot.simulator.simulate_candle(Candle(candle), 
                                                         self.bot.prediction, 
-                                                        self.bot.prediction_module.candles_df, 
                                                         len(self.bot.prediction_module.candles_df) - 1, 
                                                         live_mode=True)
             self.last_candle_update = int(candle[0])
