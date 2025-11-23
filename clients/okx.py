@@ -633,7 +633,8 @@ class OKXClient:
                     self.bot.simulator.simulate_candle(Candle(candle), 
                                                         self.bot.prediction, 
                                                         len(self.bot.prediction_module.candles_df) - 1, 
-                                                        live_mode=True)
+                                                        live_mode=True,
+                                                        df=self.bot.prediction_module.candles_df)
             self.last_candle_update = int(candle[0])
             
                 # self.print('NOT MATCH')

@@ -1151,7 +1151,7 @@ class MarketMakingSimulator:
 
         raise ValueError(f"Unsupported timestamp type: {type(value)}")
 
-    def simulate_candle(self, candle: Candle, prediction: PredictionResult, candle_index: int, live_mode: bool = False):
+    def simulate_candle(self, candle: Candle, prediction: PredictionResult, candle_index: int, live_mode: bool = False, df: pd.DataFrame = None):
         if live_mode:
             candle.open = float(candle.open)
             candle.high = float(candle.high)
@@ -1213,7 +1213,10 @@ class MarketMakingSimulator:
         #     # LAST MOVE FROM HIGH TO CLOSE (BIDS)
         #     # self.check_bids(candle.close, candle.timestamp)
         #     self.check_asks(candle.close, candle.timestamp, candle_index)
-        self.order_web_counter.update_market_indicators(candle_index=candle_index, current_price=candle.close)
+        if df is not None:
+            self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index)
+        else:
+            self.order_web_counter.update_market_indicators(candle_index=candle_index, current_price=candle.close)
         
         # Indicator-driven recalculation each candle (no regime) or on regime change
         # Indicator-only mode: recalc spreads/sizes and rebuild web EVERY candle
