@@ -458,7 +458,8 @@ static double pm_compute_returns_std(const double *close, size_t size, int windo
     if (!close || size < 2) {
         return 0.0;
     }
-    size_t start_idx = (size > (size_t)window) ? (size - window) : 1;
+    // Adjust start_idx to match Python's behavior (window - 1 returns)
+    size_t start_idx = (size > (size_t)window) ? (size - window + 1) : 1;
     if (start_idx == 0) {
         start_idx = 1;
     }
@@ -1033,8 +1034,13 @@ static void pm_calculate_price_targets(PM_Module *module, size_t idx,
                                        double *atr_upper, double *atr_lower) {
     const double *close = module->series[SERIES_CLOSE];
     double current_price = close[idx];
-    *support = module->series[SERIES_SUPPORT_LONG][idx];
-    *resistance = module->series[SERIES_RESISTANCE_LONG][idx];
+    
+    // Use min/max of the computed support/resistance series over the long window
+    // This effectively looks back roughly 2 * long_window
+    size_t size = idx + 1;
+    *support = pm_compute_min(module->series[SERIES_SUPPORT_LONG], size, module->cfg.long_window);
+    *resistance = pm_compute_max(module->series[SERIES_RESISTANCE_LONG], size, module->cfg.long_window);
+
     *bb_upper = module->series[SERIES_BB_UPPER_LONG][idx];
     *bb_lower = module->series[SERIES_BB_LOWER_LONG][idx];
 
