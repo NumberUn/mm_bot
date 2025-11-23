@@ -72,14 +72,6 @@ struct PM_Module {
     size_t size;
     int updates_since_trim;
     double *series[SERIES_COUNT];
-    double ema_short_num;
-    double ema_short_den;
-    double ema_medium_num;
-    double ema_medium_den;
-    double ema_long_num;
-    double ema_long_den;
-    double macd_signal_num;
-    double macd_signal_den;
     PM_TrendComponents last_components;
 };
 
@@ -116,15 +108,6 @@ static void pm_shift_left(PM_Module *module) {
             }
         }
         module->size = 0;
-        // Reset all EMA states
-        module->ema_short_num = NAN;
-        module->ema_short_den = NAN;
-        module->ema_medium_num = NAN;
-        module->ema_medium_den = NAN;
-        module->ema_long_num = NAN;
-        module->ema_long_den = NAN;
-        module->macd_signal_num = NAN;
-        module->macd_signal_den = NAN;
         return;
     }
     size_t bytes = (n - 1) * sizeof(double);
@@ -136,38 +119,7 @@ static void pm_shift_left(PM_Module *module) {
         }
     }
     module->size = n - 1;
-    
-    // Restore EMA state variables from the stored EMA values after shift
-    // This is critical: the state variables must match the actual data after shifting
-    size_t last_idx = module->size - 1;
-    if (last_idx > 0) {
-        /* 
-           CRITICAL FIX: Do NOT restore EMA state from array values here!
-           The EMA state (num/den accumulators) stored in the module struct is already
-           correct and corresponds to the *latest* processed candle (which is now at
-           position `size-1` before shift, or effectively the "prev" state for the next new candle).
-           
-           Shifting the history buffer (series arrays) moves the past data window,
-           but the recursive EMA state is a summary of ALL past data and does not
-           change just because we discard the oldest point from the view buffer.
-           
-           Calling pm_restore_ema_state here was incorrectly resetting the high-precision
-           accumulators to an approximation, destroying the `adjust=True` denominator.
-        */
-        
-        // pm_restore_ema_state calls removed to preserve persistent state.
-        
-    } else {
-        // Reset all EMA states if no data left
-        module->ema_short_num = NAN;
-        module->ema_short_den = NAN;
-        module->ema_medium_num = NAN;
-        module->ema_medium_den = NAN;
-        module->ema_long_num = NAN;
-        module->ema_long_den = NAN;
-        module->macd_signal_num = NAN;
-        module->macd_signal_den = NAN;
-    }
+    // No state to restore, series array holds state
 }
 
 static inline size_t pm_min_size(size_t a, size_t b) {
@@ -211,28 +163,29 @@ static double pm_compute_std_sample(const double *data, size_t size) {
     return sqrt(variance);
 }
 
-static double pm_compute_ema(const double *input, double *output, size_t idx, int span,
-                             double *num_state, double *den_state) {
+static double pm_compute_ema(const double *input, double *output, size_t idx, int span) {
     double alpha = 2.0 / (span + 1.0);
     double current = input[idx];
     
-    if (idx == 0 || !isfinite(*num_state) || !isfinite(*den_state)) {
-        *num_state = current;
-        *den_state = 1.0;
+    // If first point or no previous history
+    if (idx == 0) {
         output[idx] = current;
         return current;
     }
     
-    double factor = 1.0 - alpha;
-    double num = current + factor * (*num_state);
-    double den = 1.0 + factor * (*den_state);
+    // Look back at previous EMA value
+    double prev_ema = output[idx - 1];
     
-    *num_state = num;
-    *den_state = den;
+    // If previous value is invalid (e.g. gap), fallback to current
+    if (!isfinite(prev_ema)) {
+        output[idx] = current;
+        return current;
+    }
     
-    double value = den != 0.0 ? (num / den) : current;
-    output[idx] = value;
-    return value;
+    // Standard recursive EMA: ema[i] = alpha * x[i] + (1-alpha) * ema[i-1]
+    double new_ema = (alpha * current) + ((1.0 - alpha) * prev_ema);
+    output[idx] = new_ema;
+    return new_ema;
 }
 
 static double pm_compute_rsi(const double *close, size_t size, int window) {
@@ -593,12 +546,12 @@ static void pm_compute_indicators_for_index(PM_Module *module, size_t idx) {
     module->series[SERIES_SMA_MEDIUM][idx] = pm_compute_sma(close, size, cfg->medium_window);
     module->series[SERIES_SMA_LONG][idx] = pm_compute_sma(close, size, cfg->long_window);
 
-    pm_compute_ema(close, ema_short, idx, cfg->short_window, &module->ema_short_num, &module->ema_short_den);
-    pm_compute_ema(close, ema_medium, idx, cfg->medium_window, &module->ema_medium_num, &module->ema_medium_den);
-    pm_compute_ema(close, ema_long, idx, cfg->long_window, &module->ema_long_num, &module->ema_long_den);
+    pm_compute_ema(close, ema_short, idx, cfg->short_window);
+    pm_compute_ema(close, ema_medium, idx, cfg->medium_window);
+    pm_compute_ema(close, ema_long, idx, cfg->long_window);
 
     macd[idx] = ema_medium[idx] - ema_long[idx];
-    pm_compute_ema(macd, macd_signal, idx, cfg->macd_signal_window, &module->macd_signal_num, &module->macd_signal_den);
+    pm_compute_ema(macd, macd_signal, idx, cfg->macd_signal_window);
     macd_hist[idx] = macd[idx] - macd_signal[idx];
 
     rsi_short[idx] = pm_compute_rsi(close, size, cfg->short_window);
@@ -1044,14 +997,6 @@ PM_Module *pm_module_create(const PM_ModuleConfig *config) {
             return NULL;
         }
     }
-    module->ema_short_num = NAN;
-    module->ema_short_den = NAN;
-    module->ema_medium_num = NAN;
-    module->ema_medium_den = NAN;
-    module->ema_long_num = NAN;
-    module->ema_long_den = NAN;
-    module->macd_signal_num = NAN;
-    module->macd_signal_den = NAN;
     memset(&module->last_components, 0, sizeof(PM_TrendComponents));
     return module;
 }
@@ -1107,16 +1052,35 @@ int pm_module_add_candle(PM_Module *module, const PM_Candle *candle) {
     return 1;
 }
 
-int pm_module_update_last_candle(PM_Module *module, const PM_Candle *candle) {
+int pm_module_update_candle(PM_Module *module, const PM_Candle *candle) {
     if (!module || !candle) {
         return 0;
     }
-    if (module->size == 0) {
+    
+    // Check if we already have this timestamp
+    size_t idx = module->size; // Default: append
+    int found = 0;
+    
+    // Search backwards as updates are likely recent
+    for (size_t i = module->size; i > 0; --i) {
+        if (module->series[SERIES_TIMESTAMP][i-1] == candle->timestamp_ms) {
+            idx = i - 1;
+            found = 1;
+            break;
+        }
+    }
+    
+    // If timestamp is older than our oldest record, ignore (or handle reload if needed, but C module assumes window is managed)
+    if (!found && module->size > 0 && candle->timestamp_ms < module->series[SERIES_TIMESTAMP][0]) {
+        return 0; // Too old
+    }
+    
+    if (!found) {
+        // Append mode
         return pm_module_add_candle(module, candle);
     }
-    size_t idx = module->size - 1;
-    // Update the last candle in place
-    module->series[SERIES_TIMESTAMP][idx] = candle->timestamp_ms;
+    
+    // Update mode: update raw data at idx
     module->series[SERIES_OPEN][idx] = candle->open;
     module->series[SERIES_HIGH][idx] = candle->high;
     module->series[SERIES_LOW][idx] = candle->low;
@@ -1124,67 +1088,13 @@ int pm_module_update_last_candle(PM_Module *module, const PM_Candle *candle) {
     module->series[SERIES_VOLUME][idx] = candle->volume;
     module->series[SERIES_VOLUME_COIN][idx] = candle->volume_coin;
     module->series[SERIES_VOLUME_USD][idx] = candle->volume_usd;
-
-    // Need to revert EMA state before recomputing?
-    // For recursive EMA: state depends on previous value.
-    // We don't store "previous state" explicitly separately, but we can re-derive it?
-    // No, the state variables (ema_short_num, etc.) currently hold the state *after* processing the last candle.
-    // If we update the last candle, we must roll back the state variables to their values *before* the last candle was processed.
-    // 
-    // For recursive EMA: S_t = alpha * x_t + (1-alpha) * S_{t-1}
-    // We have S_t stored in module->ema_short_num. We know x_t (the *old* last value).
-    // We can solve for S_{t-1}:
-    // S_{t-1} = (S_t - alpha * x_t) / (1 - alpha)
-    // This assumes infinite precision, but floating point might drift slightly.
-    // A better way: store S_{t-1} or recompute from scratch if needed?
-    // But recomputing from scratch is O(N).
-    //
-    // Actually, wait. `pm_compute_indicators_for_index` computes EMA using:
-    //   if (idx == 0 || !isfinite(*num_state)) { ... }
-    //   else { double prev_ema = *num_state; ... }
-    //
-    // Wait, `pm_compute_indicators_for_index` reads `*num_state` as the *previous* value?
-    // No! `pm_compute_ema` takes `num_state` as a pointer.
-    // And it UPDATES it: `*num_state = new_ema;`
-    // So `num_state` currently holds `S_t`.
-    // When `pm_compute_indicators_for_index` was called for `idx`, it effectively consumed `S_{t-1}` and produced `S_t`.
-    //
-    // If we call it AGAIN for `idx`, it will use the current `num_state` (which is `S_t`) as the "previous" value!
-    // So it will compute `S_{t+1}` logic but overwrite `output[idx]`.
-    // This double-counting is WRONG.
-    //
-    // To support `update_last_candle`, we MUST revert the state variables to `S_{t-1}` before re-running.
-    // How?
-    // We can look at the EMA array at `idx-1`. `output[idx-1]` IS `S_{t-1}`!
-    // (Assuming `idx > 0`).
-    // If `idx == 0`, `S_{t-1}` is conceptually undefined/init state.
     
-    if (idx > 0) {
-        // Revert EMA states using the stored values at idx-1
-        module->ema_short_num = module->series[SERIES_EMA_SHORT][idx - 1];
-        module->ema_medium_num = module->series[SERIES_EMA_MEDIUM][idx - 1];
-        module->ema_long_num = module->series[SERIES_EMA_LONG][idx - 1];
-        module->macd_signal_num = module->series[SERIES_MACD_SIGNAL][idx - 1];
-        // den_state is just 1.0 constant now, so safe to leave or reset
-        module->ema_short_den = 1.0;
-        module->ema_medium_den = 1.0;
-        module->ema_long_den = 1.0;
-        module->macd_signal_den = 1.0;
-    } else {
-        // Reset to init state
-        module->ema_short_num = NAN;
-        module->ema_medium_num = NAN;
-        module->ema_long_num = NAN;
-        module->macd_signal_num = NAN;
-        module->ema_short_den = NAN;
-        module->ema_medium_den = NAN;
-        module->ema_long_den = NAN;
-        module->macd_signal_den = NAN;
+    // Recompute indicators from idx to end
+    // Because indicators like EMA depend on [i-1], updating [idx] affects [idx], [idx+1], ...
+    for (size_t i = idx; i < module->size; ++i) {
+        pm_compute_indicators_for_index(module, i);
     }
-
-    pm_compute_indicators_for_index(module, idx);
     
-    // No size increment, just update
     return 1;
 }
 

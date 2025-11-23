@@ -89,7 +89,7 @@ int pm_module_is_ready(const PM_Module *module);
 
 int pm_module_batch_load(PM_Module *module, const PM_Candle *candles, size_t candle_count);
 int pm_module_add_candle(PM_Module *module, const PM_Candle *candle);
-int pm_module_update_last_candle(PM_Module *module, const PM_Candle *candle);
+int pm_module_update_candle(PM_Module *module, const PM_Candle *candle);
 
 PM_PredictionResult pm_module_predict_latest(PM_Module *module);
 int pm_module_get_trend_components(PM_Module *module, PM_TrendComponents *out_components);
