@@ -339,6 +339,51 @@ class NativePredictionModule:
 
                 for column, value in df_row.items():
                     self.candles_df.at[self._last_index, column] = value
+            elif ts < self._last_index:
+                # Historical correction logic
+                # 1. Update Python DataFrame
+                if ts in self.candles_df.index:
+                    for column, value in df_row.items():
+                        self.candles_df.at[ts, column] = value
+                else:
+                    # Insert new row and sort
+                    new_row_df = pd.DataFrame([df_row], index=[ts])
+                    self.candles_df = pd.concat([self.candles_df, new_row_df])
+                    self.candles_df.sort_index(inplace=True)
+                
+                # 2. Trigger full reload of C module to ensure consistency
+                # We load the last 'lookback_size' + buffer candles to ensure indicators are primed
+                reload_count = self.lookback_size * 2  # Load enough history for EMAs to stabilize
+                if len(self.candles_df) > reload_count:
+                    subset = self.candles_df.iloc[-reload_count:]
+                else:
+                    subset = self.candles_df
+                
+                # Convert subset back to PM_Candle array
+                candles_to_load = []
+                for t, row in subset.iterrows():
+                    c_data = Candle([
+                        t,
+                        row['open'],
+                        row['high'],
+                        row['low'],
+                        row['close'],
+                        row['volume'],
+                        row['volume_coin'],
+                        row['volume_usd']
+                    ])
+                    candles_to_load.append(_coerce_candle(c_data))
+                
+                # Destroy and recreate module
+                if self._module:
+                    self._lib.pm_module_destroy(self._module)
+                self._module = self._lib.pm_module_create(ctypes.byref(self._config))
+                
+                c_array = (PM_Candle * len(candles_to_load))(*candles_to_load)
+                ok = self._lib.pm_module_batch_load(self._module, c_array, len(candles_to_load))
+                if not ok:
+                    raise RuntimeError("Failed to reload native module after correction")
+                
             else:
                 # Append new candle to C module
                 ok = self._lib.pm_module_add_candle(self._module, ctypes.byref(pm_candle))
