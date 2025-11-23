@@ -386,22 +386,49 @@ class PredictionModule:
         indicators['sma_medium'] = compute_sma(medium_window)
         indicators['sma_long'] = compute_sma(long_window)
 
-        # Exponential moving averages - using original pandas ewm method
-        indicators['ema_short'] = close_series.ewm(span=short_window).mean().iloc[-1]
-        indicators['ema_medium'] = close_series.ewm(span=medium_window).mean().iloc[-1]
-        indicators['ema_long'] = close_series.ewm(span=long_window).mean().iloc[-1]
+        # Exponential moving averages - using manual recursive method to maintain infinite history
+        # This avoids "resetting" the EMA when the dataframe is trimmed (truncating early history)
+        
+        # Get previous EMA values (from the second to last row, which was the last row before this update)
+        # If dataframe was trimmed, this row still exists as long as max_rows >= 2
+        if len(df) > 1:
+            prev_row = df.iloc[-2]
+            prev_ema_short = prev_row.get('ema_short', np.nan)
+            prev_ema_medium = prev_row.get('ema_medium', np.nan)
+            prev_ema_long = prev_row.get('ema_long', np.nan)
+            prev_macd_signal = prev_row.get('macd_signal', np.nan)
+        else:
+            # Fallback for very first candle or if data is missing
+            prev_ema_short = np.nan
+            prev_ema_medium = np.nan
+            prev_ema_long = np.nan
+            prev_macd_signal = np.nan
+
+        current_price = close_series.iloc[-1]
+
+        def calculate_recursive_ema(current_val, prev_ema, span):
+            alpha = 2.0 / (span + 1.0)
+            if pd.isna(prev_ema):
+                # If no previous history, use current value (standard EMA initialization)
+                # Or try to use ewm() on the limited window if available, but manual init is cleaner for consistency
+                # Check if we can get a better seed from ewm on the current window?
+                # If prev_ema is NaN, it means we are at the start of the dataframe or it wasn't computed.
+                # Using ewm() on the full available series is safer for initialization.
+                return close_series.ewm(span=span, adjust=False).mean().iloc[-1]
+            else:
+                return (current_val * alpha) + (prev_ema * (1.0 - alpha))
+
+        indicators['ema_short'] = calculate_recursive_ema(current_price, prev_ema_short, short_window)
+        indicators['ema_medium'] = calculate_recursive_ema(current_price, prev_ema_medium, medium_window)
+        indicators['ema_long'] = calculate_recursive_ema(current_price, prev_ema_long, long_window)
 
         # MACD and signal
-        # Calculate full EMA series first (matching _add_technical_indicators method)
-        ema_medium_series = close_series.ewm(span=medium_window).mean()
-        ema_long_series = close_series.ewm(span=long_window).mean()
-        # Calculate MACD series from EMA series (same as _add_technical_indicators)
-        macd_series = ema_medium_series - ema_long_series
-        macd_value = macd_series.iloc[-1]
+        macd_value = indicators['ema_medium'] - indicators['ema_long']
         indicators['macd'] = macd_value
         
-        # Calculate MACD signal as EMA of MACD series (matching _add_technical_indicators method)
-        indicators['macd_signal'] = macd_series.ewm(span=macd_signal_window).mean().iloc[-1]
+        # Calculate MACD signal recursively
+        # Note: MACD signal is EMA of MACD line.
+        indicators['macd_signal'] = calculate_recursive_ema(macd_value, prev_macd_signal, macd_signal_window)
         indicators['macd_histogram'] = macd_value - indicators['macd_signal']
 
         # RSI values
