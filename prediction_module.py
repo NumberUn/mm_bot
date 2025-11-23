@@ -614,10 +614,10 @@ class PredictionModule:
             # self.print(f"volume: {candle.volume}")
             # self.print(f"volume_coin: {candle.volume_coin}")
             # self.print(f"volume_usd: {candle.volume_usd}")
+            time_start = time.time()
             self.extend_dataframe_with_candle(candle)
             # self._add_technical_indicators(self.candles_df)
             # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
-            time_start = time.time()
 
             result = self._predict_single_candle(len(self.candles_df) - 1)
 
@@ -627,8 +627,8 @@ class PredictionModule:
             if self.native_module:
                 try:
                     native_res = self.native_module.predict(candle)
-                    self.print(f"Native prediction C: {native_res}")
-                    self.print(f"Prediction PY: {result}\n")
+                    # self.print(f"Native prediction C: {native_res}")
+                    # self.print(f"Prediction PY: {result}\n")
                     self._compare_results(result, native_res)
                 except Exception as e:
                     self.print(f"Native prediction verification failed: {e}")
