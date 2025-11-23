@@ -104,45 +104,6 @@ static void pm_free_series(double **series, size_t count) {
     }
 }
 
-static void pm_restore_ema_state(PM_Module *module, int span, double *num_state, double *den_state, 
-                                  const double *input, const double *output, size_t last_idx) {
-    (void)module; // Suppress unused variable warning if module isn't used in macro
-    (void)span;
-    (void)input;
-    (void)output; // output is used below but keeping style consistent
-    if (last_idx == 0 || !isfinite(output[last_idx])) {
-        // Reset to initial state if no valid data
-        *num_state = NAN;
-        *den_state = NAN;
-        return;
-    }
-    // For adjust=True, we CANNOT perfectly restore state from just the last output value
-    // because we need both the numerator and denominator sums.
-    // y[t] = num[t] / den[t]
-    // We only have y[t]. We don't know den[t] (which depends on the exact number of periods processed)
-    //
-    // However, since we are running in a continuous stream, we should NOT be "restoring" state
-    // from the array values. The state variables in PM_Module struct (ema_short_num, etc.)
-    // should ALREADY contain the correct num[t] and den[t] from the previous step!
-    //
-    // This function was only used in pm_shift_left to "fix" state after shifting arrays.
-    // But shifting arrays DOES NOT change the EMA state!
-    // So this function should actually do NOTHING if we trust the module state.
-    //
-    // BUT, if we are reloading or something weird happened, we might want a fallback.
-    // For now, I will leave this function EMPTY because calling it destroys the perfect state
-    // we accumulated.
-    //
-    // Wait, if I remove the calls in pm_shift_left, this function becomes dead code.
-    // I will effectively disable it here but I must also remove the calls or make them no-ops.
-    // Since I am keeping the function signature to minimize diff noise for now,
-    // I will make it do nothing.
-    
-    // INTENTIONAL NO-OP: Trust the persistent state in the module struct.
-    // Do not overwrite it with approximations.
-    return;
-}
-
 static void pm_shift_left(PM_Module *module) {
     if (!module || module->size == 0) {
         return;
@@ -230,14 +191,20 @@ static double pm_compute_std_sample(const double *data, size_t size) {
     if (!data || size < 2) {
         return 0.0;
     }
+    // Use two-pass algorithm for better numerical stability
     double sum = 0.0;
-    double sum_sq = 0.0;
     for (size_t i = 0; i < size; ++i) {
-        double v = data[i];
-        sum += v;
-        sum_sq += v * v;
+        sum += data[i];
     }
-    double variance = (sum_sq - ((sum * sum) / (double)size)) / (double)(size - 1);
+    double mean = sum / (double)size;
+    
+    double sum_sq_diff = 0.0;
+    for (size_t i = 0; i < size; ++i) {
+        double diff = data[i] - mean;
+        sum_sq_diff += diff * diff;
+    }
+    
+    double variance = sum_sq_diff / (double)(size - 1);
     if (variance < 0.0) {
         variance = 0.0;
     }
