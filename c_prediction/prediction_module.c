@@ -1107,6 +1107,87 @@ int pm_module_add_candle(PM_Module *module, const PM_Candle *candle) {
     return 1;
 }
 
+int pm_module_update_last_candle(PM_Module *module, const PM_Candle *candle) {
+    if (!module || !candle) {
+        return 0;
+    }
+    if (module->size == 0) {
+        return pm_module_add_candle(module, candle);
+    }
+    size_t idx = module->size - 1;
+    // Update the last candle in place
+    module->series[SERIES_TIMESTAMP][idx] = candle->timestamp_ms;
+    module->series[SERIES_OPEN][idx] = candle->open;
+    module->series[SERIES_HIGH][idx] = candle->high;
+    module->series[SERIES_LOW][idx] = candle->low;
+    module->series[SERIES_CLOSE][idx] = candle->close;
+    module->series[SERIES_VOLUME][idx] = candle->volume;
+    module->series[SERIES_VOLUME_COIN][idx] = candle->volume_coin;
+    module->series[SERIES_VOLUME_USD][idx] = candle->volume_usd;
+
+    // Need to revert EMA state before recomputing?
+    // For recursive EMA: state depends on previous value.
+    // We don't store "previous state" explicitly separately, but we can re-derive it?
+    // No, the state variables (ema_short_num, etc.) currently hold the state *after* processing the last candle.
+    // If we update the last candle, we must roll back the state variables to their values *before* the last candle was processed.
+    // 
+    // For recursive EMA: S_t = alpha * x_t + (1-alpha) * S_{t-1}
+    // We have S_t stored in module->ema_short_num. We know x_t (the *old* last value).
+    // We can solve for S_{t-1}:
+    // S_{t-1} = (S_t - alpha * x_t) / (1 - alpha)
+    // This assumes infinite precision, but floating point might drift slightly.
+    // A better way: store S_{t-1} or recompute from scratch if needed?
+    // But recomputing from scratch is O(N).
+    //
+    // Actually, wait. `pm_compute_indicators_for_index` computes EMA using:
+    //   if (idx == 0 || !isfinite(*num_state)) { ... }
+    //   else { double prev_ema = *num_state; ... }
+    //
+    // Wait, `pm_compute_indicators_for_index` reads `*num_state` as the *previous* value?
+    // No! `pm_compute_ema` takes `num_state` as a pointer.
+    // And it UPDATES it: `*num_state = new_ema;`
+    // So `num_state` currently holds `S_t`.
+    // When `pm_compute_indicators_for_index` was called for `idx`, it effectively consumed `S_{t-1}` and produced `S_t`.
+    //
+    // If we call it AGAIN for `idx`, it will use the current `num_state` (which is `S_t`) as the "previous" value!
+    // So it will compute `S_{t+1}` logic but overwrite `output[idx]`.
+    // This double-counting is WRONG.
+    //
+    // To support `update_last_candle`, we MUST revert the state variables to `S_{t-1}` before re-running.
+    // How?
+    // We can look at the EMA array at `idx-1`. `output[idx-1]` IS `S_{t-1}`!
+    // (Assuming `idx > 0`).
+    // If `idx == 0`, `S_{t-1}` is conceptually undefined/init state.
+    
+    if (idx > 0) {
+        // Revert EMA states using the stored values at idx-1
+        module->ema_short_num = module->series[SERIES_EMA_SHORT][idx - 1];
+        module->ema_medium_num = module->series[SERIES_EMA_MEDIUM][idx - 1];
+        module->ema_long_num = module->series[SERIES_EMA_LONG][idx - 1];
+        module->macd_signal_num = module->series[SERIES_MACD_SIGNAL][idx - 1];
+        // den_state is just 1.0 constant now, so safe to leave or reset
+        module->ema_short_den = 1.0;
+        module->ema_medium_den = 1.0;
+        module->ema_long_den = 1.0;
+        module->macd_signal_den = 1.0;
+    } else {
+        // Reset to init state
+        module->ema_short_num = NAN;
+        module->ema_medium_num = NAN;
+        module->ema_long_num = NAN;
+        module->macd_signal_num = NAN;
+        module->ema_short_den = NAN;
+        module->ema_medium_den = NAN;
+        module->ema_long_den = NAN;
+        module->macd_signal_den = NAN;
+    }
+
+    pm_compute_indicators_for_index(module, idx);
+    
+    // No size increment, just update
+    return 1;
+}
+
 int pm_module_is_ready(const PM_Module *module) {
     if (!module) {
         return 0;

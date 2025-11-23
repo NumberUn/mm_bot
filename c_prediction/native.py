@@ -230,6 +230,14 @@ class NativePredictionModule:
         self._lib.pm_module_add_candle.argtypes = [ctypes.c_void_p, ctypes.POINTER(PM_Candle)]
         self._lib.pm_module_add_candle.restype = ctypes.c_int
 
+        # New function for updating last candle
+        try:
+            self._lib.pm_module_update_last_candle.argtypes = [ctypes.c_void_p, ctypes.POINTER(PM_Candle)]
+            self._lib.pm_module_update_last_candle.restype = ctypes.c_int
+        except AttributeError:
+            # Fallback if library not reloaded yet or using old version (shouldn't happen in this flow)
+            pass
+
         self._lib.pm_module_is_ready.argtypes = [ctypes.c_void_p]
         self._lib.pm_module_is_ready.restype = ctypes.c_int
 
@@ -322,14 +330,21 @@ class NativePredictionModule:
             self._last_index = ts
         else:
             pm_candle = _coerce_candle(new_candle)
-            ok = self._lib.pm_module_add_candle(self._module, ctypes.byref(pm_candle))
-            if not ok:
-                raise RuntimeError("Failed to add candle to native module")
-
+            
             if ts == self._last_index:
+                # Update C module last candle in-place
+                ok = self._lib.pm_module_update_last_candle(self._module, ctypes.byref(pm_candle))
+                if not ok:
+                    raise RuntimeError("Failed to update last candle in native module")
+
                 for column, value in df_row.items():
                     self.candles_df.at[self._last_index, column] = value
             else:
+                # Append new candle to C module
+                ok = self._lib.pm_module_add_candle(self._module, ctypes.byref(pm_candle))
+                if not ok:
+                    raise RuntimeError("Failed to add candle to native module")
+
                 new_row_df = pd.DataFrame([df_row], index=[ts])
                 self.candles_df = pd.concat([self.candles_df, new_row_df])
             self._last_index = ts
