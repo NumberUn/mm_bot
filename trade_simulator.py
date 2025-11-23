@@ -60,7 +60,7 @@ def optimize_df_dtypes(df: pd.DataFrame) -> pd.DataFrame:
 
 _PM = None
 
-def _init_prediction_worker(candles: list, config_path: str):
+def _init_prediction_worker(candles: list, computed_dataframe: pd.DataFrame, config_path: str, whole: bool = False):
     """Initializer to build a single PredictionModule per process."""
     global _PM
     try:
@@ -77,6 +77,8 @@ def _init_prediction_worker(candles: list, config_path: str):
     stub = _StubClient()
     mex = MarketExtremesCalculator(stub)
     _PM = PredictionModule(candles=candles, tests=True, extremes_calculator=mex)
+    if whole:
+        _PM.candles_df = computed_dataframe
 
 def compute_prediction_index(i: int):
     """Compute a single prediction using the process-global PredictionModule."""
@@ -607,7 +609,6 @@ class MarketMakingSimulator:
                             execution_price: float, 
                             execution_time: pd.Timestamp, 
                             candle_index: int, 
-                            df: pd.DataFrame, 
                             live_mode: bool = False):
         """Execute an order at the given price"""
         
@@ -745,7 +746,6 @@ class MarketMakingSimulator:
             # Calculate stop loss based on average entry price (2x ATR above avg entry)
         order.executed = True
         self.last_executed_order = order if order.order_subtype.startswith('limit') else None
-        self.order_web_counter.update_market_indicators(df, candle_index)
         # Remove executed order from active orders
         # self.orders = [o for o in self.orders if not o.executed]
         self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(order.order_side, 
@@ -1037,7 +1037,7 @@ class MarketMakingSimulator:
         print(f"Performance chart saved to: {save_path}")
         print(summary_text)
 
-    def check_asks(self, price, timestamp, candle_index, df, ask_spread, live_mode: bool = False):
+    def check_asks(self, price, timestamp, candle_index, live_mode: bool = False):
         # price = float(price) if isinstance(price, str) else price
         if self.algo_mode:
             self.check_triggers(price, timestamp, candle_index, live_mode)
@@ -1049,10 +1049,10 @@ class MarketMakingSimulator:
             #                 continue
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
-                self.execute_order(ask_order, execution_price, timestamp, candle_index, df, live_mode)
+                self.execute_order(ask_order, execution_price, timestamp, candle_index, live_mode)
         # self.check_top_pnl(price, timestamp, candle_index)
     
-    def check_bids(self, price, timestamp, candle_index, df, bid_spread, live_mode: bool = False):
+    def check_bids(self, price, timestamp, candle_index, live_mode: bool = False):
         # price = float(price) if isinstance(price, str) else price
         if self.algo_mode:
             self.check_triggers(price, timestamp, candle_index, live_mode)
@@ -1064,7 +1064,7 @@ class MarketMakingSimulator:
             #                 continue
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
-                self.execute_order(bid_order, execution_price, timestamp, candle_index, df, live_mode)
+                self.execute_order(bid_order, execution_price, timestamp, candle_index, live_mode)
         # self.check_top_pnl(price, timestamp, candle_index)
     
     def check_top_pnl(self, price: float, timestamp: pd.Timestamp, candle_index: int, live_mode: bool = False):
@@ -1151,7 +1151,7 @@ class MarketMakingSimulator:
 
         raise ValueError(f"Unsupported timestamp type: {type(value)}")
 
-    def simulate_candle(self, candle: Candle, prediction: PredictionResult, df: pd.DataFrame, candle_index: int, live_mode: bool = False):
+    def simulate_candle(self, candle: Candle, prediction: PredictionResult, candle_index: int, live_mode: bool = False):
         if live_mode:
             candle.open = float(candle.open)
             candle.high = float(candle.high)
@@ -1177,43 +1177,43 @@ class MarketMakingSimulator:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
             # self.check_asks(candle.high, candle.timestamp)
         
-            self.check_asks(candle.open, candle.timestamp, candle_index, df, ask_spread, live_mode)
-            self.check_bids(candle.open, candle.timestamp, candle_index, df, bid_spread, live_mode)
+            self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
+            self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
 
-            self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread, live_mode)
-            self.check_asks(candle.high, candle.timestamp, candle_index, df, ask_spread, live_mode)
+            self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             # self.check_bids(candle.low, candle.timestamp)
-            self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread, live_mode)
-            self.check_bids(candle.low, candle.timestamp, candle_index, df, bid_spread, live_mode)
+            self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
+            self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             # LAST MOVE FROM LOW TO CLOSE (ASKS)
             # self.check_asks(candle.close, candle.timestamp)
-            self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread, live_mode)
-            self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread, live_mode)
+            self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
         elif candle.open <= candle.close:
-            self.check_asks(candle.open, candle.timestamp, candle_index, df, ask_spread, live_mode)
-            self.check_bids(candle.open, candle.timestamp, candle_index, df, bid_spread, live_mode)
+            self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
+            self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
 
-            self.check_bids(candle.low, candle.timestamp, candle_index, df, bid_spread, live_mode)
-            self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread, live_mode)
+            self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             # self.check_bids(candle.low, candle.timestamp)
-            self.check_asks(candle.high, candle.timestamp, candle_index, df, ask_spread, live_mode)
-            self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread, live_mode)
+            self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
+            self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
             # LAST MOVE FROM LOW TO CLOSE (ASKS)
             # self.check_asks(candle.close, candle.timestamp)
-            self.check_bids(candle.close, candle.timestamp, candle_index, df, bid_spread, live_mode)
-            self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread, live_mode)
+            self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
         #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
         #     # self.check_bids(candle.low, candle.timestamp)
-        #     self.check_asks(candle.low, candle.timestamp, candle_index, df, ask_spread)
+        #     self.check_asks(candle.low, candle.timestamp, candle_index)
         #     # SECOND MOVE FROM LOW TO HIGH (ASKS)
         #     # self.check_asks(candle.high, candle.timestamp)
-        #     self.check_bids(candle.high, candle.timestamp, candle_index, df, bid_spread)
+        #     self.check_bids(candle.high, candle.timestamp, candle_index)
         #     # LAST MOVE FROM HIGH TO CLOSE (BIDS)
         #     # self.check_bids(candle.close, candle.timestamp)
-        #     self.check_asks(candle.close, candle.timestamp, candle_index, df, ask_spread)
-        self.order_web_counter.update_market_indicators(df, candle_index)
+        #     self.check_asks(candle.close, candle.timestamp, candle_index)
+        self.order_web_counter.update_market_indicators(candle_index=candle_index, current_price=candle.close)
         
         # Indicator-driven recalculation each candle (no regime) or on regime change
         # Indicator-only mode: recalc spreads/sizes and rebuild web EVERY candle
@@ -1614,15 +1614,13 @@ def _ranges_from_sorted_list(sorted_list):
     return ranges_local
 
 def compute_predictions(to_compute: list[int], 
-                        prediction_module: PredictionModule, 
-                        indices: list[int],
                         idx_to_ts: dict[int, int], 
                         cache_db: PredictionCacheDB, 
                         cache_db_path: str, 
                         meta: dict, 
-                        sim_candles: list[Candle],
                         lookback_size: int,
-                        historical_data: pd.DataFrame):
+                        historical_data: pd.DataFrame,
+                        computed_dataframe: pd.DataFrame):
     print(f"Computing {len(to_compute)} predictions")
     # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
     # choose chunk size to limit task overhead while keeping load balanced
@@ -1668,7 +1666,6 @@ def compute_predictions(to_compute: list[int],
             mp.set_start_method('fork', force=True)
         except RuntimeError:
             pass
-
     # Process each slice
     for slice_idx, (slice_start_ts, slice_end_ts) in enumerate(slices):
         print(f"Processing slice {slice_idx + 1}/{num_slices}: {slice_start_ts} to {slice_end_ts}")
@@ -1694,8 +1691,11 @@ def compute_predictions(to_compute: list[int],
         
         # Slice historical_data to get only the relevant portion
         mask = (historical_data.index >= slice_data_start_ts) & (historical_data.index <= slice_data_end_ts)
-        print(f"  Mask: {mask}")
+        mask_true_count = mask.sum()
+        mask_total = len(mask)
+        print(f"  Mask: {mask_true_count}/{mask_total} True values (range: {slice_data_start_ts} to {slice_data_end_ts})")
         slice_data = historical_data[mask].copy()
+        slice_data_computed = computed_dataframe[mask].copy()
         
         if len(slice_data) == 0:
             print(f"  WARNING: No data in slice range, skipping")
@@ -1747,7 +1747,8 @@ def compute_predictions(to_compute: list[int],
             # If there's a duplicate (shouldn't happen with proper data), keep the first one
         
         # Process this slice with the sliced data
-        chunk = max(10000, len(rel_to_compute) // max(1, sim_procs * 100))
+        # chunk = max(10000, len(rel_to_compute) // max(1, sim_procs * 100))
+        chunk = 86400 // sim_procs + 10
         # Split contiguous ranges and then further chunk large ranges
         contiguous = _ranges_from_sorted_list(rel_to_compute)
         ranges = []
@@ -1760,9 +1761,9 @@ def compute_predictions(to_compute: list[int],
         ctx = mp.get_context('fork') if is_linux else mp.get_context('spawn')
         with sqlite3.connect(cache_db_path) as conn:
             with ProcessPoolExecutor(max_workers=sim_procs, 
-                                    mp_context=ctx, 
-                                    initializer=_init_prediction_worker, 
-                                    initargs=(slice_candles, sys.argv[1])) as pool:
+                                     mp_context=ctx, 
+                                     initializer=_init_prediction_worker, 
+                                     initargs=(slice_candles, slice_data_computed, sys.argv[1], True)) as pool:
                 futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
                 for s, e, fut in futures:
                     try:
@@ -1957,125 +1958,6 @@ def get_cache_db_path() -> tuple[str, str]:
     cache_db_path = f"{cache_name}.db"
     return cache_db_path, tf_label
 
-def precompute_indicators_cache(historical_data: pd.DataFrame, 
-                                cache_db: PredictionCacheDB, 
-                                cache_db_path: str, 
-                                indices: list[int],
-                                long_w) -> None:
-    # Build idx->ts map for all indices we will simulate
-    idx_to_ts_ind = {}
-    for i in indices:
-        ts = historical_data.index[i]
-        ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
-        idx_to_ts_ind[i] = ts_ms
-    have_ind = set()
-    try:
-        have_ind = cache_db.existing_indicator_keys()
-    except Exception:
-        have_ind = set()
-    to_insert_ind = [i for i in indices if idx_to_ts_ind[i] not in have_ind]
-    if to_insert_ind:
-        rows_ind = []
-        # Compute minimal indicators directly on the historical df to save memory
-        df_ind = pd.DataFrame(index=historical_data.index)
-        df_ind['close'] = historical_data['close'].astype(np.float32)
-        df_ind['high'] = historical_data['high'].astype(np.float32)
-        df_ind['low'] = historical_data['low'].astype(np.float32)
-        # ATR long
-        high_low = (df_ind['high'] - df_ind['low']).astype(np.float32)
-        prev_close = df_ind['close'].shift(1)
-        high_close = (df_ind['high'] - prev_close).abs().astype(np.float32)
-        low_close = (df_ind['low'] - prev_close).abs().astype(np.float32)
-        true_range = np.maximum(high_low, np.maximum(high_close, low_close)).astype(np.float32)
-        df_ind['atr_long'] = true_range.rolling(window=long_w).mean().astype(np.float32)
-        # BB long
-        bb_mid = df_ind['close'].rolling(window=long_w).mean().astype(np.float32)
-        bb_std = df_ind['close'].rolling(window=long_w).std().astype(np.float32)
-        df_ind['bb_upper_long'] = (bb_mid + 2 * bb_std).astype(np.float32)
-        df_ind['bb_lower_long'] = (bb_mid - 2 * bb_std).astype(np.float32)
-        # Prepare wide-table columns for all numeric indicators
-        try:
-            numeric_cols = []
-            for col, dtype in df_ind.dtypes.items():
-                try:
-                    if pd.api.types.is_numeric_dtype(dtype):
-                        numeric_cols.append(col)
-                except Exception:
-                    # Fallback simple check
-                    if str(dtype) in ("float32", "float64", "int32", "int64"):
-                        numeric_cols.append(col)
-            # Ensure deterministic order
-            numeric_cols = [c for c in numeric_cols if c not in ("ts", "i")]
-            cache_db.ensure_indicators_all_table(numeric_cols)
-        except Exception:
-            numeric_cols = []
-        rows_all = []
-        for i in to_insert_ind:
-            ts_ms = idx_to_ts_ind[i]
-            row = df_ind.iloc[i]
-            atr_l = row.get('atr_long', None) if hasattr(row, 'get') else (row['atr_long'] if 'atr_long' in df_ind.columns else None)
-            bb_u_l = row.get('bb_upper_long', None) if hasattr(row, 'get') else (row['bb_upper_long'] if 'bb_upper_long' in df_ind.columns else None)
-            bb_l_l = row.get('bb_lower_long', None) if hasattr(row, 'get') else (row['bb_lower_long'] if 'bb_lower_long' in df_ind.columns else None)
-            # Build JSON payload with all indicator columns
-            payload_dict = {}
-            try:
-                for col in df_ind.columns:
-                    try:
-                        val = row[col]
-                    except Exception:
-                        continue
-                    # Normalize NaNs and numpy types to JSON-friendly
-                    if pd.isna(val):
-                        payload_dict[col] = None
-                    elif isinstance(val, (np.floating, float)):
-                        payload_dict[col] = float(val)
-                    elif isinstance(val, (np.integer, int)):
-                        payload_dict[col] = int(val)
-                    else:
-                        # Leave as-is for simple types; skip complex types
-                        try:
-                            float_val = float(val)
-                            if np.isfinite(float_val):
-                                payload_dict[col] = float_val
-                            else:
-                                payload_dict[col] = None
-                        except Exception:
-                            # Non-numeric types are not stored
-                            pass
-            except Exception:
-                payload_dict = {}
-            payload_json = None
-            try:
-                payload_json = json.dumps(payload_dict)
-            except Exception:
-                payload_json = None
-            rows_ind.append((ts_ms, i, float(atr_l) if atr_l is not None else None, bb_u_l, bb_l_l, payload_json))
-            # Build wide row for indicators_all
-            if numeric_cols:
-                values = []
-                for col in numeric_cols:
-                    try:
-                        val = row[col]
-                    except Exception:
-                        values.append(None)
-                        continue
-                    try:
-                        if pd.isna(val):
-                            values.append(None)
-                        elif isinstance(val, (np.floating, float)):
-                            values.append(float(val))
-                        elif isinstance(val, (np.integer, int)):
-                            values.append(int(val))
-                        else:
-                            values.append(float(val))
-                    except Exception:
-                        values.append(None)
-                rows_all.append((ts_ms, i, *values))
-        with sqlite3.connect(cache_db_path) as _conn_ind:
-            cache_db.insert_indicators(rows_ind, _conn_ind)
-            if numeric_cols and rows_all:
-                cache_db.insert_indicators_all(rows_all, numeric_cols, _conn_ind)
-        print(f"Saved/updated {len(rows_ind)} indicators to {cache_db_path}")
 
 def get_minimal_indicators_windows(timeframe: int, sec_mult: int) -> tuple[int, int]:
     if timeframe == 0:
@@ -2091,24 +1973,6 @@ def get_minimal_indicators_windows(timeframe: int, sec_mult: int) -> tuple[int, 
     lookback_size = max(long_w * 3, med_w * 2, macd_sig * 2, short_w, med_w, long_w)
     return lookback_size, long_w
 
-def add_minimal_indicators(historical_data: pd.DataFrame, long_w) -> None:
-    # Precompute minimal indicators once for simulation and caching
-    df_ind = pd.DataFrame(index=historical_data.index)
-    df_ind['close'] = historical_data['close'].astype(np.float32)
-    df_ind['high'] = historical_data['high'].astype(np.float32)
-    df_ind['low'] = historical_data['low'].astype(np.float32)
-    _hl = (df_ind['high'] - df_ind['low']).astype(np.float32)
-    _pc = df_ind['close'].shift(1)
-    _hc = (df_ind['high'] - _pc).abs().astype(np.float32)
-    _lc = (df_ind['low'] - _pc).abs().astype(np.float32)
-    _tr = np.maximum(_hl, np.maximum(_hc, _lc)).astype(np.float32)
-    df_ind.loc[:, 'atr_long'] = _tr.rolling(window=long_w).mean().astype(np.float32)
-    _bb_mid = df_ind['close'].rolling(window=long_w).mean().astype(np.float32)
-    _bb_std = df_ind['close'].rolling(window=long_w).std().astype(np.float32)
-    df_ind.loc[:, 'bb_upper_long'] = (_bb_mid + 2 * _bb_std).astype(np.float32)
-    df_ind.loc[:, 'bb_lower_long'] = (_bb_mid - 2 * _bb_std).astype(np.float32)
-    print(f"Indicators added")
-    return df_ind
 
 def build_sim_candles(historical_data: pd.DataFrame, lite_mode: bool) -> list[Candle]:
     sim_candles = None
@@ -2218,37 +2082,37 @@ def simulate_market_making(historical_data: pd.DataFrame,
         ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
         idx_to_ts[i] = ts_ms
     to_compute = [i for i in indices if idx_to_ts[i] not in have]
+    # print("TRADE SIMULATOR: Last 3 rows of whole dataframe:")
+    # print(computed_dataframe.tail(3).to_string())
+    # print("=" * 80)
     if not to_compute:
         print(f"All {len(indices)} predictions already cached in {cache_db_path}")
     else:
+        computed_dataframe = simulator.prediction_module.candles_df
         compute_predictions(to_compute, 
-                            prediction_module, 
-                            indices,
                             idx_to_ts, 
                             cache_db, 
                             cache_db_path, 
                             meta, 
-                            sim_candles,
                             lookback,
-                            historical_data)
+                            historical_data,
+                            computed_dataframe)
     # Indicators are now extracted per-slice from prediction module's dataframe (memory efficient)
     # Run simulation
-    df_ind = add_minimal_indicators(historical_data, long_w)
+    # df_ind = add_minimal_indicators(historical_data, long_w)
     return run_simulation(simulator, 
                         historical_data, 
                         total_rows, 
                         lookback, 
                         cache_db_path, 
-                        cache_db, 
-                        df_ind)
+                        cache_db)
 
 def run_simulation(simulator: MarketMakingSimulator, 
                    historical_data: pd.DataFrame, 
                    total_rows: int,
                    lookback_size: int,
                    cache_db_path: str,
-                   cache_db: PredictionCacheDB,
-                   df_ind: pd.DataFrame
+                   cache_db: PredictionCacheDB
                    ) -> None:
     tot_len = total_rows
     percents = []
@@ -2315,7 +2179,7 @@ def run_simulation(simulator: MarketMakingSimulator,
             ])
             # Pass minimal indicator df (df_ind) for update_market_indicators
             # prediction.trend_strength -= 0.01
-            simulator.simulate_candle(candle, prediction, df_ind, i)
+            simulator.simulate_candle(candle, prediction, i)
 
     # Plot performance visualization
     # Finalize with last close from historical data
@@ -2332,7 +2196,7 @@ def run_simulation(simulator: MarketMakingSimulator,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_160d.csv'
+    source_name = 'historical_1s_BTC_167d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     # df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -2345,11 +2209,12 @@ if __name__ == "__main__":
                                 order_subtype="limit", 
                                 price=96021.6, 
                                 size=0.0016)
+
     # last_executed_order = None
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=True,
+                                    lite_mode=False,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,
                                     last_executed_order=None) #last_executed_order)

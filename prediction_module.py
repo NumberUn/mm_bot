@@ -9,6 +9,7 @@ import inspect
 import math
 import time
 import traceback
+from c_prediction.native import NativePredictionModule
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -78,6 +79,37 @@ class PredictionModule:
             'atr': 0.5,
             'price_volatility': 0.5
         }
+        
+        # Initialize native module for verification
+        self.native_module = None
+        try:
+            # Reconstruct clean candles list from processed DataFrame to ensure identical data
+            clean_candles = []
+            for ts, row in self.candles_df.iterrows():
+                # Candle expects [timestamp, open, high, low, close, volume, volume_coin, volume_usd]
+                data = [
+                    ts,
+                    row['open'],
+                    row['high'],
+                    row['low'],
+                    row['close'],
+                    row['volume'],
+                    row['volume_coin'],
+                    row['volume_usd']
+                ]
+                clean_candles.append(Candle(data))
+
+            self.native_module = NativePredictionModule(
+                candles=clean_candles,
+                tests=tests,
+                extremes_calculator=extremes_calculator
+            )
+            self.print("Native prediction module initialized for verification.")
+        except Exception as e:
+            self.print(f"Failed to initialize native module: {e}")
+            if self.debug:
+                traceback.print_exc()
+
         self.updates_num = 0
 
     def print(self, *args, **kwargs):
@@ -587,6 +619,17 @@ class PredictionModule:
             # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
             # time_start = time.time()
             result = self._predict_single_candle(len(self.candles_df) - 1)
+            
+            # Native Verification
+            if self.native_module:
+                try:
+                    native_res = self.native_module.predict(candle)
+                    self._compare_results(result, native_res)
+                except Exception as e:
+                    self.print(f"Native prediction verification failed: {e}")
+                    if self.debug:
+                        traceback.print_exc()
+            
             # self.print(f"Predict single candle time: {time.time() - time_start}")
             # Store the prediction
             # self.last_prediction = result
@@ -701,6 +744,45 @@ class PredictionModule:
     def predict_latest(self) -> PredictionResult:
         """Get prediction using the current DataFrame (for real-time updates)"""
         return self.predict()  # No candle parameter = latest prediction
+
+    def _compare_results(self, py_res: PredictionResult, native_res: PredictionResult):
+        """Compare Python and Native prediction results and log discrepancies"""
+        if not py_res or not native_res:
+            return
+
+        diffs = []
+        
+        def check(name, v1, v2, tol=1e-5):
+            # Convert None to NaN for consistent comparison
+            f1 = float('nan') if v1 is None else float(v1)
+            f2 = float('nan') if v2 is None else float(v2)
+
+            # Both are NaN (or None) -> Match
+            if math.isnan(f1) and math.isnan(f2):
+                return
+            
+            # One is NaN, the other is not -> Mismatch
+            if math.isnan(f1) or math.isnan(f2):
+                diffs.append(f"{name}: Py={v1}, Native={v2}")
+                return
+                
+            # Both are numbers -> Compare with tolerance
+            if abs(f1 - f2) > tol:
+                diffs.append(f"{name}: Py={v1:.6f}, Native={v2:.6f}, Diff={f1-f2:.6f}")
+
+        check("volatility_score", py_res.volatility_score, native_res.volatility_score)
+        check("trend_strength", py_res.trend_strength, native_res.trend_strength)
+        check("resistance", py_res.resistance, native_res.resistance)
+        check("support", py_res.support, native_res.support)
+        check("bb_upper", py_res.bb_upper, native_res.bb_upper)
+        check("bb_lower", py_res.bb_lower, native_res.bb_lower)
+        check("atr_upper", py_res.atr_upper, native_res.atr_upper)
+        check("atr_lower", py_res.atr_lower, native_res.atr_lower)
+        
+        if diffs:
+            self.print(f"PREDICTION MISMATCH at {py_res.timestamp}:")
+            for d in diffs:
+                self.print(f"  {d}")
     
     def get_latest_candle(self) -> pd.Series:
         """Get the most recent candle as a pandas Series"""

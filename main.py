@@ -93,6 +93,15 @@ class MMBot:
         # except Exception as e:
         #     self.print(f"Prediction cache init failed: {e}")
 
+    def load_lookback_dataframe(self):
+        cache_path = self._cache_db_path()
+        with sqlite3.connect(cache_path) as conn:
+            pass
+
+    def update_lookback_dataframe(self):
+        cache_path = self._cache_db_path()
+        pass
+
     def run_modules(self):
         self.print(f"Running modules. {len(self.client.candles)=}")
         extremes_calc = MarketExtremesCalculator(self.client)
@@ -297,7 +306,7 @@ class MMBot:
             return [], []
         candle_index = len(df) - 1
         # time_start = time.time()
-        self.order_web_counter.update_market_indicators(df, candle_index)
+        self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index)
         # self.print(f"Update market indicators time: {time.time() - time_start}")
         # return
         # prediction = self.client.last_prediction

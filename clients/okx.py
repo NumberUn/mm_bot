@@ -81,7 +81,7 @@ class OKXClient:
                 fetched = None
                 while not fetched:
                     try:
-                        fetched = self.get_candles(self.timeframe, 0.2)
+                        fetched = self.get_candles(self.timeframe, 1)
                     except Exception as e:
                         self.print(f"Error getting candles: {e}")
                         time.sleep(1)
@@ -90,7 +90,7 @@ class OKXClient:
                 self.candles = candles
             self.print(f"Candles: {len(self.candles)}")
 
-            self.data_fetcher = DataFetcher(self, self.symbol, 0.2)
+            self.data_fetcher = DataFetcher(self, self.symbol, 1)
             # extremes_calc = MarketExtremesCalculator(self)
             # self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
             # self.print(f"Prediction module initialized")
@@ -1667,7 +1667,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=0.2)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=8)
     while True:
         time_start = time.time()
         # data = client.single_candle_request(candle_type='1s')
