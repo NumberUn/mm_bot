@@ -744,7 +744,7 @@ class MMBot:
         # Rebuild/expand web from shared logic using latest state
         df = self.prediction_module.candles_df
         if df is not None and not df.empty:
-            self.order_web_counter.update_market_indicators(df, len(df) - 1)
+            self.order_web_counter.update_market_indicators(df=df, candle_index=len(df) - 1)
         position_btc = float(self.client.get_position())
 
         self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(
