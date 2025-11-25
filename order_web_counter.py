@@ -63,6 +63,10 @@ class OrderWebCounter:
         self.volatile_gradient_factor = float(settings['VOLATILE_GRADIENT_FACTOR'])
         self.mm_gradient_factor = float(settings['MM_GRADIENT_FACTOR'])
         self.base_balance = float(settings['BASE_BALANCE'])
+        self.min_profit_spread = float(settings['MIN_PROFIT_SPREAD'])
+        self.trend_influence_low_treshold = float(settings['TREND_INFLUENCE_LOW_TRESHOLD'])
+        self.trend_influence_high_treshold = float(settings['TREND_INFLUENCE_HIGH_TRESHOLD'])
+        self.bb_bias_treshold = float(settings['BB_BIAS_TRESHOLD'])
             # Order management
         self.min_size = min_size
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
@@ -110,7 +114,7 @@ class OrderWebCounter:
         profit_spread = self.base_maker_fee * self.profit_multiplier 
         vol_boost = self.volatility_boost * min(4, volatility_score)
         base_spread = max(self.base_maker_fee, base_spread * vol_boost)
-        profit_spread = max(3 * self.base_maker_fee, profit_spread * vol_boost)
+        profit_spread = max(self.min_profit_spread * self.base_maker_fee, profit_spread * vol_boost)
         bid_spread = base_spread
         ask_spread = base_spread
 
@@ -119,19 +123,19 @@ class OrderWebCounter:
         abs_trend = min(1, abs(trend_strength))
         if trend_strength >= 0:
             # Uptrend: bids tighter, asks wider
-            bid_spread *= 1.0 - min(0.4, abs_trend * self.trend_spread_influence)
-            ask_spread *= 1.0 + min(0.8, abs_trend * self.trend_spread_influence)
+            bid_spread *= 1.0 - min(self.trend_influence_low_treshold, abs_trend * self.trend_spread_influence)
+            ask_spread *= 1.0 + min(self.trend_influence_high_treshold, abs_trend * self.trend_spread_influence)
         else:
             # Downtrend: asks tighter, bids wider
-            ask_spread *= 1.0 - min(0.4, abs_trend * self.trend_spread_influence)
-            bid_spread *= 1.0 + min(0.8, abs_trend * self.trend_spread_influence)
+            ask_spread *= 1.0 - min(self.trend_influence_low_treshold, abs_trend * self.trend_spread_influence)
+            bid_spread *= 1.0 + min(self.trend_influence_high_treshold, abs_trend * self.trend_spread_influence)
 
         # Bollinger position influence: near upper band widen asks, near lower widen bids
         bb_bias = (self.bb_position - 0.5) * 2.0  # [-1,1]
         if bb_bias >= 0:
-            ask_spread *= 1.0 + min(0.6, bb_bias * self.bb_spread_influence)
+            ask_spread *= 1.0 + min(self.bb_bias_treshold, bb_bias * self.bb_spread_influence)
         else:
-            bid_spread *= 1.0 + min(0.6, abs(bb_bias) * self.bb_spread_influence)
+            bid_spread *= 1.0 + min(self.bb_bias_treshold, abs(bb_bias) * self.bb_spread_influence)
 
         # Ensure take-profit covers round trip fees; scale with volatility for better RR
         # Risk management: cap exposure
