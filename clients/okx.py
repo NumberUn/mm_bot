@@ -81,7 +81,7 @@ class OKXClient:
                 fetched = None
                 while not fetched:
                     try:
-                        fetched = self.get_candles(self.timeframe, 1)
+                        fetched = self.get_candles(self.timeframe, 3)
                     except Exception as e:
                         self.print(f"Error getting candles: {e}")
                         time.sleep(1)
@@ -90,7 +90,7 @@ class OKXClient:
                 self.candles = candles
             self.print(f"Candles: {len(self.candles)}")
 
-            self.data_fetcher = DataFetcher(self, self.symbol, 1)
+            self.data_fetcher = DataFetcher(self, self.symbol, 3)
             # extremes_calc = MarketExtremesCalculator(self)
             # self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
             # self.print(f"Prediction module initialized")
