@@ -1160,7 +1160,7 @@ class OKXClient:
             candle_type = str(timeframe) + 'm'
             timeframe *= 60
         days_to_seconds = int(days * 24 * 60 * 60 * 1000)
-        now = int(int(time.time()) * 1000 + 60000)
+        now = int(int(time.time()) * 1000 + 600000)
         after = int(now - days_to_seconds)
         pause = 2 / 20
         step_in_seconds = int(timeframe * 1000 * 300)

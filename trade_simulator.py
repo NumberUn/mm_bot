@@ -60,7 +60,7 @@ def optimize_df_dtypes(df: pd.DataFrame) -> pd.DataFrame:
 
 _PM = None
 
-def _init_prediction_worker(candles: list, computed_dataframe: pd.DataFrame, config_path: str, whole: bool = False):
+def _init_prediction_worker(candles: list, config_path: str, whole: bool = False):
     """Initializer to build a single PredictionModule per process."""
     global _PM
     try:
@@ -77,8 +77,6 @@ def _init_prediction_worker(candles: list, computed_dataframe: pd.DataFrame, con
     stub = _StubClient()
     mex = MarketExtremesCalculator(stub)
     _PM = PredictionModule(candles=candles, tests=True, extremes_calculator=mex)
-    if whole:
-        _PM.candles_df = computed_dataframe
 
 def compute_prediction_index(i: int):
     """Compute a single prediction using the process-global PredictionModule."""
@@ -1689,6 +1687,7 @@ def compute_predictions(to_compute: list[int],
         # Calculate the data window needed (include lookback padding)
         # We need data from before slice_start_ts for lookback
         # Add some extra padding for safety
+        lookback_size = 86400 * 3
         slice_data_start_ts = slice_start_ts - pd.Timedelta(seconds=lookback_size)
         slice_data_end_ts = slice_end_ts
         
@@ -1698,7 +1697,7 @@ def compute_predictions(to_compute: list[int],
         mask_total = len(mask)
         print(f"  Mask: {mask_true_count}/{mask_total} True values (range: {slice_data_start_ts} to {slice_data_end_ts})")
         slice_data = historical_data[mask].copy()
-        slice_data_computed = computed_dataframe[mask].copy()
+        # slice_data_computed = computed_dataframe[mask].copy()
         
         if len(slice_data) == 0:
             print(f"  WARNING: No data in slice range, skipping")
@@ -1766,7 +1765,7 @@ def compute_predictions(to_compute: list[int],
             with ProcessPoolExecutor(max_workers=sim_procs, 
                                      mp_context=ctx, 
                                      initializer=_init_prediction_worker, 
-                                     initargs=(slice_candles, slice_data_computed, sys.argv[1], True)) as pool:
+                                     initargs=(slice_candles, sys.argv[1], True)) as pool:
                 futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
                 for s, e, fut in futures:
                     try:
@@ -2199,7 +2198,7 @@ def run_simulation(simulator: MarketMakingSimulator,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_167d.csv'
+    source_name = 'historical_1s_BTC_169d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     # df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -2217,7 +2216,7 @@ if __name__ == "__main__":
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=True,
+                                    lite_mode=False,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,
                                     last_executed_order=None) #last_executed_order)
