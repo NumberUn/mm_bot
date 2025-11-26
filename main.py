@@ -400,7 +400,7 @@ class MMBot:
         
         pause = 2 / 20
         step_in_ms = 300000
-        
+        after += step_in_ms
         # Collect all candles in memory first
         all_candles = []
         batch_count = 0
