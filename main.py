@@ -335,15 +335,35 @@ class MMBot:
                 # Gap at end (from last candle to now)
                 end_gap_seconds = (now - last_ts).total_seconds()
                 
-                if start_gap_seconds > 60 or end_gap_seconds > 60:
-                    # Fetch full 14 days to fill all gaps
-                    self.print(f"CSV has {existing_count} candles. Gaps: {start_gap_seconds/3600:.1f}h at start, {end_gap_seconds/3600:.1f}h at end. Fetching 14 days.")
-                    combined_df = self._fetch_candles_incremental(
-                        timeframe, 14, csv_path, max_candles,
-                        start_ms=target_start_ms, end_ms=now_ms
+                self.print(f"CSV has {existing_count} candles. Gaps: {start_gap_seconds/3600:.1f}h at start, {end_gap_seconds/3600:.1f}h at end")
+                
+                # Fetch only the gaps, not the whole 14 days
+                if start_gap_seconds > 60:
+                    # Fetch gap at start: from 14 days ago to first candle
+                    start_fetch_end = int(first_ts.timestamp() * 1000)
+                    days_to_fetch = start_gap_seconds / (24 * 60 * 60) + 0.1
+                    self.print(f"Fetching START gap: {days_to_fetch:.2f} days")
+                    self._fetch_candles_incremental(
+                        timeframe, days_to_fetch, csv_path, max_candles,
+                        start_ms=target_start_ms, end_ms=start_fetch_end
                     )
+                
+                if end_gap_seconds > 60:
+                    # Fetch gap at end: from last candle to now
+                    end_fetch_start = int(last_ts.timestamp() * 1000)
+                    days_to_fetch = end_gap_seconds / (24 * 60 * 60) + 0.1
+                    self.print(f"Fetching END gap: {days_to_fetch:.2f} days")
+                    self._fetch_candles_incremental(
+                        timeframe, days_to_fetch, csv_path, max_candles,
+                        start_ms=end_fetch_start, end_ms=now_ms
+                    )
+                
+                # Reload final result
+                if os.path.exists(csv_path):
+                    combined_df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+                    combined_df.index = pd.to_datetime(combined_df.index, errors='coerce')
+                    combined_df = combined_df[combined_df.index.notna()].sort_index()
                 else:
-                    self.print(f"CSV has {existing_count} candles, up to date")
                     combined_df = existing_df
             else:
                 # All data was older than 2 weeks, fetch fresh
