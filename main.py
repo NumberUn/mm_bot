@@ -482,6 +482,81 @@ class MMBot:
             return final_df.sort_index()
         return pd.DataFrame()
     
+    def _fetch_gap_candles(self, gap_start: pd.Timestamp, gap_end: pd.Timestamp) -> list:
+        """
+        Fetch candles to fill a gap between gap_start and gap_end.
+        Uses client._candles_request to fetch from API.
+        Returns list of Candle objects.
+        """
+        if not hasattr(self, 'client') or not self.client:
+            return []
+        
+        try:
+            timeframe = int(settings['TIMEFRAME'])
+            if timeframe >= 60:
+                candle_type = str(int(timeframe / 60)) + 'H'
+            elif timeframe == 0:
+                candle_type = '1s'
+            else:
+                candle_type = str(timeframe) + 'm'
+            
+            # Convert timestamps to milliseconds
+            start_ms = int(gap_start.timestamp() * 1000)
+            end_ms = int(gap_end.timestamp() * 1000)
+            
+            # Calculate how many candles we need
+            gap_seconds = (gap_end - gap_start).total_seconds()
+            timeframe_seconds = timeframe if timeframe > 0 else 1
+            expected_candles = int(gap_seconds / timeframe_seconds)
+            
+            if expected_candles > 1000:
+                # Too many candles, skip
+                self.print(f"Gap too large ({expected_candles} candles), skipping incremental fill")
+                return []
+            
+            # Fetch candles using _candles_request
+            # We need to fetch in batches of 300 (API limit)
+            gap_candles = []
+            after = start_ms
+            timeframe_seconds_ms = timeframe_seconds * 1000
+            max_iterations = 10  # Safety limit
+            
+            iteration = 0
+            while after < end_ms and iteration < max_iterations:
+                iteration += 1
+                
+                # Fetch one batch - _candles_request appends to the list
+                batch_candles = []
+                self.client._candles_request(batch_candles, candle_type, after)
+                
+                if not batch_candles:
+                    break
+                
+                # Filter candles within our gap range and add to gap_candles
+                for c in batch_candles:
+                    c_ts_ms = int(c.timestamp) if float(c.timestamp) > 1e12 else int(float(c.timestamp) * 1000)
+                    if start_ms < c_ts_ms < end_ms:
+                        gap_candles.append(c)
+                
+                # Move to next batch
+                last_ts = int(batch_candles[-1].timestamp) if float(batch_candles[-1].timestamp) > 1e12 else int(float(batch_candles[-1].timestamp) * 1000)
+                after = last_ts + timeframe_seconds_ms
+                
+                # Safety limit
+                if len(gap_candles) > 1000:
+                    break
+            
+            # Sort by timestamp (ascending)
+            gap_candles.sort(key=lambda c: int(c.timestamp) if float(c.timestamp) > 1e12 else int(float(c.timestamp) * 1000))
+            
+            return gap_candles
+            
+        except Exception as e:
+            self.print(f"Error fetching gap candles: {e}")
+            import traceback
+            traceback.print_exc()
+            return []
+    
     def append_candle_to_csv(self, candle: Candle):
         """
         Called on each candle update to append to CSV and maintain 2-week window.
@@ -548,10 +623,53 @@ class MMBot:
                         gap_seconds = (ts - last_ts).total_seconds()
                         
                         if gap_seconds > 1.0:
-                            # Gap detected - don't append, log warning
-                            self.print(f"Gap detected before appending: {gap_seconds:.1f}s between {last_ts} and {ts}. Skipping append.")
-                            # The gap will be detected and filled by check_csv_gaps() later
-                            return
+                            # Gap detected - immediately fill it
+                            self.print(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {ts}. Filling gap...")
+                            
+                            # Fetch missing candles for the gap
+                            gap_candles = self._fetch_gap_candles(last_ts, ts)
+                            
+                            if gap_candles:
+                                # Append gap candles incrementally to maintain indicator state
+                                for gap_candle in gap_candles:
+                                    # Append to CSV
+                                    gap_ts_raw = gap_candle.timestamp
+                                    try:
+                                        gap_ts_num = float(gap_ts_raw)
+                                        if gap_ts_num > 1e12:
+                                            gap_ts = pd.to_datetime(gap_ts_num, unit='ms')
+                                        elif gap_ts_num > 1e9:
+                                            gap_ts = pd.to_datetime(gap_ts_num, unit='s')
+                                        else:
+                                            gap_ts = pd.to_datetime(gap_ts_raw)
+                                    except (ValueError, TypeError):
+                                        gap_ts = pd.to_datetime(gap_ts_raw)
+                                    
+                                    gap_row = pd.DataFrame({
+                                        'open': [float(gap_candle.open)],
+                                        'high': [float(gap_candle.high)],
+                                        'low': [float(gap_candle.low)],
+                                        'close': [float(gap_candle.close)],
+                                        'volume': [float(gap_candle.volume)],
+                                        'volume_coin': [float(gap_candle.volume_coin)],
+                                        'volume_usd': [float(gap_candle.volume_usd)]
+                                    }, index=[gap_ts])
+                                    
+                                    if gap_ts not in df.index:
+                                        df = pd.concat([df, gap_row])
+                                        df = df.sort_index()
+                                        
+                                        # Update client candles and prediction module incrementally
+                                        if hasattr(self, 'client') and self.client:
+                                            self.client.candles.append(gap_candle)
+                                        
+                                        if hasattr(self, 'prediction_module') and self.prediction_module:
+                                            self.prediction_module.predict(gap_candle)
+                                
+                                self.print(f"Filled {len(gap_candles)} candles in gap")
+                            else:
+                                self.print(f"Warning: Could not fetch gap candles, skipping append")
+                                return
                     
                     # Append or update
                     if ts in df.index:
