@@ -214,57 +214,65 @@ class MMBot:
             return pd.to_datetime(ts_raw)
     
     def _save_candles_to_csv(self, candles: list, csv_path: str, max_candles: int) -> pd.DataFrame:
-        """Save candles to CSV, merging with existing data."""
-        # Load existing
-        existing_df = None
-        if os.path.exists(csv_path):
+        """Save candles to CSV, merging with existing data. Uses file locking."""
+        import fcntl
+        lock_path = csv_path + '.lock'
+        
+        with open(lock_path, 'w') as lock_file:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
             try:
-                existing_df = pd.read_csv(csv_path, index_col=0)
-                # Convert index to datetime, coercing errors to NaT
-                existing_df.index = pd.to_datetime(existing_df.index, errors='coerce')
-                # Remove rows with invalid timestamps
-                existing_df = existing_df[existing_df.index.notna()]
-                existing_df = existing_df.sort_index()
-            except Exception:
+                # Load existing
                 existing_df = None
-        
-        # Convert new candles to DataFrame
-        new_data = []
-        for c in candles:
-            ts = self._convert_candle_timestamp(c.timestamp)
-            new_data.append({
-                'timestamp': ts,
-                'open': c.open,
-                'high': c.high,
-                'low': c.low,
-                'close': c.close,
-                'volume': c.volume,
-                'volume_coin': c.volume_coin,
-                'volume_usd': c.volume_usd
-            })
-        
-        if not new_data:
-            return existing_df if existing_df is not None else pd.DataFrame()
-        
-        new_df = pd.DataFrame(new_data)
-        new_df = new_df.set_index('timestamp')
-        new_df = new_df.sort_index()
-        
-        # Merge with existing
-        if existing_df is not None and len(existing_df) > 0:
-            combined_df = pd.concat([existing_df, new_df])
-            combined_df = combined_df[~combined_df.index.duplicated(keep='last')]
-            combined_df = combined_df.sort_index()
-        else:
-            combined_df = new_df
-        
-        # Trim to max size
-        if len(combined_df) > max_candles:
-            combined_df = combined_df.iloc[-max_candles:]
-        
-        # Save
-        combined_df.to_csv(csv_path)
-        return combined_df
+                if os.path.exists(csv_path):
+                    try:
+                        existing_df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+                        # Convert index to datetime, coercing errors to NaT
+                        existing_df.index = pd.to_datetime(existing_df.index, errors='coerce')
+                        # Remove rows with invalid timestamps
+                        existing_df = existing_df[existing_df.index.notna()]
+                        existing_df = existing_df.sort_index()
+                    except Exception:
+                        existing_df = None
+                
+                # Convert new candles to DataFrame
+                new_data = []
+                for c in candles:
+                    ts = self._convert_candle_timestamp(c.timestamp)
+                    new_data.append({
+                        'timestamp': ts,
+                        'open': c.open,
+                        'high': c.high,
+                        'low': c.low,
+                        'close': c.close,
+                        'volume': c.volume,
+                        'volume_coin': c.volume_coin,
+                        'volume_usd': c.volume_usd
+                    })
+                
+                if not new_data:
+                    return existing_df if existing_df is not None else pd.DataFrame()
+                
+                new_df = pd.DataFrame(new_data)
+                new_df = new_df.set_index('timestamp')
+                new_df = new_df.sort_index()
+                
+                # Merge with existing
+                if existing_df is not None and len(existing_df) > 0:
+                    combined_df = pd.concat([existing_df, new_df])
+                    combined_df = combined_df[~combined_df.index.duplicated(keep='last')]
+                    combined_df = combined_df.sort_index()
+                else:
+                    combined_df = new_df
+                
+                # Trim to max size
+                if len(combined_df) > max_candles:
+                    combined_df = combined_df.iloc[-max_candles:]
+                
+                # Save
+                combined_df.to_csv(csv_path)
+                return combined_df
+            finally:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
     def update_historical_csv_from_api(self) -> pd.DataFrame:
         """
@@ -405,65 +413,75 @@ class MMBot:
         """
         Called on each candle update to append to CSV and maintain 2-week window.
         Pops oldest candle to maintain size.
+        Uses file locking to prevent race conditions.
         """
         csv_path = self._historical_csv_path()
+        lock_path = csv_path + '.lock'
         timeframe_seconds = int(settings['TIMEFRAME']) if int(settings['TIMEFRAME']) > 0 else 1
         two_weeks_seconds = 14 * 24 * 60 * 60
         max_candles = two_weeks_seconds // timeframe_seconds
         
+        import fcntl
+        
         try:
-            # Load existing
-            if os.path.exists(csv_path):
-                df = pd.read_csv(csv_path, index_col=0)
-                # Convert index to datetime, coercing errors to NaT
-                df.index = pd.to_datetime(df.index, errors='coerce')
-                # Remove rows with invalid timestamps
-                df = df[df.index.notna()]
-                df = df.sort_index()
-            else:
-                df = pd.DataFrame()
-            
-            # Create new row - handle timestamp that might be in milliseconds (int, float, or string)
-            ts_raw = candle.timestamp
-            try:
-                ts_num = float(ts_raw)
-                if ts_num > 1e12:
-                    # Timestamp is in milliseconds
-                    ts = pd.to_datetime(ts_num, unit='ms')
-                elif ts_num > 1e9:
-                    # Timestamp is in seconds
-                    ts = pd.to_datetime(ts_num, unit='s')
-                else:
-                    ts = pd.to_datetime(ts_raw)
-            except (ValueError, TypeError):
-                # It's a datetime string or object
-                ts = pd.to_datetime(ts_raw)
-            
-            new_row = pd.DataFrame({
-                'open': [candle.open],
-                'high': [candle.high],
-                'low': [candle.low],
-                'close': [candle.close],
-                'volume': [candle.volume],
-                'volume_coin': [candle.volume_coin],
-                'volume_usd': [candle.volume_usd]
-            }, index=[ts])
-            
-            # Append or update
-            if ts in df.index:
-                # Update existing candle
-                df.loc[ts] = new_row.iloc[0]
-            else:
-                # Append new candle
-                df = pd.concat([df, new_row])
-                df = df.sort_index()
-                
-                # Pop oldest if exceeded max
-                if len(df) > max_candles:
-                    df = df.iloc[1:]
-            
-            # Save
-            df.to_csv(csv_path)
+            # Use file locking to prevent race conditions
+            with open(lock_path, 'w') as lock_file:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+                try:
+                    # Load existing
+                    if os.path.exists(csv_path):
+                        df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+                        # Convert index to datetime, coercing errors to NaT
+                        df.index = pd.to_datetime(df.index, errors='coerce')
+                        # Remove rows with invalid timestamps
+                        df = df[df.index.notna()]
+                        df = df.sort_index()
+                    else:
+                        df = pd.DataFrame()
+                    
+                    # Create new row - handle timestamp that might be in milliseconds (int, float, or string)
+                    ts_raw = candle.timestamp
+                    try:
+                        ts_num = float(ts_raw)
+                        if ts_num > 1e12:
+                            # Timestamp is in milliseconds
+                            ts = pd.to_datetime(ts_num, unit='ms')
+                        elif ts_num > 1e9:
+                            # Timestamp is in seconds
+                            ts = pd.to_datetime(ts_num, unit='s')
+                        else:
+                            ts = pd.to_datetime(ts_raw)
+                    except (ValueError, TypeError):
+                        # It's a datetime string or object
+                        ts = pd.to_datetime(ts_raw)
+                    
+                    new_row = pd.DataFrame({
+                        'open': [candle.open],
+                        'high': [candle.high],
+                        'low': [candle.low],
+                        'close': [candle.close],
+                        'volume': [candle.volume],
+                        'volume_coin': [candle.volume_coin],
+                        'volume_usd': [candle.volume_usd]
+                    }, index=[ts])
+                    
+                    # Append or update
+                    if ts in df.index:
+                        # Update existing candle
+                        df.loc[ts] = new_row.iloc[0]
+                    else:
+                        # Append new candle
+                        df = pd.concat([df, new_row])
+                        df = df.sort_index()
+                        
+                        # Pop oldest if exceeded max
+                        if len(df) > max_candles:
+                            df = df.iloc[1:]
+                    
+                    # Save
+                    df.to_csv(csv_path)
+                finally:
+                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
             
         except Exception as e:
             self.print(f"Error appending candle to CSV: {e}")
@@ -473,21 +491,29 @@ class MMBot:
         Step 5: Check historical CSV for gaps.
         Returns list of (gap_start, gap_end) tuples.
         """
+        import fcntl
         csv_path = self._historical_csv_path()
+        lock_path = csv_path + '.lock'
+        
         if not os.path.exists(csv_path):
             return []
         
         try:
-            df = pd.read_csv(csv_path, index_col=0)
-            df.index = pd.to_datetime(df.index, errors='coerce')
-            df = df[df.index.notna()]
-            
-            # Remove duplicates first
-            duplicates_count = df.index.duplicated().sum()
-            if duplicates_count > 0:
-                self.print(f"Found {duplicates_count} duplicate timestamps in CSV, removing...")
-                df = df[~df.index.duplicated(keep='last')]
-                df.to_csv(csv_path)
+            with open(lock_path, 'w') as lock_file:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+                try:
+                    df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+                    df.index = pd.to_datetime(df.index, errors='coerce')
+                    df = df[df.index.notna()]
+                    
+                    # Remove duplicates first
+                    duplicates_count = df.index.duplicated().sum()
+                    if duplicates_count > 0:
+                        self.print(f"Found {duplicates_count} duplicate timestamps in CSV, removing...")
+                        df = df[~df.index.duplicated(keep='last')]
+                        df.to_csv(csv_path)
+                finally:
+                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
             
             if len(df) < 2:
                 return []
@@ -519,87 +545,96 @@ class MMBot:
         Step 6: Fill gaps in historical CSV by fetching from API.
         Only fills gaps smaller than 0.5 days.
         Returns True if gaps were filled successfully.
+        Uses file locking to prevent race conditions.
         """
+        import fcntl
+        
         if not gaps:
             return True
         
         csv_path = self._historical_csv_path()
+        lock_path = csv_path + '.lock'
         MAX_GAP_DAYS = 0.5  # Don't fetch gaps larger than this
         
         try:
-            df = pd.read_csv(csv_path, index_col=0)
-            df.index = pd.to_datetime(df.index, errors='coerce')
-            df = df[df.index.notna()]
-            df = df.sort_index()
-            
-            for gap_start, gap_end in gaps:
-                # Calculate days to fetch for this gap
-                gap_seconds = (gap_end - gap_start).total_seconds()
-                days_to_fetch = gap_seconds / (24 * 60 * 60) + 0.1
-                
-                # Skip gaps larger than 0.5 days
-                if days_to_fetch > MAX_GAP_DAYS:
-                    self.print(f"Skipping large gap: {gap_start} -> {gap_end} ({days_to_fetch:.2f} days > {MAX_GAP_DAYS} days)")
-                    continue
-                
-                self.print(f"Filling gap: {gap_start} -> {gap_end} ({days_to_fetch:.2f} days)")
-                
-                # Fetch candles for this period
-                # We need to fetch candles ending at gap_end
+            with open(lock_path, 'w') as lock_file:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
                 try:
-                    fetched = self.client.get_candles(int(settings['TIMEFRAME']), days_to_fetch)
-                    if fetched:
-                        # Convert to dataframe
-                        gap_data = []
-                        for c in fetched:
-                            # Handle timestamp that might be in milliseconds (int, float, or string)
-                            ts_raw = c.timestamp
-                            try:
-                                ts_num = float(ts_raw)
-                                if ts_num > 1e12:
-                                    ts = pd.to_datetime(ts_num, unit='ms')
-                                elif ts_num > 1e9:
-                                    ts = pd.to_datetime(ts_num, unit='s')
-                                else:
-                                    ts = pd.to_datetime(ts_raw)
-                            except (ValueError, TypeError):
-                                ts = pd.to_datetime(ts_raw)
-                            
-                            if gap_start < ts < gap_end:
-                                gap_data.append({
-                                    'timestamp': ts,
-                                    'open': c.open,
-                                    'high': c.high,
-                                    'low': c.low,
-                                    'close': c.close,
-                                    'volume': c.volume,
-                                    'volume_coin': c.volume_coin,
-                                    'volume_usd': c.volume_usd
-                                })
+                    df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+                    df.index = pd.to_datetime(df.index, errors='coerce')
+                    df = df[df.index.notna()]
+                    df = df.sort_index()
+                    
+                    for gap_start, gap_end in gaps:
+                        # Calculate days to fetch for this gap
+                        gap_seconds = (gap_end - gap_start).total_seconds()
+                        days_to_fetch = gap_seconds / (24 * 60 * 60) + 0.1
                         
-                        if gap_data:
-                            gap_df = pd.DataFrame(gap_data)
-                            gap_df = gap_df.set_index('timestamp')
-                            df = pd.concat([df, gap_df])
-                            df = df[~df.index.duplicated(keep='last')]
-                            df = df.sort_index()
-                            self.print(f"  Filled {len(gap_data)} candles")
-                except Exception as e:
-                    self.print(f"  Error filling gap: {e}")
-                    return False
-            
-            # Final duplicate check and cleanup
-            duplicates_before = len(df)
-            df = df[~df.index.duplicated(keep='last')]
-            df = df.sort_index()
-            duplicates_removed = duplicates_before - len(df)
-            if duplicates_removed > 0:
-                self.print(f"Removed {duplicates_removed} duplicate candles")
-            
-            # Save updated dataframe
-            df.to_csv(csv_path)
-            self.print(f"Saved updated CSV with {len(df)} candles")
-            return True
+                        # Skip gaps larger than 0.5 days
+                        if days_to_fetch > MAX_GAP_DAYS:
+                            self.print(f"Skipping large gap: {gap_start} -> {gap_end} ({days_to_fetch:.2f} days > {MAX_GAP_DAYS} days)")
+                            continue
+                        
+                        self.print(f"Filling gap: {gap_start} -> {gap_end} ({days_to_fetch:.2f} days)")
+                        
+                        # Fetch candles for this period
+                        # We need to fetch candles ending at gap_end
+                        try:
+                            fetched = self.client.get_candles(int(settings['TIMEFRAME']), days_to_fetch)
+                            if fetched:
+                                # Convert to dataframe
+                                gap_data = []
+                                for c in fetched:
+                                    # Handle timestamp that might be in milliseconds (int, float, or string)
+                                    ts_raw = c.timestamp
+                                    try:
+                                        ts_num = float(ts_raw)
+                                        if ts_num > 1e12:
+                                            ts = pd.to_datetime(ts_num, unit='ms')
+                                        elif ts_num > 1e9:
+                                            ts = pd.to_datetime(ts_num, unit='s')
+                                        else:
+                                            ts = pd.to_datetime(ts_raw)
+                                    except (ValueError, TypeError):
+                                        ts = pd.to_datetime(ts_raw)
+                                    
+                                    if gap_start < ts < gap_end:
+                                        gap_data.append({
+                                            'timestamp': ts,
+                                            'open': c.open,
+                                            'high': c.high,
+                                            'low': c.low,
+                                            'close': c.close,
+                                            'volume': c.volume,
+                                            'volume_coin': c.volume_coin,
+                                            'volume_usd': c.volume_usd
+                                        })
+                                
+                                if gap_data:
+                                    gap_df = pd.DataFrame(gap_data)
+                                    gap_df = gap_df.set_index('timestamp')
+                                    df = pd.concat([df, gap_df])
+                                    df = df[~df.index.duplicated(keep='last')]
+                                    df = df.sort_index()
+                                    self.print(f"  Filled {len(gap_data)} candles")
+                        except Exception as e:
+                            self.print(f"  Error filling gap: {e}")
+                            return False
+                    
+                    # Final duplicate check and cleanup
+                    duplicates_before = len(df)
+                    df = df[~df.index.duplicated(keep='last')]
+                    df = df.sort_index()
+                    duplicates_removed = duplicates_before - len(df)
+                    if duplicates_removed > 0:
+                        self.print(f"Removed {duplicates_removed} duplicate candles")
+                    
+                    # Save updated dataframe
+                    df.to_csv(csv_path)
+                    self.print(f"Saved updated CSV with {len(df)} candles")
+                    return True
+                finally:
+                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
             
         except Exception as e:
             self.print(f"Error filling CSV gaps: {e}")
