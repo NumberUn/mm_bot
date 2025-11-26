@@ -1989,9 +1989,35 @@ class MMBot:
         
         historical_df = self.update_historical_csv_from_api()
         
-        # Check if we have enough data
-        if historical_df is None or len(historical_df) < 14400:  # ~2 weeks at 1s timeframe
-            self.print(f"ERROR: Not enough historical data ({len(historical_df) if historical_df is not None else 0} candles). Need ~14 days.")
+        # If empty DataFrame returned, it means file was updated but we skipped reload for performance
+        # Check CSV file directly to verify we have enough data
+        csv_path = self._historical_csv_path()
+        if historical_df is None or (isinstance(historical_df, pd.DataFrame) and historical_df.empty):
+            if os.path.exists(csv_path):
+                try:
+                    # Quick check: count lines in CSV (fast, doesn't load data)
+                    import subprocess
+                    result = subprocess.run(['wc', '-l', csv_path], 
+                                          capture_output=True, text=True, timeout=2)
+                    if result.returncode == 0:
+                        line_count = int(result.stdout.split()[0]) - 1  # -1 for header
+                        if line_count < 14400:
+                            self.print(f"ERROR: Not enough historical data ({line_count} candles). Need ~14 days (14400 candles).")
+                            self.print("Please wait for data to be fetched or check API connection.")
+                            return
+                        # File has enough data, proceed (will load in next step)
+                    else:
+                        self.print("ERROR: Could not verify CSV file. Please check file.")
+                        return
+                except Exception as e:
+                    self.print(f"ERROR: Could not check CSV file: {e}")
+                    return
+            else:
+                self.print("ERROR: CSV file does not exist. Please wait for data to be fetched.")
+                return
+        elif historical_df is not None and len(historical_df) < 14400:
+            # DataFrame was returned but doesn't have enough data
+            self.print(f"ERROR: Not enough historical data ({len(historical_df)} candles). Need ~14 days (14400 candles).")
             self.print("Please wait for data to be fetched or check API connection.")
             return
         
