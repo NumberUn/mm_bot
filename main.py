@@ -46,10 +46,11 @@ class MMBot:
         
         # Step 1-2: Initialize historical data BEFORE creating client
         # This loads/updates the 2-week CSV and prepares candles
-        self._init_historical_data_early()
+        # self._init_historical_data_early()
+        self.client = OKXClient(config['OKX'], settings, self)
         
         # Pass preloaded candles to client to avoid fetching from API
-        self.client = OKXClient(config['OKX'], settings, self, candles=self.historical_candles)
+        # self.client = OKXClient(config['OKX'], settings, self, candles=self.historical_candles)
         # Initialize prediction module with extremes calculator
 
         # self.native_prediction_module = NativePredictionModule(
@@ -189,6 +190,19 @@ class MMBot:
             self.print(f"Historical CSV not found: {csv_path}")
             return pd.DataFrame()
         df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+        historical_candles = []
+        for _, row in df.iterrows():
+            ts_ms = int(row.name.timestamp() * 1000)
+            historical_candles.append(Candle([
+                                ts_ms,
+                                float(row['open']),
+                                float(row['high']),
+                                float(row['low']),
+                                float(row['close']),
+                                float(row.get('volume', 0)),
+                                float(row.get('volume_coin', 0)),
+                                float(row.get('volume_usd', 0))
+                            ]))
         df.index = pd.to_datetime(df.index, errors='coerce')
         df = df[df.index.notna()]
         if df.empty:
@@ -203,7 +217,7 @@ class MMBot:
         self.print("Last 3 rows DataFrame (oldest first):")
         self.print(df.tail(3).to_string())
         self.print("=" * 80)
-        return df
+        return df, historical_candles
     
     def _convert_candle_timestamp(self, candle: Candle) -> pd.Timestamp:
         ts_raw = candle.timestamp
@@ -350,14 +364,14 @@ class MMBot:
                                                           dataframe=dataframe)
         
         self.print("Checking for gaps in fetched data...")
-        gaps = self._check_gaps_in_dataframe(combined_df)
-        if gaps:
-            self.print(f"Found {len(gaps)} gaps during initialization, filling...")
-            # Fill gaps using the same logic as live updates
-            success, _ = self.fill_csv_gaps(gaps)
-            if success:
-                # Don't reload - too expensive. File is updated, that's enough.
-                self.print(f"Gaps filled in CSV (skipping reload for performance)")
+        # gaps = self._check_gaps_in_dataframe(combined_df)
+        # if gaps:
+        #     self.print(f"Found {len(gaps)} gaps during initialization, filling...")
+        #     # Fill gaps using the same logic as live updates
+        #     success, _ = self.fill_csv_gaps(gaps)
+        #     if success:
+        #         # Don't reload - too expensive. File is updated, that's enough.
+        #         self.print(f"Gaps filled in CSV (skipping reload for performance)")
         
         self.print(f"Total: {len(combined_df)} candles in {csv_path}")
         return combined_df
@@ -776,7 +790,7 @@ class MMBot:
         # Calculate indicators
         extremes_calc = MarketExtremesCalculator(self.client)
         self.prediction_module = PredictionModule(
-            candles=self.client.candles,
+            candles=historical_df,
             extremes_calculator=extremes_calc
         )
         
@@ -1681,7 +1695,7 @@ class MMBot:
         self.print("=== Fetching historical data BEFORE starting client ===")
         self.historical_data_ready = False  # Flag to prevent candle appending
         
-        historical_df = self.initialize_historical_data()
+        historical_df, historical_candles = self.initialize_historical_data()
         # Update client candles before starting
         # self.client.candles = self.historical_candles
         

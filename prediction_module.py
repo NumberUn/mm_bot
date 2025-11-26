@@ -18,7 +18,7 @@ settings = config['SETTINGS']
 class PredictionModule:
  
     
-    def __init__(self, candles: list[Candle], tests: bool = False, extremes_calculator=None):
+    def __init__(self, candles, tests: bool = False, extremes_calculator=None):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.debug = False
         self.timeframe = int(settings['TIMEFRAME'])  # 3-minute candles
@@ -118,25 +118,28 @@ class PredictionModule:
         line_number = inspect.getframeinfo(caller_frame).lineno
         print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
 
-    def get_start_candles_dataframe(self, candles: list[Candle]) -> pd.DataFrame:
+    def get_start_candles_dataframe(self, candles) -> pd.DataFrame:
         """Get candles and convert to pandas DataFrame with technical indicators"""
         if self.debug:
             self.print(f"get_start_candles_dataframe: received {len(candles)} candles")
         
-        data = []
-        for candle in candles:
-            data.append({
-                'timestamp': candle.timestamp,
-                'open': float(candle.open),
-                'high': float(candle.high),
-                'low': float(candle.low),
-                'close': float(candle.close),
-                'volume': float(candle.volume) if hasattr(candle, 'volume') else 0,
-                'volume_coin': float(candle.volume_coin) if hasattr(candle, 'volume_coin') else 0,
-                'volume_usd': float(candle.volume_usd) if hasattr(candle, 'volume_usd') else 0
-            })
-        
-        df = pd.DataFrame(data)
+        if isinstance(candles, pd.DataFrame):
+            df = candles
+        else:
+            data = []
+            for candle in candles:
+                data.append({
+                    'timestamp': candle.timestamp,
+                    'open': float(candle.open),
+                    'high': float(candle.high),
+                    'low': float(candle.low),
+                    'close': float(candle.close),
+                    'volume': float(candle.volume) if hasattr(candle, 'volume') else 0,
+                    'volume_coin': float(candle.volume_coin) if hasattr(candle, 'volume_coin') else 0,
+                    'volume_usd': float(candle.volume_usd) if hasattr(candle, 'volume_usd') else 0
+                })
+            
+            df = pd.DataFrame(data)
         if self.debug:
             self.print(f"get_start_candles_dataframe: created DataFrame with {len(df)} rows")
         
