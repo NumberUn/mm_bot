@@ -190,19 +190,18 @@ class MMBot:
             self.print(f"Historical CSV not found: {csv_path}")
             return pd.DataFrame()
         df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
-        historical_candles = []
-        for _, row in df.iterrows():
-            ts_ms = int(row.name.timestamp() * 1000)
-            historical_candles.append(Candle([
-                                ts_ms,
-                                float(row['open']),
-                                float(row['high']),
-                                float(row['low']),
-                                float(row['close']),
-                                float(row.get('volume', 0)),
-                                float(row.get('volume_coin', 0)),
-                                float(row.get('volume_usd', 0))
-                            ]))
+        # historical_candles = []
+        # for _, row in df.iterrows():
+        #     historical_candles.append(Candle([
+        #                         int(row.name),
+        #                         float(row['open']),
+        #                         float(row['high']),
+        #                         float(row['low']),
+        #                         float(row['close']),
+        #                         float(row.get('volume', 0)),
+        #                         float(row.get('volume_coin', 0)),
+        #                         float(row.get('volume_usd', 0))
+        #                     ]))
         df.index = pd.to_datetime(df.index, errors='coerce')
         df = df[df.index.notna()]
         if df.empty:
@@ -217,7 +216,7 @@ class MMBot:
         self.print("Last 3 rows DataFrame (oldest first):")
         self.print(df.tail(3).to_string())
         self.print("=" * 80)
-        return df, historical_candles
+        return df
     
     def _convert_candle_timestamp(self, candle: Candle) -> pd.Timestamp:
         ts_raw = candle.timestamp
