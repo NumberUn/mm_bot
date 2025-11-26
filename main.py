@@ -310,6 +310,7 @@ class MMBot:
         last_ts = self._get_last_candle_timestamp(csv_path)
         # Skip trimming on init - it's expensive. Trimming happens during append_candle_to_csv
         # which maintains the 2-week window automatically. Only check if first_ts is way too old.
+        combined_df = None
         if first_ts is not None and last_ts is not None and pd.notna(first_ts) and pd.notna(last_ts):
             # Calculate what we need to fetch
             # Gap at start (from 14 days ago to first candle)
