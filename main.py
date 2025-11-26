@@ -301,7 +301,6 @@ class MMBot:
         # OPTIMIZATION: Only read first and last rows to get timestamps, not entire file
         first_ts = None
         last_ts = None
-        existing_count = 0
         
                 # Read only first row (very fast - just 1 row)
         first_row = pd.read_csv(csv_path, nrows=1, index_col=0, on_bad_lines='skip')
@@ -318,26 +317,26 @@ class MMBot:
             # Gap at end (from last candle to now)
             end_gap_seconds = (now - last_ts).total_seconds()
             
-            self.print(f"CSV has ~{existing_count} candles. Gaps: {start_gap_seconds/3600:.1f}h at start, {end_gap_seconds/3600:.1f}h at end")
+            self.print(f"CSV has ~{len(dataframe)} candles. Gaps: {start_gap_seconds/3600:.1f}h at start, {end_gap_seconds/3600:.1f}h at end")
             
             # Fetch only the gaps, not the whole 14 days
-            if start_gap_seconds > 60:
+            if start_gap_seconds > 1000:
                 # Fetch gap at start: from 14 days ago to first candle
                 start_fetch_end = int(first_ts.timestamp() * 1000)
                 days_to_fetch = start_gap_seconds / (24 * 60 * 60) + 0.1
                 self.print(f"Fetching START gap: {days_to_fetch:.2f} days")
-                self._fetch_candles_incremental(
+                combined_df = self._fetch_candles_incremental(
                     timeframe, days_to_fetch, csv_path, max_candles,
                     start_ms=target_start_ms, end_ms=start_fetch_end,
                     dataframe=dataframe
                 )
             
-            if end_gap_seconds > 60:
+            if end_gap_seconds > 1000:
                 # Fetch gap at end: from last candle to now
                 end_fetch_start = int(last_ts.timestamp() * 1000)
                 days_to_fetch = end_gap_seconds / (24 * 60 * 60) + 0.1
                 self.print(f"Fetching END gap: {days_to_fetch:.2f} days")
-                self._fetch_candles_incremental(
+                combined_df = self._fetch_candles_incremental(
                     timeframe, days_to_fetch, csv_path, max_candles,
                     start_ms=end_fetch_start, end_ms=now_ms,
                     dataframe=dataframe
@@ -345,7 +344,6 @@ class MMBot:
             
             # Don't reload entire file - just return None and let caller handle it
             # The file is already updated with gaps filled
-            combined_df = None  # Signal that file was updated, no need to reload
         elif first_ts is None or last_ts is None or pd.isna(first_ts) or pd.isna(last_ts):
             # No valid data or all data was too old, fetch fresh
             if first_ts is None:
@@ -362,7 +360,6 @@ class MMBot:
                                                           start_ms=target_start_ms, end_ms=now_ms,
                                                           dataframe=dataframe)
         
-        self.print("Checking for gaps in fetched data...")
         # gaps = self._check_gaps_in_dataframe(combined_df)
         # if gaps:
         #     self.print(f"Found {len(gaps)} gaps during initialization, filling...")
@@ -371,7 +368,6 @@ class MMBot:
         #     if success:
         #         # Don't reload - too expensive. File is updated, that's enough.
         #         self.print(f"Gaps filled in CSV (skipping reload for performance)")
-        
         self.print(f"Total: {len(combined_df)} candles in {csv_path}")
         return combined_df
     
@@ -1694,7 +1690,7 @@ class MMBot:
         self.print("=== Fetching historical data BEFORE starting client ===")
         self.historical_data_ready = False  # Flag to prevent candle appending
         
-        historical_df, historical_candles = self.initialize_historical_data()
+        historical_df = self.initialize_historical_data()
         # Update client candles before starting
         # self.client.candles = self.historical_candles
         
