@@ -324,7 +324,7 @@ class MMBot:
             if start_gap_seconds > 0:
                 # Fetch gap at start: from 14 days ago to first candle
                 start_fetch_end = int(first_ts.timestamp() * 1000)
-                days_to_fetch = start_gap_seconds / (24 * 60 * 60) + 0.1
+                days_to_fetch = start_gap_seconds / (24 * 60 * 60) + 0.01
                 self.print(f"Fetching START gap: {days_to_fetch:.2f} days")
                 combined_df = self._fetch_candles_incremental(
                     timeframe, days_to_fetch, csv_path, max_candles,
@@ -335,7 +335,7 @@ class MMBot:
             if end_gap_seconds > 0:
                 # Fetch gap at end: from last candle to now
                 end_fetch_start = int(last_ts.timestamp() * 1000)
-                days_to_fetch = end_gap_seconds / (24 * 60 * 60) + 0.1
+                days_to_fetch = end_gap_seconds / (24 * 60 * 60) + 0.01
                 self.print(f"Fetching END gap: {days_to_fetch:.2f} days")
                 combined_df = self._fetch_candles_incremental(
                     timeframe, days_to_fetch, csv_path, max_candles,
@@ -419,6 +419,7 @@ class MMBot:
                     continue
             
             if batch_candles:
+                self.print(f"  Batch fetched {self._convert_candle_timestamp(batch_candles[0].timestamp)} - {self._convert_candle_timestamp(batch_candles[-1].timestamp)}")
                 all_candles.extend(batch_candles)
                 batch_count += 1
                 
