@@ -400,14 +400,13 @@ class MMBot:
         
         pause = 2 / 20
         step_in_ms = 300000
-        after += step_in_ms
         # Collect all candles in memory first
         all_candles = []
         batch_count = 0
         
         total_batches = int((target_end - after) / step_in_ms) + 1
         self.print(f"  Fetching from {pd.to_datetime(after, unit='ms')} to {pd.to_datetime(target_end, unit='ms')} (~{total_batches} batches)")
-        
+        after += step_in_ms
         for i in range(total_batches):
             # Fetch one batch
             batch_candles = []
