@@ -35,7 +35,13 @@ class MMBot:
         self.bid_orders = []
         self.ask_orders = []
         self.candles_count = int(settings['REPLACE_WEB_CANDLES'])
-        self.client = OKXClient(config['OKX'], settings, self)
+        
+        # Step 1-2: Initialize historical data BEFORE creating client
+        # This loads/updates the 2-week CSV and prepares candles
+        self._init_historical_data_early()
+        
+        # Pass preloaded candles to client to avoid fetching from API
+        self.client = OKXClient(config['OKX'], settings, self, candles=self.historical_candles)
         # Initialize prediction module with extremes calculator
 
         # self.native_prediction_module = NativePredictionModule(
@@ -93,22 +99,418 @@ class MMBot:
         # except Exception as e:
         #     self.print(f"Prediction cache init failed: {e}")
 
-    def load_lookback_dataframe(self):
-        cache_path = self._cache_db_path()
-        with sqlite3.connect(cache_path) as conn:
-            pass
-
-    def update_lookback_dataframe(self):
-        cache_path = self._cache_db_path()
-        pass
-
-    def run_modules(self):
-        self.print(f"Running modules. {len(self.client.candles)=}")
+    # =========================================================================
+    # HISTORICAL CANDLES CSV MANAGEMENT (2-week rolling window)
+    # =========================================================================
+    
+    def _init_historical_data_early(self):
+        """
+        Early initialization of historical data, called before OKXClient creation.
+        This runs without needing the client to exist yet.
+        """
+        print(f"{datetime.datetime.now()} main: === Early Historical Data Init ===")
+        
+        # We need a temporary client just to fetch candles if needed
+        # But first check if CSV exists and is recent enough
+        csv_path = self._historical_csv_path()
+        
+        self.historical_candles = []
+        
+        if os.path.exists(csv_path):
+            try:
+                df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+                df = df.sort_index()
+                
+                if len(df) > 0:
+                    last_ts = df.index[-1]
+                    now = pd.Timestamp.now()
+                    gap_seconds = (now - last_ts).total_seconds()
+                    
+                    print(f"{datetime.datetime.now()} main: CSV has {len(df)} candles, last: {last_ts}")
+                    print(f"{datetime.datetime.now()} main: Gap from last candle: {gap_seconds:.0f} seconds")
+                    
+                    # Load candles from CSV
+                    for ts, row in df.iterrows():
+                        self.historical_candles.append(Candle([
+                            ts,
+                            float(row['open']),
+                            float(row['high']),
+                            float(row['low']),
+                            float(row['close']),
+                            float(row.get('volume', 0)),
+                            float(row.get('volume_coin', 0)),
+                            float(row.get('volume_usd', 0))
+                        ]))
+                    
+                    print(f"{datetime.datetime.now()} main: Loaded {len(self.historical_candles)} candles from CSV")
+            except Exception as e:
+                print(f"{datetime.datetime.now()} main: Error loading CSV: {e}")
+        
+        if not self.historical_candles:
+            print(f"{datetime.datetime.now()} main: No historical candles - client will fetch from API")
+    
+    def _historical_csv_path(self) -> str:
+        """Get path to historical candles CSV file."""
+        coin = settings['COIN']
+        timeframe = settings['TIMEFRAME']
+        sec_mult = settings.get('SECONDARY_MULTIPLIER', '1')
+        return f"historical_candles_{coin}_{timeframe}s_secx{sec_mult}.csv"
+    
+    def check_historical_csv(self) -> tuple[pd.Timestamp | None, pd.Timestamp | None, int]:
+        """
+        Step 1: Check if historical CSV exists and get first/last candle timestamps.
+        Returns: (first_ts, last_ts, num_candles) or (None, None, 0) if file doesn't exist.
+        """
+        csv_path = self._historical_csv_path()
+        if not os.path.exists(csv_path):
+            self.print(f"Historical CSV not found: {csv_path}")
+            return None, None, 0
+        
+        try:
+            df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+            if df.empty:
+                self.print(f"Historical CSV is empty: {csv_path}")
+                return None, None, 0
+            
+            first_ts = df.index[0]
+            last_ts = df.index[-1]
+            num_candles = len(df)
+            self.print(f"Historical CSV: {num_candles} candles from {first_ts} to {last_ts}")
+            return first_ts, last_ts, num_candles
+        except Exception as e:
+            self.print(f"Error reading historical CSV: {e}")
+            return None, None, 0
+    
+    def update_historical_csv_from_api(self) -> pd.DataFrame:
+        """
+        Step 2: Update historical CSV with candles from API.
+        Fetches missing candles and keeps only last 2 weeks.
+        Returns the updated dataframe.
+        """
+        csv_path = self._historical_csv_path()
+        two_weeks_seconds = 14 * 24 * 60 * 60  # 14 days in seconds
+        timeframe_seconds = int(settings['TIMEFRAME']) if int(settings['TIMEFRAME']) > 0 else 1
+        max_candles = two_weeks_seconds // timeframe_seconds
+        
+        # Load existing data
+        existing_df = None
+        if os.path.exists(csv_path):
+            try:
+                existing_df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+                existing_df = existing_df.sort_index()
+            except Exception as e:
+                self.print(f"Error loading existing CSV: {e}")
+                existing_df = None
+        
+        # Determine how much to fetch
+        now = pd.Timestamp.now(tz='UTC').tz_localize(None)
+        
+        if existing_df is not None and len(existing_df) > 0:
+            last_ts = existing_df.index[-1]
+            # Fetch from last candle to now
+            time_gap = (now - last_ts).total_seconds()
+            days_to_fetch = min(time_gap / (24 * 60 * 60) + 0.1, 14)  # Add buffer, max 14 days
+            self.print(f"Updating CSV: last candle at {last_ts}, fetching {days_to_fetch:.2f} days")
+        else:
+            # Fetch full 2 weeks
+            days_to_fetch = 14
+            self.print(f"Creating new CSV: fetching {days_to_fetch} days")
+        
+        # Fetch candles from API
+        try:
+            new_candles = self.client.get_candles(int(settings['TIMEFRAME']), days_to_fetch)
+            if not new_candles:
+                self.print("No candles fetched from API")
+                return existing_df if existing_df is not None else pd.DataFrame()
+            
+            # Convert to DataFrame
+            new_data = []
+            for c in new_candles:
+                new_data.append({
+                    'timestamp': c.timestamp,
+                    'open': c.open,
+                    'high': c.high,
+                    'low': c.low,
+                    'close': c.close,
+                    'volume': c.volume,
+                    'volume_coin': c.volume_coin,
+                    'volume_usd': c.volume_usd
+                })
+            new_df = pd.DataFrame(new_data)
+            new_df['timestamp'] = pd.to_datetime(new_df['timestamp'])
+            new_df = new_df.set_index('timestamp')
+            new_df = new_df.sort_index()
+            
+            # Merge with existing
+            if existing_df is not None and len(existing_df) > 0:
+                combined_df = pd.concat([existing_df, new_df])
+                combined_df = combined_df[~combined_df.index.duplicated(keep='last')]
+                combined_df = combined_df.sort_index()
+            else:
+                combined_df = new_df
+            
+            # Keep only last 2 weeks worth of candles
+            if len(combined_df) > max_candles:
+                combined_df = combined_df.iloc[-max_candles:]
+                self.print(f"Trimmed to {max_candles} candles (2 weeks)")
+            
+            # Save to CSV
+            combined_df.to_csv(csv_path)
+            self.print(f"Saved {len(combined_df)} candles to {csv_path}")
+            
+            return combined_df
+            
+        except Exception as e:
+            self.print(f"Error fetching candles from API: {e}")
+            import traceback
+            traceback.print_exc()
+            return existing_df if existing_df is not None else pd.DataFrame()
+    
+    def append_candle_to_csv(self, candle: Candle):
+        """
+        Called on each candle update to append to CSV and maintain 2-week window.
+        Pops oldest candle to maintain size.
+        """
+        csv_path = self._historical_csv_path()
+        timeframe_seconds = int(settings['TIMEFRAME']) if int(settings['TIMEFRAME']) > 0 else 1
+        two_weeks_seconds = 14 * 24 * 60 * 60
+        max_candles = two_weeks_seconds // timeframe_seconds
+        
+        try:
+            # Load existing
+            if os.path.exists(csv_path):
+                df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+            else:
+                df = pd.DataFrame()
+            
+            # Create new row
+            ts = pd.to_datetime(candle.timestamp)
+            new_row = pd.DataFrame({
+                'open': [candle.open],
+                'high': [candle.high],
+                'low': [candle.low],
+                'close': [candle.close],
+                'volume': [candle.volume],
+                'volume_coin': [candle.volume_coin],
+                'volume_usd': [candle.volume_usd]
+            }, index=[ts])
+            
+            # Append or update
+            if ts in df.index:
+                # Update existing candle
+                df.loc[ts] = new_row.iloc[0]
+            else:
+                # Append new candle
+                df = pd.concat([df, new_row])
+                df = df.sort_index()
+                
+                # Pop oldest if exceeded max
+                if len(df) > max_candles:
+                    df = df.iloc[1:]
+            
+            # Save
+            df.to_csv(csv_path)
+            
+        except Exception as e:
+            self.print(f"Error appending candle to CSV: {e}")
+    
+    def check_csv_gaps(self) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+        """
+        Step 5: Check historical CSV for gaps.
+        Returns list of (gap_start, gap_end) tuples.
+        """
+        csv_path = self._historical_csv_path()
+        if not os.path.exists(csv_path):
+            return []
+        
+        try:
+            df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+            if len(df) < 2:
+                return []
+            
+            df = df.sort_index()
+            timeframe_seconds = int(settings['TIMEFRAME']) if int(settings['TIMEFRAME']) > 0 else 1
+            expected_gap = pd.Timedelta(seconds=timeframe_seconds)
+            tolerance = pd.Timedelta(seconds=timeframe_seconds * 0.5)  # 50% tolerance
+            
+            gaps = []
+            for i in range(len(df) - 1):
+                actual_gap = df.index[i + 1] - df.index[i]
+                if actual_gap > expected_gap + tolerance:
+                    gaps.append((df.index[i], df.index[i + 1]))
+            
+            if gaps:
+                self.print(f"Found {len(gaps)} gaps in historical CSV")
+                for start, end in gaps[:5]:  # Show first 5
+                    self.print(f"  Gap: {start} -> {end}")
+            
+            return gaps
+            
+        except Exception as e:
+            self.print(f"Error checking CSV gaps: {e}")
+            return []
+    
+    def fill_csv_gaps(self, gaps: list[tuple[pd.Timestamp, pd.Timestamp]]) -> bool:
+        """
+        Step 6: Fill gaps in historical CSV by fetching from API.
+        Returns True if gaps were filled successfully.
+        """
+        if not gaps:
+            return True
+        
+        csv_path = self._historical_csv_path()
+        
+        try:
+            df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+            df = df.sort_index()
+            
+            for gap_start, gap_end in gaps:
+                # Calculate days to fetch for this gap
+                gap_seconds = (gap_end - gap_start).total_seconds()
+                days_to_fetch = gap_seconds / (24 * 60 * 60) + 0.1
+                
+                self.print(f"Filling gap: {gap_start} -> {gap_end} ({days_to_fetch:.2f} days)")
+                
+                # Fetch candles for this period
+                # We need to fetch candles ending at gap_end
+                try:
+                    fetched = self.client.get_candles(int(settings['TIMEFRAME']), days_to_fetch)
+                    if fetched:
+                        # Convert to dataframe
+                        gap_data = []
+                        for c in fetched:
+                            ts = pd.to_datetime(c.timestamp)
+                            if gap_start < ts < gap_end:
+                                gap_data.append({
+                                    'timestamp': ts,
+                                    'open': c.open,
+                                    'high': c.high,
+                                    'low': c.low,
+                                    'close': c.close,
+                                    'volume': c.volume,
+                                    'volume_coin': c.volume_coin,
+                                    'volume_usd': c.volume_usd
+                                })
+                        
+                        if gap_data:
+                            gap_df = pd.DataFrame(gap_data)
+                            gap_df = gap_df.set_index('timestamp')
+                            df = pd.concat([df, gap_df])
+                            df = df[~df.index.duplicated(keep='last')]
+                            df = df.sort_index()
+                            self.print(f"  Filled {len(gap_data)} candles")
+                except Exception as e:
+                    self.print(f"  Error filling gap: {e}")
+                    return False
+            
+            # Save updated dataframe
+            df.to_csv(csv_path)
+            self.print(f"Saved updated CSV with {len(df)} candles")
+            return True
+            
+        except Exception as e:
+            self.print(f"Error filling CSV gaps: {e}")
+            return False
+    
+    def load_candles_from_csv(self) -> list[Candle]:
+        """Load candles from historical CSV file."""
+        csv_path = self._historical_csv_path()
+        if not os.path.exists(csv_path):
+            return []
+        
+        try:
+            df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+            df = df.sort_index()
+            
+            candles = []
+            for ts, row in df.iterrows():
+                candles.append(Candle([
+                    ts,
+                    float(row['open']),
+                    float(row['high']),
+                    float(row['low']),
+                    float(row['close']),
+                    float(row.get('volume', 0)),
+                    float(row.get('volume_coin', 0)),
+                    float(row.get('volume_usd', 0))
+                ]))
+            
+            return candles
+        except Exception as e:
+            self.print(f"Error loading candles from CSV: {e}")
+            return []
+    
+    def initialize_historical_data(self):
+        """
+        Main initialization function for historical data.
+        Called before run_modules().
+        Steps 1-2: Check CSV, update from API.
+        """
+        self.print("=== Initializing Historical Data ===")
+        
+        # Step 1: Check existing CSV
+        first_ts, last_ts, num_candles = self.check_historical_csv()
+        
+        # Step 2: Update from API
+        historical_df = self.update_historical_csv_from_api()
+        
+        if historical_df is None or historical_df.empty:
+            self.print("ERROR: Failed to load/create historical data!")
+            return False
+        
+        # Load candles for client
+        self.historical_candles = self.load_candles_from_csv()
+        self.print(f"Loaded {len(self.historical_candles)} candles from CSV")
+        
+        return True
+    
+    def calculate_indicators_with_update(self):
+        """
+        Step 4: Calculate indicators. If it takes > 1 second, 
+        update with missed candles up to current moment.
+        """
+        start_time = time.time()
+        
+        # Calculate indicators
         extremes_calc = MarketExtremesCalculator(self.client)
         self.prediction_module = PredictionModule(
             candles=self.client.candles,
             extremes_calculator=extremes_calc
         )
+        
+        calc_time = time.time() - start_time
+        self.print(f"Indicator calculation took {calc_time:.2f} seconds")
+        
+        if calc_time > 1.0:
+            # Update with missed candles
+            self.print("Calculation took > 1s, updating with missed candles...")
+            now = pd.Timestamp.now(tz='UTC').tz_localize(None)
+            last_candle_ts = self.prediction_module.candles_df.index[-1]
+            
+            # Fetch missing candles
+            gap_seconds = (now - last_candle_ts).total_seconds()
+            if gap_seconds > 1:
+                days_to_fetch = gap_seconds / (24 * 60 * 60) + 0.01
+                try:
+                    new_candles = self.client.get_candles(int(settings['TIMEFRAME']), min(days_to_fetch, 1))
+                    if new_candles:
+                        # Add missing candles to prediction module
+                        for c in new_candles:
+                            if pd.to_datetime(c.timestamp) > last_candle_ts:
+                                self.prediction_module.native_module.extend_dataframe_with_candle(c)
+                                self.client.candles.append(c)
+                        self.print(f"Added {len(new_candles)} missed candles")
+                except Exception as e:
+                    self.print(f"Error updating missed candles: {e}")
+        
+        return self.prediction_module
+
+    def run_modules(self):
+        self.print(f"Running modules. {len(self.client.candles)=}")
+        
+        # Step 4: Calculate indicators (with missed candle update if > 1s)
+        self.calculate_indicators_with_update()
+        
         last_id = int(self.last_executed_order.client_id) if self.last_executed_order else 0
         self.order_web_counter = OrderWebCounter(
             prediction_module=self.prediction_module, 
@@ -971,7 +1373,21 @@ class MMBot:
     def run(self):
         self.queue = asyncio.Queue()
         self.queue_response = asyncio.Queue()
+        
+        # Step 3: Start client (websocket connections)
         self.client.run(self.queue, self.queue_response)
+        
+        # Step 2 (continued): Update CSV with any missed candles now that client is ready
+        self.print("Updating historical CSV with latest candles...")
+        historical_df = self.update_historical_csv_from_api()
+        
+        # Reload candles from updated CSV into client
+        updated_candles = self.load_candles_from_csv()
+        if updated_candles:
+            self.client.candles = updated_candles
+            self.print(f"Updated client with {len(updated_candles)} candles from CSV")
+        
+        # Step 4: Calculate indicators (with missed candle update if > 1s)
         self.run_modules()
         time.sleep(3)
         orders = self.client._get_all_orders()

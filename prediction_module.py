@@ -82,33 +82,34 @@ class PredictionModule:
         
         # Initialize native module for verification
         self.native_module = None
-        try:
-            # Reconstruct clean candles list from processed DataFrame to ensure identical data
-            clean_candles = []
-            for ts, row in self.candles_df.iterrows():
-                # Candle expects [timestamp, open, high, low, close, volume, volume_coin, volume_usd]
-                data = [
-                    ts,
-                    row['open'],
-                    row['high'],
-                    row['low'],
-                    row['close'],
-                    row['volume'],
-                    row['volume_coin'],
-                    row['volume_usd']
-                ]
-                clean_candles.append(Candle(data))
+        if not self.tests:
+            try:
+                # Reconstruct clean candles list from processed DataFrame to ensure identical data
+                clean_candles = []
+                for ts, row in self.candles_df.iterrows():
+                    # Candle expects [timestamp, open, high, low, close, volume, volume_coin, volume_usd]
+                    data = [
+                        ts,
+                        row['open'],
+                        row['high'],
+                        row['low'],
+                        row['close'],
+                        row['volume'],
+                        row['volume_coin'],
+                        row['volume_usd']
+                    ]
+                    clean_candles.append(Candle(data))
 
-            self.native_module = NativePredictionModule(
-                candles=clean_candles,
-                tests=tests,
-                extremes_calculator=extremes_calculator
-            )
-            self.print("Native prediction module initialized for verification.")
-        except Exception as e:
-            self.print(f"Failed to initialize native module: {e}")
-            if self.debug:
-                traceback.print_exc()
+                self.native_module = NativePredictionModule(
+                    candles=clean_candles,
+                    tests=tests,
+                    extremes_calculator=extremes_calculator
+                )
+                self.print("Native prediction module initialized for verification.")
+            except Exception as e:
+                self.print(f"Failed to initialize native module: {e}")
+                if self.debug:
+                    traceback.print_exc()
 
         self.updates_num = 0
 
@@ -642,25 +643,25 @@ class PredictionModule:
             # self.print(f"volume_coin: {candle.volume_coin}")
             # self.print(f"volume_usd: {candle.volume_usd}")
             # time_start = time.time()
-            # self.extend_dataframe_with_candle(candle)
+            self.extend_dataframe_with_candle(candle)
             # # self._add_technical_indicators(self.candles_df)
             # # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
 
-            # result = self._predict_single_candle(len(self.candles_df) - 1)
-            result = self.native_module.predict(candle)
+            result = self._predict_single_candle(len(self.candles_df) - 1)
+            native_res = self.native_module.predict(candle)
 
             # self.print(f"Predict PY single candle time: {time.time() - time_start}")
             # # Native Verification
             # time_start = time.time()
-            # if self.native_module:
-            #     try:
-            #         # self.print(f"Native prediction C: {native_res}")
-            #         # self.print(f"Prediction PY: {result}\n")
-            #         self._compare_results(result, native_res)
-            #     except Exception as e:
-            #         self.print(f"Native prediction verification failed: {e}")
-            #         if self.debug:
-            #             traceback.print_exc()
+            if self.native_module:
+                try:
+                    # self.print(f"Native prediction C: {native_res}")
+                    # self.print(f"Prediction PY: {result}\n")
+                    self._compare_results(result, native_res)
+                except Exception as e:
+                    self.print(f"Native prediction verification failed: {e}")
+                    if self.debug:
+                        traceback.print_exc()
             # self.print(f"Native prediction C + verification time: {time.time() - time_start}")
             
             # self.print(f"Predict single candle time: {time.time() - time_start}")

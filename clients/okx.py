@@ -635,6 +635,10 @@ class OKXClient:
                                                         len(self.bot.prediction_module.candles_df) - 1, 
                                                         live_mode=True,
                                                         df=self.bot.prediction_module.candles_df)
+            
+            # Step 5: Append candle to historical CSV and check for gaps
+            candle_obj = Candle(candle)
+            await self._append_candle_to_csv(candle_obj)
             self.last_candle_update = int(candle[0])
             
                 # self.print('NOT MATCH')
@@ -668,6 +672,25 @@ class OKXClient:
             #     #     self.print(f"{self.unpack_prediction(self.last_prediction)}")
             #     await self.bot.count_order_web(Candle(candle))
                 # await asyncio.sleep(0)
+
+    @try_exc_async
+    async def _append_candle_to_csv(self, candle_obj):
+        if self.bot:
+            self.bot.append_candle_to_csv(candle_obj)
+            # Check for gaps periodically (every ~60 seconds)
+            if int(candle[0]) % 60000 < 1000:  # Near minute boundary
+                gaps = self.bot.check_csv_gaps()
+                if gaps:
+                    # Step 6: Fill gaps
+                    self.print(f"Detected {len(gaps)} gaps, filling...")
+                    if self.bot.fill_csv_gaps(gaps):
+                        # Recalculate indicators with filled data
+                        self.print("Gaps filled, recalculating indicators...")
+                        updated_candles = self.bot.load_candles_from_csv()
+                        if updated_candles:
+                            self.candles = updated_candles
+                            self.bot.calculate_indicators_with_update()
+            
 
     @try_exc_async
     async def _update_positions(self, obj):

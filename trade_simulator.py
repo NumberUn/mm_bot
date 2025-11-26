@@ -1620,8 +1620,7 @@ def compute_predictions(to_compute: list[int],
                         cache_db_path: str, 
                         meta: dict, 
                         lookback_size: int,
-                        historical_data: pd.DataFrame,
-                        computed_dataframe: pd.DataFrame):
+                        historical_data: pd.DataFrame):
     print(f"Computing {len(to_compute)} predictions")
     # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
     # choose chunk size to limit task overhead while keeping load balanced
@@ -2090,15 +2089,14 @@ def simulate_market_making(historical_data: pd.DataFrame,
     if not to_compute:
         print(f"All {len(indices)} predictions already cached in {cache_db_path}")
     else:
-        computed_dataframe = simulator.prediction_module.candles_df
+        # computed_dataframe = simulator.prediction_module.candles_df
         compute_predictions(to_compute, 
                             idx_to_ts, 
                             cache_db, 
                             cache_db_path, 
                             meta, 
                             lookback,
-                            historical_data,
-                            computed_dataframe)
+                            historical_data)
     # Indicators are now extracted per-slice from prediction module's dataframe (memory efficient)
     # Run simulation
     # df_ind = add_minimal_indicators(historical_data, long_w)
