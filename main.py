@@ -808,7 +808,7 @@ class MMBot:
         now = pd.Timestamp.now(tz='UTC').tz_localize(None)
         # Fetch missing candles FROM THE GAP START (last_candle_ts) to now
         gap_seconds = (now - last_candle_ts).total_seconds()
-        if gap_seconds > 1:
+        if gap_seconds != 1:
             # Calculate days to fetch - from last_candle_ts to now
                 # get_candles fetches the most recent N days, so we fetch enough to cover the gap
             new_candles = []
