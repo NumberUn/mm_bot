@@ -709,12 +709,13 @@ class OKXClient:
                         gap_seconds = (gap_end - gap_start).total_seconds()
                         total_gap_candles += int(gap_seconds)  # 1 candle per second
                     
-                    if self.bot.fill_csv_gaps(gaps):
-                        if total_gap_candles <= 1000 and hasattr(self.bot, 'prediction_module') and self.bot.prediction_module:
+                    success, fetched_candles = self.bot.fill_csv_gaps(gaps)
+                    if success:
+                        if total_gap_candles <= 1000 and hasattr(self.bot, 'prediction_module') and self.bot.prediction_module and fetched_candles:
                             # Small gap: incrementally update using predict() 
                             # This preserves indicator state without full recalculation
                             self.print(f"Small gap ({total_gap_candles} candles), updating incrementally...")
-                            self.bot.fill_gap_incrementally(gaps)
+                            self.bot.fill_gap_incrementally(fetched_candles)
                         else:
                             # Large gap: full recalculation needed
                             self.print(f"Large gap ({total_gap_candles} candles), recalculating indicators...")

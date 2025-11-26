@@ -387,7 +387,8 @@ class MMBot:
         if gaps:
             self.print(f"Found {len(gaps)} gaps during initialization, filling...")
             # Fill gaps using the same logic as live updates
-            if self.fill_csv_gaps(gaps):
+            success, _ = self.fill_csv_gaps(gaps)
+            if success:
                 # Reload after gap filling
                 if os.path.exists(csv_path):
                     combined_df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
@@ -777,11 +778,11 @@ class MMBot:
             self.print(f"Error checking CSV gaps: {e}")
             return []
     
-    def fill_csv_gaps(self, gaps: list[tuple[pd.Timestamp, pd.Timestamp]]) -> bool:
+    def fill_csv_gaps(self, gaps: list[tuple[pd.Timestamp, pd.Timestamp]]) -> tuple[bool, list]:
         """
         Step 6: Fill gaps in historical CSV by fetching from API.
         Only fills gaps smaller than 0.5 days.
-        Returns True if gaps were filled successfully.
+        Returns (success: bool, fetched_candles: list[Candle]) - candles fetched for incremental processing.
         Uses file locking to prevent race conditions.
         """
         import fcntl
@@ -792,6 +793,7 @@ class MMBot:
         csv_path = self._historical_csv_path()
         lock_path = csv_path + '.lock'
         MAX_GAP_DAYS = 0.5  # Don't fetch gaps larger than this
+        fetched_candles_list = []  # Collect fetched candles for incremental processing
         
         try:
             with open(lock_path, 'w') as lock_file:
@@ -819,8 +821,9 @@ class MMBot:
                         try:
                             fetched = self.client.get_candles(int(settings['TIMEFRAME']), days_to_fetch)
                             if fetched:
-                                # Convert to dataframe
+                                # Convert to dataframe and collect candles for incremental processing
                                 gap_data = []
+                                gap_candles_for_incremental = []  # Collect Candle objects
                                 for c in fetched:
                                     # Handle timestamp that might be in milliseconds (int, float, or string)
                                     ts_raw = c.timestamp
@@ -846,6 +849,8 @@ class MMBot:
                                             'volume_coin': c.volume_coin,
                                             'volume_usd': c.volume_usd
                                         })
+                                        # Also collect the Candle object for incremental processing
+                                        gap_candles_for_incremental.append(c)
                                 
                                 if gap_data:
                                     gap_df = pd.DataFrame(gap_data)
@@ -854,9 +859,11 @@ class MMBot:
                                     df = df[~df.index.duplicated(keep='last')]
                                     df = df.sort_index()
                                     self.print(f"  Filled {len(gap_data)} candles")
+                                    # Add to collected candles list (sorted by timestamp)
+                                    fetched_candles_list.extend(gap_candles_for_incremental)
                         except Exception as e:
                             self.print(f"  Error filling gap: {e}")
-                            return False
+                            return False, []
                     
                     # Final duplicate check and cleanup
                     duplicates_before = len(df)
@@ -869,68 +876,46 @@ class MMBot:
                     # Save updated dataframe
                     df.to_csv(csv_path)
                     self.print(f"Saved updated CSV with {len(df)} candles")
-                    return True
+                    return True, fetched_candles_list
                 finally:
                     fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
             
         except Exception as e:
             self.print(f"Error filling CSV gaps: {e}")
-            return False
+            return False, []
     
-    def fill_gap_incrementally(self, gaps: list[tuple[pd.Timestamp, pd.Timestamp]]) -> bool:
+    def fill_gap_incrementally(self, gap_candles: list) -> bool:
         """
         Fill small gaps by incrementally updating indicators using predict().
         This is much faster than recalculating the entire dataframe.
         Only use for gaps <= 1000 candles.
+        
+        Args:
+            gap_candles: List of Candle objects already fetched (from fill_csv_gaps)
         """
         if not self.prediction_module:
             self.print("No prediction module, cannot fill incrementally")
             return False
         
-        csv_path = self._historical_csv_path()
-        if not os.path.exists(csv_path):
-            return False
+        if not gap_candles:
+            return True
         
         try:
-            # Load gap candles from CSV (they were just filled by fill_csv_gaps)
-            df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
-            df.index = pd.to_datetime(df.index, errors='coerce')
-            df = df[df.index.notna()]
-            df = df.sort_index()
+            # Sort candles by timestamp to process in order
+            gap_candles_sorted = sorted(gap_candles, key=lambda c: int(c.timestamp) if float(c.timestamp) > 1e12 else int(float(c.timestamp) * 1000))
             
-            total_filled = 0
-            for gap_start, gap_end in gaps:
-                # Get candles in this gap range
-                gap_candles = df[(df.index > gap_start) & (df.index < gap_end)]
-                
-                if len(gap_candles) == 0:
-                    continue
-                
-                self.print(f"Incrementally processing {len(gap_candles)} gap candles: {gap_start} -> {gap_end}")
-                
-                for ts, row in gap_candles.iterrows():
-                    # Convert to Candle object
-                    ts_ms = int(ts.timestamp() * 1000)
-                    candle = Candle([
-                        ts_ms,
-                        float(row['open']),
-                        float(row['high']),
-                        float(row['low']),
-                        float(row['close']),
-                        float(row.get('volume', 0)),
-                        float(row.get('volume_coin', 0)),
-                        float(row.get('volume_usd', 0))
-                    ])
-                    
-                    # Add to client candles list
+            self.print(f"Incrementally processing {len(gap_candles_sorted)} gap candles...")
+            
+            for candle in gap_candles_sorted:
+                # Add to client candles list
+                if hasattr(self, 'client') and self.client:
                     self.client.candles.append(candle)
-                    
-                    # Use predict() to incrementally update indicators
-                    # This maintains the indicator state without full recalculation
-                    self.prediction_module.predict(candle)
-                    total_filled += 1
+                
+                # Use predict() to incrementally update indicators
+                # This maintains the indicator state without full recalculation
+                self.prediction_module.predict(candle)
             
-            self.print(f"Incrementally filled {total_filled} candles")
+            self.print(f"Incrementally filled {len(gap_candles_sorted)} candles")
             return True
             
         except Exception as e:
