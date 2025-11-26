@@ -624,7 +624,10 @@ class OKXClient:
                 not_match = True
             if not_match:
                 candle_to_count = Candle(candle)
-                self.candles[-1] = candle_to_count
+                if self.candles:
+                    self.candles[-1] = candle_to_count
+                else:
+                    self.candles.append(candle_to_count)
                 if self.bot and self.local_candle[1] != 0:
                     await self.bot.count_order_web(candle_to_count)
                     loop.create_task(self.telegram.async_send_message(

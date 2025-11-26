@@ -212,10 +212,11 @@ class MMBot:
         existing_df = None
         if os.path.exists(csv_path):
             try:
-                existing_df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
-                # Ensure index is DatetimeIndex
-                if not isinstance(existing_df.index, pd.DatetimeIndex):
-                    existing_df.index = pd.to_datetime(existing_df.index)
+                existing_df = pd.read_csv(csv_path, index_col=0)
+                # Convert index to datetime, coercing errors to NaT
+                existing_df.index = pd.to_datetime(existing_df.index, errors='coerce')
+                # Remove rows with invalid timestamps
+                existing_df = existing_df[existing_df.index.notna()]
                 existing_df = existing_df.sort_index()
             except Exception:
                 existing_df = None
@@ -401,10 +402,12 @@ class MMBot:
         try:
             # Load existing
             if os.path.exists(csv_path):
-                df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
-                # Ensure index is DatetimeIndex
-                if not isinstance(df.index, pd.DatetimeIndex):
-                    df.index = pd.to_datetime(df.index)
+                df = pd.read_csv(csv_path, index_col=0)
+                # Convert index to datetime, coercing errors to NaT
+                df.index = pd.to_datetime(df.index, errors='coerce')
+                # Remove rows with invalid timestamps
+                df = df[df.index.notna()]
+                df = df.sort_index()
             else:
                 df = pd.DataFrame()
             
