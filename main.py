@@ -226,8 +226,21 @@ class MMBot:
             # Convert to DataFrame
             new_data = []
             for c in new_candles:
+                # Handle timestamp that might be in milliseconds (int, float, or string)
+                ts_raw = c.timestamp
+                try:
+                    ts_num = float(ts_raw)
+                    if ts_num > 1e12:
+                        ts = pd.to_datetime(ts_num, unit='ms')
+                    elif ts_num > 1e9:
+                        ts = pd.to_datetime(ts_num, unit='s')
+                    else:
+                        ts = pd.to_datetime(ts_raw)
+                except (ValueError, TypeError):
+                    ts = pd.to_datetime(ts_raw)
+                
                 new_data.append({
-                    'timestamp': c.timestamp,
+                    'timestamp': ts,
                     'open': c.open,
                     'high': c.high,
                     'low': c.low,
@@ -237,7 +250,6 @@ class MMBot:
                     'volume_usd': c.volume_usd
                 })
             new_df = pd.DataFrame(new_data)
-            new_df['timestamp'] = pd.to_datetime(new_df['timestamp'])
             new_df = new_df.set_index('timestamp')
             new_df = new_df.sort_index()
             
