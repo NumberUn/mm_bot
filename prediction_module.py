@@ -153,11 +153,11 @@ class PredictionModule:
                     df['timestamp'] = pd.to_datetime(pd.to_numeric(df['timestamp']), unit='ms')
         
         # Check for invalid timestamps before setting index
-        invalid_before = df['timestamp'].isna().sum()
-        if invalid_before > 0 and self.debug:
-            self.print(f"WARNING: {invalid_before} invalid timestamps (NaT) before setting index")
-        
-        df.set_index('timestamp', inplace=True)
+            invalid_before = df['timestamp'].isna().sum()
+            if invalid_before > 0 and self.debug:
+                self.print(f"WARNING: {invalid_before} invalid timestamps (NaT) before setting index")
+            
+            df.set_index('timestamp', inplace=True)
         
         # Remove duplicates BEFORE filtering invalid timestamps
         # This ensures we don't have duplicate timestamps in the dataframe
