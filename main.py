@@ -551,7 +551,7 @@ class MMBot:
         last_ts = self._get_last_candle_timestamp(csv_path)
         if last_ts is not None and pd.notna(last_ts):
             gap_seconds = (candle_ts - last_ts).total_seconds()
-            if gap_seconds > 1.0 or candle_ts == last_ts:
+            if gap_seconds > 1.0:
                 self.print(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
                 return
         # Use file locking to prevent race conditions
