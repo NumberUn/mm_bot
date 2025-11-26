@@ -193,10 +193,73 @@ class MMBot:
             self.print(f"Error reading historical CSV: {e}")
             return None, None, 0
     
+    def _convert_candle_timestamp(self, ts_raw) -> pd.Timestamp:
+        """Convert candle timestamp (might be ms string/int/float) to pd.Timestamp."""
+        try:
+            ts_num = float(ts_raw)
+            if ts_num > 1e12:
+                return pd.to_datetime(ts_num, unit='ms')
+            elif ts_num > 1e9:
+                return pd.to_datetime(ts_num, unit='s')
+            else:
+                return pd.to_datetime(ts_raw)
+        except (ValueError, TypeError):
+            return pd.to_datetime(ts_raw)
+    
+    def _save_candles_to_csv(self, candles: list, csv_path: str, max_candles: int) -> pd.DataFrame:
+        """Save candles to CSV, merging with existing data."""
+        # Load existing
+        existing_df = None
+        if os.path.exists(csv_path):
+            try:
+                existing_df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+                existing_df = existing_df.sort_index()
+            except Exception:
+                existing_df = None
+        
+        # Convert new candles to DataFrame
+        new_data = []
+        for c in candles:
+            ts = self._convert_candle_timestamp(c.timestamp)
+            new_data.append({
+                'timestamp': ts,
+                'open': c.open,
+                'high': c.high,
+                'low': c.low,
+                'close': c.close,
+                'volume': c.volume,
+                'volume_coin': c.volume_coin,
+                'volume_usd': c.volume_usd
+            })
+        
+        if not new_data:
+            return existing_df if existing_df is not None else pd.DataFrame()
+        
+        new_df = pd.DataFrame(new_data)
+        new_df = new_df.set_index('timestamp')
+        new_df = new_df.sort_index()
+        
+        # Merge with existing
+        if existing_df is not None and len(existing_df) > 0:
+            combined_df = pd.concat([existing_df, new_df])
+            combined_df = combined_df[~combined_df.index.duplicated(keep='last')]
+            combined_df = combined_df.sort_index()
+        else:
+            combined_df = new_df
+        
+        # Trim to max size
+        if len(combined_df) > max_candles:
+            combined_df = combined_df.iloc[-max_candles:]
+        
+        # Save
+        combined_df.to_csv(csv_path)
+        return combined_df
+
     def update_historical_csv_from_api(self) -> pd.DataFrame:
         """
         Step 2: Update historical CSV with candles from API.
         Fetches missing candles and ensures we have 2 weeks of data.
+        SAVES INCREMENTALLY after each batch to prevent data loss on kill.
         Returns the updated dataframe.
         """
         from trade_simulator import get_minimal_indicators_windows
@@ -247,60 +310,15 @@ class MMBot:
             days_to_fetch = min(days_needed, 14)
             self.print(f"Creating new CSV: need {min_required_candles} candles, fetching {days_to_fetch:.2f} days")
         
-        # Fetch candles from API
+        # Fetch candles from API WITH INCREMENTAL SAVES
         try:
-            new_candles = self.client.get_candles(int(settings['TIMEFRAME']), days_to_fetch)
-            if not new_candles:
+            timeframe = int(settings['TIMEFRAME'])
+            combined_df = self._fetch_candles_incremental(timeframe, days_to_fetch, csv_path, max_candles)
+            if combined_df is None or combined_df.empty:
                 self.print("No candles fetched from API")
                 return existing_df if existing_df is not None else pd.DataFrame()
             
-            # Convert to DataFrame
-            new_data = []
-            for c in new_candles:
-                # Handle timestamp that might be in milliseconds (int, float, or string)
-                ts_raw = c.timestamp
-                try:
-                    ts_num = float(ts_raw)
-                    if ts_num > 1e12:
-                        ts = pd.to_datetime(ts_num, unit='ms')
-                    elif ts_num > 1e9:
-                        ts = pd.to_datetime(ts_num, unit='s')
-                    else:
-                        ts = pd.to_datetime(ts_raw)
-                except (ValueError, TypeError):
-                    ts = pd.to_datetime(ts_raw)
-                
-                new_data.append({
-                    'timestamp': ts,
-                    'open': c.open,
-                    'high': c.high,
-                    'low': c.low,
-                    'close': c.close,
-                    'volume': c.volume,
-                    'volume_coin': c.volume_coin,
-                    'volume_usd': c.volume_usd
-                })
-            new_df = pd.DataFrame(new_data)
-            new_df = new_df.set_index('timestamp')
-            new_df = new_df.sort_index()
-            
-            # Merge with existing
-            if existing_df is not None and len(existing_df) > 0:
-                combined_df = pd.concat([existing_df, new_df])
-                combined_df = combined_df[~combined_df.index.duplicated(keep='last')]
-                combined_df = combined_df.sort_index()
-            else:
-                combined_df = new_df
-            
-            # Keep only last 2 weeks worth of candles
-            if len(combined_df) > max_candles:
-                combined_df = combined_df.iloc[-max_candles:]
-                self.print(f"Trimmed to {max_candles} candles (2 weeks)")
-            
-            # Save to CSV
-            combined_df.to_csv(csv_path)
-            self.print(f"Saved {len(combined_df)} candles to {csv_path}")
-            
+            self.print(f"Total: {len(combined_df)} candles in {csv_path}")
             return combined_df
             
         except Exception as e:
@@ -308,6 +326,64 @@ class MMBot:
             import traceback
             traceback.print_exc()
             return existing_df if existing_df is not None else pd.DataFrame()
+    
+    def _fetch_candles_incremental(self, timeframe: int, days: float, csv_path: str, max_candles: int) -> pd.DataFrame:
+        """
+        Fetch candles from API and save incrementally after each batch.
+        This prevents data loss if the process is killed.
+        """
+        self.print(f"Fetching candles incrementally: {timeframe=} {days=}")
+        
+        # Determine candle type and step size
+        if timeframe >= 60:
+            candle_type = str(int(timeframe / 60)) + 'H'
+            timeframe_sec = timeframe * 60
+        elif timeframe == 0:
+            candle_type = '1s'
+            timeframe_sec = 1
+        else:
+            candle_type = str(timeframe) + 'm'
+            timeframe_sec = timeframe * 60
+        
+        days_to_ms = int(days * 24 * 60 * 60 * 1000)
+        now = int(time.time() * 1000 + 600000)
+        after = int(now - days_to_ms)
+        pause = 2 / 20
+        step_in_ms = int(timeframe_sec * 1000 * 300)
+        
+        combined_df = None
+        batch_count = 0
+        total_candles = 0
+        
+        while after <= now:
+            try:
+                # Fetch one batch
+                batch_candles = self.client._candles_request([], candle_type, after)
+                
+                if batch_candles:
+                    # Save this batch immediately
+                    combined_df = self._save_candles_to_csv(batch_candles, csv_path, max_candles)
+                    total_candles = len(combined_df) if combined_df is not None else 0
+                    batch_count += 1
+                    
+                    if batch_count % 10 == 0:
+                        self.print(f"  Batch {batch_count}: {total_candles} candles saved")
+                
+                after += step_in_ms
+                time.sleep(pause)
+                
+            except Exception as e:
+                self.print(f"  Error in batch {batch_count}: {e}")
+                # Continue to next batch
+                after += step_in_ms
+                time.sleep(pause)
+        
+        self.print(f"Fetched {batch_count} batches, {total_candles} total candles")
+        
+        # Return final combined dataframe
+        if os.path.exists(csv_path):
+            return pd.read_csv(csv_path, index_col=0, parse_dates=True).sort_index()
+        return combined_df
     
     def append_candle_to_csv(self, candle: Candle):
         """
