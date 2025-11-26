@@ -6,6 +6,8 @@ from prediction_module import PredictionModule
 from c_prediction.native import NativePredictionModule
 from core.enums import OrderType, Candle, Order, OrderStatus, PredictionResult
 from order_web_counter import OrderWebCounter
+import traceback
+
 import configparser
 import sys
 import asyncio
@@ -23,6 +25,10 @@ from market_extremes_calculator import MarketExtremesCalculator
 from math import isfinite
 from prediction_cache import PredictionCacheDB, PredictionCacheManager
 from trade_simulator import MarketMakingSimulator
+import fcntl
+from trade_simulator import get_minimal_indicators_windows
+
+
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -108,7 +114,6 @@ class MMBot:
         Early initialization of historical data, called before OKXClient creation.
         This runs without needing the client to exist yet.
         """
-        from trade_simulator import get_minimal_indicators_windows
         
         print(f"{datetime.datetime.now()} main: === Early Historical Data Init ===")
         
@@ -215,7 +220,6 @@ class MMBot:
     
     def _save_candles_to_csv(self, candles: list, csv_path: str, max_candles: int) -> pd.DataFrame:
         """Save candles to CSV, merging with existing data. Uses file locking."""
-        import fcntl
         lock_path = csv_path + '.lock'
         
         with open(lock_path, 'w') as lock_file:
@@ -281,7 +285,6 @@ class MMBot:
         SAVES INCREMENTALLY after each batch to prevent data loss on kill.
         Returns the updated dataframe.
         """
-        from trade_simulator import get_minimal_indicators_windows
         
         csv_path = self._historical_csv_path()
         two_weeks_seconds = 14 * 24 * 60 * 60  # 14 days in seconds
@@ -290,25 +293,9 @@ class MMBot:
         
         # Min required is 2 weeks worth of candles
         sec_mult = int(settings.get('SECONDARY_MULTIPLIER', '1'))
-        lookback_size, _ = get_minimal_indicators_windows(int(settings['TIMEFRAME']), sec_mult)
-        min_required_candles = max_candles  # 2 weeks
-        
-        # Load existing data
-        existing_df = None
-        if os.path.exists(csv_path):
-            try:
-                existing_df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
-                existing_df.index = pd.to_datetime(existing_df.index, errors='coerce')
-                existing_df = existing_df[existing_df.index.notna()]
-                existing_df = existing_df.sort_index()
-            except Exception as e:
-                self.print(f"Error loading existing CSV: {e}")
-                existing_df = None
         
         # Determine how much to fetch
         now = pd.Timestamp.now(tz='UTC').tz_localize(None)
-        
-        existing_count = len(existing_df) if existing_df is not None else 0
         timeframe = int(settings['TIMEFRAME'])
         
         # Always work with 14-day window from NOW
@@ -316,60 +303,112 @@ class MMBot:
         target_start_ms = int(two_weeks_ago.timestamp() * 1000)
         now_ms = int(now.timestamp() * 1000)
         
-        if existing_df is not None and len(existing_df) > 0:
-            # Trim existing data to only keep last 2 weeks
-            existing_df = existing_df[existing_df.index >= two_weeks_ago]
-            existing_count = len(existing_df)
+        # OPTIMIZATION: Only read first and last rows to get timestamps, not entire file
+        first_ts = None
+        last_ts = None
+        existing_count = 0
+        
+        if os.path.exists(csv_path):
+            try:
+                # Read only first row (very fast - just 1 row)
+                first_row = pd.read_csv(csv_path, nrows=1, index_col=0, on_bad_lines='skip')
+                if len(first_row) > 0:
+                    first_ts = pd.to_datetime(first_row.index[0], errors='coerce')
+                
+                # Read only last row using tail command (very fast)
+                try:
+                    import subprocess
+                    result = subprocess.run(['tail', '-n', '1', csv_path], 
+                                          capture_output=True, text=True, timeout=2)
+                    if result.returncode == 0 and result.stdout.strip():
+                        last_line = result.stdout.strip()
+                        parts = last_line.split(',')
+                        if len(parts) >= 2:
+                            last_ts = pd.to_datetime(parts[0], errors='coerce')
+                except:
+                    # Fallback: read last line manually
+                    try:
+                        with open(csv_path, 'rb') as f:
+                            f.seek(0, 2)  # End of file
+                            file_size = f.tell()
+                            # Read last 1KB to find last line
+                            read_size = min(1024, file_size)
+                            f.seek(max(0, file_size - read_size))
+                            chunk = f.read().decode('utf-8', errors='ignore')
+                            lines = chunk.split('\n')
+                            for line in reversed(lines):
+                                if line.strip() and ',' in line and not line.startswith('timestamp'):
+                                    parts = line.split(',')
+                                    if len(parts) >= 2:
+                                        last_ts = pd.to_datetime(parts[0], errors='coerce')
+                                        break
+                    except:
+                        pass
+                
+                # Count lines efficiently using wc (very fast)
+                try:
+                    import subprocess
+                    result = subprocess.run(['wc', '-l', csv_path], 
+                                          capture_output=True, text=True, timeout=2)
+                    if result.returncode == 0:
+                        existing_count = int(result.stdout.split()[0]) - 1  # -1 for header
+                except:
+                    existing_count = 0  # Don't count if wc fails, not critical
+                        
+            except Exception as e:
+                self.print(f"Error reading CSV metadata: {e}")
+                first_ts = None
+                last_ts = None
+        
+        # Skip trimming on init - it's expensive. Trimming happens during append_candle_to_csv
+        # which maintains the 2-week window automatically. Only check if first_ts is way too old.
+        if first_ts is not None and pd.notna(first_ts):
+            days_old = (now - first_ts).total_seconds() / (24 * 60 * 60)
+            if days_old > 20:  # Only trim if way too old (safety check)
+                self.print(f"CSV first candle is {days_old:.1f} days old, but skipping trim on init for performance")
+                # Will be trimmed naturally during normal operation
+        
+        if first_ts is not None and last_ts is not None and pd.notna(first_ts) and pd.notna(last_ts):
+            # Calculate what we need to fetch
+            # Gap at start (from 14 days ago to first candle)
+            start_gap_seconds = (first_ts - two_weeks_ago).total_seconds()
+            # Gap at end (from last candle to now)
+            end_gap_seconds = (now - last_ts).total_seconds()
             
-            if existing_count > 0:
-                # Save trimmed data
-                existing_df.to_csv(csv_path)
-                self.print(f"Trimmed CSV to {existing_count} candles (last 2 weeks only)")
-                
-                first_ts = existing_df.index[0]
-                last_ts = existing_df.index[-1]
-                
-                # Calculate what we need to fetch
-                # Gap at start (from 14 days ago to first candle)
-                start_gap_seconds = (first_ts - two_weeks_ago).total_seconds()
-                # Gap at end (from last candle to now)
-                end_gap_seconds = (now - last_ts).total_seconds()
-                
-                self.print(f"CSV has {existing_count} candles. Gaps: {start_gap_seconds/3600:.1f}h at start, {end_gap_seconds/3600:.1f}h at end")
-                
-                # Fetch only the gaps, not the whole 14 days
-                if start_gap_seconds > 60:
-                    # Fetch gap at start: from 14 days ago to first candle
-                    start_fetch_end = int(first_ts.timestamp() * 1000)
-                    days_to_fetch = start_gap_seconds / (24 * 60 * 60) + 0.1
-                    self.print(f"Fetching START gap: {days_to_fetch:.2f} days")
-                    self._fetch_candles_incremental(
-                        timeframe, days_to_fetch, csv_path, max_candles,
-                        start_ms=target_start_ms, end_ms=start_fetch_end
-                    )
-                
-                if end_gap_seconds > 60:
-                    # Fetch gap at end: from last candle to now
-                    end_fetch_start = int(last_ts.timestamp() * 1000)
-                    days_to_fetch = end_gap_seconds / (24 * 60 * 60) + 0.1
-                    self.print(f"Fetching END gap: {days_to_fetch:.2f} days")
-                    self._fetch_candles_incremental(
-                        timeframe, days_to_fetch, csv_path, max_candles,
-                        start_ms=end_fetch_start, end_ms=now_ms
-                    )
-                
-                # Reload final result
-                if os.path.exists(csv_path):
-                    combined_df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
-                    combined_df.index = pd.to_datetime(combined_df.index, errors='coerce')
-                    combined_df = combined_df[combined_df.index.notna()].sort_index()
-                else:
-                    combined_df = existing_df
+            self.print(f"CSV has ~{existing_count} candles. Gaps: {start_gap_seconds/3600:.1f}h at start, {end_gap_seconds/3600:.1f}h at end")
+            
+            # Fetch only the gaps, not the whole 14 days
+            if start_gap_seconds > 60:
+                # Fetch gap at start: from 14 days ago to first candle
+                start_fetch_end = int(first_ts.timestamp() * 1000)
+                days_to_fetch = start_gap_seconds / (24 * 60 * 60) + 0.1
+                self.print(f"Fetching START gap: {days_to_fetch:.2f} days")
+                self._fetch_candles_incremental(
+                    timeframe, days_to_fetch, csv_path, max_candles,
+                    start_ms=target_start_ms, end_ms=start_fetch_end
+                )
+            
+            if end_gap_seconds > 60:
+                # Fetch gap at end: from last candle to now
+                end_fetch_start = int(last_ts.timestamp() * 1000)
+                days_to_fetch = end_gap_seconds / (24 * 60 * 60) + 0.1
+                self.print(f"Fetching END gap: {days_to_fetch:.2f} days")
+                self._fetch_candles_incremental(
+                    timeframe, days_to_fetch, csv_path, max_candles,
+                    start_ms=end_fetch_start, end_ms=now_ms
+                )
+            
+            # Don't reload entire file - just return None and let caller handle it
+            # The file is already updated with gaps filled
+            combined_df = None  # Signal that file was updated, no need to reload
+        elif first_ts is None or last_ts is None or pd.isna(first_ts) or pd.isna(last_ts):
+            # No valid data or all data was too old, fetch fresh
+            if first_ts is None:
+                self.print(f"No existing data - fetching 14 days fresh")
             else:
-                # All data was older than 2 weeks, fetch fresh
-                self.print(f"All existing data older than 2 weeks, fetching 14 days fresh")
-                combined_df = self._fetch_candles_incremental(timeframe, 14, csv_path, max_candles,
-                                                              start_ms=target_start_ms, end_ms=now_ms)
+                self.print(f"Existing data invalid - fetching 14 days fresh")
+            combined_df = self._fetch_candles_incremental(timeframe, 14, csv_path, max_candles,
+                                                          start_ms=target_start_ms, end_ms=now_ms)
         else:
             # No existing data - fetch full 14 days
             self.print(f"Creating new CSV: fetching 14 days")
@@ -377,9 +416,15 @@ class MMBot:
                                                           start_ms=target_start_ms, end_ms=now_ms)
         
         # Check result
-        if combined_df is None or combined_df.empty:
+        if combined_df is None:
+            # File was updated but we didn't reload (for performance)
+            # Just return empty - caller will load from CSV when needed
+            self.print(f"CSV file updated with gaps filled (skipping full reload for performance)")
+            return pd.DataFrame()  # Empty - signal that file is ready but not loaded
+        
+        if combined_df.empty:
             self.print("No candles fetched from API")
-            return existing_df if existing_df is not None else pd.DataFrame()
+            return pd.DataFrame()
         
         # After fetching, check for any internal gaps and fill them
         self.print("Checking for gaps in fetched data...")
@@ -389,12 +434,8 @@ class MMBot:
             # Fill gaps using the same logic as live updates
             success, _ = self.fill_csv_gaps(gaps)
             if success:
-                # Reload after gap filling
-                if os.path.exists(csv_path):
-                    combined_df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
-                    combined_df.index = pd.to_datetime(combined_df.index, errors='coerce')
-                    combined_df = combined_df[combined_df.index.notna()].sort_index()
-                    self.print(f"Gaps filled, reloaded {len(combined_df)} candles")
+                # Don't reload - too expensive. File is updated, that's enough.
+                self.print(f"Gaps filled in CSV (skipping reload for performance)")
         
         self.print(f"Total: {len(combined_df)} candles in {csv_path}")
         return combined_df
@@ -554,7 +595,6 @@ class MMBot:
             
         except Exception as e:
             self.print(f"Error fetching gap candles: {e}")
-            import traceback
             traceback.print_exc()
             return []
     
@@ -574,7 +614,6 @@ class MMBot:
         two_weeks_seconds = 14 * 24 * 60 * 60
         max_candles = two_weeks_seconds // timeframe_seconds
         
-        import fcntl
         
         try:
             # Use file locking to prevent race conditions
@@ -720,7 +759,6 @@ class MMBot:
         Only checks the last N rows for performance (gaps at init are checked separately).
         Returns list of (gap_start, gap_end) tuples.
         """
-        import fcntl
         csv_path = self._historical_csv_path()
         lock_path = csv_path + '.lock'
         
@@ -785,7 +823,6 @@ class MMBot:
         Returns (success: bool, fetched_candles: list[Candle]) - candles fetched for incremental processing.
         Uses file locking to prevent race conditions.
         """
-        import fcntl
         
         if not gaps:
             return True
@@ -805,21 +842,25 @@ class MMBot:
                     df = df.sort_index()
                     
                     for gap_start, gap_end in gaps:
-                        # Calculate days to fetch for this gap
+                        # Calculate exact gap size
                         gap_seconds = (gap_end - gap_start).total_seconds()
-                        days_to_fetch = gap_seconds / (24 * 60 * 60) + 0.1
+                        days_to_fetch = gap_seconds / (24 * 60 * 60)
                         
                         # Skip gaps larger than 0.5 days
                         if days_to_fetch > MAX_GAP_DAYS:
                             self.print(f"Skipping large gap: {gap_start} -> {gap_end} ({days_to_fetch:.2f} days > {MAX_GAP_DAYS} days)")
                             continue
                         
-                        self.print(f"Filling gap: {gap_start} -> {gap_end} ({days_to_fetch:.2f} days)")
+                        # Calculate exact number of candles needed
+                        timeframe_seconds = int(settings['TIMEFRAME']) if int(settings['TIMEFRAME']) > 0 else 1
+                        expected_candles = int(gap_seconds / timeframe_seconds)
                         
-                        # Fetch candles for this period
-                        # We need to fetch candles ending at gap_end
+                        self.print(f"Filling gap: {gap_start} -> {gap_end} ({gap_seconds:.0f}s, ~{expected_candles} candles)")
+                        
+                        # Fetch candles for this period using exact time range (not days)
                         try:
-                            fetched = self.client.get_candles(int(settings['TIMEFRAME']), days_to_fetch)
+                            # Use _fetch_gap_candles which fetches only the exact gap range
+                            fetched = self._fetch_gap_candles(gap_start, gap_end)
                             if fetched:
                                 # Convert to dataframe and collect candles for incremental processing
                                 gap_data = []
@@ -951,7 +992,6 @@ class MMBot:
             
         except Exception as e:
             self.print(f"Error filling gap incrementally: {e}")
-            import traceback
             traceback.print_exc()
             return False
     
@@ -1070,7 +1110,6 @@ class MMBot:
                         self.print(f"Added {added_count} missed candles (fetched {len(new_candles)} total)")
                 except Exception as e:
                     self.print(f"Error updating missed candles: {e}")
-                    import traceback
                     traceback.print_exc()
         
         return self.prediction_module
@@ -1936,7 +1975,6 @@ class MMBot:
             
         except Exception as e:
             self.print(f"Error during cleanup: {e}")
-            import traceback
             traceback.print_exc()
 
     @try_exc_regular

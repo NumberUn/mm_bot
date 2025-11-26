@@ -727,6 +727,9 @@ class OKXClient:
                             # Safety: if we have candles and module exists, try incremental even if gap calc was wrong
                             self.print(f"Attempting incremental fill with {len(fetched_candles)} fetched candles...")
                             self.bot.fill_gap_incrementally(fetched_candles)
+                        elif total_gap_candles <= 1000 and not pred_module_exists:
+                            # Small gap but no prediction module yet - skip for now, will be handled when module is ready
+                            self.print(f"Small gap ({total_gap_candles} candles) filled in CSV, but prediction module not ready yet. Will be processed when module initializes.")
                         else:
                             # Large gap: full recalculation needed (only if incremental not possible)
                             reason = []
@@ -739,14 +742,15 @@ class OKXClient:
                             if fetched_candles and len(fetched_candles) > 1000:
                                 reason.append(f"too many fetched candles ({len(fetched_candles)})")
                             self.print(f"Large gap ({total_gap_candles} candles), recalculating indicators... Reason: {', '.join(reason) if reason else 'unknown'}")
-                            # Only do full recalculation if absolutely necessary (this is slow!)
-                            if total_gap_candles > 1000 or not pred_module_exists:
+                            # Only do full recalculation if gap is truly large (> 1000)
+                            # Don't do it just because prediction_module doesn't exist (it will be created later)
+                            if total_gap_candles > 1000:
                                 updated_candles = self.bot.load_candles_from_csv()
                                 if updated_candles:
                                     self.candles = updated_candles
                                     self.bot.calculate_indicators_with_update()
                             else:
-                                self.print("Skipping full recalculation - gap should be handled incrementally")
+                                self.print("Skipping full recalculation - gap is small, will be handled when prediction module initializes")
             
 
     @try_exc_async
