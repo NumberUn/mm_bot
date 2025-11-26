@@ -321,7 +321,7 @@ class MMBot:
             self.print(f"CSV has ~{len(dataframe)} candles. Gaps: {start_gap_seconds/3600:.1f}h at start, {end_gap_seconds/3600:.1f}h at end")
             
             # Fetch only the gaps, not the whole 14 days
-            if start_gap_seconds > 1000:
+            if start_gap_seconds > 0:
                 # Fetch gap at start: from 14 days ago to first candle
                 start_fetch_end = int(first_ts.timestamp() * 1000)
                 days_to_fetch = start_gap_seconds / (24 * 60 * 60) + 0.1
@@ -332,7 +332,7 @@ class MMBot:
                     dataframe=dataframe
                 )
             
-            if end_gap_seconds > 1000:
+            if end_gap_seconds > 0:
                 # Fetch gap at end: from last candle to now
                 end_fetch_start = int(last_ts.timestamp() * 1000)
                 days_to_fetch = end_gap_seconds / (24 * 60 * 60) + 0.1
