@@ -803,7 +803,6 @@ class MMBot:
         )
         
         # Update with missed candles - fetch from the last candle timestamp to now
-        self.print("Calculation took > 1s, updating with missed candles...")
         last_candle_ts = historical_df.index[-1]
         now = pd.Timestamp.now(tz='UTC').tz_localize(None)
         # Fetch missing candles FROM THE GAP START (last_candle_ts) to now
@@ -825,7 +824,7 @@ class MMBot:
                 c_ts = self._convert_candle_timestamp(c)
                 if c_ts > last_candle_ts:
                     self.prediction_module.native_module.extend_dataframe_with_candle(c)
-                    self.client.candles.append(c)
+                    # self.client.candles.append(c)
                     # Also append to CSV
                     self.append_candle_to_csv(c)
                     added_count += 1
