@@ -368,8 +368,11 @@ class MMBot:
         #     if success:
         #         # Don't reload - too expensive. File is updated, that's enough.
         #         self.print(f"Gaps filled in CSV (skipping reload for performance)")
-        self.print(f"Total: {len(combined_df)} candles in {csv_path}")
-        return combined_df
+        if combined_df is not None:
+            self.print(f"Total: {len(combined_df)} candles in {csv_path}")
+            return combined_df
+        else:
+            return dataframe
     
     def _fetch_candles_incremental(self, timeframe: int, days: float, csv_path: str, max_candles: int,
                                      start_ms: int = None, end_ms: int = None, dataframe: pd.DataFrame = None) -> pd.DataFrame:
