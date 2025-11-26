@@ -436,7 +436,19 @@ class MMBot:
                         # Convert to dataframe
                         gap_data = []
                         for c in fetched:
-                            ts = pd.to_datetime(c.timestamp)
+                            # Handle timestamp that might be in milliseconds (int, float, or string)
+                            ts_raw = c.timestamp
+                            try:
+                                ts_num = float(ts_raw)
+                                if ts_num > 1e12:
+                                    ts = pd.to_datetime(ts_num, unit='ms')
+                                elif ts_num > 1e9:
+                                    ts = pd.to_datetime(ts_num, unit='s')
+                                else:
+                                    ts = pd.to_datetime(ts_raw)
+                            except (ValueError, TypeError):
+                                ts = pd.to_datetime(ts_raw)
+                            
                             if gap_start < ts < gap_end:
                                 gap_data.append({
                                     'timestamp': ts,

@@ -1686,7 +1686,7 @@ def compute_predictions(to_compute: list[int],
         # Calculate the data window needed (include lookback padding)
         # We need data from before slice_start_ts for lookback
         # Add some extra padding for safety
-        lookback_size = 86400
+        lookback_size = 86400 * 14
         slice_data_start_ts = slice_start_ts - pd.Timedelta(seconds=lookback_size)
         slice_data_end_ts = slice_end_ts
         
