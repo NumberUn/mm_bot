@@ -408,14 +408,14 @@ class MMBot:
             timeframe_sec = timeframe * 60
         
         # Calculate time range
-        now = int(time.time() * 1000 + 600000)
+        now = int(time.time() * 1000)
         if start_ms is not None and end_ms is not None:
             after = start_ms
             target_end = end_ms
         else:
             days_to_ms = int(days * 24 * 60 * 60 * 1000)
             after = int(now - days_to_ms)
-            target_end = now
+            target_end = now + 600000
         
         pause = 2 / 20
         step_in_ms = int(timeframe_sec * 1000 * 300)
