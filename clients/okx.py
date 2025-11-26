@@ -711,18 +711,42 @@ class OKXClient:
                     
                     success, fetched_candles = self.bot.fill_csv_gaps(gaps)
                     if success:
-                        if total_gap_candles <= 1000 and hasattr(self.bot, 'prediction_module') and self.bot.prediction_module and fetched_candles:
+                        # Debug: check why condition might fail
+                        has_pred_module = hasattr(self.bot, 'prediction_module')
+                        pred_module_exists = has_pred_module and self.bot.prediction_module is not None
+                        has_fetched = bool(fetched_candles)
+                        self.print(f"Gap fill check: total={total_gap_candles}, has_pred={has_pred_module}, pred_exists={pred_module_exists}, fetched_count={len(fetched_candles) if fetched_candles else 0}")
+                        
+                        # Try incremental fill if possible (much faster)
+                        if total_gap_candles <= 1000 and pred_module_exists and fetched_candles:
                             # Small gap: incrementally update using predict() 
                             # This preserves indicator state without full recalculation
                             self.print(f"Small gap ({total_gap_candles} candles), updating incrementally...")
                             self.bot.fill_gap_incrementally(fetched_candles)
+                        elif fetched_candles and pred_module_exists and len(fetched_candles) <= 1000:
+                            # Safety: if we have candles and module exists, try incremental even if gap calc was wrong
+                            self.print(f"Attempting incremental fill with {len(fetched_candles)} fetched candles...")
+                            self.bot.fill_gap_incrementally(fetched_candles)
                         else:
-                            # Large gap: full recalculation needed
-                            self.print(f"Large gap ({total_gap_candles} candles), recalculating indicators...")
-                            updated_candles = self.bot.load_candles_from_csv()
-                            if updated_candles:
-                                self.candles = updated_candles
-                                self.bot.calculate_indicators_with_update()
+                            # Large gap: full recalculation needed (only if incremental not possible)
+                            reason = []
+                            if total_gap_candles > 1000:
+                                reason.append(f"gap too large ({total_gap_candles})")
+                            if not pred_module_exists:
+                                reason.append("no prediction module")
+                            if not fetched_candles:
+                                reason.append("no fetched candles")
+                            if fetched_candles and len(fetched_candles) > 1000:
+                                reason.append(f"too many fetched candles ({len(fetched_candles)})")
+                            self.print(f"Large gap ({total_gap_candles} candles), recalculating indicators... Reason: {', '.join(reason) if reason else 'unknown'}")
+                            # Only do full recalculation if absolutely necessary (this is slow!)
+                            if total_gap_candles > 1000 or not pred_module_exists:
+                                updated_candles = self.bot.load_candles_from_csv()
+                                if updated_candles:
+                                    self.candles = updated_candles
+                                    self.bot.calculate_indicators_with_update()
+                            else:
+                                self.print("Skipping full recalculation - gap should be handled incrementally")
             
 
     @try_exc_async

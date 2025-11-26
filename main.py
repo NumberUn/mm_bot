@@ -838,7 +838,8 @@ class MMBot:
                                     except (ValueError, TypeError):
                                         ts = pd.to_datetime(ts_raw)
                                     
-                                    if gap_start < ts < gap_end:
+                                    # Include candles in the gap range (use <= to include boundaries)
+                                    if gap_start <= ts <= gap_end:
                                         gap_data.append({
                                             'timestamp': ts,
                                             'open': c.open,
@@ -851,6 +852,35 @@ class MMBot:
                                         })
                                         # Also collect the Candle object for incremental processing
                                         gap_candles_for_incremental.append(c)
+                                
+                                # If no candles matched the strict range, collect all fetched candles
+                                # (they should be in the right time range from the API call)
+                                if not gap_candles_for_incremental and fetched:
+                                    self.print(f"Warning: No candles matched strict gap range, collecting all {len(fetched)} fetched candles")
+                                    gap_candles_for_incremental = fetched
+                                    # Also add them to gap_data
+                                    for c in fetched:
+                                        ts_raw = c.timestamp
+                                        try:
+                                            ts_num = float(ts_raw)
+                                            if ts_num > 1e12:
+                                                ts = pd.to_datetime(ts_num, unit='ms')
+                                            elif ts_num > 1e9:
+                                                ts = pd.to_datetime(ts_num, unit='s')
+                                            else:
+                                                ts = pd.to_datetime(ts_raw)
+                                        except (ValueError, TypeError):
+                                            ts = pd.to_datetime(ts_raw)
+                                        gap_data.append({
+                                            'timestamp': ts,
+                                            'open': c.open,
+                                            'high': c.high,
+                                            'low': c.low,
+                                            'close': c.close,
+                                            'volume': c.volume,
+                                            'volume_coin': c.volume_coin,
+                                            'volume_usd': c.volume_usd
+                                        })
                                 
                                 if gap_data:
                                     gap_df = pd.DataFrame(gap_data)
@@ -876,6 +906,7 @@ class MMBot:
                     # Save updated dataframe
                     df.to_csv(csv_path)
                     self.print(f"Saved updated CSV with {len(df)} candles")
+                    self.print(f"Returning {len(fetched_candles_list)} candles for incremental processing")
                     return True, fetched_candles_list
                 finally:
                     fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
