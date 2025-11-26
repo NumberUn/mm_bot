@@ -387,14 +387,14 @@ class MMBot:
     def _fetch_candles_incremental(self, timeframe: int, days: float, csv_path: str, max_candles: int,
                                      start_ms: int = None, end_ms: int = None) -> pd.DataFrame:
         """
-        Fetch candles from API and save incrementally after each batch.
-        This prevents data loss if the process is killed.
+        Fetch candles from API - collect in memory, save periodically to prevent data loss.
+        OPTIMIZED: Only saves every 100 batches instead of every batch.
         
         Args:
             start_ms: Optional start timestamp in ms. If not provided, calculated from days.
             end_ms: Optional end timestamp in ms. If not provided, uses current time.
         """
-        self.print(f"Fetching candles incrementally: {timeframe=} {days=}")
+        self.print(f"Fetching candles: {timeframe=} {days=:.2f}")
         
         # Determine candle type and step size
         if timeframe >= 60:
@@ -420,11 +420,12 @@ class MMBot:
         pause = 2 / 20
         step_in_ms = int(timeframe_sec * 1000 * 300)
         
-        combined_df = None
+        # Collect all candles in memory first
+        all_candles = []
         batch_count = 0
-        total_candles = 0
         
-        self.print(f"  Fetching from {pd.to_datetime(after, unit='ms')} to {pd.to_datetime(target_end, unit='ms')}")
+        total_batches = int((target_end - after) / step_in_ms) + 1
+        self.print(f"  Fetching from {pd.to_datetime(after, unit='ms')} to {pd.to_datetime(target_end, unit='ms')} (~{total_batches} batches)")
         
         while after <= target_end:
             try:
@@ -432,32 +433,40 @@ class MMBot:
                 batch_candles = self.client._candles_request([], candle_type, after)
                 
                 if batch_candles:
-                    # Save this batch immediately
-                    combined_df = self._save_candles_to_csv(batch_candles, csv_path, max_candles)
-                    total_candles = len(combined_df) if combined_df is not None else 0
+                    all_candles.extend(batch_candles)
                     batch_count += 1
                     
-                    if batch_count % 10 == 0:
-                        self.print(f"  Batch {batch_count}: {total_candles} candles saved")
+                    if batch_count % 50 == 0:
+                        progress = (after - start_ms) / (target_end - start_ms) * 100 if start_ms else 0
+                        self.print(f"  Batch {batch_count}/{total_batches} ({progress:.1f}%): {len(all_candles)} candles collected")
+                    
+                    # Save checkpoint every 100 batches to prevent data loss
+                    if batch_count % 100 == 0:
+                        self._save_candles_to_csv(all_candles, csv_path, max_candles)
+                        self.print(f"  Checkpoint saved at batch {batch_count}")
                 
                 after += step_in_ms
                 time.sleep(pause)
                 
             except Exception as e:
                 self.print(f"  Error in batch {batch_count}: {e}")
-                # Continue to next batch
                 after += step_in_ms
                 time.sleep(pause)
         
-        self.print(f"Fetched {batch_count} batches, {total_candles} total candles")
+        self.print(f"Fetched {batch_count} batches, {len(all_candles)} candles total")
         
-        # Return final combined dataframe
+        # Final save - merge all collected candles with existing CSV
+        if all_candles:
+            combined_df = self._save_candles_to_csv(all_candles, csv_path, max_candles)
+            return combined_df
+        
+        # Return existing data if no new candles
         if os.path.exists(csv_path):
             final_df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
             final_df.index = pd.to_datetime(final_df.index, errors='coerce')
             final_df = final_df[final_df.index.notna()]
             return final_df.sort_index()
-        return combined_df
+        return pd.DataFrame()
     
     def append_candle_to_csv(self, candle: Candle):
         """
