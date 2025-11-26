@@ -311,39 +311,50 @@ class MMBot:
         existing_count = len(existing_df) if existing_df is not None else 0
         timeframe = int(settings['TIMEFRAME'])
         
+        # Always work with 14-day window from NOW
+        two_weeks_ago = now - pd.Timedelta(days=14)
+        target_start_ms = int(two_weeks_ago.timestamp() * 1000)
+        now_ms = int(now.timestamp() * 1000)
+        
         if existing_df is not None and len(existing_df) > 0:
-            first_ts = existing_df.index[0]
-            last_ts = existing_df.index[-1]
+            # Trim existing data to only keep last 2 weeks
+            existing_df = existing_df[existing_df.index >= two_weeks_ago]
+            existing_count = len(existing_df)
             
-            # Calculate how many candles we're missing
-            candles_missing = min_required_candles - existing_count
-            
-            if candles_missing > 0:
-                # We need to fetch from earlier time to fill the gap, all the way to NOW
-                days_to_fetch_back = (candles_missing * timeframe_seconds) / (24 * 60 * 60) + 0.5
-                days_to_fetch_back = min(days_to_fetch_back, 14)
+            if existing_count > 0:
+                # Save trimmed data
+                existing_df.to_csv(csv_path)
+                self.print(f"Trimmed CSV to {existing_count} candles (last 2 weeks only)")
                 
-                # Calculate the target start time (go back from first candle)
-                target_start_ms = int(first_ts.timestamp() * 1000) - int(days_to_fetch_back * 24 * 60 * 60 * 1000)
-                now_ms = int(now.timestamp() * 1000)
+                first_ts = existing_df.index[0]
+                last_ts = existing_df.index[-1]
                 
-                self.print(f"CSV has {existing_count} candles, need {min_required_candles}. Fetching from {days_to_fetch_back:.2f} days before first candle to NOW")
+                # Calculate what we need to fetch
+                # Gap at start (from 14 days ago to first candle)
+                start_gap_seconds = (first_ts - two_weeks_ago).total_seconds()
+                # Gap at end (from last candle to now)
+                end_gap_seconds = (now - last_ts).total_seconds()
                 
-                # Fetch from target_start to NOW (will merge with existing data)
-                combined_df = self._fetch_candles_incremental(
-                    timeframe, days_to_fetch_back, csv_path, max_candles,
-                    start_ms=target_start_ms, end_ms=now_ms
-                )
+                if start_gap_seconds > 60 or end_gap_seconds > 60:
+                    # Fetch full 14 days to fill all gaps
+                    self.print(f"CSV has {existing_count} candles. Gaps: {start_gap_seconds/3600:.1f}h at start, {end_gap_seconds/3600:.1f}h at end. Fetching 14 days.")
+                    combined_df = self._fetch_candles_incremental(
+                        timeframe, 14, csv_path, max_candles,
+                        start_ms=target_start_ms, end_ms=now_ms
+                    )
+                else:
+                    self.print(f"CSV has {existing_count} candles, up to date")
+                    combined_df = existing_df
             else:
-                # We have enough candles, just update to current time
-                time_gap = (now - last_ts).total_seconds()
-                days_to_fetch = min(time_gap / (24 * 60 * 60) + 0.1, 14)
-                self.print(f"Updating CSV: {existing_count} candles, last at {last_ts}, fetching {days_to_fetch:.2f} days forward")
-                combined_df = self._fetch_candles_incremental(timeframe, days_to_fetch, csv_path, max_candles)
+                # All data was older than 2 weeks, fetch fresh
+                self.print(f"All existing data older than 2 weeks, fetching 14 days fresh")
+                combined_df = self._fetch_candles_incremental(timeframe, 14, csv_path, max_candles,
+                                                              start_ms=target_start_ms, end_ms=now_ms)
         else:
             # No existing data - fetch full 14 days
-            self.print(f"Creating new CSV: need {min_required_candles} candles, fetching 14 days")
-            combined_df = self._fetch_candles_incremental(timeframe, 14, csv_path, max_candles)
+            self.print(f"Creating new CSV: fetching 14 days")
+            combined_df = self._fetch_candles_incremental(timeframe, 14, csv_path, max_candles,
+                                                          start_ms=target_start_ms, end_ms=now_ms)
         
         # Check result
         if combined_df is None or combined_df.empty:
