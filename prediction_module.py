@@ -140,17 +140,17 @@ class PredictionModule:
                 })
             
             df = pd.DataFrame(data)
-        if self.debug:
-            self.print(f"get_start_candles_dataframe: created DataFrame with {len(df)} rows")
-        
-        # Handle timestamp conversion - check if it's already a datetime or needs conversion
-        if len(df) > 0:
-            if isinstance(df['timestamp'].iloc[0], (pd.Timestamp, datetime.datetime)):
-                # Already datetime objects, just convert to pandas datetime
-                df['timestamp'] = pd.to_datetime(df['timestamp'])
-            else:
-                # Assume numeric timestamp in milliseconds
-                df['timestamp'] = pd.to_datetime(pd.to_numeric(df['timestamp']), unit='ms')
+            if self.debug:
+                self.print(f"get_start_candles_dataframe: created DataFrame with {len(df)} rows")
+            
+            # Handle timestamp conversion - check if it's already a datetime or needs conversion
+            if len(df) > 0:
+                if isinstance(df['timestamp'].iloc[0], (pd.Timestamp, datetime.datetime)):
+                    # Already datetime objects, just convert to pandas datetime
+                    df['timestamp'] = pd.to_datetime(df['timestamp'])
+                else:
+                    # Assume numeric timestamp in milliseconds
+                    df['timestamp'] = pd.to_datetime(pd.to_numeric(df['timestamp']), unit='ms')
         
         # Check for invalid timestamps before setting index
         invalid_before = df['timestamp'].isna().sum()
