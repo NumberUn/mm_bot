@@ -642,10 +642,10 @@ class OKXClient:
             
             # Step 5: Append candle to historical CSV and check for gaps
             candle_obj = Candle(candle)
-            time_start = time.time()
             if self.bot:
-                await self.bot.append_candle_to_csv(candle_obj)
-            self.print(f"append candle to csv and check gaps: {time.time() - time_start} sec")
+                time_start = time.time()
+                self.bot.append_candle_to_csv(candle_obj)
+                self.print(f"append candle to csv and check gaps: {time.time() - time_start} sec")
             self.last_candle_update = int(candle[0])
             
                 # self.print('NOT MATCH')
