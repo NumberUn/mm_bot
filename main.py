@@ -319,19 +319,20 @@ class MMBot:
             candles_missing = min_required_candles - existing_count
             
             if candles_missing > 0:
-                # We need to fetch BACKWARDS from first_ts to fill the gap
+                # We need to fetch from earlier time to fill the gap, all the way to NOW
                 days_to_fetch_back = (candles_missing * timeframe_seconds) / (24 * 60 * 60) + 0.5
                 days_to_fetch_back = min(days_to_fetch_back, 14)
                 
                 # Calculate the target start time (go back from first candle)
                 target_start_ms = int(first_ts.timestamp() * 1000) - int(days_to_fetch_back * 24 * 60 * 60 * 1000)
+                now_ms = int(now.timestamp() * 1000)
                 
-                self.print(f"CSV has {existing_count} candles, need {min_required_candles}. Fetching {days_to_fetch_back:.2f} days BACKWARDS from {first_ts}")
+                self.print(f"CSV has {existing_count} candles, need {min_required_candles}. Fetching from {days_to_fetch_back:.2f} days before first candle to NOW")
                 
-                # Fetch backwards (from target_start to first_ts)
+                # Fetch from target_start to NOW (will merge with existing data)
                 combined_df = self._fetch_candles_incremental(
                     timeframe, days_to_fetch_back, csv_path, max_candles,
-                    start_ms=target_start_ms, end_ms=int(first_ts.timestamp() * 1000)
+                    start_ms=target_start_ms, end_ms=now_ms
                 )
             else:
                 # We have enough candles, just update to current time
