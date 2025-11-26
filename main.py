@@ -466,7 +466,17 @@ class MMBot:
             return []
         
         try:
-            df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+            df = pd.read_csv(csv_path, index_col=0)
+            df.index = pd.to_datetime(df.index, errors='coerce')
+            df = df[df.index.notna()]
+            
+            # Remove duplicates first
+            duplicates_count = df.index.duplicated().sum()
+            if duplicates_count > 0:
+                self.print(f"Found {duplicates_count} duplicate timestamps in CSV, removing...")
+                df = df[~df.index.duplicated(keep='last')]
+                df.to_csv(csv_path)
+            
             if len(df) < 2:
                 return []
             
@@ -495,21 +505,30 @@ class MMBot:
     def fill_csv_gaps(self, gaps: list[tuple[pd.Timestamp, pd.Timestamp]]) -> bool:
         """
         Step 6: Fill gaps in historical CSV by fetching from API.
+        Only fills gaps smaller than 0.5 days.
         Returns True if gaps were filled successfully.
         """
         if not gaps:
             return True
         
         csv_path = self._historical_csv_path()
+        MAX_GAP_DAYS = 0.5  # Don't fetch gaps larger than this
         
         try:
-            df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+            df = pd.read_csv(csv_path, index_col=0)
+            df.index = pd.to_datetime(df.index, errors='coerce')
+            df = df[df.index.notna()]
             df = df.sort_index()
             
             for gap_start, gap_end in gaps:
                 # Calculate days to fetch for this gap
                 gap_seconds = (gap_end - gap_start).total_seconds()
                 days_to_fetch = gap_seconds / (24 * 60 * 60) + 0.1
+                
+                # Skip gaps larger than 0.5 days
+                if days_to_fetch > MAX_GAP_DAYS:
+                    self.print(f"Skipping large gap: {gap_start} -> {gap_end} ({days_to_fetch:.2f} days > {MAX_GAP_DAYS} days)")
+                    continue
                 
                 self.print(f"Filling gap: {gap_start} -> {gap_end} ({days_to_fetch:.2f} days)")
                 
@@ -556,6 +575,14 @@ class MMBot:
                 except Exception as e:
                     self.print(f"  Error filling gap: {e}")
                     return False
+            
+            # Final duplicate check and cleanup
+            duplicates_before = len(df)
+            df = df[~df.index.duplicated(keep='last')]
+            df = df.sort_index()
+            duplicates_removed = duplicates_before - len(df)
+            if duplicates_removed > 0:
+                self.print(f"Removed {duplicates_removed} duplicate candles")
             
             # Save updated dataframe
             df.to_csv(csv_path)
