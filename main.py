@@ -713,6 +713,68 @@ class MMBot:
             self.print(f"Error filling CSV gaps: {e}")
             return False
     
+    def fill_gap_incrementally(self, gaps: list[tuple[pd.Timestamp, pd.Timestamp]]) -> bool:
+        """
+        Fill small gaps by incrementally updating indicators using predict().
+        This is much faster than recalculating the entire dataframe.
+        Only use for gaps <= 1000 candles.
+        """
+        if not self.prediction_module:
+            self.print("No prediction module, cannot fill incrementally")
+            return False
+        
+        csv_path = self._historical_csv_path()
+        if not os.path.exists(csv_path):
+            return False
+        
+        try:
+            # Load gap candles from CSV (they were just filled by fill_csv_gaps)
+            df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+            df.index = pd.to_datetime(df.index, errors='coerce')
+            df = df[df.index.notna()]
+            df = df.sort_index()
+            
+            total_filled = 0
+            for gap_start, gap_end in gaps:
+                # Get candles in this gap range
+                gap_candles = df[(df.index > gap_start) & (df.index < gap_end)]
+                
+                if len(gap_candles) == 0:
+                    continue
+                
+                self.print(f"Incrementally processing {len(gap_candles)} gap candles: {gap_start} -> {gap_end}")
+                
+                for ts, row in gap_candles.iterrows():
+                    # Convert to Candle object
+                    ts_ms = int(ts.timestamp() * 1000)
+                    candle = Candle([
+                        ts_ms,
+                        float(row['open']),
+                        float(row['high']),
+                        float(row['low']),
+                        float(row['close']),
+                        float(row.get('volume', 0)),
+                        float(row.get('volume_coin', 0)),
+                        float(row.get('volume_usd', 0))
+                    ])
+                    
+                    # Add to client candles list
+                    self.client.candles.append(candle)
+                    
+                    # Use predict() to incrementally update indicators
+                    # This maintains the indicator state without full recalculation
+                    self.prediction_module.predict(candle)
+                    total_filled += 1
+            
+            self.print(f"Incrementally filled {total_filled} candles")
+            return True
+            
+        except Exception as e:
+            self.print(f"Error filling gap incrementally: {e}")
+            import traceback
+            traceback.print_exc()
+            return False
+    
     def load_candles_from_csv(self) -> list[Candle]:
         """Load candles from historical CSV file."""
         csv_path = self._historical_csv_path()
