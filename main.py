@@ -595,12 +595,11 @@ class MMBot:
             df = df.sort_index()
             timeframe_seconds = int(settings['TIMEFRAME']) if int(settings['TIMEFRAME']) > 0 else 1
             expected_gap = pd.Timedelta(seconds=timeframe_seconds)
-            tolerance = pd.Timedelta(seconds=timeframe_seconds * 0.5)  # 50% tolerance
             
             gaps = []
             for i in range(len(df) - 1):
                 actual_gap = df.index[i + 1] - df.index[i]
-                if actual_gap > expected_gap + tolerance:
+                if actual_gap > expected_gap:
                     gaps.append((df.index[i], df.index[i + 1]))
             
             if gaps:

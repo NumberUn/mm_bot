@@ -642,7 +642,9 @@ class OKXClient:
             
             # Step 5: Append candle to historical CSV and check for gaps
             candle_obj = Candle(candle)
-            await self._append_candle_to_csv(candle_obj)
+            time_start = time.time()
+            await self._append_candle_to_csv_and_check_gaps(candle_obj)
+            self.print(f"append candle to csv and check gaps: {time.time() - time_start} sec")
             self.last_candle_update = int(candle[0])
             
                 # self.print('NOT MATCH')
@@ -678,7 +680,7 @@ class OKXClient:
                 # await asyncio.sleep(0)
 
     @try_exc_async
-    async def _append_candle_to_csv(self, candle_obj):
+    async def _append_candle_to_csv_and_check_gaps(self, candle_obj):
         if self.bot:
             self.bot.append_candle_to_csv(candle_obj)
             # Check for gaps periodically (every ~60 seconds)
