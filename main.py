@@ -419,7 +419,7 @@ class MMBot:
                     continue
             
             if batch_candles:
-                self.print(f"  Batch fetched {self._convert_candle_timestamp(batch_candles[0].timestamp)} - {self._convert_candle_timestamp(batch_candles[-1].timestamp)}")
+                self.print(f"  Batch fetched {self._convert_candle_timestamp(batch_candles[0])} - {self._convert_candle_timestamp(batch_candles[-1])}")
                 all_candles.extend(batch_candles)
                 batch_count += 1
                 
