@@ -309,49 +309,58 @@ class MMBot:
         now = pd.Timestamp.now(tz='UTC').tz_localize(None)
         
         existing_count = len(existing_df) if existing_df is not None else 0
+        timeframe = int(settings['TIMEFRAME'])
         
         if existing_df is not None and len(existing_df) > 0:
+            first_ts = existing_df.index[0]
             last_ts = existing_df.index[-1]
-            # Fetch from last candle to now
-            time_gap = (now - last_ts).total_seconds()
-            days_to_fetch = min(time_gap / (24 * 60 * 60) + 0.1, 14)  # Add buffer, max 14 days
             
-            # Check if we have enough candles for lookback
-            if existing_count < min_required_candles:
-                # Need to fetch more - calculate how many days of data we need
-                candles_needed = min_required_candles - existing_count
-                days_needed = (candles_needed * timeframe_seconds) / (24 * 60 * 60) + 0.5
-                days_to_fetch = max(days_to_fetch, min(days_needed, 14))
-                self.print(f"CSV has {existing_count} candles, need {min_required_candles}. Fetching {days_to_fetch:.2f} days")
+            # Calculate how many candles we're missing
+            candles_missing = min_required_candles - existing_count
+            
+            if candles_missing > 0:
+                # We need to fetch BACKWARDS from first_ts to fill the gap
+                days_to_fetch_back = (candles_missing * timeframe_seconds) / (24 * 60 * 60) + 0.5
+                days_to_fetch_back = min(days_to_fetch_back, 14)
+                
+                # Calculate the target start time (go back from first candle)
+                target_start_ms = int(first_ts.timestamp() * 1000) - int(days_to_fetch_back * 24 * 60 * 60 * 1000)
+                
+                self.print(f"CSV has {existing_count} candles, need {min_required_candles}. Fetching {days_to_fetch_back:.2f} days BACKWARDS from {first_ts}")
+                
+                # Fetch backwards (from target_start to first_ts)
+                combined_df = self._fetch_candles_incremental(
+                    timeframe, days_to_fetch_back, csv_path, max_candles,
+                    start_ms=target_start_ms, end_ms=int(first_ts.timestamp() * 1000)
+                )
             else:
-                self.print(f"Updating CSV: {existing_count} candles, last at {last_ts}, fetching {days_to_fetch:.2f} days")
+                # We have enough candles, just update to current time
+                time_gap = (now - last_ts).total_seconds()
+                days_to_fetch = min(time_gap / (24 * 60 * 60) + 0.1, 14)
+                self.print(f"Updating CSV: {existing_count} candles, last at {last_ts}, fetching {days_to_fetch:.2f} days forward")
+                combined_df = self._fetch_candles_incremental(timeframe, days_to_fetch, csv_path, max_candles)
         else:
-            # Fetch enough for lookback_size
-            days_needed = (min_required_candles * timeframe_seconds) / (24 * 60 * 60) + 0.5
-            days_to_fetch = min(days_needed, 14)
-            self.print(f"Creating new CSV: need {min_required_candles} candles, fetching {days_to_fetch:.2f} days")
+            # No existing data - fetch full 14 days
+            self.print(f"Creating new CSV: need {min_required_candles} candles, fetching 14 days")
+            combined_df = self._fetch_candles_incremental(timeframe, 14, csv_path, max_candles)
         
-        # Fetch candles from API WITH INCREMENTAL SAVES
-        try:
-            timeframe = int(settings['TIMEFRAME'])
-            combined_df = self._fetch_candles_incremental(timeframe, days_to_fetch, csv_path, max_candles)
-            if combined_df is None or combined_df.empty:
-                self.print("No candles fetched from API")
-                return existing_df if existing_df is not None else pd.DataFrame()
-            
-            self.print(f"Total: {len(combined_df)} candles in {csv_path}")
-            return combined_df
-            
-        except Exception as e:
-            self.print(f"Error fetching candles from API: {e}")
-            import traceback
-            traceback.print_exc()
+        # Check result
+        if combined_df is None or combined_df.empty:
+            self.print("No candles fetched from API")
             return existing_df if existing_df is not None else pd.DataFrame()
+        
+        self.print(f"Total: {len(combined_df)} candles in {csv_path}")
+        return combined_df
     
-    def _fetch_candles_incremental(self, timeframe: int, days: float, csv_path: str, max_candles: int) -> pd.DataFrame:
+    def _fetch_candles_incremental(self, timeframe: int, days: float, csv_path: str, max_candles: int,
+                                     start_ms: int = None, end_ms: int = None) -> pd.DataFrame:
         """
         Fetch candles from API and save incrementally after each batch.
         This prevents data loss if the process is killed.
+        
+        Args:
+            start_ms: Optional start timestamp in ms. If not provided, calculated from days.
+            end_ms: Optional end timestamp in ms. If not provided, uses current time.
         """
         self.print(f"Fetching candles incrementally: {timeframe=} {days=}")
         
@@ -366,9 +375,16 @@ class MMBot:
             candle_type = str(timeframe) + 'm'
             timeframe_sec = timeframe * 60
         
-        days_to_ms = int(days * 24 * 60 * 60 * 1000)
+        # Calculate time range
         now = int(time.time() * 1000 + 600000)
-        after = int(now - days_to_ms)
+        if start_ms is not None and end_ms is not None:
+            after = start_ms
+            target_end = end_ms
+        else:
+            days_to_ms = int(days * 24 * 60 * 60 * 1000)
+            after = int(now - days_to_ms)
+            target_end = now
+        
         pause = 2 / 20
         step_in_ms = int(timeframe_sec * 1000 * 300)
         
@@ -376,7 +392,9 @@ class MMBot:
         batch_count = 0
         total_candles = 0
         
-        while after <= now:
+        self.print(f"  Fetching from {pd.to_datetime(after, unit='ms')} to {pd.to_datetime(target_end, unit='ms')}")
+        
+        while after <= target_end:
             try:
                 # Fetch one batch
                 batch_candles = self.client._candles_request([], candle_type, after)
