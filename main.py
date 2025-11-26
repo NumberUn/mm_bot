@@ -406,7 +406,7 @@ class MMBot:
         else:
             days_to_ms = int(days * 24 * 60 * 60 * 1000)
             after = int(now - days_to_ms)
-            target_end = now + 600000
+            target_end = now + 60000
         
         pause = 2 / 20
         step_in_ms = int(timeframe_sec * 1000 * 300)
@@ -419,6 +419,9 @@ class MMBot:
         self.print(f"  Fetching from {pd.to_datetime(after, unit='ms')} to {pd.to_datetime(target_end, unit='ms')} (~{total_batches} batches)")
         
         while after <= target_end:
+            if after >= now:
+                after -= after - now - 10
+                target_end = after
             # Fetch one batch
             batch_candles = []
             while not batch_candles:
