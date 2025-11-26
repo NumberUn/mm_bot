@@ -91,7 +91,7 @@ class OKXClient:
         #         self.candles = candles
         #     self.print(f"Candles: {len(self.candles)}")
 
-        # self.data_fetcher = DataFetcher(self, self.symbol, 3)
+        self.data_fetcher = DataFetcher(self, self.symbol, 0)
         # extremes_calc = MarketExtremesCalculator(self)
         # self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
         # self.print(f"Prediction module initialized")
