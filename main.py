@@ -108,10 +108,19 @@ class MMBot:
         Early initialization of historical data, called before OKXClient creation.
         This runs without needing the client to exist yet.
         """
+        from trade_simulator import get_minimal_indicators_windows
+        
         print(f"{datetime.datetime.now()} main: === Early Historical Data Init ===")
         
-        # We need a temporary client just to fetch candles if needed
-        # But first check if CSV exists and is recent enough
+        # Calculate required candles - 2 weeks worth
+        sec_mult = int(settings.get('SECONDARY_MULTIPLIER', '1'))
+        two_weeks_seconds = 14 * 24 * 60 * 60
+        min_required_candles = two_weeks_seconds
+        
+        # Get lookback_size for reference
+        lookback_size, _ = get_minimal_indicators_windows(int(settings['TIMEFRAME']), sec_mult)
+        
+        # Check if CSV exists and has enough data
         csv_path = self._historical_csv_path()
         
         self.historical_candles = []
@@ -126,28 +135,31 @@ class MMBot:
                     now = pd.Timestamp.now()
                     gap_seconds = (now - last_ts).total_seconds()
                     
-                    print(f"{datetime.datetime.now()} main: CSV has {len(df)} candles, last: {last_ts}")
+                    print(f"{datetime.datetime.now()} main: CSV has {len(df)} candles (need {min_required_candles}), last: {last_ts}")
                     print(f"{datetime.datetime.now()} main: Gap from last candle: {gap_seconds:.0f} seconds")
                     
-                    # Load candles from CSV
-                    for ts, row in df.iterrows():
-                        self.historical_candles.append(Candle([
-                            ts,
-                            float(row['open']),
-                            float(row['high']),
-                            float(row['low']),
-                            float(row['close']),
-                            float(row.get('volume', 0)),
-                            float(row.get('volume_coin', 0)),
-                            float(row.get('volume_usd', 0))
-                        ]))
-                    
-                    print(f"{datetime.datetime.now()} main: Loaded {len(self.historical_candles)} candles from CSV")
+                    # Only load if we have enough candles
+                    if len(df) >= min_required_candles:
+                        # Load candles from CSV
+                        for ts, row in df.iterrows():
+                            self.historical_candles.append(Candle([
+                                ts,
+                                float(row['open']),
+                                float(row['high']),
+                                float(row['low']),
+                                float(row['close']),
+                                float(row.get('volume', 0)),
+                                float(row.get('volume_coin', 0)),
+                                float(row.get('volume_usd', 0))
+                            ]))
+                        print(f"{datetime.datetime.now()} main: Loaded {len(self.historical_candles)} candles from CSV")
+                    else:
+                        print(f"{datetime.datetime.now()} main: CSV has insufficient candles ({len(df)} < {min_required_candles})")
             except Exception as e:
                 print(f"{datetime.datetime.now()} main: Error loading CSV: {e}")
         
         if not self.historical_candles:
-            print(f"{datetime.datetime.now()} main: No historical candles - client will fetch from API")
+            print(f"{datetime.datetime.now()} main: No/insufficient historical candles - will fetch from API")
     
     def _historical_csv_path(self) -> str:
         """Get path to historical candles CSV file."""
@@ -184,13 +196,20 @@ class MMBot:
     def update_historical_csv_from_api(self) -> pd.DataFrame:
         """
         Step 2: Update historical CSV with candles from API.
-        Fetches missing candles and keeps only last 2 weeks.
+        Fetches missing candles and ensures we have 2 weeks of data.
         Returns the updated dataframe.
         """
+        from trade_simulator import get_minimal_indicators_windows
+        
         csv_path = self._historical_csv_path()
         two_weeks_seconds = 14 * 24 * 60 * 60  # 14 days in seconds
         timeframe_seconds = int(settings['TIMEFRAME']) if int(settings['TIMEFRAME']) > 0 else 1
         max_candles = two_weeks_seconds // timeframe_seconds
+        
+        # Min required is 2 weeks worth of candles
+        sec_mult = int(settings.get('SECONDARY_MULTIPLIER', '1'))
+        lookback_size, _ = get_minimal_indicators_windows(int(settings['TIMEFRAME']), sec_mult)
+        min_required_candles = max_candles  # 2 weeks
         
         # Load existing data
         existing_df = None
@@ -205,16 +224,28 @@ class MMBot:
         # Determine how much to fetch
         now = pd.Timestamp.now(tz='UTC').tz_localize(None)
         
+        existing_count = len(existing_df) if existing_df is not None else 0
+        
         if existing_df is not None and len(existing_df) > 0:
             last_ts = existing_df.index[-1]
             # Fetch from last candle to now
             time_gap = (now - last_ts).total_seconds()
             days_to_fetch = min(time_gap / (24 * 60 * 60) + 0.1, 14)  # Add buffer, max 14 days
-            self.print(f"Updating CSV: last candle at {last_ts}, fetching {days_to_fetch:.2f} days")
+            
+            # Check if we have enough candles for lookback
+            if existing_count < min_required_candles:
+                # Need to fetch more - calculate how many days of data we need
+                candles_needed = min_required_candles - existing_count
+                days_needed = (candles_needed * timeframe_seconds) / (24 * 60 * 60) + 0.5
+                days_to_fetch = max(days_to_fetch, min(days_needed, 14))
+                self.print(f"CSV has {existing_count} candles, need {min_required_candles}. Fetching {days_to_fetch:.2f} days")
+            else:
+                self.print(f"Updating CSV: {existing_count} candles, last at {last_ts}, fetching {days_to_fetch:.2f} days")
         else:
-            # Fetch full 2 weeks
-            days_to_fetch = 14
-            self.print(f"Creating new CSV: fetching {days_to_fetch} days")
+            # Fetch enough for lookback_size
+            days_needed = (min_required_candles * timeframe_seconds) / (24 * 60 * 60) + 0.5
+            days_to_fetch = min(days_needed, 14)
+            self.print(f"Creating new CSV: need {min_required_candles} candles, fetching {days_to_fetch:.2f} days")
         
         # Fetch candles from API
         try:
@@ -526,7 +557,19 @@ class MMBot:
                         # Filter and add only candles AFTER last_candle_ts
                         added_count = 0
                         for c in new_candles:
-                            c_ts = pd.to_datetime(c.timestamp) if not isinstance(c.timestamp, (int, float)) or c.timestamp < 1e12 else pd.to_datetime(c.timestamp, unit='ms')
+                            # Handle timestamp that might be in milliseconds (int, float, or string)
+                            ts_raw = c.timestamp
+                            try:
+                                ts_num = float(ts_raw)
+                                if ts_num > 1e12:
+                                    c_ts = pd.to_datetime(ts_num, unit='ms')
+                                elif ts_num > 1e9:
+                                    c_ts = pd.to_datetime(ts_num, unit='s')
+                                else:
+                                    c_ts = pd.to_datetime(ts_raw)
+                            except (ValueError, TypeError):
+                                c_ts = pd.to_datetime(ts_raw)
+                            
                             if c_ts > last_candle_ts:
                                 self.prediction_module.native_module.extend_dataframe_with_candle(c)
                                 self.client.candles.append(c)
