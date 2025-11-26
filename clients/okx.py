@@ -76,26 +76,26 @@ class OKXClient:
         self.pings_all = []
         # self.last_trade_ping_np = 0
         self.last_candle_update = int(time.time() * 1000)
-        if not lite_mode:
-            if not candles:
-                fetched = None
-                while not fetched:
-                    try:
-                        fetched = self.get_candles(self.timeframe, 3)
-                    except Exception as e:
-                        self.print(f"Error getting candles: {e}")
-                        time.sleep(1)
-                self.candles = fetched
-            else:
-                self.candles = candles
-            self.print(f"Candles: {len(self.candles)}")
+        # if not lite_mode:
+        #     if not candles:
+        #         fetched = None
+        #         while not fetched:
+        #             try:
+        #                 fetched = self.get_candles(self.timeframe, 3)
+        #             except Exception as e:
+        #                 self.print(f"Error getting candles: {e}")
+        #                 time.sleep(1)
+        #         self.candles = fetched
+        #     else:
+        #         self.candles = candles
+        #     self.print(f"Candles: {len(self.candles)}")
 
-            self.data_fetcher = DataFetcher(self, self.symbol, 3)
-            # extremes_calc = MarketExtremesCalculator(self)
-            # self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
-            # self.print(f"Prediction module initialized")
-            # self.last_prediction = self.prediction_module.predict(self.candles[-1])
-            self.rate_limit = 0
+        # self.data_fetcher = DataFetcher(self, self.symbol, 3)
+        # extremes_calc = MarketExtremesCalculator(self)
+        # self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
+        # self.print(f"Prediction module initialized")
+        # self.last_prediction = self.prediction_module.predict(self.candles[-1])
+        self.rate_limit = 0
             # self.print(f"{self.unpack_prediction(self.last_prediction)}")
         self.print(f"OKXClient initialization completed")
 
