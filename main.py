@@ -549,9 +549,10 @@ class MMBot:
         except Exception as e:
             self.print(f"Error appending candle to CSV: {e}")
     
-    def check_csv_gaps(self) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+    def check_csv_gaps(self, check_last_n: int = 1000) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
         """
         Step 5: Check historical CSV for gaps.
+        Only checks the last N rows for performance (gaps at init are checked separately).
         Returns list of (gap_start, gap_end) tuples.
         """
         import fcntl
@@ -565,16 +566,26 @@ class MMBot:
             with open(lock_path, 'w') as lock_file:
                 fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
                 try:
-                    df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+                    # Read only last N rows for performance
+                    # First get total lines to calculate skiprows
+                    with open(csv_path, 'r') as f:
+                        total_lines = sum(1 for _ in f)
+                    
+                    skip_rows = max(0, total_lines - check_last_n - 1)  # -1 for header
+                    if skip_rows > 0:
+                        df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip', 
+                                        skiprows=range(1, skip_rows + 1))  # Skip rows after header
+                    else:
+                        df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+                    
                     df.index = pd.to_datetime(df.index, errors='coerce')
                     df = df[df.index.notna()]
                     
-                    # Remove duplicates first
+                    # Remove duplicates in this chunk only
                     duplicates_count = df.index.duplicated().sum()
                     if duplicates_count > 0:
-                        self.print(f"Found {duplicates_count} duplicate timestamps in CSV, removing...")
-                        df = df[~df.index.duplicated(keep='last')]
-                        df.to_csv(csv_path)
+                        self.print(f"Found {duplicates_count} duplicate timestamps in last {check_last_n} rows")
+                        # Don't rewrite whole file, just note it
                 finally:
                     fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
             
@@ -593,8 +604,8 @@ class MMBot:
                     gaps.append((df.index[i], df.index[i + 1]))
             
             if gaps:
-                self.print(f"Found {len(gaps)} gaps in historical CSV")
-                for start, end in gaps[:5]:  # Show first 5
+                self.print(f"Found {len(gaps)} gaps in last {check_last_n} rows")
+                for start, end in gaps[:3]:  # Show first 3
                     self.print(f"  Gap: {start} -> {end}")
             
             return gaps
