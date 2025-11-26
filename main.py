@@ -386,17 +386,7 @@ class MMBot:
             end_ms: Optional end timestamp in ms. If not provided, uses current time.
         """
         self.print(f"Fetching candles: {timeframe=} {days=:.2f}")
-        
         # Determine candle type and step size
-        if timeframe >= 60:
-            candle_type = str(int(timeframe / 60)) + 'H'
-            timeframe_sec = timeframe * 60
-        elif timeframe == 0:
-            candle_type = '1s'
-            timeframe_sec = 1
-        else:
-            candle_type = str(timeframe) + 'm'
-            timeframe_sec = timeframe * 60
         
         # Calculate time range
         now = int(time.time() * 1000)
@@ -409,7 +399,7 @@ class MMBot:
             target_end = now + 60000
         
         pause = 2 / 20
-        step_in_ms = int(timeframe_sec * 1000 * 300)
+        step_in_ms = 300000
         
         # Collect all candles in memory first
         all_candles = []
@@ -418,15 +408,12 @@ class MMBot:
         total_batches = int((target_end - after) / step_in_ms) + 1
         self.print(f"  Fetching from {pd.to_datetime(after, unit='ms')} to {pd.to_datetime(target_end, unit='ms')} (~{total_batches} batches)")
         
-        while after <= target_end:
-            if after >= now:
-                after -= after - now - 10
-                target_end = after
+        for i in range(total_batches):
             # Fetch one batch
             batch_candles = []
             while not batch_candles:
                 try:
-                    batch_candles = self.client._candles_request([], candle_type, after)
+                    batch_candles = self.client._candles_request([], '1s', after)
                 except Exception as e:
                     time.sleep(pause)
                     continue
