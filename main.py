@@ -127,7 +127,9 @@ class MMBot:
         
         if os.path.exists(csv_path):
             try:
-                df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+                df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+                df.index = pd.to_datetime(df.index, errors='coerce')
+                df = df[df.index.notna()]
                 df = df.sort_index()
                 
                 if len(df) > 0:
@@ -142,8 +144,10 @@ class MMBot:
                     if len(df) >= min_required_candles:
                         # Load candles from CSV
                         for ts, row in df.iterrows():
+                            # Convert pandas Timestamp to milliseconds integer for Candle
+                            ts_ms = int(ts.timestamp() * 1000)
                             self.historical_candles.append(Candle([
-                                ts,
+                                ts_ms,
                                 float(row['open']),
                                 float(row['high']),
                                 float(row['low']),
@@ -179,11 +183,14 @@ class MMBot:
             return None, None, 0
         
         try:
-            df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+            df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+            df.index = pd.to_datetime(df.index, errors='coerce')
+            df = df[df.index.notna()]
             if df.empty:
                 self.print(f"Historical CSV is empty: {csv_path}")
                 return None, None, 0
             
+            df = df.sort_index()
             first_ts = df.index[0]
             last_ts = df.index[-1]
             num_candles = len(df)
@@ -282,7 +289,9 @@ class MMBot:
         existing_df = None
         if os.path.exists(csv_path):
             try:
-                existing_df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+                existing_df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+                existing_df.index = pd.to_datetime(existing_df.index, errors='coerce')
+                existing_df = existing_df[existing_df.index.notna()]
                 existing_df = existing_df.sort_index()
             except Exception as e:
                 self.print(f"Error loading existing CSV: {e}")
@@ -386,7 +395,10 @@ class MMBot:
         
         # Return final combined dataframe
         if os.path.exists(csv_path):
-            return pd.read_csv(csv_path, index_col=0, parse_dates=True).sort_index()
+            final_df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+            final_df.index = pd.to_datetime(final_df.index, errors='coerce')
+            final_df = final_df[final_df.index.notna()]
+            return final_df.sort_index()
         return combined_df
     
     def append_candle_to_csv(self, candle: Candle):
@@ -600,13 +612,18 @@ class MMBot:
             return []
         
         try:
-            df = pd.read_csv(csv_path, index_col=0, parse_dates=True)
+            # Use on_bad_lines='skip' to handle corrupted rows
+            df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+            df.index = pd.to_datetime(df.index, errors='coerce')
+            df = df[df.index.notna()]
             df = df.sort_index()
             
             candles = []
             for ts, row in df.iterrows():
+                # Convert pandas Timestamp to milliseconds integer for Candle
+                ts_ms = int(ts.timestamp() * 1000)
                 candles.append(Candle([
-                    ts,
+                    ts_ms,
                     float(row['open']),
                     float(row['high']),
                     float(row['low']),
