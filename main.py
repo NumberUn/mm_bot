@@ -381,6 +381,20 @@ class MMBot:
             self.print("No candles fetched from API")
             return existing_df if existing_df is not None else pd.DataFrame()
         
+        # After fetching, check for any internal gaps and fill them
+        self.print("Checking for gaps in fetched data...")
+        gaps = self._check_gaps_in_dataframe(combined_df)
+        if gaps:
+            self.print(f"Found {len(gaps)} gaps during initialization, filling...")
+            # Fill gaps using the same logic as live updates
+            if self.fill_csv_gaps(gaps):
+                # Reload after gap filling
+                if os.path.exists(csv_path):
+                    combined_df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+                    combined_df.index = pd.to_datetime(combined_df.index, errors='coerce')
+                    combined_df = combined_df[combined_df.index.notna()].sort_index()
+                    self.print(f"Gaps filled, reloaded {len(combined_df)} candles")
+        
         self.print(f"Total: {len(combined_df)} candles in {csv_path}")
         return combined_df
     
@@ -528,6 +542,17 @@ class MMBot:
                         'volume_usd': [float(candle.volume_usd)]
                     }, index=[ts])
                     
+                    # Check for gap > 1 second before appending
+                    if len(df) > 0:
+                        last_ts = df.index[-1]
+                        gap_seconds = (ts - last_ts).total_seconds()
+                        
+                        if gap_seconds > 1.0:
+                            # Gap detected - don't append, log warning
+                            self.print(f"Gap detected before appending: {gap_seconds:.1f}s between {last_ts} and {ts}. Skipping append.")
+                            # The gap will be detected and filled by check_csv_gaps() later
+                            return
+                    
                     # Append or update
                     if ts in df.index:
                         # Update existing candle
@@ -548,6 +573,26 @@ class MMBot:
             
         except Exception as e:
             self.print(f"Error appending candle to CSV: {e}")
+    
+    def _check_gaps_in_dataframe(self, df: pd.DataFrame) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+        """
+        Check a dataframe for gaps (works on dataframe directly, not CSV file).
+        Returns list of (gap_start, gap_end) tuples.
+        """
+        if len(df) < 2:
+            return []
+        
+        df = df.sort_index()
+        timeframe_seconds = int(settings['TIMEFRAME']) if int(settings['TIMEFRAME']) > 0 else 1
+        expected_gap = pd.Timedelta(seconds=timeframe_seconds)
+        
+        gaps = []
+        for i in range(len(df) - 1):
+            actual_gap = df.index[i + 1] - df.index[i]
+            if actual_gap > expected_gap:
+                gaps.append((df.index[i], df.index[i + 1]))
+        
+        return gaps
     
     def check_csv_gaps(self, check_last_n: int = 1000) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
         """
