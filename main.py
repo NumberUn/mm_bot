@@ -283,12 +283,20 @@ class MMBot:
             else:
                 df = pd.DataFrame()
             
-            # Create new row - handle timestamp that might be in milliseconds
+            # Create new row - handle timestamp that might be in milliseconds (int, float, or string)
             ts_raw = candle.timestamp
-            if isinstance(ts_raw, (int, float)) and ts_raw > 1e12:
-                # Timestamp is in milliseconds
-                ts = pd.to_datetime(ts_raw, unit='ms')
-            else:
+            try:
+                ts_num = float(ts_raw)
+                if ts_num > 1e12:
+                    # Timestamp is in milliseconds
+                    ts = pd.to_datetime(ts_num, unit='ms')
+                elif ts_num > 1e9:
+                    # Timestamp is in seconds
+                    ts = pd.to_datetime(ts_num, unit='s')
+                else:
+                    ts = pd.to_datetime(ts_raw)
+            except (ValueError, TypeError):
+                # It's a datetime string or object
                 ts = pd.to_datetime(ts_raw)
             
             new_row = pd.DataFrame({
