@@ -415,6 +415,10 @@ class MMBot:
         Pops oldest candle to maintain size.
         Uses file locking to prevent race conditions.
         """
+        # Don't append if historical data is not ready yet
+        if not getattr(self, 'historical_data_ready', False):
+            return
+        
         csv_path = self._historical_csv_path()
         lock_path = csv_path + '.lock'
         timeframe_seconds = int(settings['TIMEFRAME']) if int(settings['TIMEFRAME']) > 0 else 1
@@ -456,13 +460,13 @@ class MMBot:
                         ts = pd.to_datetime(ts_raw)
                     
                     new_row = pd.DataFrame({
-                        'open': [candle.open],
-                        'high': [candle.high],
-                        'low': [candle.low],
-                        'close': [candle.close],
-                        'volume': [candle.volume],
-                        'volume_coin': [candle.volume_coin],
-                        'volume_usd': [candle.volume_usd]
+                        'open': [float(candle.open)],
+                        'high': [float(candle.high)],
+                        'low': [float(candle.low)],
+                        'close': [float(candle.close)],
+                        'volume': [float(candle.volume)],
+                        'volume_coin': [float(candle.volume_coin)],
+                        'volume_usd': [float(candle.volume_usd)]
                     }, index=[ts])
                     
                     # Append or update
@@ -1629,18 +1633,30 @@ class MMBot:
         self.queue = asyncio.Queue()
         self.queue_response = asyncio.Queue()
         
-        # Step 3: Start client (websocket connections)
-        self.client.run(self.queue, self.queue_response)
+        # IMPORTANT: Fetch ALL historical data BEFORE starting client
+        # This prevents race conditions with websocket candle updates
+        self.print("=== Fetching historical data BEFORE starting client ===")
+        self.historical_data_ready = False  # Flag to prevent candle appending
         
-        # Step 2 (continued): Update CSV with any missed candles now that client is ready
-        self.print("Updating historical CSV with latest candles...")
         historical_df = self.update_historical_csv_from_api()
         
-        # Reload candles from updated CSV into client
-        updated_candles = self.load_candles_from_csv()
-        if updated_candles:
-            self.client.candles = updated_candles
-            self.print(f"Updated client with {len(updated_candles)} candles from CSV")
+        # Check if we have enough data
+        if historical_df is None or len(historical_df) < 14400:  # ~2 weeks at 1s timeframe
+            self.print(f"ERROR: Not enough historical data ({len(historical_df) if historical_df is not None else 0} candles). Need ~14 days.")
+            self.print("Please wait for data to be fetched or check API connection.")
+            return
+        
+        # Load candles for client
+        self.historical_candles = self.load_candles_from_csv()
+        self.print(f"Loaded {len(self.historical_candles)} candles from CSV")
+        
+        # Update client candles before starting
+        self.client.candles = self.historical_candles
+        
+        # NOW start client (websocket connections)
+        self.print("=== Starting client with historical data ready ===")
+        self.historical_data_ready = True  # Allow candle appending now
+        self.client.run(self.queue, self.queue_response)
         
         # Step 4: Calculate indicators (with missed candle update if > 1s)
         self.run_modules()
