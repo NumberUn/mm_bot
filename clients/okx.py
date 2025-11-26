@@ -679,8 +679,13 @@ class OKXClient:
         if self.bot:
             self.bot.append_candle_to_csv(candle_obj)
             # Check for gaps periodically (every ~60 seconds)
-            # Use candle_obj.timestamp (already converted)
-            ts_ms = int(pd.Timestamp(candle_obj.timestamp).timestamp() * 1000)
+            # Handle timestamp that might be in milliseconds already
+            ts_raw = candle_obj.timestamp
+            if isinstance(ts_raw, (int, float)) and ts_raw > 1e12:
+                # Already in milliseconds
+                ts_ms = int(ts_raw)
+            else:
+                ts_ms = int(pd.Timestamp(ts_raw).timestamp() * 1000)
             if ts_ms % 60000 < 1000:  # Near minute boundary
                 gaps = self.bot.check_csv_gaps()
                 if gaps:
