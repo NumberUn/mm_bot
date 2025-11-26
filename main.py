@@ -438,7 +438,26 @@ class MMBot:
         
         # Final save - merge all collected candles with existing CSV
         if all_candles:
-            combined_df = self._save_candles_to_csv(all_candles, csv_path, max_candles, dataframe)
+            df_new = []
+            for candle in all_candles:
+                self.append_candle_to_csv(candle)
+                df_new.append({
+                    'timestamp': self._convert_candle_timestamp(candle),
+                    'open': float(candle.open),
+                    'high': float(candle.high),
+                    'low': float(candle.low),
+                    'close': float(candle.close),
+                    'volume': float(candle.volume),
+                    'volume_coin': float(candle.volume_coin),
+                    'volume_usd': float(candle.volume_usd),
+                })
+            df_new = pd.DataFrame(df_new).set_index('timestamp').sort_index()
+            if dataframe is not None and len(dataframe) > 0:
+                combined_df = pd.concat([dataframe, df_new])
+                combined_df = combined_df[~combined_df.index.duplicated(keep='last')]
+                combined_df = combined_df.sort_index()
+            else:
+                combined_df = df_new
             return combined_df
     
     def _fetch_gap_candles(self, gap_start: pd.Timestamp, gap_end: pd.Timestamp) -> list:
