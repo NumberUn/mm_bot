@@ -580,17 +580,6 @@ class MMBot:
             with open(lock_path, 'w') as lock_file:
                 fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
                 try:
-                    # Load existing
-                    if os.path.exists(csv_path):
-                        df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
-                        # Convert index to datetime, coercing errors to NaT
-                        df.index = pd.to_datetime(df.index, errors='coerce')
-                        # Remove rows with invalid timestamps
-                        df = df[df.index.notna()]
-                        df = df.sort_index()
-                    else:
-                        df = pd.DataFrame()
-                    
                     # Create new row - handle timestamp that might be in milliseconds (int, float, or string)
                     ts_raw = candle.timestamp
                     try:
@@ -607,19 +596,33 @@ class MMBot:
                         # It's a datetime string or object
                         ts = pd.to_datetime(ts_raw)
                     
-                    new_row = pd.DataFrame({
-                        'open': [float(candle.open)],
-                        'high': [float(candle.high)],
-                        'low': [float(candle.low)],
-                        'close': [float(candle.close)],
-                        'volume': [float(candle.volume)],
-                        'volume_coin': [float(candle.volume_coin)],
-                        'volume_usd': [float(candle.volume_usd)]
-                    }, index=[ts])
+                    # OPTIMIZATION: Only read last row to check for gap (not entire file!)
+                    last_ts = None
+                    if os.path.exists(csv_path):
+                        # Read only last 1 row to check gap
+                        try:
+                            with open(csv_path, 'r') as f:
+                                total_lines = sum(1 for _ in f)
+                            
+                            if total_lines > 1:  # Has data (header + at least 1 row)
+                                # Read only last row
+                                last_df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip',
+                                                     skiprows=range(1, total_lines))  # Skip all but last row
+                                last_df.index = pd.to_datetime(last_df.index, errors='coerce')
+                                last_df = last_df[last_df.index.notna()]
+                                if len(last_df) > 0:
+                                    last_ts = last_df.index[-1]
+                        except Exception as e:
+                            self.print(f"Error reading last row: {e}")
+                            # Fallback: read full file (slow but safe)
+                            df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
+                            df.index = pd.to_datetime(df.index, errors='coerce')
+                            df = df[df.index.notna()]
+                            if len(df) > 0:
+                                last_ts = df.index[-1]
                     
                     # Check for gap > 1 second before appending
-                    if len(df) > 0:
-                        last_ts = df.index[-1]
+                    if last_ts is not None:
                         gap_seconds = (ts - last_ts).total_seconds()
                         
                         if gap_seconds > 1.0:
@@ -632,7 +635,14 @@ class MMBot:
                             if gap_candles:
                                 # Append gap candles incrementally to maintain indicator state
                                 for gap_candle in gap_candles:
-                                    # Append to CSV
+                                    # Update client candles and prediction module incrementally
+                                    if hasattr(self, 'client') and self.client:
+                                        self.client.candles.append(gap_candle)
+                                    
+                                    if hasattr(self, 'prediction_module') and self.prediction_module:
+                                        self.prediction_module.predict(gap_candle)
+                                    
+                                    # Append to CSV file directly (fast append mode)
                                     gap_ts_raw = gap_candle.timestamp
                                     try:
                                         gap_ts_num = float(gap_ts_raw)
@@ -655,37 +665,28 @@ class MMBot:
                                         'volume_usd': [float(gap_candle.volume_usd)]
                                     }, index=[gap_ts])
                                     
-                                    if gap_ts not in df.index:
-                                        df = pd.concat([df, gap_row])
-                                        df = df.sort_index()
-                                        
-                                        # Update client candles and prediction module incrementally
-                                        if hasattr(self, 'client') and self.client:
-                                            self.client.candles.append(gap_candle)
-                                        
-                                        if hasattr(self, 'prediction_module') and self.prediction_module:
-                                            self.prediction_module.predict(gap_candle)
+                                    # Fast append to CSV (no full file read)
+                                    gap_row.to_csv(csv_path, mode='a', header=False)
                                 
                                 self.print(f"Filled {len(gap_candles)} candles in gap")
+                                last_ts = ts  # Update last_ts after gap filling
                             else:
                                 self.print(f"Warning: Could not fetch gap candles, skipping append")
                                 return
                     
-                    # Append or update
-                    if ts in df.index:
-                        # Update existing candle
-                        df.loc[ts] = new_row.iloc[0]
-                    else:
-                        # Append new candle
-                        df = pd.concat([df, new_row])
-                        df = df.sort_index()
-                        
-                        # Pop oldest if exceeded max
-                        if len(df) > max_candles:
-                            df = df.iloc[1:]
+                    # Append current candle directly to CSV (fast append mode)
+                    new_row = pd.DataFrame({
+                        'open': [float(candle.open)],
+                        'high': [float(candle.high)],
+                        'low': [float(candle.low)],
+                        'close': [float(candle.close)],
+                        'volume': [float(candle.volume)],
+                        'volume_coin': [float(candle.volume_coin)],
+                        'volume_usd': [float(candle.volume_usd)]
+                    }, index=[ts])
                     
-                    # Save
-                    df.to_csv(csv_path)
+                    # Fast append - no full file read needed
+                    new_row.to_csv(csv_path, mode='a', header=False)
                 finally:
                     fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
             
