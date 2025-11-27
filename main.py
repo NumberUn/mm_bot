@@ -375,6 +375,7 @@ class MMBot:
         else:
             return dataframe
     
+    @try_exc_regular
     def _fetch_candles_incremental(self, timeframe: int, days: float, csv_path: str, max_candles: int,
                                      start_ms: int = None, end_ms: int = None, dataframe: pd.DataFrame = None) -> pd.DataFrame:
         """
@@ -552,6 +553,7 @@ class MMBot:
         if last_ts is not None and pd.notna(last_ts):
             gap_seconds = (candle_ts - last_ts).total_seconds()
             if gap_seconds > 1.0:
+                self.prediction_module.candles_df = self.update_historical_csv_from_api(self.prediction_module.candles_df)
                 self.print(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
                 return
         # Use file locking to prevent race conditions
