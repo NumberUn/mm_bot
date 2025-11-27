@@ -211,7 +211,7 @@ class MMBot:
         first_ts = df.index[0]
         last_ts = df.index[-1]
         num_candles = len(df)
-        self._check_time_gaps_df(df, "CSV")
+        df = self._check_time_gaps_df(df, "CSV", df)
         self.print(f"Historical CSV: {num_candles} candles from {first_ts} to {last_ts}")
         self.print("Last 3 rows DataFrame (oldest first):")
         self.print(df.tail(3).to_string())
@@ -872,7 +872,7 @@ class MMBot:
         line_number = inspect.getframeinfo(caller_frame).lineno
         print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
 
-    def _check_time_gaps_df(self, df: pd.DataFrame, label: str = "df"):
+    def _check_time_gaps_df(self, df: pd.DataFrame, label: str = "df", dataframe: pd.DataFrame = None):
         if df is None or df.empty:
             self.print(f"[GAPS] {label}: empty")
             return
@@ -894,12 +894,24 @@ class MMBot:
             return
         # Report summary and first few gaps
         self.print(f"[GAPS] {label}: gaps={len(gaps)} max_gap={gaps.max()} first_gap_end={gaps.index[0]}")
-        head = gaps.head(5)
-        for end_ts, delta in head.items():
+        for end_ts, delta in gaps.items():
             start_ts = end_ts - delta
             missed = max(0, int(delta / expected) - 1)
             self.print(f"[GAPS] {label}: {start_ts} → {end_ts} delta={delta} missed_intervals={missed}")
-
+            if label == 'CSV':
+                # Fetch gap in the middle: from last candle to now
+                start_ts = int(start_ts.timestamp() * 1000)
+                end_ts = int(end_ts.timestamp() * 1000)
+                self.print(f"Fetching middle gap: {start_ts} → {end_ts}")
+                csv_path = self._historical_csv_path()
+                max_candles = 14 * 24 * 60 * 60
+                dataframe = self._fetch_candles_incremental(
+                    1, 0.01, csv_path, max_candles,
+                    start_ms=start_ts, end_ms=end_ts,
+                    dataframe=dataframe
+                )
+        return dataframe
+            
     @try_exc_regular
     def get_prediction(self, candle: Candle = None):
         return self.prediction_module.predict(candle)
