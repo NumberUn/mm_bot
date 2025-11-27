@@ -262,7 +262,9 @@ class MMBot:
             combined_df = combined_df.iloc[-max_candles:]
         
         # Save
-        combined_df.to_csv(csv_path, index=True)
+        with open(csv_path, 'w') as file:
+            file.write(combined_df.to_csv(index=True))
+        # combined_df.to_csv(csv_path, index=True)
         return combined_df
 
     def _get_last_candle_timestamp(self, csv_path: str) -> pd.Timestamp:
@@ -846,6 +848,7 @@ class MMBot:
             min_size=self.client.get_min_size(),
             last_id=int(last_id),
             client=self.client)
+        self.print(f"Order web counter initialized")
         self.simulator = MarketMakingSimulator(
             start_balance=self.client.get_balance(),
             exchange_fee_maker=self.client.fee_maker,
