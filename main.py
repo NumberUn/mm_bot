@@ -555,7 +555,10 @@ class MMBot:
         if last_ts is not None and pd.notna(last_ts):
             gap_seconds = (candle_ts - last_ts).total_seconds()
             if gap_seconds > 1.0:
-                self.prediction_module.candles_df = self.update_historical_csv_from_api(self.prediction_module.candles_df)
+                if hasattr(self, 'prediction_module') and self.prediction_module:
+                    self.prediction_module.candles_df = self.update_historical_csv_from_api(self.prediction_module.candles_df)
+                else:
+                    self.historical_df = self.update_historical_csv_from_api(self.historical_df)
                 self.print(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
                 return
         # Use file locking to prevent race conditions
@@ -780,12 +783,12 @@ class MMBot:
         self.print("=== Initializing Historical Data ===")
         
         # Step 1: Check existing CSV
-        historical_df = self.load_and_check_historical_csv()
+        self.historical_df = self.load_and_check_historical_csv()
         
         # Step 2: Update from API
-        historical_df = self.update_historical_csv_from_api(historical_df)
+        self.historical_df = self.update_historical_csv_from_api(self.historical_df)
         
-        if historical_df is None or historical_df.empty:
+        if self.historical_df is None or self.historical_df.empty:
             self.print("ERROR: Failed to load/create historical data!")
             return pd.DataFrame()
         
@@ -1719,7 +1722,7 @@ class MMBot:
         self.print("=== Fetching historical data BEFORE starting client ===")
         self.historical_data_ready = False  # Flag to prevent candle appending
         
-        historical_df = self.initialize_historical_data()
+        self.historical_df = self.initialize_historical_data()
         # Update client candles before starting
         # self.client.candles = self.historical_candles
         
@@ -1727,7 +1730,7 @@ class MMBot:
         self.print("=== Starting client with historical data ready ===")
         self.historical_data_ready = True  # Allow candle appending now
         self.client.run(self.queue, self.queue_response)
-        self.calculate_indicators_on_init(historical_df)
+        self.calculate_indicators_on_init(self.historical_df)
         
         # Step 4: Calculate indicators (with missed candle update if > 1s)
         self.run_modules()
