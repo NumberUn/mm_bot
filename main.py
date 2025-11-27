@@ -882,7 +882,7 @@ class MMBot:
                 idx = pd.to_datetime(idx)
             except Exception:
                 self.print(f"[GAPS] {label}: index not datetime-like, skip")
-                return
+                return dataframe
         # Ensure sorted ascending
         idx = idx.sort_values()
         timeframe = int(settings.get('TIMEFRAME', 0))
@@ -891,7 +891,7 @@ class MMBot:
         gaps = diffs[diffs > expected]
         if gaps.empty:
             self.print(f"[GAPS] {label}: no gaps; rows={len(idx)} range={idx[0]}→{idx[-1]}")
-            return
+            return dataframe
         # Report summary and first few gaps
         self.print(f"[GAPS] {label}: gaps={len(gaps)} max_gap={gaps.max()} first_gap_end={gaps.index[0]}")
         for end_ts, delta in gaps.items():
