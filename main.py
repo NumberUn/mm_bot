@@ -795,7 +795,7 @@ class MMBot:
         # Load candles for client
         # self.historical_candles = self.load_candles_from_csv(historical_df)
         # self.print(f"Loaded {len(self.historical_candles)} candles from CSV")
-        return historical_df
+        return self.historical_df
     
     def calculate_indicators_on_init(self, historical_df: pd.DataFrame):
         """
