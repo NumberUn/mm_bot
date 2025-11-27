@@ -597,7 +597,7 @@ class PredictionModule:
         # Keep only the required lookback window plus the latest candle
         # Trim by timestamp (last N rows after sorting) to ensure we keep the most recent candles
         self.updates_num += 1
-        if self.updates_num >= 300:
+        if self.updates_num >= 300 or len(self.candles_df) > self.lookback_size + 10:
             self.updates_num = 0
             max_rows = self.lookback_size + 1
             # After sorting, take the last N rows (most recent by timestamp)
