@@ -204,10 +204,12 @@ class NativePredictionModule:
         self.file_name = Path(__file__).name
         self.candles_df = candles
         print(f"native.py: candles_df: {len(self.candles_df)} rows")
-        self._last_index: Optional[pd.Timestamp] = candles.index[-1]
+        self._last_index: Optional[pd.Timestamp] = candles.index[-1] if not candles.empty else None
 
-        # if candles:
-        #     self._load_initial_candles(candles)
+        # Load initial candles from DataFrame into the C module
+        if not candles.empty:
+            self._load_initial_candles(candles)
+            print(f"native.py: Loaded {len(candles)} initial candles into C module")
 
     def __del__(self):
         if getattr(self, "_module", None):
@@ -276,14 +278,45 @@ class NativePredictionModule:
         cfg.lookback_size = self.lookback_size
         return cfg
 
-    def _load_initial_candles(self, candles: Sequence[Candle]):
-        candle_array = (PM_Candle * len(candles))(*[_coerce_candle(c) for c in candles])
-        ok = self._lib.pm_module_batch_load(self._module, candle_array, len(candles))
+    def _dataframe_row_to_pm_candle(self, idx: pd.Timestamp, row: pd.Series) -> PM_Candle:
+        """Convert a DataFrame row to PM_Candle struct"""
+        # Convert timestamp to milliseconds
+        if isinstance(idx, pd.Timestamp):
+            timestamp_ms = float(idx.timestamp() * 1000)
+        else:
+            timestamp_ms = float(pd.Timestamp(idx).timestamp() * 1000)
+        
+        return PM_Candle(
+            timestamp_ms=timestamp_ms,
+            open=float(row['open']),
+            high=float(row['high']),
+            low=float(row['low']),
+            close=float(row['close']),
+            volume=float(row.get('volume', 0.0)),
+            volume_coin=float(row.get('volume_coin', 0.0)),
+            volume_usd=float(row.get('volume_usd', 0.0)),
+        )
+
+    def _load_initial_candles(self, df: pd.DataFrame):
+        """Load initial candles from DataFrame into the C module"""
+        if df.empty:
+            return
+        
+        # Convert DataFrame rows to PM_Candle structs
+        pm_candles = [
+            self._dataframe_row_to_pm_candle(idx, row)
+            for idx, row in df.iterrows()
+        ]
+        
+        # Create C array and batch load
+        candle_array = (PM_Candle * len(pm_candles))(*pm_candles)
+        ok = self._lib.pm_module_batch_load(self._module, candle_array, len(pm_candles))
         if not ok:
             raise RuntimeError("Failed to batch load candles into native module")
-        self.candles_df = self._candles_to_dataframe(candles)
-        if not self.candles_df.empty:
-            self._last_index = self.candles_df.index[-1]
+        
+        # Update internal state
+        if not df.empty:
+            self._last_index = df.index[-1]
         else:
             self._last_index = None
 

@@ -156,10 +156,13 @@ class MMBot:
         self.print("Last 3 rows DataFrame (oldest first):")
         self.print(df.tail(3).to_string())
         self.print("=" * 80)
-        if len(df) > 24 * 60 * 60 * 14:
-            with open(csv_path, 'w') as file:
-                file.write(df.to_csv(index=True))
-                self.print(f"reset CSV file")
+        max_rows = 24 * 60 * 60 * 14  # 14 days of 1-second candles
+        if len(df) > max_rows:
+            # Keep only the most recent rows (last 14 days)
+            df = df.iloc[-max_rows:]
+            # Rewrite the file with only the recent data
+            df.to_csv(csv_path, index=True)
+            self.print(f"Reset CSV file: kept only last {len(df)} rows (14 days)")
         return df
     
     def _convert_candle_timestamp(self, candle: Candle) -> pd.Timestamp:
