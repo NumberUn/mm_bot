@@ -44,7 +44,14 @@ class PredictionModule:
         )
         self.print(f"lookback_size: {self.lookback_size}")
         # self.print(f"PREDICTION MODULE: indicators_params: {self.indicators_params}")
-
+        self.native_module = None
+        if not self.tests:
+            self.native_module = NativePredictionModule(
+                candles=candles,
+                tests=tests,
+                extremes_calculator=extremes_calculator
+            )
+            self.print("Native prediction module initialized")
         # self.print(f"PREDICTION MODULE: indicators_params after multiplier: {self.indicators_params}")
         self.candles_df = self.get_start_candles_dataframe(candles)
         self.last_prediction = None
@@ -83,30 +90,7 @@ class PredictionModule:
         }
         
         # Initialize native module for verification
-        self.native_module = None
-        if not self.tests:
-            # Reconstruct clean candles list from processed DataFrame to ensure identical data
-            # clean_candles = []
-            # for ts, row in self.candles_df.iterrows():
-            #     # Candle expects [timestamp, open, high, low, close, volume, volume_coin, volume_usd]
-            #     data = [
-            #         ts,
-            #         row['open'],
-            #         row['high'],
-            #         row['low'],
-            #         row['close'],
-            #         row['volume'],
-            #         row['volume_coin'],
-            #         row['volume_usd']
-            #     ]
-            #     clean_candles.append(Candle(data))
 
-            self.native_module = NativePredictionModule(
-                candles=candles,
-                tests=tests,
-                extremes_calculator=extremes_calculator
-            )
-            self.print("Native prediction module initialized")
         self.updates_num = 0
 
     def print(self, *args, **kwargs):

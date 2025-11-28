@@ -499,7 +499,7 @@ class MMBot:
         if last_ts is not None and pd.notna(last_ts):
             gap_seconds = (candle_ts - last_ts).total_seconds()
             if gap_seconds > 1.0:
-                if hasattr(self, 'prediction_module') and self.prediction_module:
+                if self.ready:
                     self.prediction_module.candles_df = self.update_historical_csv_from_api(self.prediction_module.candles_df)
                 else:
                     self.historical_df = self.update_historical_csv_from_api(self.historical_df)
@@ -741,7 +741,7 @@ class MMBot:
         # self.print(f"Loaded {len(self.historical_candles)} candles from CSV")
         return self.historical_df
     
-    def calculate_indicators_on_init(self, historical_df: pd.DataFrame):
+    def calculate_indicators_on_init(self):
         """
         Step 4: Calculate indicators. If it takes > 1 second, 
         update with missed candles up to current moment.
@@ -749,16 +749,16 @@ class MMBot:
         # Calculate indicators
         extremes_calc = MarketExtremesCalculator(self.client)
         self.prediction_module = PredictionModule(
-            candles=historical_df,
+            candles=self.historical_df,
             extremes_calculator=extremes_calc
         )
         
         # Update with missed candles - fetch from the last candle timestamp to now
-        last_candle_ts = historical_df.index[-1]
+        last_candle_ts = self.historical_df.index[-1]
         added_count = 0
         # Use loc to slice by timestamp (not iloc which requires integer positions)
         # Since last_candle_ts is already the last timestamp, this will process from that point onwards
-        for idx, row in historical_df.loc[last_candle_ts:].iterrows():
+        for idx, row in self.historical_df.loc[last_candle_ts:].iterrows():
             if added_count != 0:
                 candle = Candle([
                     int(idx.timestamp() * 1000),
@@ -1693,7 +1693,7 @@ class MMBot:
         self.print("=== Starting client with historical data ready ===")
         self.historical_data_ready = True  # Allow candle appending now
         self.client.run(self.queue, self.queue_response)
-        self.calculate_indicators_on_init(self.historical_df)
+        self.calculate_indicators_on_init()
         
         # Step 4: Calculate indicators (with missed candle update if > 1s)
         self.run_modules()
