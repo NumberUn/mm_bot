@@ -75,7 +75,7 @@ class OKXClient:
         self.pings = []
         self.pings_all = []
         # self.last_trade_ping_np = 0
-        self.candles = []
+        self.candles = self._candles_request([], '1s', int((time.time() + 100) * 1000))
         self.last_candle_update = int(time.time() * 1000)
         # if not lite_mode:
         #     if not candles:
@@ -361,7 +361,7 @@ class OKXClient:
             async with session.ws_connect(endpoint) as ws:
                 if connection_type == 'candles':
                     await loop.create_task(self._subscribe_candles(ws))
-                    self.candles = self._candles_request([], '1s', int((time.time() - 200) * 1000))
+                    # self.candles = self._candles_request([], '1s', int((time.time() - 200) * 1000))
                 elif connection_type == 'public_trades':
                     await loop.create_task(self._subscribe_public_trades(ws))
                     loop.create_task(self._update_new_candle(loop))
@@ -1303,7 +1303,7 @@ class OKXClient:
         wst_orders.daemon = True
         wst_orders.start()
         self.set_leverage()
-        time.sleep(10)
+        # time.sleep(10)
         # self.run_tests()
 
     # @try_exc_regular
@@ -1651,7 +1651,7 @@ if __name__ == "__main__":
     import sys
     config = configparser.ConfigParser()
     config.read(sys.argv[1], "utf-8")
-    df = pd.read_csv('historical_1s_BTC_0.3d.csv', index_col=0, parse_dates=True)
+    df = pd.read_csv('historical_1s_BTC_0.2d.csv', index_col=0, parse_dates=True)
     candles = []
     for _, row in df.iterrows():
         candle = Candle([
@@ -1678,9 +1678,17 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=8)
-    while True:
+    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=8)
+    # while True:
+    for _ in range(1):
         time_start = time.time()
+        candles = client._candles_request([], '1s', int((time_start + 100) * 1000))
+        print(datetime.datetime.fromtimestamp(time_start, datetime.timezone.utc))
+        print(len(candles))
+        for candle in candles:
+            print(datetime.datetime.fromtimestamp(float(candle.timestamp) / 1000, datetime.timezone.utc))
+        print(f"Candles request time: {time.time() - time_start} sec")
+        time.sleep(1)
         # data = client.single_candle_request(candle_type='1s')
         # print(data)
         # print(f"Single candle request time: {time.time() - time_start} sec")

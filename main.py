@@ -757,11 +757,11 @@ class MMBot:
     
     def update_missing_indicators_incrementally(self, last_candle_ts: pd.Timestamp):
         for candle in self.client.candles:
+            self.client.candles.remove(candle)
             if self._convert_candle_timestamp(candle) <= last_candle_ts:
                 continue
             self.prediction_module.predict(candle)
             last_candle_ts = self._convert_candle_timestamp(candle)
-            self.client.candles.remove(candle)
 
     def calculate_indicators_on_init(self):
         """
@@ -1723,6 +1723,7 @@ class MMBot:
         self.print("=== Starting client with historical data ready ===")
         self.historical_data_ready = True  # Allow candle appending now
         self.client.run(self.queue, self.queue_response)
+        time.sleep(5)
         self.calculate_indicators_on_init()
         
         # Step 4: Calculate indicators (with missed candle update if > 1s)
