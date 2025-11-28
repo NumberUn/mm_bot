@@ -96,6 +96,7 @@ class MMBot:
         self.trend_regime = False
         self.prediction = None
         self.prediction_native = None
+        self.ready = False
         # Dataframe gap check (detect missing candles by time)
         # self.check_order_web()
 
@@ -111,68 +112,7 @@ class MMBot:
     # =========================================================================
     # HISTORICAL CANDLES CSV MANAGEMENT (2-week rolling window)
     # =========================================================================
-    
-    def _init_historical_data_early(self):
-        """
-        Early initialization of historical data, called before OKXClient creation.
-        This runs without needing the client to exist yet.
-        """
-        
-        print(f"{datetime.datetime.now()} main: === Early Historical Data Init ===")
-        
-        # Calculate required candles - 2 weeks worth
-        sec_mult = int(settings.get('SECONDARY_MULTIPLIER', '1'))
-        two_weeks_seconds = 14 * 24 * 60 * 60
-        min_required_candles = two_weeks_seconds
-        
-        # Get lookback_size for reference
-        lookback_size, _ = get_minimal_indicators_windows(int(settings['TIMEFRAME']), sec_mult)
-        
-        # Check if CSV exists and has enough data
-        csv_path = self._historical_csv_path()
-        
-        self.historical_candles = []
-        
-        if os.path.exists(csv_path):
-            try:
-                df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
-                df.index = pd.to_datetime(df.index, errors='coerce')
-                df = df[df.index.notna()]
-                df = df.sort_index()
-                
-                if len(df) > 0:
-                    last_ts = df.index[-1]
-                    now = pd.Timestamp.now()
-                    gap_seconds = (now - last_ts).total_seconds()
-                    
-                    print(f"{datetime.datetime.now()} main: CSV has {len(df)} candles (need {min_required_candles}), last: {last_ts}")
-                    print(f"{datetime.datetime.now()} main: Gap from last candle: {gap_seconds:.0f} seconds")
-                    
-                    # Only load if we have enough candles
-                    if len(df) >= min_required_candles:
-                        # Load candles from CSV
-                        for ts, row in df.iterrows():
-                            # Convert pandas Timestamp to milliseconds integer for Candle
-                            ts_ms = int(ts.timestamp() * 1000)
-                            self.historical_candles.append(Candle([
-                                ts_ms,
-                                float(row['open']),
-                                float(row['high']),
-                                float(row['low']),
-                                float(row['close']),
-                                float(row.get('volume', 0)),
-                                float(row.get('volume_coin', 0)),
-                                float(row.get('volume_usd', 0))
-                            ]))
-                        print(f"{datetime.datetime.now()} main: Loaded {len(self.historical_candles)} candles from CSV")
-                    else:
-                        print(f"{datetime.datetime.now()} main: CSV has insufficient candles ({len(df)} < {min_required_candles})")
-            except Exception as e:
-                print(f"{datetime.datetime.now()} main: Error loading CSV: {e}")
-        
-        if not self.historical_candles:
-            print(f"{datetime.datetime.now()} main: No/insufficient historical candles - will fetch from API")
-    
+  
     def _historical_csv_path(self) -> str:
         """Get path to historical candles CSV file."""
         coin = settings['COIN']
@@ -216,6 +156,10 @@ class MMBot:
         self.print("Last 3 rows DataFrame (oldest first):")
         self.print(df.tail(3).to_string())
         self.print("=" * 80)
+        if len(df) > 24 * 60 * 60 * 14:
+            with open(csv_path, 'w') as file:
+                file.write(df.to_csv(index=True))
+                self.print(f"reset CSV file")
         return df
     
     def _convert_candle_timestamp(self, candle: Candle) -> pd.Timestamp:
@@ -828,6 +772,7 @@ class MMBot:
                 ])
                 self.prediction_module.predict(candle)
             added_count += 1
+        self.ready = True
         self.print(f"Added {added_count} candles to prediction module")
         
         # now = pd.Timestamp.now(tz='UTC').tz_localize(None)
@@ -1036,9 +981,7 @@ class MMBot:
 
     @try_exc_async
     async def count_order_web(self, candle: Candle):
-        if getattr(self, 'prediction_module', None) is None:
-            return
-        if getattr(self, 'simulator', None) is None:
+        if not self.ready:
             return
         # Indicator-driven web (simulator strategy)
         # Try to fetch prediction from cache by timestamp
