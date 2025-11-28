@@ -1017,7 +1017,7 @@ class MMBot:
         # self.prediction = self.cache_manager.get_prediction_for_candle(candle)
         df = self.prediction_module.candles_df
         last_candle_ts = df.index[-1]
-        if self._convert_candle_timestamp(candle) <= last_candle_ts:
+        if (self._convert_candle_timestamp(candle) - last_candle_ts).seconds != 1:
             self.update_missing_indicators_incrementally(last_candle_ts)
             return
         self.prediction = self.prediction_module.predict(candle)
