@@ -820,7 +820,9 @@ class MMBot:
             new_candles = []
             while not new_candles:
                 try:
-                    new_candles = self.client._candles_request([], '1s', int(time.time()) * 1000 - (gap_seconds + 1) * 1000)
+                    after = int((time.time() - gap_seconds) * 1000)
+                    self.print(f"Fetching candles from {after} to fill gap {gap_seconds} seconds")
+                    new_candles = self.client._candles_request([], '1s', after)
                 except Exception as e:
                     time.sleep(0.05)
                     continue
