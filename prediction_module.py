@@ -25,12 +25,26 @@ class PredictionModule:
         self.sec_candle_multiplier = int(settings['SEC_CANDLE_MULTIPLIER'])
         self.coin = settings['COIN']
         self.indicators_params = indicators_params.copy()
-        # self.print(f"PREDICTION MODULE: indicators_params: {self.indicators_params}")
         if self.timeframe == 0:
             self.indicators_params['short'] *= self.sec_candle_multiplier
             self.indicators_params['medium'] *= self.sec_candle_multiplier
             self.indicators_params['long'] *= self.sec_candle_multiplier
             self.indicators_params['macd_signal'] *= self.sec_candle_multiplier
+        max_acceleration_window = self.indicators_params['long'] * 3  # 360
+        max_rsi_divergence_window = self.indicators_params['medium'] * 2  # 120
+        max_macd_momentum_window = self.indicators_params['macd_signal'] * 2  # 18
+        self.print(f"max_acceleration_window: {max_acceleration_window}")
+        self.print(f"max_rsi_divergence_window: {max_rsi_divergence_window}")
+        self.print(f"max_macd_momentum_window: {max_macd_momentum_window}")
+        self.lookback_size = max(
+            max(self.indicators_params.values()),  # Basic indicators: 120
+            max_acceleration_window,  # 360
+            max_rsi_divergence_window,  # 120
+            max_macd_momentum_window  # 18
+        )
+        self.print(f"lookback_size: {self.lookback_size}")
+        # self.print(f"PREDICTION MODULE: indicators_params: {self.indicators_params}")
+
         # self.print(f"PREDICTION MODULE: indicators_params after multiplier: {self.indicators_params}")
         self.candles_df = self.get_start_candles_dataframe(candles)
         self.last_prediction = None
@@ -42,19 +56,7 @@ class PredictionModule:
         # Acceleration calculation needs long * 3 = 360 candles
         # RSI divergence needs medium * 2 = 120 candles  
         # MACD momentum needs macd_signal * 2 = 18 candles
-        max_acceleration_window = self.indicators_params['long'] * 3  # 360
-        max_rsi_divergence_window = self.indicators_params['medium'] * 2  # 120
-        max_macd_momentum_window = self.indicators_params['macd_signal'] * 2  # 18
-        self.print(f"PREDICTION MODULE: max_acceleration_window: {max_acceleration_window}")
-        self.print(f"PREDICTION MODULE: max_rsi_divergence_window: {max_rsi_divergence_window}")
-        self.print(f"PREDICTION MODULE: max_macd_momentum_window: {max_macd_momentum_window}")
-        self.lookback_size = max(
-            max(self.indicators_params.values()),  # Basic indicators: 120
-            max_acceleration_window,  # 360
-            max_rsi_divergence_window,  # 120
-            max_macd_momentum_window  # 18
-        )
-        self.print(f"lookback_size: {self.lookback_size}")
+
         # Single timeframe configuration - 3min candles only
         
         # Market extremes for proper normalization
@@ -296,8 +298,15 @@ class PredictionModule:
         df['resistance_long'] = df['high'].rolling(window=long_window).max()
         
         # Fill NaN values with reasonable defaults
-        df = df.bfill()
-        df = df[:-self.lookback_size]
+        # self.print("Last 3 rows before cutting:")
+        # self.print(df.tail(3).to_string())
+        # self.print(self.candles_df_compare.tail(3).to_string()))
+        # df = df.bfill()
+        df = df.dropna()
+        df = df[-self.lookback_size:]
+        # self.print("Last 3 rows after cutting:")
+        # self.print(df.tail(3).to_string())
+        self.print(f"All indicators added to dataframe and cut to {self.lookback_size} candles")
         return df
     
     def _update_indicators_for_last_row(self):
@@ -580,11 +589,14 @@ class PredictionModule:
                 # Update existing candle with same timestamp
                 self.candles_df.loc[self.last_index, new_row.columns] = new_row.iloc[0]
             else:
-                if self.last_index != None:
-                    if new_index < self.last_index and self.debug:
-                        self.print(
-                            f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.last_index}). Will sort."
-                        )
+                if self.last_index == None:
+                    self.last_index = self.candles_df.index[-1]
+                if (new_index - self.last_index).total_seconds() != 1:
+                    self.print(
+                        f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.last_index}). Skipping."
+                    )
+                    return self.candles_df
+                
                 # Append new candle
                 self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
             self.last_index = new_index
@@ -676,7 +688,6 @@ class PredictionModule:
             # Mode 2: Predict for each row (for backtesting)
             return self._predict_all_candles(self.candles_df)
   
-    
     def _predict_all_candles(self, df: pd.DataFrame) -> List[PredictionResult]:
         """Make predictions for each historical candle (for backtesting)"""
         predictions = []
@@ -739,7 +750,6 @@ class PredictionModule:
         # Recalculate indicators on the slice to ensure consistency
         # This is critical because the dataframe may have been trimmed, causing different historical data
         # By recalculating on the slice, we ensure indicators match what the simulator would compute
-        # self._add_technical_indicators(df)
 
         # Adjust candle_index to be relative to the sliced dataframe
         # relative_candle_index = candle_index - start_index
@@ -749,14 +759,6 @@ class PredictionModule:
         
         trend_strength = self.calculate_trend_strength(df, relative_candle_index)
         
-        # Determine regime
-        # regime = self.determine_market_regime(df, volatility_score, trend_strength)
-        # confidence = self.calculate_confidence(df, regime, candle_index)
-        # recommended_action = self.get_recommended_action(regime)
-        
-        # Debug regime decision
-        # if self.debug:
-            # self.print(f"REGIME: {regime}, Confidence: {confidence:.3f}, Volatility: {volatility_score:.3f}, Trend: {trend_strength:.3f}")
         price_targets = self.calculate_price_targets(df, relative_candle_index)
         
         # Get timestamp for this candle
@@ -880,8 +882,6 @@ class PredictionModule:
         # Combine ATR and price volatility - no clipping to preserve full information
         volatility_score = (atr_ratio * self.volatility_score_weights['atr'] + 
                             price_volatility * self.volatility_score_weights['price_volatility'])
-        # self.calculate_volatility_thresholds(df)
-        # self.print(f"Tresholds we dont use\n\n")
         return volatility_score
 
     def calculate_trend_strength(self, df: pd.DataFrame, candle_index: int = 0) -> float:
@@ -1165,7 +1165,6 @@ class PredictionModule:
         else:
             return 0.0
                 
-    
     def _calculate_macd_trend(self, df: pd.DataFrame, candle_index: int) -> float:
         """Calculate enhanced MACD trend"""
         macd_current = df['macd'].iloc[candle_index]
@@ -1271,294 +1270,7 @@ class PredictionModule:
         # Combine RSI factors - no clipping to preserve full information
         rsi_trend = (rsi_level * 0.5 + rsi_momentum * 0.3 + divergence_factor * 0.2)
         return rsi_trend
-    
-    def determine_market_regime(self, df: pd.DataFrame, volatility_score: float, trend_strength: float) -> MarketRegime:
-        """Determine market regime using weighted probabilistic scoring"""
-        min_candles_needed = self.lookback_size  # 360 candles
-        if len(df) < min_candles_needed:
-            return MarketRegime.FLAT
-        
-        # Calculate comprehensive confidence factors
-        confidence_factors = self._calculate_comprehensive_confidence_factors(df, len(df) - 1)
-        
-        # Extract individual factors
-        indicator_agreement = confidence_factors['indicator_agreement']
-        volatility_stability = confidence_factors['volatility_stability']
-        directional_bias = confidence_factors['directional_bias']
-        volume_quality = confidence_factors['volume_quality']
-        bb_quality = confidence_factors['bb_quality']
-        
-        # Calculate regime scores using weighted factors
-        regime_scores = self._calculate_regime_scores(
-            volatility_score=volatility_score,
-            trend_strength=trend_strength,
-            indicator_agreement=indicator_agreement,
-            volatility_stability=volatility_stability,
-            directional_bias=directional_bias,
-            volume_quality=volume_quality,
-            bb_quality=bb_quality
-        )
-        # self.print(f"Regime Scores: {regime_scores}")
-        # Return the regime with highest score
 
-        best_regime = max(regime_scores, key=regime_scores.get)
-        best_score = regime_scores[best_regime]
-        if self.debug:
-            self.print(f"Regime Scores: {regime_scores}")
-            self.print(f"Selected Regime: {best_regime}")
-            self.print(f"Last Regime: {self.last_regime[0] if self.last_regime else 'None'}")
-            self.print(f"Last Regime Score: {self.last_regime[1] if self.last_regime else 'None'}")
-            self.print(f"Best Score: {best_score}")
-            self.print(f"Best Regime: {best_regime}")
-            self.print(f"Last Regime: {self.last_regime[0] if self.last_regime else 'None'}")
-            self.print(f"Last Regime Score: {self.last_regime[1] if self.last_regime else 'None'}")
-            self.print(f"Best Score: {best_score}")
-        # self.print(f"Regime Scores: {regime_scores}")
-        # self.print(f"Selected Regime: {best_regime}")
-        # self.print(f"Last Regime: {self.last_regime[0] if self.last_regime else 'None'}\n")
-        if hasattr(self, 'last_regime') and self.last_regime:
-        # Require stronger signal to change regime
-            if best_regime == self.last_regime[0]:
-                return best_regime
-            else:
-                # Only change if confidence is significantly higher
-                # self.print(f"Best Score: {best_score}, Last Regime Score: {self.last_regime[1] * 1.20}\n")
-                if best_score > self.last_regime[1] * 1.05:  # 5% higher confidence required
-                    self.last_regime = [best_regime, best_score]
-                    return best_regime
-                else:
-                    self.last_regime = [self.last_regime[0], regime_scores[self.last_regime[0]]]
-                    return self.last_regime[0]
-        
-        self.last_regime = [best_regime, regime_scores[best_regime]]
-        
-        return best_regime
-        # self.last_regime = best_regime
-        # # Debug logging
-        # if self.tests:
-
-        
-        # # DEBUG: Always self.print regime scores for backtesting
-        # # self.print(f"DEBUG: Input Factors - Volatility: {volatility_score:.3f}, Trend: {trend_strength:.3f}, Agreement: {indicator_agreement:.3f}, Stability: {volatility_stability:.3f}, Bias: {directional_bias:.3f}, Volume: {volume_quality:.3f}, BB: {bb_quality:.3f}")
-        # # self.print(f"DEBUG: Regime Scores: {regime_scores}")
-        # # self.print(f"DEBUG: Selected Regime: {best_regime}")
-        
-        # return best_regime
-    
-    def _calculate_regime_scores(self, volatility_score: float, trend_strength: float,
-                               indicator_agreement: float, volatility_stability: float,
-                               directional_bias: float, volume_quality: float, bb_quality: float) -> dict:
-        """Calculate weighted scores for each market regime using full information - no clipping"""
-        
-        # Get market context for better classification
-        market_context = self._get_market_context(volatility_score, trend_strength, directional_bias)
-        
-        # Define regime characteristics with context-aware weights
-        regime_weights = {
-            MarketRegime.BREAKOUT: {
-                'volatility_score': 0.30,      # High volatility is key
-                'trend_strength': 0.35,        # Strong trend direction is crucial
-                'indicator_agreement': 0.20,   # Good consensus needed
-                'volume_quality': 0.15,        # High volume confirms
-                'volatility_stability': 0.00   # Not used for breakout
-            },
-            MarketRegime.VOLATILE: {
-                'volatility_score': 0.40,      # High volatility is key
-                'volatility_stability': 0.30,  # Low stability = volatile
-                'indicator_agreement': 0.15,   # Low agreement = uncertain
-                'trend_strength': 0.10,        # Weak trends
-                'volume_quality': 0.05         # Erratic volume
-            },
-            MarketRegime.TRENDING_UP: {
-                'trend_strength': 0.45,        # Strong trend is key
-                'directional_bias': 0.30,      # Bullish bias is important
-                'indicator_agreement': 0.15,   # Good consensus
-                'volatility_stability': 0.10,  # Stable conditions
-                'volatility_score': 0.00       # Not used for trending
-            },
-            MarketRegime.TRENDING_DOWN: {
-                'trend_strength': 0.45,        # Strong trend is key
-                'directional_bias': 0.30,      # Bearish bias is important
-                'indicator_agreement': 0.15,   # Good consensus
-                'volatility_stability': 0.10,  # Stable conditions
-                'volatility_score': 0.00       # Not used for trending
-            },
-            MarketRegime.FLAT: {
-                'volatility_stability': 0.45,  # High stability is key
-                'volatility_score': 0.30,      # Low volatility
-                'indicator_agreement': 0.15,   # Moderate agreement
-                'trend_strength': 0.10,        # Weak trend
-                'volume_quality': 0.00         # Not used for flat
-            }
-        }
-        
-        # Calculate context-aware scores for each regime - no clipping to preserve full information
-        regime_scores = {}
-        
-        for regime, weights in regime_weights.items():
-            score = 0.0
-            
-            if regime == MarketRegime.BREAKOUT:
-                # BREAKOUT: Requires significant price movement + high volatility + volume confirmation
-                if not market_context['significant_price_movement']:
-                    score = 0.0
-                elif volatility_score < 0.6:
-                    score = 0.0
-                elif volume_quality < 0.5:
-                    score = 0.0
-                else:
-                    # Use full values - no clipping
-                    score += weights['volatility_score'] * volatility_score
-                    score += weights['trend_strength'] * abs(trend_strength)
-                    score += weights['indicator_agreement'] * indicator_agreement
-                    score += weights['volume_quality'] * volume_quality
-                
-            elif regime == MarketRegime.VOLATILE:
-                # VOLATILE: High volatility + low stability + uncertain direction
-                if volatility_score < 0.6:
-                    score = 0.0
-                elif volatility_stability > 0.5:
-                    score = 0.0
-                elif market_context['clear_direction']:
-                    score = 0.0  # If direction is clear, it's not volatile
-                else:
-                    # Use full values - no clipping
-                    score += weights['volatility_score'] * volatility_score
-                    score += weights['volatility_stability'] * (1 - volatility_stability)
-                    score += weights['indicator_agreement'] * (1 - indicator_agreement)
-                    score += weights['trend_strength'] * (1 - abs(trend_strength))
-                    score += weights['volume_quality'] * (1 - volume_quality)
-                
-            elif regime == MarketRegime.TRENDING_UP:
-                # TRENDING_UP: Clear upward direction + momentum + stability
-                if not market_context['clear_direction'] or directional_bias <= 0:
-                    score = 0.0
-                elif trend_strength < 0.15:
-                    score = 0.0
-                elif volatility_score > 0.7:
-                    score = 0.0  # Too volatile for trending
-                else:
-                    # Use full values - no clipping
-                    score += weights['trend_strength'] * abs(trend_strength)
-                    score += weights['directional_bias'] * max(0, directional_bias)
-                    score += weights['indicator_agreement'] * indicator_agreement
-                    score += weights['volatility_stability'] * volatility_stability
-                
-            elif regime == MarketRegime.TRENDING_DOWN:
-                # TRENDING_DOWN: Clear downward direction + momentum + stability
-                if not market_context['clear_direction'] or directional_bias >= 0:
-                    score = 0.0
-                elif trend_strength > -0.15:
-                    score = 0.0
-                elif volatility_score > 0.7:
-                    score = 0.0  # Too volatile for trending
-                else:
-                    # Use full values - no clipping
-                    score += weights['trend_strength'] * abs(trend_strength)
-                    score += weights['directional_bias'] * max(0, -directional_bias)
-                    score += weights['indicator_agreement'] * indicator_agreement
-                    score += weights['volatility_stability'] * volatility_stability
-                
-            elif regime == MarketRegime.FLAT:
-                # FLAT: Low volatility + low trend + stability
-                if market_context['significant_price_movement']:
-                    score = 0.0
-                elif volatility_score > 0.4:
-                    score = 0.0
-                elif abs(trend_strength) > 0.15:
-                    score = 0.0
-                else:
-                    # Use full values - no clipping
-                    score += weights['volatility_stability'] * volatility_stability
-                    score += weights['volatility_score'] * (1 - volatility_score)
-                    score += weights['indicator_agreement'] * indicator_agreement
-                    score += weights['trend_strength'] * (1 - abs(trend_strength))
-            
-            regime_scores[regime] = score
-        
-        # Ensure at least one regime gets a non-zero score
-        if all(score == 0.0 for score in regime_scores.values()):
-            # Smart fallback based on market context - no arbitrary thresholds
-            if market_context['significant_price_movement']:
-                if volatility_score > 0.6:
-                    regime_scores[MarketRegime.BREAKOUT] = 0.8
-                else:
-                    if directional_bias > 0.2:
-                        regime_scores[MarketRegime.TRENDING_UP] = 0.8
-                    elif directional_bias < -0.2:
-                        regime_scores[MarketRegime.TRENDING_DOWN] = 0.8
-                    else:
-                        regime_scores[MarketRegime.VOLATILE] = 0.8
-            else:
-                if volatility_score > 0.5:
-                    regime_scores[MarketRegime.VOLATILE] = 0.8
-                else:
-                    regime_scores[MarketRegime.FLAT] = 0.8
-        
-        # Apply balanced normalization - preserve relative differences
-        max_score = max(regime_scores.values()) if regime_scores else 1.0
-        
-        if max_score > 0:
-            # Numerically stable softmax: shift by max, clamp exponent argument, and guard temperature
-            temperature = max(1e-6, 2.0)
-            shift = max_score
-            exp_scores = {}
-            for regime, score in regime_scores.items():
-                x = (score - shift) / temperature
-                # Clamp to avoid overflow/underflow in exp
-                x = max(-60.0, min(60.0, x))
-                try:
-                    exp_scores[regime] = math.exp(x)
-                except OverflowError:
-                    exp_scores[regime] = 0.0 if x < 0 else float('inf')
-            sum_exp_scores = sum(v for v in exp_scores.values() if np.isfinite(v))
-            # Normalize to probabilities
-            if sum_exp_scores <= 0 or not np.isfinite(sum_exp_scores):
-                n = len(regime_scores) if regime_scores else 1
-                for regime in regime_scores:
-                    regime_scores[regime] = 1.0 / n
-            else:
-                for regime in regime_scores:
-                    val = exp_scores.get(regime, 0.0) / sum_exp_scores
-                    regime_scores[regime] = float(val) if np.isfinite(val) else 0.0
-        else:
-            # If all scores are zero, give equal probability
-            for regime in regime_scores:
-                regime_scores[regime] = 1.0 / len(regime_scores)
-        
-        return regime_scores
-    
-    def _get_market_context(self, volatility_score: float, trend_strength: float, directional_bias: float) -> dict:
-        """Get market context for better regime classification - no arbitrary thresholds"""
-        
-        # Determine if there's significant price movement - use full trend strength
-        significant_price_movement = abs(trend_strength) > 0.1 or volatility_score > 0.5
-        
-        # Determine if direction is clear - use full directional bias
-        clear_direction = abs(directional_bias) > 0.2
-        
-        # Determine if market is stable - use full volatility information
-        stable_market = volatility_score < 0.3 and abs(trend_strength) < 0.1
-        
-        return {
-            'significant_price_movement': significant_price_movement,
-            'clear_direction': clear_direction,
-            'stable_market': stable_market
-        }
-    
-    def get_recommended_action(self, regime: MarketRegime) -> str:
-        """Get recommended action based on market conditions"""
-        if regime == MarketRegime.BREAKOUT:
-            return "close_positions"
-        elif regime == MarketRegime.VOLATILE:
-            return "increase_profit_spread"
-        elif regime == MarketRegime.TRENDING_UP:
-            return 'increase_asks_spread'
-        elif regime == MarketRegime.TRENDING_DOWN:
-            return 'increase_bids_spread'
-        else:  # FLAT
-            return "continue_mm"
-    
     def calculate_price_targets(self, df: pd.DataFrame, candle_index: int = 0) -> Dict[str, float]:
         """Calculate support and resistance levels"""
             
@@ -1587,335 +1299,7 @@ class PredictionModule:
             'atr_upper': atr_upper,
             'atr_lower': atr_lower
         }
-    
-    def _calculate_comprehensive_confidence_factors(self, df: pd.DataFrame, candle_index: int = 0) -> dict:
-        """Calculate comprehensive confidence factors for regime determination using all 3 timeframes"""
-        # Indicator agreement (how many indicators agree on direction)
-        current_price = df['close'].iloc[candle_index]
-        sma_short = df['sma_short'].iloc[candle_index]
-        sma_medium = df['sma_medium'].iloc[candle_index]
-        sma_long = df['sma_long'].iloc[candle_index]
-        
-        # Measure directional agreement across all indicators using all 3 timeframes
-        bullish_signals = 0
-        bearish_signals = 0
-        total_signals = 0
-        
-        # 1. SMA Directional Signal using all 3 timeframes
-        sma_short_signal = current_price > sma_short
-        sma_medium_signal = current_price > sma_medium
-        sma_long_signal = current_price > sma_long
-        
-        # Count signals with timeframe weights
-        if sma_short_signal:
-            bullish_signals += self.timeframe_weights['short']
-        else:
-            bearish_signals += self.timeframe_weights['short']
-        total_signals += self.timeframe_weights['short']
-        
-        if sma_medium_signal:
-            bullish_signals += self.timeframe_weights['medium']
-        else:
-            bearish_signals += self.timeframe_weights['medium']
-        total_signals += self.timeframe_weights['medium']
-        
-        if sma_long_signal:
-            bullish_signals += self.timeframe_weights['long']
-        else:
-            bearish_signals += self.timeframe_weights['long']
-        total_signals += self.timeframe_weights['long']
-        
-        # 2. RSI Directional Signal using all 3 timeframes
-        rsi_short = df['rsi_short'].iloc[candle_index]
-        rsi_medium = df['rsi_medium'].iloc[candle_index]
-        rsi_long = df['rsi_long'].iloc[candle_index]
-        
-        # Weighted RSI signals using 50/30/20 weights
-        if rsi_short > 50:  # Bullish
-            bullish_signals += self.timeframe_weights['short']
-        else:  # Bearish
-            bearish_signals += self.timeframe_weights['short']
-        total_signals += self.timeframe_weights['short']
-            
-        if rsi_medium > 50:  # Bullish
-            bullish_signals += self.timeframe_weights['medium']
-        else:  # Bearish
-            bearish_signals += self.timeframe_weights['medium']
-        total_signals += self.timeframe_weights['medium']
-            
-        if rsi_long > 50:  # Bullish
-            bullish_signals += self.timeframe_weights['long']
-        else:  # Bearish
-            bearish_signals += self.timeframe_weights['long']
-        total_signals += self.timeframe_weights['long']
-        
-        # 3. MACD Directional Signal
-        macd = df['macd'].iloc[candle_index]
-        macd_signal = df['macd_signal'].iloc[candle_index]
-        
-        if macd > 0 and macd_signal > 0:  # Both positive (bullish)
-            bullish_signals += 1
-        elif macd < 0 and macd_signal < 0:  # Both negative (bearish)
-            bearish_signals += 1
-        total_signals += 1
-        
-        # 4. Volume Quality using all 3 timeframes
-        volume_ratio_short = df['volume_ratio_short'].iloc[candle_index]
-        volume_ratio_medium = df['volume_ratio_medium'].iloc[candle_index]
-        volume_ratio_long = df['volume_ratio_long'].iloc[candle_index]
-        
-        if volume_ratio_short > 1.2:
-            volume_quality_short = 1.0
-        elif volume_ratio_short > 0.8:
-            volume_quality_short = 0.8
-        elif volume_ratio_short > 0.5:
-            volume_quality_short = 0.5
-        elif volume_ratio_short > 0.3:
-            volume_quality_short = 0.2
-        else:
-            volume_quality_short = 0.0
-            
-        if volume_ratio_medium > 1.2:
-            volume_quality_medium = 1.0
-        elif volume_ratio_medium > 0.8:
-            volume_quality_medium = 0.8
-        elif volume_ratio_medium > 0.5:
-            volume_quality_medium = 0.5
-        elif volume_ratio_medium > 0.3:
-            volume_quality_medium = 0.2
-        else:
-            volume_quality_medium = 0.0
-                
-        if volume_ratio_long > 1.2:
-            volume_quality_long = 1.0
-        elif volume_ratio_long > 0.8:
-            volume_quality_long = 0.8
-        elif volume_ratio_long > 0.5:
-            volume_quality_long = 0.5
-        elif volume_ratio_long > 0.3:
-            volume_quality_long = 0.2
-        else:
-            volume_quality_long = 0.0
-        
-        volume_quality = (volume_quality_short * self.timeframe_weights['short'] +
-                         volume_quality_medium * self.timeframe_weights['medium'] +
-                         volume_quality_long * self.timeframe_weights['long'])
-        
-        # 5. Bollinger Bands Directional Signal using all 3 timeframes
-        bb_upper_short = df['bb_upper_short'].iloc[candle_index]
-        bb_lower_short = df['bb_lower_short'].iloc[candle_index]
-        bb_middle_short = (bb_upper_short + bb_lower_short) / 2
-        bb_width_short = bb_upper_short - bb_lower_short
-        
-        bb_upper_medium = df['bb_upper_medium'].iloc[candle_index]
-        bb_lower_medium = df['bb_lower_medium'].iloc[candle_index]
-        bb_middle_medium = (bb_upper_medium + bb_lower_medium) / 2
-        bb_width_medium = bb_upper_medium - bb_lower_medium
-        
-        bb_upper_long = df['bb_upper_long'].iloc[candle_index]
-        bb_lower_long = df['bb_lower_long'].iloc[candle_index]
-        bb_middle_long = (bb_upper_long + bb_lower_long) / 2
-        bb_width_long = bb_upper_long - bb_lower_long
-        
-        # Weighted BB signals using 50/30/20 weights
-        if current_price > bb_middle_short:
-            if current_price > bb_middle_short + bb_width_short * 0.3:  # Strong bullish
-                bullish_signals += self.timeframe_weights['short'] * 2
-            else:  # Moderate bullish
-                bullish_signals += self.timeframe_weights['short']
-        else:
-            if current_price < bb_middle_short - bb_width_short * 0.3:  # Strong bearish
-                bearish_signals += self.timeframe_weights['short'] * 2
-            else:  # Moderate bearish
-                bearish_signals += self.timeframe_weights['short']
-        total_signals += self.timeframe_weights['short']
-        
-        if current_price > bb_middle_medium:
-            if current_price > bb_middle_medium + bb_width_medium * 0.3:  # Strong bullish
-                bullish_signals += self.timeframe_weights['medium'] * 2
-            else:  # Moderate bullish
-                bullish_signals += self.timeframe_weights['medium']
-        else:
-            if current_price < bb_middle_medium - bb_width_medium * 0.3:  # Strong bearish
-                bearish_signals += self.timeframe_weights['medium'] * 2
-            else:  # Moderate bearish
-                bearish_signals += self.timeframe_weights['medium']
-        total_signals += self.timeframe_weights['medium']
-        
-        if current_price > bb_middle_long:
-            if current_price > bb_middle_long + bb_width_long * 0.3:  # Strong bullish
-                bullish_signals += self.timeframe_weights['long'] * 2
-            else:  # Moderate bullish
-                bullish_signals += self.timeframe_weights['long']
-        else:
-            if current_price < bb_middle_long - bb_width_long * 0.3:  # Strong bearish
-                bearish_signals += self.timeframe_weights['long'] * 2
-            else:  # Moderate bearish
-                bearish_signals += self.timeframe_weights['long']
-        total_signals += self.timeframe_weights['long']
-        
-        # BB Quality using weighted average of all 3 timeframes
-        bb_quality_short = 0
-        bb_quality_medium = 0
-        bb_quality_long = 0
-        
-        if abs(current_price - bb_middle_short) < bb_width_short * 0.3:
-            bb_quality_short = 1
-        elif abs(current_price - bb_middle_short) < bb_width_short * 0.5:
-            bb_quality_short = 0.5
-            
-        if abs(current_price - bb_middle_medium) < bb_width_medium * 0.3:
-            bb_quality_medium = 1
-        elif abs(current_price - bb_middle_medium) < bb_width_medium * 0.5:
-            bb_quality_medium = 0.5
-            
-        if abs(current_price - bb_middle_long) < bb_width_long * 0.3:
-            bb_quality_long = 1
-        elif abs(current_price - bb_middle_long) < bb_width_long * 0.5:
-            bb_quality_long = 0.5
-        
-        bb_quality = (bb_quality_short * self.timeframe_weights['short'] +
-                     bb_quality_medium * self.timeframe_weights['medium'] +
-                     bb_quality_long * self.timeframe_weights['long'])
-        
-        # Calculate directional agreement - no arbitrary fallback
-        if total_signals > 0:
-            # Check if majority of signals agree on direction
-            if bullish_signals > bearish_signals:
-                # Bullish majority
-                directional_agreement = bullish_signals / total_signals
-            elif bearish_signals > bullish_signals:
-                # Bearish majority
-                directional_agreement = bearish_signals / total_signals
-            else:
-                # Equal signals (mixed) - use actual ratio
-                directional_agreement = max(bullish_signals, bearish_signals) / total_signals
-        else:
-            # No signals available - calculate from price action
-            recent_prices = df['close'].iloc[candle_index-5:candle_index+1]
-            price_momentum = (recent_prices.iloc[-1] - recent_prices.iloc[0]) / recent_prices.iloc[0]
-            directional_agreement = abs(price_momentum) * 2 # Scale momentum to 0-2
-        if self.debug:
-            self.print(f"DEBUG: Price momentum: {price_momentum}")
-            self.print(f"DEBUG: Directional agreement: {directional_agreement}")
-            self.print(f"DEBUG: Total signals: {total_signals}")
-        # Combine directional agreement with quality factors
-        indicator_agreement = (directional_agreement * 0.7 + 
-                             volume_quality * 0.15 + 
-                             bb_quality * 0.15)
-        
-        # Volatility stability (lower volatility = higher confidence) - no clipping
-        volatility_score = self.calculate_volatility_score(df, candle_index)
 
-        # self.print(f"DEBUG: Volatility score: {volatility_score}\n\n")
-        volatility_stability = 1 - volatility_score
-        
-        # Calculate directional bias for regime determination - no clipping
-        directional_bias = 0
-        if total_signals > 0:
-            directional_bias = (bullish_signals - bearish_signals) / total_signals
-        
-        return {
-            'indicator_agreement': indicator_agreement,
-            'volatility_stability': volatility_stability,
-            'directional_bias': directional_bias,
-            'volume_quality': volume_quality,
-            'bb_quality': bb_quality,
-            'bullish_signals': bullish_signals,
-            'bearish_signals': bearish_signals,
-            'total_signals': total_signals
-        }
-    
-    def calculate_confidence(self, df: pd.DataFrame, regime: MarketRegime, candle_index: int = 0) -> float:
-        """Calculate confidence in the prediction (0-1) using comprehensive factors"""
-        # Get comprehensive confidence factors
-        confidence_factors = self._calculate_comprehensive_confidence_factors(df, candle_index)
-        
-        # Extract factors
-        indicator_agreement = confidence_factors['indicator_agreement']
-        volatility_stability = confidence_factors['volatility_stability']
-        
-        # Regime confidence (some regimes are more predictable)
-        regime_confidence = {
-            MarketRegime.FLAT: 0.8,
-            MarketRegime.TRENDING_UP: 0.7,
-            MarketRegime.TRENDING_DOWN: 0.7,
-            MarketRegime.VOLATILE: 0.5,
-            MarketRegime.BREAKOUT: 0.6
-        }.get(regime, 0.6)
-        
-        # Combine all factors with weights
-        total_confidence = (
-            indicator_agreement * 0.4 +
-            volatility_stability * 0.3 +
-            regime_confidence * 0.3
-        )
-        
-        # Cap confidence at realistic maximum
-        total_confidence = min(total_confidence, 0.95)
-        
-        return total_confidence
-    
-    def calculate_volatility_thresholds(self, df: pd.DataFrame) -> Dict[str, float]:
-        """Calculate real volatility thresholds from historical data using all 3 timeframes"""
-        # Calculate rolling volatility over different periods
-        returns = df['close'].pct_change().dropna()
-        
-        # 20-period (1 hour) volatility
-        vol_short = returns.rolling(window=self.indicators_params['short']).std() * 100  # Convert to percentage
-        # 60-period (3 hours) volatility  
-        vol_medium = returns.rolling(window=self.indicators_params['medium']).std() * 100
-        # 120-period (6 hours) volatility
-        vol_long = returns.rolling(window=self.indicators_params['long']).std() * 100
-        
-        # Calculate percentiles for normalization using weighted average of all 3 timeframes
-        vol_short_percentiles = vol_short.dropna().quantile([0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99])
-        vol_medium_percentiles = vol_medium.dropna().quantile([0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99])
-        vol_long_percentiles = vol_long.dropna().quantile([0.1, 0.25, 0.5, 0.75, 0.9, 0.95, 0.99])
-        
-        # Weighted percentiles using 50/30/20 weights
-        high_vol_threshold = (vol_short_percentiles[0.95] * self.timeframe_weights['short'] +
-                             vol_medium_percentiles[0.95] * self.timeframe_weights['medium'] +
-                             vol_long_percentiles[0.95] * self.timeframe_weights['long'])
-        
-        low_vol_threshold = (vol_short_percentiles[0.25] * self.timeframe_weights['short'] +
-                            vol_medium_percentiles[0.25] * self.timeframe_weights['medium'] +
-                            vol_long_percentiles[0.25] * self.timeframe_weights['long'])
-        
-        medium_high_threshold = (vol_short_percentiles[0.75] * self.timeframe_weights['short'] +
-                                vol_medium_percentiles[0.75] * self.timeframe_weights['medium'] +
-                                vol_long_percentiles[0.75] * self.timeframe_weights['long'])
-        
-        max_volatility = (vol_short_percentiles[0.99] * self.timeframe_weights['short'] +
-                         vol_medium_percentiles[0.99] * self.timeframe_weights['medium'] +
-                         vol_long_percentiles[0.99] * self.timeframe_weights['long'])
-        
-        mean_volatility = (vol_short.dropna().mean() * self.timeframe_weights['short'] +
-                          vol_medium.dropna().mean() * self.timeframe_weights['medium'] +
-                          vol_long.dropna().mean() * self.timeframe_weights['long'])
-        
-        thresholds = {
-            'low_volatility': low_vol_threshold,
-            'medium_volatility': medium_high_threshold,
-            'high_volatility': high_vol_threshold,
-            'max_volatility': max_volatility,
-            'vol_short_percentiles': vol_short_percentiles.to_dict(),
-            'vol_medium_percentiles': vol_medium_percentiles.to_dict(),
-            'vol_long_percentiles': vol_long_percentiles.to_dict(),
-            'mean_volatility': mean_volatility,
-            'std_volatility': vol_short.dropna().std()  # Use short-term for standard deviation
-        }
-        
-        if self.debug:
-            self.print(f"Calculated volatility thresholds from {len(vol_short.dropna())} data points:")
-            self.print(f"  Low volatility (<25th percentile): {low_vol_threshold:.3f}%")
-            self.print(f"  Medium volatility (<75th percentile): {medium_high_threshold:.3f}%")
-            self.print(f"  High volatility (<95th percentile): {high_vol_threshold:.3f}%")
-            self.print(f"  Extreme volatility (<99th percentile): {max_volatility:.3f}%")
-            self.print(f"  Mean volatility: {mean_volatility:.3f}%")
-        
-        return thresholds
-    
     def get_prediction_summary(self) -> str:
         """Get a summary of the latest prediction"""
         if not self.last_prediction:
@@ -1930,288 +1314,3 @@ class PredictionModule:
         - Recommended Action: {self.last_prediction.recommended_action}
         - Timestamp: {self.last_prediction.timestamp}
         """.strip()
-
-    # def evaluate_prediction(self, prediction: PredictionResult, future_df: pd.DataFrame) -> PredictionEvaluation:
-    #     """Evaluate how accurate a prediction was by comparing it to actual future data"""
-    #     if len(future_df) < 5:  # Need at least some future data
-    #         return None
-            
-    #     try:
-    #         # Get actual future data
-    #         future_prices = future_df['close'].values
-    #         current_price = future_prices[0]
-    #         future_price = future_prices[-1]
-            
-    #         # Calculate actual metrics
-    #         actual_price_change = (future_price - current_price) / current_price
-    #         actual_volatility = future_df['close'].pct_change().std()
-            
-    #         # 1. Regime Accuracy (0-1)
-    #         regime_accuracy = self._evaluate_regime_accuracy(prediction, future_df)
-            
-    #         # 2. Trend Accuracy (0-1)
-    #         trend_accuracy = self._evaluate_trend_accuracy(prediction, actual_price_change)
-            
-    #         # 3. Price Target Accuracy (0-1)
-    #         price_target_accuracy = self._evaluate_price_target_accuracy(prediction, future_df)
-            
-    #         # 4. Overall Accuracy (weighted average)
-    #         overall_accuracy = (
-    #             regime_accuracy * 0.4 +
-    #             trend_accuracy * 0.4 +
-    #             price_target_accuracy * 0.2
-    #         )
-            
-    #         return PredictionEvaluation(
-    #             prediction=prediction,
-    #             actual_price_change=actual_price_change,
-    #             actual_volatility=actual_volatility,
-    #             regime_accuracy=regime_accuracy,
-    #             trend_accuracy=trend_accuracy,
-    #             price_target_accuracy=price_target_accuracy,
-    #             overall_accuracy=overall_accuracy,
-    #             evaluation_period=len(future_df)
-    #         )
-            
-    #     except Exception as e:
-    #         self.print(f"Error evaluating prediction: {e}")
-    #         return None
-    
-    # def _evaluate_regime_accuracy(self, prediction: PredictionResult, future_df: pd.DataFrame) -> float:
-    #     """Evaluate how well we predicted the market regime"""
-    #     try:
-    #         # Calculate actual regime from future data
-    #         future_volatility = future_df['close'].pct_change().std() * 100  # Convert to percentage
-    #         future_trend = (future_df['close'].iloc[-1] - future_df['close'].iloc[0]) / future_df['close'].iloc[0]
-            
-    #         # Use real volatility thresholds if available, otherwise calculate them
-    #         if self.volatility_thresholds is None:
-    #             # Calculate thresholds from the full dataset if available
-    #             if hasattr(self.client, 'df') and self.client.df is not None:
-    #                 self.volatility_thresholds = self.calculate_volatility_thresholds(self.client.df)
-    #             else:
-    #                 # Calculate from the future data itself instead of arbitrary defaults
-    #                 future_returns = future_df['close'].pct_change().dropna()
-    #                 future_vol_std = future_returns.std() * 100
-    #                 self.volatility_thresholds = {
-    #                     'low_volatility': future_vol_std * 0.5,
-    #                     'medium_volatility': future_vol_std * 1.0,
-    #                     'high_volatility': future_vol_std * 2.0,
-    #                     'max_volatility': future_vol_std * 3.0
-    #                 }
-            
-    #         # Normalize volatility using real thresholds
-    #         max_vol = self.volatility_thresholds['max_volatility']
-    #         normalized_volatility = min(1.0, future_volatility / max_vol) if max_vol > 0 else 0.5
-    #         normalized_trend = future_trend * 10 # Scale trend
-            
-    #         # Determine actual regime using real thresholds
-    #         if normalized_volatility > 0.7:  # High volatility
-    #             if abs(normalized_trend) > 0.5:
-    #                 actual_regime = MarketRegime.BREAKOUT
-    #             else:
-    #                 actual_regime = MarketRegime.VOLATILE
-    #         elif normalized_volatility < 0.3 and abs(normalized_trend) > 0.6:  # Low volatility with strong trend
-    #             if normalized_trend > 0:
-    #                 actual_regime = MarketRegime.TRENDING_UP
-    #             else:
-    #                 actual_regime = MarketRegime.TRENDING_DOWN
-    #         else:
-    #             actual_regime = MarketRegime.FLAT
-            
-    #         # Compare predicted vs actual regime
-    #         if prediction.regime == actual_regime:
-    #             return 1.0
-    #         else:
-#             return 0.0
-        
-    #     except Exception as e:
-    #         self.print(f"Error evaluating regime accuracy: {e}")
-    #         # Calculate from data instead of arbitrary 0.5
-    #         try:
-    #             if len(future_df) >= 3:
-    #                 future_volatility = future_df['close'].pct_change().std() * 100
-    #                 future_trend = (future_df['close'].iloc[-1] - future_df['close'].iloc[0]) / future_df['close'].iloc[0]
-    #                 # Use actual data characteristics to estimate accuracy
-    #                 return min(abs(future_volatility) * 0.1 + abs(future_trend) * 0.5, 0.8)
-    #         except:
-    #             pass
-    #         return 0.4  # Conservative neutral value when no data available
-    
-    # def _evaluate_trend_accuracy(self, prediction: PredictionResult, actual_price_change: float) -> float:
-    #     """Evaluate how well we predicted the trend direction"""
-    #     try:
-    #         # Normalize actual price change to -1 to 1 scale
-    #         normalized_change = actual_price_change * 100 # Scale by 100
-            
-    #         # Compare predicted trend direction with actual
-    #         predicted_trend = prediction.trend_strength
-    #         actual_trend = normalized_change
-            
-    #         # Calculate accuracy based on direction agreement
-    #         if (predicted_trend > 0.1 and actual_trend > 0.1) or (predicted_trend < -0.1 and actual_trend < -0.1):
-    #             # Correct direction
-    #             direction_accuracy = 1.0
-    #         elif (predicted_trend > 0.1 and actual_trend < -0.1) or (predicted_trend < -0.1 and actual_trend > 0.1):
-    #             # Wrong direction
-    #             direction_accuracy = 0.0
-    #         else:
-    #             # Neutral prediction or small movements - calculate from actual movement size
-    #             movement_size = abs(actual_trend)
-    #             direction_accuracy = min(movement_size * 2, 0.8)  # Scale by actual movement
-            
-    #         # Calculate magnitude accuracy (how close the predicted magnitude was)
-    #         magnitude_accuracy = 1.0 - min(1.0, abs(abs(predicted_trend) - abs(actual_trend)))
-            
-    #         # Combine direction and magnitude accuracy
-    #         return (direction_accuracy * 0.7 + magnitude_accuracy * 0.3)
-            
-    #     except Exception as e:
-    #         self.print(f"Error evaluating trend accuracy: {e}")
-    #         # Calculate from data instead of arbitrary 0.5
-    #         try:
-    #             movement_size = abs(actual_price_change)
-    #             return min(movement_size * 10, 0.6)  # Scale by actual movement
-    #         except:
-    #             pass
-    #         return 0.4  # Conservative neutral value when no data available
-    
-    # def _evaluate_price_target_accuracy(self, prediction: PredictionResult, future_df: pd.DataFrame) -> float:
-    #     """Evaluate how well our support/resistance levels held"""
-    #     try:
-    #         if not prediction.price_targets:
-    #             # Calculate from price action instead of arbitrary 0.5
-    #             if len(future_df) >= 3:
-    #                 future_volatility = future_df['close'].pct_change().std() * 100
-    #                 return min(future_volatility * 0.1, 0.6)  # Scale by volatility
-    #             return 0.4  # Conservative neutral value when no data available
-            
-    #         support = prediction.price_targets.get('support')
-    #         resistance = prediction.price_targets.get('resistance')
-            
-    #         if support is None or resistance is None:
-    #             # Calculate from price action instead of arbitrary 0.5
-    #             if len(future_df) >= 3:
-    #                 future_volatility = future_df['close'].pct_change().std() * 100
-    #                 return min(future_volatility * 0.1, 0.6)  # Scale by volatility
-    #             return 0.4  # Conservative neutral value when no data available
-            
-    #         future_prices = future_df['close'].values
-    #         current_price = future_prices[0]
-            
-    #         # Check if price broke through support or resistance
-    #         min_price = future_prices.min()
-    #         max_price = future_prices.max()
-            
-    #         # Calculate accuracy based on how well levels held
-    #         support_held = min_price >= support  # NO tolerance
-    #         resistance_held = max_price <= resistance  # NO tolerance
-            
-    #         if support_held and resistance_held:
-    #             return 1.0  # Both levels held perfectly
-    #         elif support_held or resistance_held:
-    #             return 0.7  # One level held
-    #         else:
-    #             # Calculate how far price moved beyond levels
-    #             support_break = max(0, (support - min_price) / support) if support > 0 else 0
-    #             resistance_break = max(0, (max_price - resistance) / resistance) if resistance > 0 else 0
-    #             max_break = max(support_break, resistance_break)
-                
-    #             return max(0.0, 1.0 - max_break * 2)  # Penalize based on break magnitude
-                
-    #     except Exception as e:
-    #         self.print(f"Error evaluating price target accuracy: {e}")
-    #         # Calculate from data instead of arbitrary 0.5
-    #         try:
-    #             if len(future_df) >= 3:
-    #                 future_volatility = future_df['close'].pct_change().std() * 100
-    #                 return min(future_volatility * 0.1, 0.6)  # Scale by volatility
-    #         except:
-    #             pass
-    #         return 0.4  # Conservative neutral value when no data available
-    
-    # def get_evaluation_summary(self) -> str:
-    #     """Get a summary of prediction accuracy"""
-    #     if not self.evaluation_history:
-    #         return "No evaluations available"
-        
-    #     evaluations = [e for e in self.evaluation_history if e is not None]
-    #     if not evaluations:
-    #         return "No valid evaluations available"
-        
-    #     # Calculate averages
-    #     avg_overall = np.mean([e.overall_accuracy for e in evaluations])
-    #     avg_regime = np.mean([e.regime_accuracy for e in evaluations])
-    #     avg_trend = np.mean([e.trend_accuracy for e in evaluations])
-    #     avg_price_target = np.mean([e.price_target_accuracy for e in evaluations])
-        
-    #     # Calculate success rates
-    #     high_accuracy_count = sum(1 for e in evaluations if e.overall_accuracy > 0.7)
-    #     success_rate = high_accuracy_count / len(evaluations)
-    #     summary = f"Prediction Accuracy Summary:\n"
-    #     summary += f"- Total Predictions Evaluated: {len(evaluations)}\n"
-    #     summary += f"- Overall Accuracy: {avg_overall:.3f}\n"
-    #     summary += f"- Regime Accuracy: {avg_regime:.3f}\n"
-    #     summary += f"- Trend Accuracy: {avg_trend:.3f}\n"
-    #     summary += f"- Price Target Accuracy: {avg_price_target:.3f}\n"
-    #     summary += f"- Success Rate (>70% accuracy): {success_rate:.1%}\n"
-    #     summary += f"\nRecent Evaluations (Last 10):\n"
-    #     # Show recent evaluations
-    #     for i, eval_result in enumerate(evaluations[-10:]):
-    #         summary += f"  {i+1:2d}. Overall: {eval_result.overall_accuracy:.3f} | "
-    #         summary += f"Regime: {eval_result.regime_accuracy:.3f} | "
-    #         summary += f"Trend: {eval_result.trend_accuracy:.3f} | "
-    #         summary += f"Price: {eval_result.price_target_accuracy:.3f}\n"
-        
-    #     return summary
-    
-    
-    # def evaluate_historical_predictions(self, full_df: pd.DataFrame, evaluation_period: int = 20) -> List[PredictionEvaluation]:
-    #     """Evaluate all historical predictions against actual future data"""
-    #     evaluations = []
-        
-    #     # Need enough data for evaluation
-    #     if len(full_df) < evaluation_period + self.lookback_size:  # 120 for initial indicators
-    #         self.print("Not enough data for evaluation")
-    #         return evaluations
-        
-    #     start_idx = self.lookback_size  # Start after we have enough data for indicators
-    #     end_idx = len(full_df) - evaluation_period  # Leave enough future data for evaluation
-        
-    #     self.print(f"Evaluating predictions from index {start_idx} to {end_idx}")
-        
-    #     for i in range(start_idx, end_idx):
-    #         if i % 100 == 0:  # Progress indicator
-    #             self.print(f"Evaluating prediction {i-start_idx+1}/{end_idx-start_idx}")
-            
-    #         try:
-    #             # Get historical data up to this point
-    #             historical_df = full_df.iloc[:i+1]
-                
-    #             # Update client to provide only historical data
-    #             if hasattr(self.client, 'df'):
-    #                 self.client.df = historical_df
-                
-    #             # Make prediction
-    #             prediction = self.predict()
-                
-    #             # Get future data for evaluation
-    #             future_df = full_df.iloc[i+1:i+1+evaluation_period]
-                
-    #             # Evaluate prediction
-    #             evaluation = self.evaluate_prediction(prediction, future_df)
-                
-    #             if evaluation:
-    #                 evaluations.append(evaluation)
-                    
-    #         except Exception as e:
-    #             self.print(f"Error evaluating prediction at index {i}: {e}")
-    #             continue
-        
-    #     # Store evaluations
-    #     self.evaluation_history.extend(evaluations)
-        
-    #     return evaluations
-    
-
-    

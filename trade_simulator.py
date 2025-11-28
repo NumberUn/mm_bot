@@ -1658,7 +1658,7 @@ def compute_predictions(to_compute: list[int],
             slice_end_ts = end_ts
         slices.append((slice_start_ts, slice_end_ts))
     
-    sim_procs = os.cpu_count() - 2
+    sim_procs = os.cpu_count()
     print(f"{sim_procs=}, {num_slices=} slices")
     is_linux = platform.system() == 'Linux'
     if is_linux:

@@ -328,6 +328,11 @@ class NativePredictionModule:
             self.candles_df = pd.concat([self.candles_df, new_row_df])
             self._last_index = ts
         else:
+            if self._last_index == None:
+                self._last_index = self.candles_df.index[-1]
+            if (ts - self._last_index).total_seconds() != 1:
+                print(f"native.py: WARNING: Received non-monotonic candle timestamp {ts} (last index {self._last_index}). Skipping.")
+                return self.candles_df
             pm_candle = _coerce_candle(new_candle)
             
             # Use smart update/add function from C module
