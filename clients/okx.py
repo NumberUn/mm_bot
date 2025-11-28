@@ -76,7 +76,6 @@ class OKXClient:
         self.pings_all = []
         # self.last_trade_ping_np = 0
         self.last_candle_update = int(time.time() * 1000)
-        self.candles = self._candles_request([], '1s', int((time.time() - 100) * 1000))
         self.print(f"Candles: {len(self.candles)}")
         # if not lite_mode:
         #     if not candles:
@@ -362,6 +361,7 @@ class OKXClient:
             async with session.ws_connect(endpoint) as ws:
                 if connection_type == 'candles':
                     await loop.create_task(self._subscribe_candles(ws))
+                    self.candles = self._candles_request([], '1s', int((time.time() - 200) * 1000))
                 elif connection_type == 'public_trades':
                     await loop.create_task(self._subscribe_public_trades(ws))
                     loop.create_task(self._update_new_candle(loop))
@@ -376,7 +376,7 @@ class OKXClient:
                     await loop.create_task(self._subscribe_account(ws))
                     await loop.create_task(self._subscribe_positions(ws))
                     await loop.create_task(self._subscribe_orders(ws))
-                await asyncio.sleep(0.05)
+                    await asyncio.sleep(0.3)
                 loop.create_task(self._ping(ws, loop))
                 async for msg in ws:
                     await self.process_ws_msg(msg, loop)

@@ -761,6 +761,7 @@ class MMBot:
                 continue
             self.prediction_module.predict(candle)
             last_candle_ts = self._convert_candle_timestamp(candle)
+            self.client.candles.remove(candle)
 
     def calculate_indicators_on_init(self):
         """
