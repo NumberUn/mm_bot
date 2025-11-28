@@ -1017,7 +1017,14 @@ class MMBot:
         #     return
         # time_start = time.time()
         # self.prediction = self.cache_manager.get_prediction_for_candle(candle)
+        df = self.prediction_module.candles_df
+        last_candle_ts = df.index[-1]
+        if self._convert_candle_timestamp(candle) <= last_candle_ts:
+            self.update_missing_indicators_incrementally(last_candle_ts)
+            df = self.prediction_module.candles_df
         self.prediction = self.prediction_module.predict(candle)
+        df = self.prediction_module.candles_df
+
         # self.print(f"Old prediction time: {time.time() - time_start}")
         # # try:
         # self.print(f"{self.unpack_prediction(self.prediction)}\n")
@@ -1034,11 +1041,7 @@ class MMBot:
         # prediction = self.prediction_module.predict(candle)
         # self.print(f"Prediction time: {time.time() - time_start}")
         # return
-        df = self.prediction_module.candles_df
-        last_candle_ts = df.index[-1]
-        if self._convert_candle_timestamp(candle) <= last_candle_ts:
-            self.update_missing_indicators_incrementally(last_candle_ts)
-        df = self.prediction_module.candles_df
+
         if df is None or df.empty:
             self.print(f"No dataframe")
             return [], []
