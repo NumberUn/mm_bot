@@ -43,9 +43,10 @@ class PredictionModule:
             max_macd_momentum_window  # 18
         )
         self.print(f"lookback_size: {self.lookback_size}")
+        self.tests = tests
         # self.print(f"PREDICTION MODULE: indicators_params: {self.indicators_params}")
         self.native_module = None
-        if not self.tests:
+        if not tests:
             self.native_module = NativePredictionModule(
                 candles=candles,
                 tests=tests,
@@ -58,7 +59,6 @@ class PredictionModule:
         self.prediction_history = []
         self.evaluation_history = []  # Store evaluation results
         self.volatility_thresholds = None  # Will be calculated from real data
-        self.tests = tests
         # Calculate minimum candles needed for all indicators
         # Acceleration calculation needs long * 3 = 360 candles
         # RSI divergence needs medium * 2 = 120 candles  
