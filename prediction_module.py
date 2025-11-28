@@ -85,34 +85,28 @@ class PredictionModule:
         # Initialize native module for verification
         self.native_module = None
         if not self.tests:
-            try:
-                # Reconstruct clean candles list from processed DataFrame to ensure identical data
-                clean_candles = []
-                for ts, row in self.candles_df.iterrows():
-                    # Candle expects [timestamp, open, high, low, close, volume, volume_coin, volume_usd]
-                    data = [
-                        ts,
-                        row['open'],
-                        row['high'],
-                        row['low'],
-                        row['close'],
-                        row['volume'],
-                        row['volume_coin'],
-                        row['volume_usd']
-                    ]
-                    clean_candles.append(Candle(data))
+            # Reconstruct clean candles list from processed DataFrame to ensure identical data
+            # clean_candles = []
+            # for ts, row in self.candles_df.iterrows():
+            #     # Candle expects [timestamp, open, high, low, close, volume, volume_coin, volume_usd]
+            #     data = [
+            #         ts,
+            #         row['open'],
+            #         row['high'],
+            #         row['low'],
+            #         row['close'],
+            #         row['volume'],
+            #         row['volume_coin'],
+            #         row['volume_usd']
+            #     ]
+            #     clean_candles.append(Candle(data))
 
-                self.native_module = NativePredictionModule(
-                    candles=clean_candles,
-                    tests=tests,
-                    extremes_calculator=extremes_calculator
-                )
-                self.print("Native prediction module initialized for verification.")
-            except Exception as e:
-                self.print(f"Failed to initialize native module: {e}")
-                if self.debug:
-                    traceback.print_exc()
-
+            self.native_module = NativePredictionModule(
+                candles=self.candles_df,
+                tests=tests,
+                extremes_calculator=extremes_calculator
+            )
+            self.print("Native prediction module initialized")
         self.updates_num = 0
 
     def print(self, *args, **kwargs):

@@ -165,7 +165,7 @@ class NativePredictionModule:
 
     def __init__(
         self,
-        candles: Sequence[Candle],
+        candles: pd.DataFrame,
         tests: bool = False,
         extremes_calculator=None,
         *,
@@ -202,11 +202,11 @@ class NativePredictionModule:
         self.tests = tests
         self.extremes_calculator = extremes_calculator
         self.file_name = Path(__file__).name
-        self.candles_df = pd.DataFrame()
-        self._last_index: Optional[pd.Timestamp] = None
+        self.candles_df = candles
+        self._last_index: Optional[pd.Timestamp] = candles.index[-1]
 
-        if candles:
-            self._load_initial_candles(candles)
+        # if candles:
+        #     self._load_initial_candles(candles)
 
     def __del__(self):
         if getattr(self, "_module", None):
