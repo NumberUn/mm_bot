@@ -754,26 +754,28 @@ class MMBot:
         )
         
         # Update with missed candles - fetch from the last candle timestamp to now
-        last_candle_ts = self.historical_df.index[-1]
-        added_count = 0
-        # Use loc to slice by timestamp (not iloc which requires integer positions)
-        # Since last_candle_ts is already the last timestamp, this will process from that point onwards
-        for idx, row in self.historical_df.loc[last_candle_ts:].iterrows():
-            if added_count != 0:
-                candle = Candle([
-                    int(idx.timestamp() * 1000),
-                    float(row['open']),
-                    float(row['high']),
-                    float(row['low']),
-                    float(row['close']),
-                    float(row['volume']),
-                    float(row['volume_coin']),
-                    float(row['volume_usd'])
-                ])
-                self.prediction_module.predict(candle)
-            added_count += 1
+        # last_candle_ts = self.historical_df.index[-1]
+        # added_count = 0
+        # # Use loc to slice by timestamp (not iloc which requires integer positions)
+        # # Since last_candle_ts is already the last timestamp, this will process from that point onwards
+        # for idx, row in self.historical_df.loc[last_candle_ts:].iterrows():
+        #     if added_count != 0:
+        #         candle = Candle([
+        #             int(idx.timestamp() * 1000),
+        #             float(row['open']),
+        #             float(row['high']),
+        #             float(row['low']),
+        #             float(row['close']),
+        #             float(row['volume']),
+        #             float(row['volume_coin']),
+        #             float(row['volume_usd'])
+        #         ])
+        #         self.prediction_module.predict(candle)
+        #     added_count += 1
+        for candle in self.client.candles:
+            self.prediction_module.predict(candle)
         self.ready = True
-        self.print(f"Added {added_count} candles to prediction module")
+        self.print(f"Added {len(self.client.candles)} candles to prediction module")
         
         # now = pd.Timestamp.now(tz='UTC').tz_localize(None)
         # Fetch missing candles FROM THE GAP START (last_candle_ts) to now
