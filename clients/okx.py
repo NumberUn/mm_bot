@@ -75,8 +75,8 @@ class OKXClient:
         self.pings = []
         self.pings_all = []
         # self.last_trade_ping_np = 0
+        self.candles = []
         self.last_candle_update = int(time.time() * 1000)
-        self.print(f"Candles: {len(self.candles)}")
         # if not lite_mode:
         #     if not candles:
         #         fetched = None
