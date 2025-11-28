@@ -102,7 +102,7 @@ class PredictionModule:
             #     clean_candles.append(Candle(data))
 
             self.native_module = NativePredictionModule(
-                candles=self.candles_df,
+                candles=candles,
                 tests=tests,
                 extremes_calculator=extremes_calculator
             )
