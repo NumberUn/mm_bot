@@ -755,6 +755,14 @@ class MMBot:
         # self.print(f"Loaded {len(self.historical_candles)} candles from CSV")
         return self.historical_df
     
+    def update_missing_indicators_incrementally(self, last_candle_ts: pd.Timestamp):
+        candles = self.client._candles_request([], '1s', int((time.time() - 300) * 1000))
+        for candle in candles:
+            if self._convert_candle_timestamp(candle) <= last_candle_ts:
+                continue
+            self.prediction_module.predict(candle)
+            last_candle_ts = self._convert_candle_timestamp(candle)
+
     def calculate_indicators_on_init(self):
         """
         Step 4: Calculate indicators. If it takes > 1 second, 
@@ -786,14 +794,7 @@ class MMBot:
         #         ])
         #         self.prediction_module.predict(candle)
         #     added_count += 1
-        for _ in range(3):
-            for candle in self.client.candles:
-                if self._convert_candle_timestamp(candle) <= last_candle_ts:
-                    continue
-                self.prediction_module.predict(candle)
-                self.client.candles.remove(candle)
-                last_candle_ts = self._convert_candle_timestamp(candle)
-            time.sleep(0.05)
+        self.update_missing_indicators_incrementally(last_candle_ts)
         self.ready = True
         self.print(f"Added {len(self.client.candles)} candles to prediction module")
         
@@ -1031,6 +1032,10 @@ class MMBot:
         # prediction = self.prediction_module.predict(candle)
         # self.print(f"Prediction time: {time.time() - time_start}")
         # return
+        df = self.prediction_module.candles_df
+        last_candle_ts = df.index[-1]
+        if self._convert_candle_timestamp(candle) <= last_candle_ts:
+            self.update_missing_indicators_incrementally(last_candle_ts)
         df = self.prediction_module.candles_df
         if df is None or df.empty:
             self.print(f"No dataframe")

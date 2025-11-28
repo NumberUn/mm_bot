@@ -633,6 +633,7 @@ class PredictionModule:
         """
         # Use current DataFrame if no new candles provided
         if candle:
+
             # time_start = time.time()
             # self.print(f"volume: {candle.volume}")
             # self.print(f"volume_coin: {candle.volume_coin}")
