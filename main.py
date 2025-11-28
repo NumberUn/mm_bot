@@ -812,16 +812,18 @@ class MMBot:
         # Update with missed candles - fetch from the last candle timestamp to now
         last_candle_ts = historical_df.index[-1]
         added_count = 0
-        for candle in historical_df.iloc[last_candle_ts:]:
+        # Use loc to slice by timestamp (not iloc which requires integer positions)
+        # Since last_candle_ts is already the last timestamp, this will process from that point onwards
+        for idx, row in historical_df.loc[last_candle_ts:].iterrows():
             candle = Candle([
-                int(candle['timestamp'].timestamp() * 1000),
-                float(candle['open']),
-                float(candle['high']),
-                float(candle['low']),
-                float(candle['close']),
-                float(candle['volume']),
-                float(candle['volume_coin']),
-                float(candle['volume_usd'])
+                int(idx.timestamp() * 1000),
+                float(row['open']),
+                float(row['high']),
+                float(row['low']),
+                float(row['close']),
+                float(row['volume']),
+                float(row['volume_coin']),
+                float(row['volume_usd'])
             ])
             self.prediction_module.predict(candle)
             added_count += 1
