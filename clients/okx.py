@@ -77,6 +77,7 @@ class OKXClient:
         # self.last_trade_ping_np = 0
         self.last_candle_update = int(time.time() * 1000)
         self.candles = self._candles_request([], '1s', int((time.time() - 300) * 1000))
+        self.print(f"Candles: {len(self.candles)}")
         # if not lite_mode:
         #     if not candles:
         #         fetched = None
@@ -375,7 +376,7 @@ class OKXClient:
                     await loop.create_task(self._subscribe_account(ws))
                     await loop.create_task(self._subscribe_positions(ws))
                     await loop.create_task(self._subscribe_orders(ws))
-                await asyncio.sleep(0.3)
+                await asyncio.sleep(0.05)
                 loop.create_task(self._ping(ws, loop))
                 async for msg in ws:
                     await self.process_ws_msg(msg, loop)
@@ -622,27 +623,25 @@ class OKXClient:
                 not_match = True
             elif int(self.last_candle[4]) != int(float(candle[4])):
                 not_match = True
+            candle_obj = Candle(candle)
             if not_match:
-                candle_to_count = Candle(candle)
-                if self.candles:
-                    self.candles[-1] = candle_to_count
-                else:
-                    self.candles.append(candle_to_count)
+                # if self.candles:
+                #     self.candles[-1] = candle_to_count
+                # else:
+                self.candles.append(candle_obj)
                 if self.bot and self.local_candle[1] != 0:
-                    await self.bot.count_order_web(candle_to_count)
+                    await self.bot.count_order_web(candle_obj)
                     loop.create_task(self.telegram.async_send_message(
                         self.create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
-            if self.bot and self.bot.prediction != None:
-                if getattr(self.bot, 'simulator', False):
-                    self.bot.simulator.simulate_candle(Candle(candle), 
-                                                        self.bot.prediction, 
-                                                        len(self.bot.prediction_module.candles_df) - 1, 
-                                                        live_mode=True,
-                                                        df=self.bot.prediction_module.candles_df)
-            
-            # Step 5: Append candle to historical CSV and check for gaps
-            candle_obj = Candle(candle)
             if self.bot:
+                if self.bot.prediction != None and self.bot.ready:
+                    if getattr(self.bot, 'simulator', False):
+                        self.bot.simulator.simulate_candle(Candle(candle), 
+                                                            self.bot.prediction, 
+                                                            len(self.bot.prediction_module.candles_df) - 1, 
+                                                            live_mode=True,
+                                                            df=self.bot.prediction_module.candles_df)
+            # Step 5: Append candle to historical CSV and check for gaps
                 # time_start = time.time()
                 self.bot.append_candle_to_csv(candle_obj)
                 # self.print(f"append candle to csv and check gaps: {time.time() - time_start} sec")

@@ -999,7 +999,7 @@ class MMBot:
 
     @try_exc_async
     async def count_order_web(self, candle: Candle):
-        if not self.ready:
+        if not self.ready or getattr(self, 'simulator', None) is None:
             return
         # Indicator-driven web (simulator strategy)
         # Try to fetch prediction from cache by timestamp
