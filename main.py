@@ -814,7 +814,7 @@ class MMBot:
         added_count = 0
         # Use loc to slice by timestamp (not iloc which requires integer positions)
         # Since last_candle_ts is already the last timestamp, this will process from that point onwards
-        for idx, row in historical_df.loc[last_candle_ts:].iterrows():
+        for idx, row in historical_df.loc[last_candle_ts+1:].iterrows():
             candle = Candle([
                 int(idx.timestamp() * 1000),
                 float(row['open']),

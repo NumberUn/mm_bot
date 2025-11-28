@@ -203,6 +203,7 @@ class NativePredictionModule:
         self.extremes_calculator = extremes_calculator
         self.file_name = Path(__file__).name
         self.candles_df = candles
+        print(f"native.py: candles_df: {len(self.candles_df)} rows")
         self._last_index: Optional[pd.Timestamp] = candles.index[-1]
 
         # if candles:
@@ -328,8 +329,6 @@ class NativePredictionModule:
             self.candles_df = pd.concat([self.candles_df, new_row_df])
             self._last_index = ts
         else:
-            if self._last_index == None:
-                self._last_index = self.candles_df.index[-1]
             if (ts - self._last_index).total_seconds() != 1:
                 print(f"native.py: WARNING: Received non-monotonic candle timestamp {ts} (last index {self._last_index}). Skipping.")
                 return self.candles_df
@@ -380,7 +379,7 @@ class NativePredictionModule:
             atr_upper=float(native.atr_upper),
             atr_lower=float(native.atr_lower),
         )
-
+    
     def predict(self, candle: Optional[Candle] = None) -> PredictionResult:
         if candle is not None:
             self.extend_dataframe_with_candle(candle)
