@@ -757,8 +757,8 @@ class MMBot:
     
     def update_missing_indicators_incrementally(self, last_candle_ts: pd.Timestamp):
         now = time.time()
-        candles = self.client._candles_request([], '1s', int((now - 295) * 1000))
         candles = self.client._candles_request([], '1s', int((now - 595) * 1000))
+        candles = self.client._candles_request([], '1s', int((now - 295) * 1000))
         for candle in candles:
             if self._convert_candle_timestamp(candle) <= last_candle_ts:
                 continue
