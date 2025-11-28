@@ -791,7 +791,9 @@ class MMBot:
                 if self._convert_candle_timestamp(candle) <= last_candle_ts:
                     continue
                 self.prediction_module.predict(candle)
-                self.candles.remove(candle)
+                self.client.candles.remove(candle)
+                last_candle_ts = self._convert_candle_timestamp(candle)
+            time.sleep(0.05)
         self.ready = True
         self.print(f"Added {len(self.client.candles)} candles to prediction module")
         
