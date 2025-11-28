@@ -148,6 +148,14 @@ class MMBot:
             self.print(f"Historical CSV is empty: {csv_path}")
             return pd.DataFrame()
         df = df.sort_index()
+        
+        # Remove duplicate timestamps (keep the last occurrence)
+        duplicates_before = len(df)
+        df = df[~df.index.duplicated(keep='last')]
+        duplicates_removed = duplicates_before - len(df)
+        if duplicates_removed > 0:
+            self.print(f"Removed {duplicates_removed} duplicate timestamps from CSV")
+        
         first_ts = df.index[0]
         last_ts = df.index[-1]
         num_candles = len(df)
