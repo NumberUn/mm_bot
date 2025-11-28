@@ -278,59 +278,47 @@ class NativePredictionModule:
         cfg.lookback_size = self.lookback_size
         return cfg
 
+    def _dataframe_row_to_pm_candle(self, idx: pd.Timestamp, row: pd.Series) -> PM_Candle:
+        """Convert a DataFrame row to PM_Candle struct"""
+        # Convert timestamp to milliseconds
+        if isinstance(idx, pd.Timestamp):
+            timestamp_ms = float(idx.timestamp() * 1000)
+        else:
+            timestamp_ms = float(pd.Timestamp(idx).timestamp() * 1000)
+        
+        return PM_Candle(
+            timestamp_ms=timestamp_ms,
+            open=float(row['open']),
+            high=float(row['high']),
+            low=float(row['low']),
+            close=float(row['close']),
+            volume=float(row.get('volume', 0.0)),
+            volume_coin=float(row.get('volume_coin', 0.0)),
+            volume_usd=float(row.get('volume_usd', 0.0)),
+        )
+
     def _load_initial_candles(self, df: pd.DataFrame):
-        """Load initial candles from DataFrame into the C module (vectorized for speed)"""
+        """Load initial candles from DataFrame into the C module"""
         if df.empty:
             return
         
-        n = len(df)
-        
-        # Vectorized conversion: much faster than iterrows()
-        # Convert index (timestamps) to milliseconds in one go
-        if isinstance(df.index, pd.DatetimeIndex):
-            # Fast path: DatetimeIndex can be converted directly using numpy
-            # pandas Timestamp values are in nanoseconds, convert to milliseconds
-            timestamps_ms = (df.index.astype('int64') // 1_000_000).astype('float64')
-        else:
-            # Fallback: convert each timestamp (slower but handles edge cases)
-            timestamps_ms = np.array([
-                float(pd.Timestamp(idx).timestamp() * 1000) for idx in df.index
-            ], dtype='float64')
-        
-        # Extract columns as numpy arrays for fast access (vectorized)
-        opens = df['open'].values.astype('float64')
-        highs = df['high'].values.astype('float64')
-        lows = df['low'].values.astype('float64')
-        closes = df['close'].values.astype('float64')
-        
-        # Handle volume columns with defaults (vectorized)
-        volumes = df.get('volume', pd.Series(0.0, index=df.index)).values.astype('float64')
-        volume_coins = df.get('volume_coin', pd.Series(0.0, index=df.index)).values.astype('float64')
-        volume_usds = df.get('volume_usd', pd.Series(0.0, index=df.index)).values.astype('float64')
-        
-        # Create PM_Candle structs using list comprehension (much faster than iterrows)
-        # Pre-allocate list for better performance
-        pm_candles = [None] * n
-        for i in range(n):
-            pm_candles[i] = PM_Candle(
-                timestamp_ms=timestamps_ms[i],
-                open=opens[i],
-                high=highs[i],
-                low=lows[i],
-                close=closes[i],
-                volume=volumes[i],
-                volume_coin=volume_coins[i],
-                volume_usd=volume_usds[i],
-            )
+        # Convert DataFrame rows to PM_Candle structs
+        pm_candles = [
+            self._dataframe_row_to_pm_candle(idx, row)
+            for idx, row in df.iterrows()
+        ]
         
         # Create C array and batch load
-        candle_array = (PM_Candle * n)(*pm_candles)
-        ok = self._lib.pm_module_batch_load(self._module, candle_array, n)
+        candle_array = (PM_Candle * len(pm_candles))(*pm_candles)
+        ok = self._lib.pm_module_batch_load(self._module, candle_array, len(pm_candles))
         if not ok:
             raise RuntimeError("Failed to batch load candles into native module")
         
         # Update internal state
-        self._last_index = df.index[-1]
+        if not df.empty:
+            self._last_index = df.index[-1]
+        else:
+            self._last_index = None
 
     def _candles_to_dataframe(self, candles: Iterable[Candle]) -> pd.DataFrame:
         rows = []

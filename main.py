@@ -786,10 +786,12 @@ class MMBot:
         #         ])
         #         self.prediction_module.predict(candle)
         #     added_count += 1
-        for candle in self.client.candles:
-            if self._convert_candle_timestamp(candle) <= last_candle_ts:
-                continue
-            self.prediction_module.predict(candle)
+        for _ in range(3):
+            for candle in self.client.candles:
+                if self._convert_candle_timestamp(candle) <= last_candle_ts:
+                    continue
+                self.prediction_module.predict(candle)
+                self.candles.remove(candle)
         self.ready = True
         self.print(f"Added {len(self.client.candles)} candles to prediction module")
         
