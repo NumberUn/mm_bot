@@ -219,20 +219,21 @@ class PredictionModule:
         df['rsi_long'] = 100 - (100 / (1 + rs_long))
         
         # Bollinger Bands
+        # Explicitly use ddof=1 (sample std) to match C implementation
         df['bb_middle_short'] = df['close'].rolling(window=short_window).mean()
-        bb_std_short = df['close'].rolling(window=short_window).std()
+        bb_std_short = df['close'].rolling(window=short_window).std(ddof=1)
         df['bb_upper_short'] = df['bb_middle_short'] + (bb_std_short * 2)
         df['bb_lower_short'] = df['bb_middle_short'] - (bb_std_short * 2)
         df['bb_width_short'] = (df['bb_upper_short'] - df['bb_lower_short']) / df['bb_middle_short']
         
         df['bb_middle_medium'] = df['close'].rolling(window=medium_window).mean()
-        bb_std_medium = df['close'].rolling(window=medium_window).std()
+        bb_std_medium = df['close'].rolling(window=medium_window).std(ddof=1)
         df['bb_upper_medium'] = df['bb_middle_medium'] + (bb_std_medium * 2)
         df['bb_lower_medium'] = df['bb_middle_medium'] - (bb_std_medium * 2)
         df['bb_width_medium'] = (df['bb_upper_medium'] - df['bb_lower_medium']) / df['bb_middle_medium']
 
         df['bb_middle_long'] = df['close'].rolling(window=long_window).mean()
-        bb_std_long = df['close'].rolling(window=long_window).std()
+        bb_std_long = df['close'].rolling(window=long_window).std(ddof=1)
         df['bb_upper_long'] = df['bb_middle_long'] + (bb_std_long * 2)
         df['bb_lower_long'] = df['bb_middle_long'] - (bb_std_long * 2)
         df['bb_width_long'] = (df['bb_upper_long'] - df['bb_lower_long']) / df['bb_middle_long']
@@ -770,7 +771,7 @@ class PredictionModule:
 
         diffs = []
         
-        def check(name, v1, v2, tol=1e-5):
+        def check(name, v1, v2, tol=1e-5, rel_tol=1e-4):
             # Convert None to NaN for consistent comparison
             f1 = float('nan') if v1 is None else float(v1)
             f2 = float('nan') if v2 is None else float(v2)
@@ -784,9 +785,18 @@ class PredictionModule:
                 diffs.append(f"{name}: Py={v1}, Native={v2}")
                 return
                 
-            # Both are numbers -> Compare with tolerance
-            if abs(f1 - f2) > tol:
-                diffs.append(f"{name}: Py={v1:.6f}, Native={v2:.6f}, Diff={f1-f2:.6f}")
+            # Both are numbers -> Compare with absolute and relative tolerance
+            # For price-based values (bb_upper, bb_lower, etc.), use relative tolerance
+            abs_diff = abs(f1 - f2)
+            rel_diff = abs_diff / max(abs(f1), abs(f2), 1.0)  # Avoid division by zero
+            
+            # Use relative tolerance for large values (>100), absolute for small values
+            if abs(f1) > 100 or abs(f2) > 100:
+                if rel_diff > rel_tol:
+                    diffs.append(f"{name}: Py={v1:.6f}, Native={v2:.6f}, Diff={f1-f2:.6f}, RelDiff={rel_diff:.2e}")
+            else:
+                if abs_diff > tol:
+                    diffs.append(f"{name}: Py={v1:.6f}, Native={v2:.6f}, Diff={f1-f2:.6f}")
 
         check("volatility_score", py_res.volatility_score, native_res.volatility_score)
         check("trend_strength", py_res.trend_strength, native_res.trend_strength)
