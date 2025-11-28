@@ -398,7 +398,7 @@ class MMBot:
         if all_candles:
             df_new = []
             for candle in all_candles:
-                self.append_candle_to_csv(candle)
+                # self.append_candle_to_csv(candle)
                 df_new.append({
                     'timestamp': self._convert_candle_timestamp(candle),
                     'open': float(candle.open),
@@ -416,6 +416,9 @@ class MMBot:
                 combined_df = combined_df.sort_index()
             else:
                 combined_df = df_new
+            with open(csv_path, 'w') as file:
+                file.write(combined_df.to_csv(index=True))
+                self.print(f"Saved {len(combined_df)} candles to CSV")
             return combined_df
     
     def _fetch_gap_candles(self, gap_start: pd.Timestamp, gap_end: pd.Timestamp) -> list:
