@@ -862,7 +862,7 @@ class MMBot:
     def _check_time_gaps_df(self, df: pd.DataFrame, label: str = "df", dataframe: pd.DataFrame = None):
         if df is None or df.empty:
             self.print(f"[GAPS] {label}: empty")
-            return
+            return dataframe
         idx = df.index
         if not isinstance(idx, pd.DatetimeIndex):
             try:
