@@ -99,6 +99,9 @@ class PM_PredictionResult(ctypes.Structure):
         ("bb_lower", ctypes.c_double),
         ("atr_upper", ctypes.c_double),
         ("atr_lower", ctypes.c_double),
+        ("bb_upper_long", ctypes.c_double),
+        ("bb_lower_long", ctypes.c_double),
+        ("atr_long", ctypes.c_double),
         ("has_values", ctypes.c_int),
     ]
 
