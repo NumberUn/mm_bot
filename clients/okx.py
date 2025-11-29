@@ -65,13 +65,10 @@ class OKXClient:
         self.timeframe = int(settings['TIMEFRAME'])
         self.request_ids = dict()
         self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0, 0]
-        self.local_candle_all = [0, 0, 0, 0, 0, 0, 0, 0, 0]
-        # self.local_candle_np = np.array([0, 0, 0, 0, 0, 0, 0, 0, 0], dtype=np.float64)
         self.last_candle_ts = int(time.time())
         self.last_candle = self.local_candle.copy()
         # self.last_trade_ping = 0
         self.pings = []
-        self.pings_all = []
         # self.last_trade_ping_np = 0
         # self.candles = self._candles_request([], '1s', int((time.time() + 100) * 1000))
         self.candles = []

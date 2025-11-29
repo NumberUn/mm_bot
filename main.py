@@ -47,7 +47,6 @@ class MMBot:
         # Step 1-2: Initialize historical data BEFORE creating client
         # This loads/updates the 2-week CSV and prepares candles
         # self._init_historical_data_early()
-        self.historical_data_ready = False  # Flag to prevent candle appending
         self.client = OKXClient(config['OKX'], settings, self)
         
         # Pass preloaded candles to client to avoid fetching from API
@@ -518,7 +517,7 @@ class MMBot:
             if gap_seconds > 1.0:
                 if self.ready:
                     self.prediction_module.candles_df = self.update_historical_csv_from_api(self.prediction_module.candles_df)
-                elif self.historical_data_ready:
+                else:
                     self.historical_df = self.update_historical_csv_from_api(self.historical_df)
                 self.print(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
                 return
@@ -765,9 +764,9 @@ class MMBot:
             self.client.candles,
             key=lambda c: int(c.timestamp) if float(c.timestamp) > 1e12 else int(float(c.timestamp) * 1000)
         )
-
+        
         processed_count = 0
-        for candle in set(sorted_candles):
+        for candle in sorted_candles:
             candle_ts = self._convert_candle_timestamp(candle)
             diff = (int(candle.timestamp) - int(last_candle_ts.timestamp()) * 1000) // 1000
             
@@ -778,8 +777,8 @@ class MMBot:
             
             # Now process the current candle (should be exactly 1 second after last_candle_ts)
             if diff == 1:
-                self.client.candles.remove(candle)
                 self.prediction_module.predict(candle)
+                self.client.candles.remove(candle)
                 last_candle_ts = candle_ts
                 processed_count += 1
             else:
@@ -1741,6 +1740,7 @@ class MMBot:
         # IMPORTANT: Fetch ALL historical data BEFORE starting client
         # This prevents race conditions with websocket candle updates
         self.print("=== Fetching historical data BEFORE starting client ===")
+        self.historical_data_ready = False  # Flag to prevent candle appending
         
         self.historical_df = self.initialize_historical_data()
         # Update client candles before starting
