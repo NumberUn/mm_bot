@@ -386,6 +386,7 @@ class MMBot:
                 
                 # Save checkpoint every 100 batches to prevent data loss
                 if batch_count % 100 == 0:
+                    self.client.candles.extend(all_candles)
                     self._save_candles_to_csv(all_candles, csv_path, max_candles, dataframe)
                     self.print(f"  Checkpoint saved at batch {batch_count}")
             
@@ -398,6 +399,7 @@ class MMBot:
         if all_candles:
             df_new = []
             for candle in all_candles:
+                self.client.candles.append(candle)
                 # self.append_candle_to_csv(candle)
                 df_new.append({
                     'timestamp': self._convert_candle_timestamp(candle),
