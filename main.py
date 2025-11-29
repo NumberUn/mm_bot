@@ -1042,7 +1042,7 @@ class MMBot:
         #     return
         # time_start = time.time()
         # self.prediction = self.cache_manager.get_prediction_for_candle(candle)
-        df = self.prediction_module.candles_df
+        df = self.prediction_module.native_module.candles_df
         last_candle_ts = df.index[-1]
         gap = (int(candle.timestamp) - int(last_candle_ts.timestamp() * 1000)) // 1000
         if gap != 1:
@@ -1050,7 +1050,7 @@ class MMBot:
             self.update_missing_indicators_incrementally(last_candle_ts)
             return
         self.prediction = self.prediction_module.predict(candle)
-        df = self.prediction_module.candles_df
+        df = self.prediction_module.native_module.candles_df
 
         # self.print(f"Old prediction time: {time.time() - time_start}")
         # # try:
@@ -1597,9 +1597,9 @@ class MMBot:
                 except:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
-            # self.print(f"Got response {request_id}")
+            self.print(f"Got response {request_id}")
             response_change.extend(data)
-        # print()
+        print()
             # self.print(f"Response change: {data}")
         self.update_new_orders(response_change, context='change')
 
