@@ -52,6 +52,9 @@ class PredictionResult:
     bb_lower: Optional[float] = None
     atr_upper: Optional[float] = None
     atr_lower: Optional[float] = None
+    bb_upper_long: Optional[float] = None
+    bb_lower_long: Optional[float] = None
+    atr_long: Optional[float] = None
 
 @dataclass
 class PredictionEvaluation:
