@@ -757,10 +757,11 @@ class MMBot:
     
     def update_missing_indicators_incrementally(self, last_candle_ts: pd.Timestamp):
         for candle in self.client.candles:
-            self.client.candles.remove(candle)
-            if (self._convert_candle_timestamp(candle) - last_candle_ts).seconds != 1:
-                self.print(f"Candle time gap: {self._convert_candle_timestamp(candle) - last_candle_ts}")
+            diff = (int(candle.timestamp) - int(last_candle_ts.timestamp()) * 1000) // 1000
+            if diff != 1:
+                self.print(f"Candle time gap: {diff} seconds")
                 continue
+            self.client.candles.remove(candle)
             self.prediction_module.predict(candle)
             last_candle_ts = self._convert_candle_timestamp(candle)
 
