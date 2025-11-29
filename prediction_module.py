@@ -633,7 +633,11 @@ class PredictionModule:
         """
         # Use current DataFrame if no new candles provided
         if candle:
-
+            last_ts_native = self.native_module.candles_df.index[-1]
+            last_ts_py = self.candles_df.index[-1]
+            if last_ts_native != last_ts_py:
+                self.print(f"WTF? Modules last timestamps mismatch: {last_ts_native} != {last_ts_py}")
+                return None
             # time_start = time.time()
             # self.print(f"volume: {candle.volume}")
             # self.print(f"volume_coin: {candle.volume_coin}")
