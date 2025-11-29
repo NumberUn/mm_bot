@@ -795,7 +795,8 @@ class MMBot:
         #         ])
         #         self.prediction_module.predict(candle)
         #     added_count += 1
-        self.update_missing_indicators_incrementally(last_candle_ts)
+        for _ in range(2):
+            self.update_missing_indicators_incrementally(last_candle_ts)
         self.ready = True
         # self.print(f"Added {len(self.client.candles)} candles to prediction module")
         
