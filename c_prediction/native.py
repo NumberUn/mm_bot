@@ -378,6 +378,10 @@ class NativePredictionModule:
             "volume": float(getattr(new_candle, "volume", 0.0)),
             "volume_coin": float(getattr(new_candle, "volume_coin", 0.0)),
             "volume_usd": float(getattr(new_candle, "volume_usd", 0.0)),
+            "atr_long": None,
+            "bb_upper_long": None,
+            "bb_lower_long": None,
+        
         }
 
         if self.candles_df.empty:
@@ -439,6 +443,9 @@ class NativePredictionModule:
             bb_lower=float(native.bb_lower),
             atr_upper=float(native.atr_upper),
             atr_lower=float(native.atr_lower),
+            bb_upper_long=float(native.bb_upper_long),
+            bb_lower_long=float(native.bb_lower_long),
+            atr_long=float(native.atr_long),
         )
     
     def predict(self, candle: Optional[Candle] = None) -> PredictionResult:
@@ -452,6 +459,9 @@ class NativePredictionModule:
         if result is None:
             raise RuntimeError("Native module returned no result despite being ready")
         self._apply_extremes(result)
+        self.candles_df.loc[result.timestamp, "atr_long"] = result.atr_long
+        self.candles_df.loc[result.timestamp, "bb_upper_long"] = result.bb_upper_long
+        self.candles_df.loc[result.timestamp, "bb_lower_long"] = result.bb_lower_long
         return result
 
     def predict_latest(self) -> PredictionResult:

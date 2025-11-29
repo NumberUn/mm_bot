@@ -1122,6 +1122,9 @@ PM_PredictionResult pm_module_predict_latest(PM_Module *module) {
     result.bb_lower = bb_lower;
     result.atr_upper = atr_upper;
     result.atr_lower = atr_lower;
+    result.bb_upper_long = module->series[SERIES_BB_UPPER_LONG][idx];
+    result.bb_lower_long = module->series[SERIES_BB_LOWER_LONG][idx];
+    result.atr_long = module->series[SERIES_ATR_LONG][idx];
     result.timestamp_ms = module->series[SERIES_TIMESTAMP][idx];
     result.has_values = 1;
     return result;

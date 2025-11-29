@@ -32,6 +32,9 @@ typedef struct {
     double bb_lower;
     double atr_upper;
     double atr_lower;
+    double bb_upper_long;
+    double bb_lower_long;
+    double atr_long;
     int has_values;
 } PM_PredictionResult;
 
