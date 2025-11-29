@@ -1750,12 +1750,12 @@ class MMBot:
         self.print("=== Starting client with historical data ready ===")
         self.historical_data_ready = True  # Allow candle appending now
         self.client.run(self.queue, self.queue_response)
-        time.sleep(5)
+        # time.sleep(5)
         self.calculate_indicators_on_init()
         
         # Step 4: Calculate indicators (with missed candle update if > 1s)
         self.run_modules()
-        time.sleep(3)
+        # time.sleep(3)
         orders = self.client._get_all_orders()
         num_orders = len(orders)
         tot_size = sum([-o['expect_amount_coin'] if o['side'] == 'sell' else o['expect_amount_coin'] for o in orders.values()])
@@ -1764,7 +1764,7 @@ class MMBot:
             # if self.client.new_candle:
             #     self.client.new_candle = False
             #     asyncio.run(self.count_order_web())
-            time.sleep(1)
+            time.sleep(0.01)
         
 
 def signal_handler(signum, frame):
