@@ -1303,7 +1303,7 @@ class OKXClient:
         wst_orders.daemon = True
         wst_orders.start()
         self.set_leverage()
-        # time.sleep(10)
+        time.sleep(10)
         # self.run_tests()
 
     # @try_exc_regular
