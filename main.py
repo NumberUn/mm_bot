@@ -756,14 +756,38 @@ class MMBot:
         return self.historical_df
     
     def update_missing_indicators_incrementally(self, last_candle_ts: pd.Timestamp):
-        for candle in self.client.candles:
+        if not self.client.candles:
+            return
+        
+        # Sort candles by timestamp to process in chronological order
+        sorted_candles = sorted(
+            self.client.candles,
+            key=lambda c: int(c.timestamp) if float(c.timestamp) > 1e12 else int(float(c.timestamp) * 1000)
+        )
+        
+        processed_count = 0
+        for candle in sorted_candles:
+            candle_ts = self._convert_candle_timestamp(candle)
             diff = (int(candle.timestamp) - int(last_candle_ts.timestamp()) * 1000) // 1000
-            if diff != 1:
-                self.print(f"Candle time gap: {diff} seconds")
+            
+            # Skip candles that are older than or equal to last_candle_ts
+            if diff <= 0:
+                self.client.candles.remove(candle)
                 continue
-            self.client.candles.remove(candle)
-            self.prediction_module.predict(candle)
-            last_candle_ts = self._convert_candle_timestamp(candle)
+            
+            # Now process the current candle (should be exactly 1 second after last_candle_ts)
+            if diff == 1:
+                if candle in self.client.candles:
+                    self.client.candles.remove(candle)
+                self.prediction_module.predict(candle)
+                last_candle_ts = candle_ts
+                processed_count += 1
+            else:
+                # This shouldn't happen if gap filling worked, but log it
+                self.print(f"Unexpected: candle {candle_ts} has diff={diff} after gap fill")
+        
+        if processed_count > 0:
+            self.print(f"Processed {processed_count} candles from client.candles queue")
 
     def calculate_indicators_on_init(self):
         """
@@ -796,8 +820,7 @@ class MMBot:
         #         ])
         #         self.prediction_module.predict(candle)
         #     added_count += 1
-        for _ in range(2):
-            self.update_missing_indicators_incrementally(last_candle_ts)
+        self.update_missing_indicators_incrementally(last_candle_ts)
         self.ready = True
         # self.print(f"Added {len(self.client.candles)} candles to prediction module")
         
@@ -1020,8 +1043,9 @@ class MMBot:
         # self.prediction = self.cache_manager.get_prediction_for_candle(candle)
         df = self.prediction_module.candles_df
         last_candle_ts = df.index[-1]
-        if (self._convert_candle_timestamp(candle) - last_candle_ts).seconds != 1:
-            self.print(f"Candle time gap: {self._convert_candle_timestamp(candle) - last_candle_ts}")
+        gap = (int(candle.timestamp) - int(last_candle_ts.timestamp() * 1000)) // 1000
+        if gap != 1:
+            self.print(f"Candle time gap: {gap} seconds")
             self.update_missing_indicators_incrementally(last_candle_ts)
             return
         self.prediction = self.prediction_module.predict(candle)
