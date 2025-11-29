@@ -73,7 +73,8 @@ class OKXClient:
         self.pings = []
         self.pings_all = []
         # self.last_trade_ping_np = 0
-        self.candles = self._candles_request([], '1s', int((time.time() + 100) * 1000))
+        # self.candles = self._candles_request([], '1s', int((time.time() + 100) * 1000))
+        self.candles = []
         self.last_candle_update = int(time.time() * 1000)
         # if not lite_mode:
         #     if not candles:
@@ -644,38 +645,7 @@ class OKXClient:
                 self.bot.append_candle_to_csv(candle_obj)
                 # self.print(f"append candle to csv and check gaps: {time.time() - time_start} sec")
             self.last_candle_update = int(candle[0])
-            
-                # self.print('NOT MATCH')
-            # self.avg_ping = 0
-            # self.print(f"update candles: {candle[0]=}\n{last_ts=}\n{candle=}")
-            # if self.candles[0].timestamp == candle[0] and self.timeframe != 0:
-            #     self.candles[0] = Candle(candle)
-            # else:
-            #     # self.print(f"\nWS candle {candle[0]}:")
-            #     # self.print(f"open: {candle[1]}")
-            #     # self.print(f"close: {candle[4]}")
-            #     # self.print(f"high: {candle[2]}")
-            #     # self.print(f"low: {candle[3]}")
-            #     # self.print(f"volume: {candle[5]}")
-            #     # self.print(f"volume_coin: {candle[6]}")
-            #     # self.print(f"volume_usd: {candle[7]}\n")
-            #     candles_diff = self._to_ms(candle[0]) - self._to_ms(self.candles[0].timestamp)
-            #     if candles_diff > 1000:
-            #         loop.create_task(self.telegram.async_send_message(f"Candles pause: {candles_diff / 1000} sec", TG_Groups.Alerts))
-            #         await asyncio.sleep(0)
-            #     self.candles.insert(0, Candle(candle))
-            #     # self.print(f"{self.candles[0].timestamp=}")
-            #     # self.print(f"{self.candles[0].volume=}")
-            #     # self.print(f"{self.candles[0].open=}")
-            #     # self.print(f"{self.candles[0].close=}\n")
-            #     new = True
-            # self.print(f"{self.get_current_price()=}")
-            # self.print(f"{self.unpack_prediction(self.last_prediction)}\n")
-            # if self.bot and new:
-            #     # if new:
-            #     #     self.print(f"{self.unpack_prediction(self.last_prediction)}")
-            #     await self.bot.count_order_web(Candle(candle))
-                # await asyncio.sleep(0)
+  
 
 
     @try_exc_async

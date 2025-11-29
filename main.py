@@ -761,13 +761,13 @@ class MMBot:
     def update_missing_indicators_incrementally(self, last_candle_ts: pd.Timestamp):
         
         # # Sort candles by timestamp to process in chronological order
-        # sorted_candles = sorted(
-        #     self.client.candles,
-        #     key=lambda c: int(c.timestamp) if float(c.timestamp) > 1e12 else int(float(c.timestamp) * 1000)
-        # )
-        
+        sorted_candles = sorted(
+            self.client.candles,
+            key=lambda c: int(c.timestamp) if float(c.timestamp) > 1e12 else int(float(c.timestamp) * 1000)
+        )
+
         processed_count = 0
-        for candle in self.client.candles:
+        for candle in sorted_candles:
             candle_ts = self._convert_candle_timestamp(candle)
             diff = (int(candle.timestamp) - int(last_candle_ts.timestamp()) * 1000) // 1000
             
