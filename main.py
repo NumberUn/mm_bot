@@ -47,6 +47,7 @@ class MMBot:
         # Step 1-2: Initialize historical data BEFORE creating client
         # This loads/updates the 2-week CSV and prepares candles
         # self._init_historical_data_early()
+        self.historical_data_ready = False  # Flag to prevent candle appending
         self.client = OKXClient(config['OKX'], settings, self)
         
         # Pass preloaded candles to client to avoid fetching from API
@@ -1740,7 +1741,6 @@ class MMBot:
         # IMPORTANT: Fetch ALL historical data BEFORE starting client
         # This prevents race conditions with websocket candle updates
         self.print("=== Fetching historical data BEFORE starting client ===")
-        self.historical_data_ready = False  # Flag to prevent candle appending
         
         self.historical_df = self.initialize_historical_data()
         # Update client candles before starting
