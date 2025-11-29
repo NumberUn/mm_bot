@@ -1736,13 +1736,13 @@ class MMBot:
     def run(self):
         self.queue = asyncio.Queue()
         self.queue_response = asyncio.Queue()
-        self.client.run(self.queue, self.queue_response)
         # IMPORTANT: Fetch ALL historical data BEFORE starting client
         # This prevents race conditions with websocket candle updates
         self.print("=== Fetching historical data BEFORE starting client ===")
         self.historical_data_ready = False  # Flag to prevent candle appending
         
         self.historical_df = self.initialize_historical_data()
+        self.client.run(self.queue, self.queue_response)
         # Update client candles before starting
         # self.client.candles = self.historical_candles
         
