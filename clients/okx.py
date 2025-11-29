@@ -1643,17 +1643,18 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=8)
-    # while True:
-    for _ in range(1):
-        time_start = time.time()
-        candles = client._candles_request([], '1s', int((time_start + 100) * 1000))
-        print(datetime.datetime.fromtimestamp(time_start, datetime.timezone.utc))
-        print(len(candles))
-        for candle in candles:
-            print(datetime.datetime.fromtimestamp(float(candle.timestamp) / 1000, datetime.timezone.utc))
-        print(f"Candles request time: {time.time() - time_start} sec")
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=5)
+    while True:
         time.sleep(1)
+    # for _ in range(1):
+    #     time_start = time.time()
+    #     candles = client._candles_request([], '1s', int((time_start + 100) * 1000))
+    #     print(datetime.datetime.fromtimestamp(time_start, datetime.timezone.utc))
+    #     print(len(candles))
+    #     for candle in candles:
+    #         print(datetime.datetime.fromtimestamp(float(candle.timestamp) / 1000, datetime.timezone.utc))
+    #     print(f"Candles request time: {time.time() - time_start} sec")
+    #     time.sleep(1)
         # data = client.single_candle_request(candle_type='1s')
         # print(data)
         # print(f"Single candle request time: {time.time() - time_start} sec")
