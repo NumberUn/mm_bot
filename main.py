@@ -767,7 +767,7 @@ class MMBot:
         )
 
         processed_count = 0
-        for candle in sorted_candles:
+        for candle in set(sorted_candles):
             candle_ts = self._convert_candle_timestamp(candle)
             diff = (int(candle.timestamp) - int(last_candle_ts.timestamp()) * 1000) // 1000
             
