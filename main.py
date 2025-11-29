@@ -396,22 +396,24 @@ class MMBot:
         self.print(f"Fetched {batch_count} batches, {len(all_candles)} candles total")
         
         # Final save - merge all collected candles with existing CSV
+        # OPTIMIZED: Convert candles to DataFrame in bulk instead of one-by-one
         if all_candles:
-            df_new = []
-            for candle in all_candles:
-                self.client.candles.append(candle)
-                # self.append_candle_to_csv(candle)
-                df_new.append({
-                    'timestamp': self._convert_candle_timestamp(candle),
-                    'open': float(candle.open),
-                    'high': float(candle.high),
-                    'low': float(candle.low),
-                    'close': float(candle.close),
-                    'volume': float(candle.volume),
-                    'volume_coin': float(candle.volume_coin),
-                    'volume_usd': float(candle.volume_usd),
-                })
-            df_new = pd.DataFrame(df_new).set_index('timestamp').sort_index()
+            # Add all candles to client.candles list at once (faster than append in loop)
+            self.client.candles.extend(all_candles)
+            
+            # Convert candles to DataFrame rows in bulk using list comprehensions (faster than append in loop)
+            df_new = pd.DataFrame({
+                'timestamp': [self._convert_candle_timestamp(c) for c in all_candles],
+                'open': [float(c.open) for c in all_candles],
+                'high': [float(c.high) for c in all_candles],
+                'low': [float(c.low) for c in all_candles],
+                'close': [float(c.close) for c in all_candles],
+                'volume': [float(c.volume) for c in all_candles],
+                'volume_coin': [float(c.volume_coin) for c in all_candles],
+                'volume_usd': [float(c.volume_usd) for c in all_candles]
+            })
+            df_new.set_index('timestamp', inplace=True)
+            df_new.sort_index(inplace=True)
             if dataframe is not None and len(dataframe) > 0:
                 combined_df = pd.concat([dataframe, df_new])
                 combined_df = combined_df[~combined_df.index.duplicated(keep='last')]

@@ -298,19 +298,46 @@ class NativePredictionModule:
         )
 
     def _load_initial_candles(self, df: pd.DataFrame):
-        """Load initial candles from DataFrame into the C module"""
+        """Load initial candles from DataFrame into the C module - VECTORIZED for speed"""
         if df.empty:
             return
         
-        # Convert DataFrame rows to PM_Candle structs
-        pm_candles = [
-            self._dataframe_row_to_pm_candle(idx, row)
-            for idx, row in df.iterrows()
-        ]
+        n = len(df)
+        if n == 0:
+            return
         
-        # Create C array and batch load
-        candle_array = (PM_Candle * len(pm_candles))(*pm_candles)
-        ok = self._lib.pm_module_batch_load(self._module, candle_array, len(pm_candles))
+        # Vectorized conversion: convert DataFrame columns to numpy arrays
+        # Convert timestamps to milliseconds (vectorized)
+        if isinstance(df.index, pd.DatetimeIndex):
+            timestamps_ms = (df.index.astype('int64') // 1_000_000).astype(np.float64)
+        else:
+            # Fallback: convert index to datetime first
+            dt_index = pd.to_datetime(df.index)
+            timestamps_ms = (dt_index.astype('int64') // 1_000_000).astype(np.float64)
+        
+        # Extract columns as numpy arrays (much faster than iterrows)
+        opens = df['open'].astype(np.float64).values
+        highs = df['high'].astype(np.float64).values
+        lows = df['low'].astype(np.float64).values
+        closes = df['close'].astype(np.float64).values
+        volumes = df.get('volume', pd.Series(0.0, index=df.index)).astype(np.float64).values
+        volume_coins = df.get('volume_coin', pd.Series(0.0, index=df.index)).astype(np.float64).values
+        volume_usds = df.get('volume_usd', pd.Series(0.0, index=df.index)).astype(np.float64).values
+        
+        # Create C array and populate it directly (no Python list comprehension)
+        candle_array = (PM_Candle * n)()
+        for i in range(n):
+            candle_array[i].timestamp_ms = timestamps_ms[i]
+            candle_array[i].open = opens[i]
+            candle_array[i].high = highs[i]
+            candle_array[i].low = lows[i]
+            candle_array[i].close = closes[i]
+            candle_array[i].volume = volumes[i]
+            candle_array[i].volume_coin = volume_coins[i]
+            candle_array[i].volume_usd = volume_usds[i]
+        
+        # Batch load into C module
+        ok = self._lib.pm_module_batch_load(self._module, candle_array, n)
         if not ok:
             raise RuntimeError("Failed to batch load candles into native module")
         
