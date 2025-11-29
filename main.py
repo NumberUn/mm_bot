@@ -518,7 +518,7 @@ class MMBot:
             gap_seconds = (candle_ts - last_ts).total_seconds()
             if gap_seconds > 1.0:
                 if self.ready:
-                    self.prediction_module.candles_df = self.update_historical_csv_from_api(self.prediction_module.candles_df)
+                    self.prediction_module.native_module.candles_df = self.update_historical_csv_from_api(self.prediction_module.native_module.candles_df)
                 else:
                     self.historical_df = self.update_historical_csv_from_api(self.historical_df)
                 self.print(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
@@ -881,7 +881,7 @@ class MMBot:
             client=self.client
         )
         try:
-            self._check_time_gaps_df(self.prediction_module.candles_df, label="candles_df")
+            self._check_time_gaps_df(self.prediction_module.native_module.candles_df, label="candles_df")
         except Exception as e:
             self.print(f"Gaps check failed: {e}")
 
@@ -1054,7 +1054,7 @@ class MMBot:
 
         # self.print(f"Old prediction time: {time.time() - time_start}")
         # # try:
-        # self.print(f"{self.unpack_prediction(self.prediction)}\n")
+        self.print(f"{self.unpack_prediction(self.prediction)}\n")
         # time_start = time.time()
         # self.prediction_native = self.native_prediction_module.predict(candle)
         # self.print(f"Native prediction time: {time.time() - time_start}")
@@ -1510,7 +1510,7 @@ class MMBot:
         else:
             self.print(f"Order fully executed: {deal}")
         # Rebuild/expand web from shared logic using latest state
-        df = self.prediction_module.candles_df
+        df = self.prediction_module.native_module.candles_df
         if df is not None and not df.empty:
             self.order_web_counter.update_market_indicators(df=df, candle_index=len(df) - 1)
         position_btc = float(self.client.get_position())
