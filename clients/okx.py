@@ -75,7 +75,7 @@ class OKXClient:
         self.pings = []
         self.pings_all = []
         # self.last_trade_ping_np = 0
-        self.candles = self._candles_request([], '1s', int((time.time() + 100) * 1000))
+        self.candles = []
         self.last_candle_update = int(time.time() * 1000)
         # if not lite_mode:
         #     if not candles:
@@ -609,6 +609,8 @@ class OKXClient:
             # self.print(f"No data in update_candles {obj=}")
             return
         for candle in obj['data']:
+            candle_obj = Candle(candle)
+            self.candles.append(candle_obj)
             if int(candle[0]) - self.last_candle_update > 1000:
                 loop.create_task(self.telegram.async_send_message(f"Candles pause: {int(candle[0]) - self.last_candle_update / 1000} sec", TG_Groups.Alerts))
             # self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec\n")
@@ -623,12 +625,10 @@ class OKXClient:
                 not_match = True
             elif int(self.last_candle[4]) != int(float(candle[4])):
                 not_match = True
-            candle_obj = Candle(candle)
             if not_match:
                 # if self.candles:
                 #     self.candles[-1] = candle_to_count
                 # else:
-                self.candles.append(candle_obj)
                 if self.bot and self.local_candle[1] != 0:
                     await self.bot.count_order_web(candle_obj)
                     loop.create_task(self.telegram.async_send_message(
