@@ -517,7 +517,7 @@ class MMBot:
             if gap_seconds > 1.0:
                 if self.ready:
                     self.prediction_module.candles_df = self.update_historical_csv_from_api(self.prediction_module.candles_df)
-                else:
+                elif self.historical_data_ready:
                     self.historical_df = self.update_historical_csv_from_api(self.historical_df)
                 self.print(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
                 return
@@ -1736,7 +1736,7 @@ class MMBot:
     def run(self):
         self.queue = asyncio.Queue()
         self.queue_response = asyncio.Queue()
-        
+        self.client.run(self.queue, self.queue_response)
         # IMPORTANT: Fetch ALL historical data BEFORE starting client
         # This prevents race conditions with websocket candle updates
         self.print("=== Fetching historical data BEFORE starting client ===")
@@ -1749,7 +1749,6 @@ class MMBot:
         # NOW start client (websocket connections)
         self.print("=== Starting client with historical data ready ===")
         self.historical_data_ready = True  # Allow candle appending now
-        self.client.run(self.queue, self.queue_response)
         # time.sleep(5)
         self.calculate_indicators_on_init()
         
