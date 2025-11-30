@@ -647,14 +647,7 @@ class PredictionModule:
             # # # self._add_technical_indicators(self.candles_df)
             # # # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
 
-            # Use native module's trimmed DataFrame for Python predictions to ensure consistency
-            # The native module trims to lookback_size + 4 after batch load, so we should use that
-            if self.native_module and hasattr(self.native_module, 'candles_df'):
-                df_for_prediction = self.native_module.candles_df
-            else:
-                df_for_prediction = self.candles_df
-            
-            result_py = self._predict_single_candle(len(df_for_prediction) - 1, df_for_prediction)
+            result_py = self._predict_single_candle(len(self.candles_df) - 1)
             result = self.native_module.predict(candle)
 
             # self.print(f"Predict PY single candle time: {time.time() - time_start}")
@@ -705,13 +698,10 @@ class PredictionModule:
                 
         return predictions
     
-    def _predict_single_candle(self, candle_index: int, df: pd.DataFrame = None) -> PredictionResult:
+    def _predict_single_candle(self, candle_index: int) -> PredictionResult:
         """Make prediction for a specific candle using historical data up to that point"""
-        if df is None:
-            df = self.candles_df
-        
-        if candle_index >= len(df):
-            raise ValueError(f"Invalid candle_index: {candle_index} >= {len(df)}")
+        if candle_index >= len(self.candles_df):
+            raise ValueError(f"Invalid candle_index: {candle_index} >= {len(self.candles_df)}")
         
         if candle_index < self.lookback_size:
             raise ValueError(f"Not enough historical data: candle_index {candle_index} < required {self.lookback_size}")
@@ -719,27 +709,27 @@ class PredictionModule:
         # Calculate the slice to get the correct historical window
         # We need lookback_size candles of history + 1 current candle = lookback_size + 1 total
         # Use timestamp-based slicing to ensure we get the correct time window even if candles are missing
-        current_timestamp = df.index[candle_index]
+        current_timestamp = self.candles_df.index[candle_index]
         expected_interval = pd.Timedelta(seconds=1) if self.timeframe == 0 else pd.Timedelta(minutes=self.timeframe)
         # Calculate the start timestamp based on the expected time window
         start_timestamp = current_timestamp - (expected_interval * self.lookback_size)
         
         # Find the index range that covers this time window
         # Get all candles from start_timestamp to current_timestamp (inclusive)
-        mask = (df.index >= start_timestamp) & (df.index <= current_timestamp)
-        df_slice = df[mask].copy()
+        mask = (self.candles_df.index >= start_timestamp) & (self.candles_df.index <= current_timestamp)
+        df = self.candles_df[mask].copy()
         
         # If we don't have enough candles, use index-based fallback
-        if len(df_slice) < self.lookback_size + 1:
+        if len(df) < self.lookback_size + 1:
             if self.debug:
-                self.print(f"WARNING: Timestamp-based slice only has {len(df_slice)} candles, using index-based fallback")
+                self.print(f"WARNING: Timestamp-based slice only has {len(df)} candles, using index-based fallback")
             start_index = max(0, candle_index - self.lookback_size)
             end_index = candle_index + 1
-            df_slice = df[start_index:end_index].copy()
+            df = self.candles_df[start_index:end_index].copy()
         
         # Adjust candle_index to be relative to the sliced dataframe
         # Find the index of current_timestamp in the sliced dataframe
-        relative_candle_index = len(df_slice) - 1  # Current candle is always the last in the slice
+        relative_candle_index = len(df) - 1  # Current candle is always the last in the slice
         
         # Recalculate indicators on the slice to ensure consistency
         # This is critical because the dataframe may have been trimmed, causing different historical data
@@ -749,14 +739,14 @@ class PredictionModule:
         # relative_candle_index = candle_index - start_index
         # Get the candle we're predicting for
         # Calculate indicators using data up to this point
-        volatility_score = self.calculate_volatility_score(df_slice, relative_candle_index)
+        volatility_score = self.calculate_volatility_score(df, relative_candle_index)
         
-        trend_strength = self.calculate_trend_strength(df_slice, relative_candle_index)
+        trend_strength = self.calculate_trend_strength(df, relative_candle_index)
         
-        price_targets = self.calculate_price_targets(df_slice, relative_candle_index)
+        price_targets = self.calculate_price_targets(df, relative_candle_index)
         
         # Get timestamp for this candle
-        current_timestamp = df_slice.index[relative_candle_index]
+        current_timestamp = df.index[relative_candle_index]
         
         # Create prediction result
         result = PredictionResult(
