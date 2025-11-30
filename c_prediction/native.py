@@ -381,9 +381,9 @@ class NativePredictionModule:
             "volume": float(getattr(new_candle, "volume", 0.0)),
             "volume_coin": float(getattr(new_candle, "volume_coin", 0.0)),
             "volume_usd": float(getattr(new_candle, "volume_usd", 0.0)),
-            "atr_long": None,
-            "bb_upper_long": None,
-            "bb_lower_long": None,
+            "atr_long": np.nan,
+            "bb_upper_long": np.nan,
+            "bb_lower_long": np.nan,
         
         }
 
@@ -393,7 +393,7 @@ class NativePredictionModule:
             if not ok:
                 raise RuntimeError("Failed to add candle to native module")
             new_row_df = pd.DataFrame([df_row], index=[ts])
-            self.candles_df = pd.concat([self.candles_df, new_row_df], ignore_index=False, sort=False)
+            self.candles_df = pd.concat([self.candles_df, new_row_df])
             self._last_index = ts
         else:
             time_diff = (ts - self._last_index).total_seconds()
@@ -423,7 +423,7 @@ class NativePredictionModule:
             else:
                 # Insert new row and sort
                 new_row_df = pd.DataFrame([df_row], index=[ts])
-                self.candles_df = pd.concat([self.candles_df, new_row_df], ignore_index=False, sort=False, copy=False)
+                self.candles_df = pd.concat([self.candles_df, new_row_df], copy=False)
                 self.candles_df.sort_index(inplace=True)
             
             self._last_index = self.candles_df.index[-1]
