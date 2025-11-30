@@ -648,26 +648,26 @@ class PredictionModule:
             # # # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
 
             result_py = self._predict_single_candle(len(self.candles_df) - 1)
-            result_res = self.native_module.predict(candle)
+            result = self.native_module.predict(candle)
 
             # self.print(f"Predict PY single candle time: {time.time() - time_start}")
             # # Native Verification
             # time_start = time.time()
-            if self.native_module:
-                try:
-                    # self.print(f"Native prediction C: {native_res}")
-                    # self.print(f"Prediction PY: {result}\n")
-                    self._compare_results(result_py, result_res)
-                except Exception as e:
-                    self.print(f"Native prediction verification failed: {e}")
-                    if self.debug:
-                        traceback.print_exc()
+            # if self.native_module:
+            try:
+                # self.print(f"Native prediction C: {native_res}")
+                # self.print(f"Prediction PY: {result}\n")
+                self._compare_results(result_py, result)
+            except Exception as e:
+                self.print(f"Native prediction verification failed: {e}")
+                if self.debug:
+                    traceback.print_exc()
             # self.print(f"Native prediction C + verification time: {time.time() - time_start}")
             
             # self.print(f"Predict single candle time: {time.time() - time_start}")
             # Store the prediction
             # self.last_prediction = result
-            return result_res
+            return result
         else:
             # Mode 2: Predict for each row (for backtesting)
             return self._predict_all_candles(self.candles_df)

@@ -396,8 +396,12 @@ class NativePredictionModule:
             self.candles_df = pd.concat([self.candles_df, new_row_df])
             self._last_index = ts
         else:
-            if (ts - self._last_index).total_seconds() != 1:
-                print(f"native.py: WARNING: Received non-monotonic candle timestamp {ts} (last index {self._last_index}). Skipping.")
+            time_diff = (ts - self._last_index).total_seconds()
+            
+            # Allow same timestamp (update) or exactly 1 second later (new candle)
+            # Reject gaps or significantly older candles
+            if time_diff != 0 and time_diff != 1:
+                print(f"native.py: WARNING: Received non-monotonic candle timestamp {ts} (last index {self._last_index}, diff={time_diff}s). Skipping.")
                 return self.candles_df
             
             pm_candle = _coerce_candle(new_candle)
