@@ -996,8 +996,14 @@ class OKXClient:
     def _get_all_orders(self):
         way = f'/api/v5/trade/orders-pending?{self.instrument["instrument_id"]}'
         headers = self.get_private_headers('GET', way)
-        data = requests.get(url=self.BASE_URL + way, headers=headers).json()
-        return self.unpack_all_orders(data)
+        while True:
+            try:
+                data = requests.get(url=self.BASE_URL + way, headers=headers).json()
+                return self.unpack_all_orders(data)
+            except Exception as e:
+                self.print(f"error get all orders: {e}")
+                time.sleep(0.1)
+                continue
 
     @try_exc_async
     async def _get_all_orders_async(self):
