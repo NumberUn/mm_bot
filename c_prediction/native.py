@@ -361,11 +361,19 @@ class NativePredictionModule:
         if not ok:
             raise RuntimeError("Failed to batch load candles into native module")
         
-        # Update internal state
-        if not df.empty:
-            self._last_index = df.index[-1]
+        # After batch load, the C module trims to lookback_size + 4 candles
+        # Trim the Python DataFrame to match, keeping only the last (lookback_size + 4) candles
+        # This ensures both modules work with the same data and prevents NaN issues
+        if not df.empty and len(df) > self.lookback_size + 300:
+            desired_size = self.lookback_size + 4
+            self.candles_df = df.iloc[-desired_size:].copy()
+            self._last_index = self.candles_df.index[-1]
         else:
-            self._last_index = None
+            self.candles_df = df.copy()
+            if not df.empty:
+                self._last_index = df.index[-1]
+            else:
+                self._last_index = None
 
     def _candles_to_dataframe(self, candles: Iterable[Candle]) -> pd.DataFrame:
         rows = []
