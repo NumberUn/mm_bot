@@ -1047,8 +1047,9 @@ class MMBot:
         gap = (int(candle.timestamp) - int(last_candle_ts.timestamp() * 1000)) // 1000
         if gap != 1:
             self.print(f"Candle time gap: {gap} seconds")
-            self.update_missing_indicators_incrementally(last_candle_ts)
-            return
+            if gap > 1:
+                self.update_missing_indicators_incrementally(last_candle_ts)
+                return
         self.prediction = self.prediction_module.predict(candle)
         df = self.prediction_module.native_module.candles_df
 

@@ -79,7 +79,8 @@ class OrderWebCounter:
         self.expand_position_multiplier = float(settings['EXPAND_POS_MULTIPLIER'])
         self.new_web_position_treshold = float(settings['NEW_WEB_POS_TRESHOLD'])
         self.similar_counts_treshold = int(settings['SIMILAR_COUNTS_TRESHOLD'])
-        self.bias_multiplier = float(settings['BIAS_MULTIPLIER'])
+        self.bias_close_multiplier = float(settings['BIAS_CLOSE_MULTIPLIER'])
+        self.bias_open_multiplier = float(settings['BIAS_OPEN_MULTIPLIER'])
         self.last_executed_client_id = None
         self.similar_counts = 0
 
@@ -168,11 +169,11 @@ class OrderWebCounter:
         long_bias = 1 + max(0, exposure_ratio)
         short_bias = 1 + max(0, -exposure_ratio)
         if short_bias > 1:
-            bid_spread /= max(1, short_bias * self.bias_multiplier)
-            ask_spread *= max(1, short_bias * self.bias_multiplier)
+            bid_spread /= max(1, short_bias * self.bias_close_multiplier)
+            ask_spread *= max(1, short_bias * self.bias_open_multiplier)
         if long_bias > 1:
-            ask_spread /= max(1, long_bias * self.bias_multiplier)
-            bid_spread *= max(1, long_bias * self.bias_multiplier)
+            ask_spread /= max(1, long_bias * self.bias_close_multiplier)
+            bid_spread *= max(1, long_bias * self.bias_open_multiplier)
         # size_bias = self.inventory_skew_strength
         # bid_size_mult = max(0.1, 1.0 - long_bias * size_bias + short_bias * size_bias)
         # ask_size_mult = max(0.1, 1.0 - short_bias * size_bias + long_bias * size_bias)
