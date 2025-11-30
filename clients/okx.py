@@ -632,11 +632,12 @@ class OKXClient:
             if self.bot:
                 if self.bot.prediction != None and self.bot.ready:
                     if getattr(self.bot, 'simulator', False):
+                        df = self.bot.prediction_module.native_module.candles_df
                         self.bot.simulator.simulate_candle(Candle(candle), 
                                                             self.bot.prediction, 
-                                                            len(self.bot.prediction_module.candles_df) - 1, 
+                                                            len(df) - 1, 
                                                             live_mode=True,
-                                                            df=self.bot.prediction_module.candles_df)
+                                                            df=df)
             # Step 5: Append candle to historical CSV and check for gaps
                 # time_start = time.time()
                 self.bot.append_candle_to_csv(candle_obj)
