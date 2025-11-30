@@ -428,7 +428,7 @@ class NativePredictionModule:
             
             self._last_index = self.candles_df.index[-1]
 
-        if len(self.candles_df) > self.lookback_size + 10:
+        if len(self.candles_df) > self.lookback_size + 300:
             self.candles_df = self.candles_df.iloc[-(self.lookback_size + 10) :]
         return self.candles_df
 
