@@ -122,6 +122,33 @@ static void pm_shift_left(PM_Module *module) {
     // No state to restore, series array holds state
 }
 
+static void pm_trim_to_size(PM_Module *module, size_t desired_size) {
+    if (!module || module->size <= desired_size) {
+        return;
+    }
+    // Efficiently trim by copying the last desired_size candles to the beginning
+    size_t keep_count = desired_size;
+    size_t remove_count = module->size - keep_count;
+    
+    if (remove_count == 0) {
+        return;
+    }
+    
+    // Copy the last keep_count elements to the beginning of each series
+    for (size_t i = 0; i < SERIES_COUNT; ++i) {
+        double *arr = module->series[i];
+        if (arr) {
+            // Use memmove to handle overlapping regions safely
+            memmove(arr, arr + remove_count, keep_count * sizeof(double));
+            // Clear the rest
+            for (size_t j = keep_count; j < module->size; ++j) {
+                arr[j] = NAN;
+            }
+        }
+    }
+    module->size = keep_count;
+}
+
 static inline size_t pm_min_size(size_t a, size_t b) {
     return (a < b) ? a : b;
 }
@@ -1074,6 +1101,17 @@ int pm_module_batch_load(PM_Module *module, const PM_Candle *candles, size_t can
     // Compute indicators for all candles from compute_start_idx to the end
     for (size_t idx = compute_start_idx; idx < module->size; ++idx) {
         pm_compute_indicators_for_index(module, idx);
+    }
+    
+    // After initial batch load, trim to minimal size needed for predictions
+    // This reduces memory usage and speeds up subsequent indicator computations
+    // Keep only the last (lookback_size + 4) candles, similar to pm_module_add_candle behavior
+    if (start_idx == 0 && module->size > (size_t)module->cfg.lookback_size + 4) {
+        size_t desired = (size_t)module->cfg.lookback_size + 4;
+        // Efficiently trim by keeping only the last desired candles
+        pm_trim_to_size(module, desired);
+        // Reset trim counter since we just trimmed
+        module->updates_since_trim = 0;
     }
     
     return 1;
