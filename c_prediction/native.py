@@ -327,17 +327,34 @@ class NativePredictionModule:
         volume_coins = df.get('volume_coin', pd.Series(0.0, index=df.index)).astype(np.float64).values
         volume_usds = df.get('volume_usd', pd.Series(0.0, index=df.index)).astype(np.float64).values
         
-        # Create C array and populate it directly (no Python list comprehension)
+        # Create C array and populate using numpy structured array for faster memory copy
+        # PM_Candle struct layout: timestamp_ms, open, high, low, close, volume, volume_coin, volume_usd (all double)
+        # Create structured numpy array matching PM_Candle layout
+        dtype = np.dtype([
+            ('timestamp_ms', np.float64),
+            ('open', np.float64),
+            ('high', np.float64),
+            ('low', np.float64),
+            ('close', np.float64),
+            ('volume', np.float64),
+            ('volume_coin', np.float64),
+            ('volume_usd', np.float64),
+        ])
+        
+        # Stack arrays into structured array
+        structured_array = np.empty(n, dtype=dtype)
+        structured_array['timestamp_ms'] = timestamps_ms
+        structured_array['open'] = opens
+        structured_array['high'] = highs
+        structured_array['low'] = lows
+        structured_array['close'] = closes
+        structured_array['volume'] = volumes
+        structured_array['volume_coin'] = volume_coins
+        structured_array['volume_usd'] = volume_usds
+        
+        # Create C array and copy memory directly (much faster than Python loop)
         candle_array = (PM_Candle * n)()
-        for i in range(n):
-            candle_array[i].timestamp_ms = timestamps_ms[i]
-            candle_array[i].open = opens[i]
-            candle_array[i].high = highs[i]
-            candle_array[i].low = lows[i]
-            candle_array[i].close = closes[i]
-            candle_array[i].volume = volumes[i]
-            candle_array[i].volume_coin = volume_coins[i]
-            candle_array[i].volume_usd = volume_usds[i]
+        ctypes.memmove(ctypes.addressof(candle_array), structured_array.ctypes.data, structured_array.nbytes)
         
         # Batch load into C module
         ok = self._lib.pm_module_batch_load(self._module, candle_array, n)

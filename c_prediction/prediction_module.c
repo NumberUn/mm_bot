@@ -1010,14 +1010,72 @@ void pm_module_destroy(PM_Module *module) {
 }
 
 int pm_module_batch_load(PM_Module *module, const PM_Candle *candles, size_t candle_count) {
-    if (!module || !candles) {
+    if (!module || !candles || candle_count == 0) {
         return 0;
     }
-    for (size_t i = 0; i < candle_count; ++i) {
-        if (!pm_module_add_candle(module, &candles[i])) {
-            return 0;
+    
+    // For initial load, expand capacity if needed to accommodate all candles
+    // This ensures we have full historical context for accurate indicator calculations
+    if (module->size == 0 && candle_count > module->capacity) {
+        // Expand capacity to fit all candles (plus some headroom)
+        size_t new_capacity = candle_count + 16;
+        
+        // Reallocate all series arrays
+        for (size_t i = 0; i < SERIES_COUNT; ++i) {
+            double *new_series = (double *)realloc(module->series[i], new_capacity * sizeof(double));
+            if (!new_series) {
+                // Reallocation failed - free what we allocated and return error
+                for (size_t j = 0; j < i; ++j) {
+                    free(module->series[j]);
+                    module->series[j] = NULL;
+                }
+                return 0;
+            }
+            module->series[i] = new_series;
+            // Initialize new elements to NAN
+            for (size_t j = module->capacity; j < new_capacity; ++j) {
+                module->series[i][j] = NAN;
+            }
+        }
+        module->capacity = new_capacity;
+    } else if (module->size > 0) {
+        // Subsequent loads - ensure we have enough capacity (trim if needed)
+        while (module->size + candle_count > module->capacity) {
+            pm_shift_left(module);
         }
     }
+    
+    // Bulk load raw data first (no indicator computation)
+    size_t start_idx = module->size;
+    for (size_t i = 0; i < candle_count; ++i) {
+        size_t idx = start_idx + i;
+        module->series[SERIES_TIMESTAMP][idx] = candles[i].timestamp_ms;
+        module->series[SERIES_OPEN][idx] = candles[i].open;
+        module->series[SERIES_HIGH][idx] = candles[i].high;
+        module->series[SERIES_LOW][idx] = candles[i].low;
+        module->series[SERIES_CLOSE][idx] = candles[i].close;
+        module->series[SERIES_VOLUME][idx] = candles[i].volume;
+        module->series[SERIES_VOLUME_COIN][idx] = candles[i].volume_coin;
+        module->series[SERIES_VOLUME_USD][idx] = candles[i].volume_usd;
+    }
+    
+    // Update size
+    module->size = start_idx + candle_count;
+    
+    // Now compute indicators in batch (much more efficient)
+    // CRITICAL: For exponential/recursive indicators (EMA, RSI, MACD), we MUST compute
+    // from the beginning because they depend on previous values. If we skip early candles,
+    // the later indicators will be incorrect.
+    // 
+    // For initial load (start_idx == 0), compute from the beginning
+    // This ensures EMA, RSI, MACD have correct base values
+    size_t compute_start_idx = (start_idx == 0) ? 0 : start_idx;
+    
+    // Compute indicators for all candles from compute_start_idx to the end
+    for (size_t idx = compute_start_idx; idx < module->size; ++idx) {
+        pm_compute_indicators_for_index(module, idx);
+    }
+    
     return 1;
 }
 
