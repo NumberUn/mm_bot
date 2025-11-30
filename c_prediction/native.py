@@ -393,7 +393,7 @@ class NativePredictionModule:
             if not ok:
                 raise RuntimeError("Failed to add candle to native module")
             new_row_df = pd.DataFrame([df_row], index=[ts])
-            self.candles_df = pd.concat([self.candles_df, new_row_df])
+            self.candles_df = pd.concat([self.candles_df, new_row_df], ignore_index=False, sort=False)
             self._last_index = ts
         else:
             time_diff = (ts - self._last_index).total_seconds()
@@ -423,7 +423,7 @@ class NativePredictionModule:
             else:
                 # Insert new row and sort
                 new_row_df = pd.DataFrame([df_row], index=[ts])
-                self.candles_df = pd.concat([self.candles_df, new_row_df], copy=False)
+                self.candles_df = pd.concat([self.candles_df, new_row_df], ignore_index=False, sort=False, copy=False)
                 self.candles_df.sort_index(inplace=True)
             
             self._last_index = self.candles_df.index[-1]
