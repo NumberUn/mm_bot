@@ -1422,6 +1422,7 @@ class OKXClient:
                 if limit == 20:
                     break
                 if order.is_algo_order:
+                    orders.remove(order)
                     continue
                 if order.order_id != '':
                     msg['args'].append({'instId': self.instrument['instrument_id'], 
