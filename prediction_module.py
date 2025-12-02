@@ -3,7 +3,7 @@ import pandas as pd
 from typing import List, Dict
 import configparser
 import sys
-from core.enums import PredictionResult, MarketRegime, indicators_params, Candle, timeframes, timeframe_weights
+from core.enums import PredictionResult, indicators_params, Candle, timeframes, timeframe_weights
 import datetime
 import inspect
 import math
@@ -750,7 +750,6 @@ class PredictionModule:
         
         # Create prediction result
         result = PredictionResult(
-            # regime=regime,
             volatility_score=volatility_score,
             trend_strength=trend_strength,
             # confidence=confidence,
@@ -1300,7 +1299,6 @@ class PredictionModule:
         
         return f"""
         Prediction Summary:
-        - Regime: {self.last_prediction.regime}
         - Volatility Score: {self.last_prediction.volatility_score:.4f}
         - Trend Strength: {self.last_prediction.trend_strength:.4f}
         - Confidence: {self.last_prediction.confidence:.4f}

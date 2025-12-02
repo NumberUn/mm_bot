@@ -1,0 +1,23 @@
+# Requirements for simulation optimization
+# Install with: pip install -r requirements_optimization.txt
+
+# Core dependencies (likely already installed)
+numpy>=1.20.0
+pandas>=1.3.0
+
+# For profiling (optional but recommended)
+line-profiler>=3.5.0  # Line-by-line profiling
+
+# For Cython compilation (optional, for maximum speed)
+cython>=0.29.0  # C extension compilation
+setuptools>=60.0.0  # Build tools
+
+# For parallel processing (optional, advanced)
+# multiprocessing is built-in, no install needed
+
+# For JIT compilation alternative (optional)
+# numba>=0.55.0  # Uncomment if you want to try JIT compilation
+
+# For GPU acceleration (optional, requires NVIDIA GPU)
+# cupy-cuda11x>=10.0.0  # Uncomment for GPU acceleration (replace 11x with your CUDA version)
+

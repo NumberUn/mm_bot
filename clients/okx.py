@@ -16,7 +16,6 @@ import string
 from core.telegram import Telegram, TG_Groups
 from database import Database
 import traceback
-# from prediction_module import PredictionModule, PredictionResult, MarketRegime
 from core.enums import OrderType, Candle, OrderStatus, Order, timeframes
 from fetch_historical_data import DataFetcher
 from market_extremes_calculator import MarketExtremesCalculator
@@ -1651,7 +1650,7 @@ if __name__ == "__main__":
     #                                'client_id': '1',
     #                                'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=5)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=1)
     while True:
         time.sleep(1)
     # for _ in range(1):

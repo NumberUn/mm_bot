@@ -8,3 +8,11 @@ numpy
 pandas
 matplotlib
 seaborn
+Nuitka
+numpy>=1.20.0
+pandas>=1.3.0
+# For profiling (optional but recommended)
+line-profiler>=3.5.0  # Line-by-line profiling
+# For Cython compilation (optional, for maximum speed)
+cython>=0.29.0  # C extension compilation
+setuptools>=60.0.0  # Build tools

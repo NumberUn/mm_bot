@@ -42,41 +42,20 @@ class MMBot:
         self.telegram = Telegram()
         self.bid_orders = []
         self.ask_orders = []
-        self.candles_count = int(settings['REPLACE_WEB_CANDLES'])
-        
-        # Step 1-2: Initialize historical data BEFORE creating client
-        # This loads/updates the 2-week CSV and prepares candles
-        # self._init_historical_data_early()
         self.client = OKXClient(config['OKX'], settings, self)
-        
-        # Pass preloaded candles to client to avoid fetching from API
-        # self.client = OKXClient(config['OKX'], settings, self, candles=self.historical_candles)
-        # Initialize prediction module with extremes calculator
-
         # self.native_prediction_module = NativePredictionModule(
         #     candles=self.client.candles,
         #     extremes_calculator=extremes_calc
         # )
-        self.close_on_weak_trend = True if settings['CLOSE_ON_WEAK_TREND'] == "1" else False
         self.min_size = self.client.get_min_size()
-        # One-off: compare last-day cached predictions vs freshly computed
-        # try:
-        #     self._compare_cached_predictions_last_day()
-        # except Exception as e:
-        #     self.print(f"Initial cache compare skipped: {e}")
         self.running = True
         self.take_profit = float(settings['TAKE_PROFIT'])
-        self.pnl_cream = float(settings['PNL_CREAM'])
         self.slippage_treshold = float(settings['SLIPPAGE_TRESHOLD'])
-        self.pnl_step = float(settings['PNL_STEP'])
         self.stop_loss = float(settings['STOP_LOSS'])
-        self.spread_threshold = float(settings['SPREAD_TRESHOLD'])
-        self.web_close_mode = True if settings['WEB_CLOSE_MODE'] == "1" else False
+        self.take_profit_enabled = True if settings['ENABLE_TAKE_PROFIT'] == "1" else False
         self.base_fee = 0.0005
-        self.replace_web_candles = int(settings['REPLACE_WEB_CANDLES'])
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
             # Order web counter (shared logic with simulator
-        self.risk_widen = 1.0
         self.last_sent_order = None
             # Last executed order for web anchoring
         self.last_executed_order = self.get_last_order()
@@ -97,17 +76,6 @@ class MMBot:
         self.prediction = None
         self.prediction_native = None
         self.ready = False
-        # Dataframe gap check (detect missing candles by time)
-        # self.check_order_web()
-
-        # Initialize prediction cache and precompute up to latest df
-        # try:
-        #     cache_path = self._cache_db_path()
-        #     self.cache_manager = PredictionCacheManager(self.prediction_module, self.client, settings, cache_path)
-        #     # Ensure cache is up to date using live candles
-        #     self.cache_manager.ensure_up_to_date()
-        # except Exception as e:
-        #     self.print(f"Prediction cache init failed: {e}")
 
     # =========================================================================
     # HISTORICAL CANDLES CSV MANAGEMENT (2-week rolling window)
@@ -130,25 +98,12 @@ class MMBot:
             self.print(f"Historical CSV not found: {csv_path}")
             return pd.DataFrame()
         df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
-        # historical_candles = []
-        # for _, row in df.iterrows():
-        #     historical_candles.append(Candle([
-        #                         int(row.name),
-        #                         float(row['open']),
-        #                         float(row['high']),
-        #                         float(row['low']),
-        #                         float(row['close']),
-        #                         float(row.get('volume', 0)),
-        #                         float(row.get('volume_coin', 0)),
-        #                         float(row.get('volume_usd', 0))
-        #                     ]))
         df.index = pd.to_datetime(df.index, errors='coerce')
         df = df[df.index.notna()]
         if df.empty:
             self.print(f"Historical CSV is empty: {csv_path}")
             return pd.DataFrame()
         df = df.sort_index()
-        
         # Remove duplicate timestamps (keep the last occurrence)
         duplicates_before = len(df)
         df = df[~df.index.duplicated(keep='last')]
@@ -1035,11 +990,6 @@ class MMBot:
             return
         # Indicator-driven web (simulator strategy)
         # Try to fetch prediction from cache by timestamp
-        # if self.candles_count >= self.replace_web_candles:
-        #     self.candles_count = 0
-        # else:
-        #     self.candles_count += 1
-        #     return
         # time_start = time.time()
         # self.prediction = self.cache_manager.get_prediction_for_candle(candle)
         df = self.prediction_module.native_module.candles_df
@@ -1359,13 +1309,6 @@ class MMBot:
         price = orderbook['asks'][0][0]
         for o in self.bid_orders:
             if o.trigger_price != None:
-            #     if not self.web_close_mode:
-            #         if self.last_sent_order and self.last_sent_order.order_side == o.order_side:
-            #             if self.order_web_counter.trade_params:
-            #                 bid_spread = self.order_web_counter.trade_params['bid_spread'] * self.spread_threshold
-            #                 if self.last_sent_order.price * (1 + bid_spread) >= o.price:
-            #                     if pos > 0:
-            #                         continue
                 if o.trigger_price <= price and not o.placed:
                     # self.last_sent_order = o
                     # if price * (1 - self.slippage_treshold) < o.trigger_price:
@@ -1391,13 +1334,6 @@ class MMBot:
         price = orderbook['bids'][0][0]
         for o in self.ask_orders:
             if o.trigger_price != None:
-            #     if not self.web_close_mode:
-            #         if self.last_sent_order and self.last_sent_order.order_side == o.order_side:
-            #             if self.order_web_counter.trade_params:
-            #                 ask_spread = self.order_web_counter.trade_params['ask_spread'] * self.spread_threshold
-            #                 if self.last_sent_order.price * (1 - ask_spread) <= o.price:
-            #                     if pos < 0:
-            #                         continue
                 if o.trigger_price >= price and not o.placed:
                     # if price * (1 + self.slippage_treshold) > o.trigger_price and not o.placed:
                     # self.last_sent_order = o
@@ -1420,8 +1356,6 @@ class MMBot:
                     self.ask_orders.remove(o)
                     if o.order_subtype.startswith('trigger'):
                         self.client.position['top_pnl'] = 0
-        # if self.web_close_mode:
-        #     return
         # await self.check_take_profit(orderbook, position)
     
     def unpack_prediction(self, prediction):
@@ -1463,8 +1397,6 @@ class MMBot:
 
     @try_exc_async
     async def update_order_web(self, deal):
-        # if self.web_close_mode:
-        #     return
         # Anchor last executed order for shared web logic
         fully_executed = deal['status'] == OrderStatus.FULLY_EXECUTED
         if deal['order_type'] != 'limit':

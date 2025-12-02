@@ -8,7 +8,7 @@ import pandas as pd
 import numpy as np
 from dataclasses import dataclass
 from typing import List, Dict, Optional
-from prediction_module import PredictionModule, MarketRegime, PredictionResult
+from prediction_module import PredictionModule, PredictionResult
 from core.enums import Candle, OrderType, Order, TradingResult
 from core.telegram import Telegram, TG_Groups
 from clients.okx import OKXClient
@@ -338,21 +338,15 @@ class MarketMakingSimulator:
         self.risk_widen = 1.0
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.stop_loss = float(settings['STOP_LOSS'])
-        self.pnl_cream = float(settings['PNL_CREAM'])
-        self.pnl_step = float(settings['PNL_STEP'])
-        self.spread_threshold = float(settings['SPREAD_TRESHOLD'])
-        self.close_on_weak_trend = True if settings['CLOSE_ON_WEAK_TREND'] == "1" else False
-        self.web_close_mode = True if settings['WEB_CLOSE_MODE'] == "1" else False
+        self.take_profit_enabled = True if settings['ENABLE_TAKE_PROFIT'] == "1" else False
         self.volume = 0
         self.fees = 0
         self.stop_losses = {'i': 0, 'volume': 0, 'pnl': 0}
         self.take_profits = {'i': 0, 'volume': 0, 'pnl': 0}
-        self.pnl_limits = {'i': 0, 'volume': 0, 'pnl': 0}
-        self.trend_strength_exits = {'i': 0, 'volume': 0, 'pnl': 0}
         self.limit_orders = {'i': 0, 'volume': 0, 'pnl': 0}
+        self.trend_regime_orders = {'i': 0, 'volume': 0, 'pnl': 0}
         self.slippage = float(settings['SLIPPAGE'])
         # Realized PnL from implicit partial closes when flipping direction
-        self.reversals = {'i': 0, 'volume': 0, 'pnl': 0}
         # Prediction module (heavy) – skip in lite mode on local/macOS
         if lite_mode:
             # Minimal stub to provide lookback_size for OrderWebCounter
@@ -589,7 +583,7 @@ class MarketMakingSimulator:
             if current_price <= stop_loss_price:
                 # self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index, live_mode)
-            elif current_price >= take_profit_price and not self.web_close_mode:
+            elif current_price >= take_profit_price and self.take_profit_enabled:
                 # self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
                 self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index, live_mode)
         else:  # SHORT
@@ -598,7 +592,7 @@ class MarketMakingSimulator:
             if current_price >= stop_loss_price:
                 # self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index, live_mode)
-            elif current_price <= take_profit_price and not self.web_close_mode:
+            elif current_price <= take_profit_price and self.take_profit_enabled:
                 # self.print(f"Closing SHORT position at take profit: {current_price} <= {take_profit_price}")
                 self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index, live_mode)
             
@@ -647,10 +641,10 @@ class MarketMakingSimulator:
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
                 # if self.position.realized_pnl < 0:
                 #     self.print(f"Limit order realized P&L is negative: {self.position.realized_pnl}")
-            elif order.order_subtype in ['take_profit', 'trigger', 'trigger_open']:
-                self.reversals['i'] += 1
-                self.reversals['volume'] += execution_price * closed_size
-                self.reversals['pnl'] += realized_from_close_ex_fee
+            elif order.order_subtype in ['trigger_limit', 'trigger', 'trigger_open']:
+                self.trend_regime_orders['i'] += 1
+                self.trend_regime_orders['volume'] += execution_price * closed_size
+                self.trend_regime_orders['pnl'] += realized_from_close_ex_fee
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change
             pnl = int(self.position.get_pnl(current_price))
@@ -702,10 +696,10 @@ class MarketMakingSimulator:
                 self.limit_orders['i'] += 1
                 self.limit_orders['volume'] += execution_price * closed_size
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
-            elif order.order_subtype in ['take_profit', 'trigger', 'trigger_open']:
-                self.reversals['i'] += 1
-                self.reversals['volume'] += execution_price * closed_size
-                self.reversals['pnl'] += realized_from_close_ex_fee
+            elif order.order_subtype in ['trigger_limit', 'trigger', 'trigger_open']:
+                self.trend_regime_orders['i'] += 1
+                self.trend_regime_orders['volume'] += execution_price * closed_size
+                self.trend_regime_orders['pnl'] += realized_from_close_ex_fee
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change (do not add to balance yet)
             pnl = int(self.position.get_pnl(current_price))
@@ -810,14 +804,6 @@ class MarketMakingSimulator:
             self.take_profits['volume'] += trade_value
             self.take_profits['pnl'] += pnl
             self.take_profits['i'] += 1
-        elif reason == "top pnl":
-            self.pnl_limits['volume'] += trade_value
-            self.pnl_limits['pnl'] += pnl
-            self.pnl_limits['i'] += 1
-        elif reason == 'Weak trend':
-            self.trend_strength_exits['volume'] += trade_value
-            self.trend_strength_exits['pnl'] += pnl
-            self.trend_strength_exits['i'] += 1
 
         # Update balance
         self.balance += pnl - fees
@@ -881,7 +867,7 @@ class MarketMakingSimulator:
         # Drawdown-based risk adaptation
         # self.risk_widen = 1.0 + min(0.5, self.current_drawdown * 2.0)
     
-    def plot_performance(self, save_path: str = "trading_performance.png"):
+    def plot_performance(self, save_path: str = "trading_performance.png", historical_data: pd.DataFrame = None):
         """Plot trading performance visualization"""
         
         # Create figure with structured subplots (Equity | Drawdown/Returns | Summaries)
@@ -891,17 +877,44 @@ class MarketMakingSimulator:
         # X-axis as actual candle indices where balance changed
         x_indices = np.array(self.equity_curve_indices)
         
-        # 1. Balance Curve (top, full width)
+        # 1. Balance Curve (top, full width) with Price Curve on secondary y-axis
         ax_equity = fig.add_subplot(gs[0, :])
         ax_equity.plot(x_indices, self.equity_curve, 'b-', linewidth=1.5, label='Account Balance')
         ax_equity.axhline(y=self.start_balance, color='r', linestyle='--', alpha=0.7, label='Starting Balance')
-        ax_equity.set_title('Account Balance Over Time', fontsize=14, fontweight='bold')
-        ax_equity.set_ylabel('Balance ($)', fontsize=12)
+        ax_equity.set_title('Account Balance and Coin Price Over Time', fontsize=14, fontweight='bold')
+        ax_equity.set_ylabel('Balance ($)', fontsize=12, color='b')
+        ax_equity.tick_params(axis='y', labelcolor='b')
         ax_equity.set_xlabel('Candle Index', fontsize=12)
-        ax_equity.legend()
         ax_equity.grid(True, alpha=0.3)
         if len(x_indices) > 0:
             ax_equity.set_xlim(x_indices[0], x_indices[-1])
+        
+        # Add price curve on secondary y-axis if historical_data is provided
+        if historical_data is not None and 'close' in historical_data.columns:
+            # Extract close prices for the indices where balance changed
+            price_values = []
+            valid_indices = []
+            for idx in x_indices:
+                if 0 <= idx < len(historical_data):
+                    price_values.append(historical_data['close'].iloc[idx])
+                    valid_indices.append(idx)
+                else:
+                    # If index is out of bounds, skip or use last available price
+                    continue
+            
+            if len(price_values) > 0:
+                ax_price = ax_equity.twinx()
+                ax_price.plot(valid_indices, price_values, 'g-', linewidth=1.5, alpha=0.7, label='Coin Price')
+                ax_price.set_ylabel('Price ($)', fontsize=12, color='g')
+                ax_price.tick_params(axis='y', labelcolor='g')
+                
+                # Update legend to include both curves
+                lines1, labels1 = ax_equity.get_legend_handles_labels()
+                lines2, labels2 = ax_price.get_legend_handles_labels()
+                ax_equity.legend(lines1 + lines2, labels1 + labels2, loc='upper left')
+        else:
+            # If no historical data, keep original legend
+            ax_equity.legend()
         # 2. Drawdown (middle-left)
         ax_draw = fig.add_subplot(gs[1, 0])
         drawdown_series = []
@@ -988,9 +1001,7 @@ class MarketMakingSimulator:
         
         Stop Losses: {self.stop_losses['i']}  | Vol: {int(self.stop_losses['volume'])}  | PnL: {int(self.stop_losses['pnl'])}
         Take Profits: {self.take_profits['i']}  | Vol: {int(self.take_profits['volume'])}  | PnL: {int(self.take_profits['pnl'])}
-        PnL Limits: {self.pnl_limits['i']}  | Vol: {int(self.pnl_limits['volume'])}  | PnL: {int(self.pnl_limits['pnl'])}
-        Trend Exits: {self.trend_strength_exits['i']}  | Vol: {int(self.trend_strength_exits['volume'])}  | PnL: {int(self.trend_strength_exits['pnl'])}
-        Reversals: {self.reversals['i']}  | Vol: {int(self.reversals['volume'])}  | PnL: {int(self.reversals['pnl'])}
+        Trend Regime Orders: {self.trend_regime_orders['i']}  | Vol: {int(self.trend_regime_orders['volume'])}  | PnL: {int(self.trend_regime_orders['pnl'])}
         Limit Orders: {self.limit_orders['i']}  | Vol: {int(self.limit_orders['volume'])}  | PnL: {int(self.limit_orders['pnl'])}
         Fees Paid: {int(self.fees)}
         Total Vol, $: {int(self.volume)}
@@ -1040,11 +1051,6 @@ class MarketMakingSimulator:
         if self.algo_mode:
             self.check_triggers(price, timestamp, candle_index, live_mode)
         for ask_order in list(self.ask_orders):
-            # if ask_order.is_algo_order and not self.web_close_mode:
-            #     if self.last_executed_order and self.last_executed_order.order_side == ask_order.order_side:
-            #         if self.last_executed_order.price * (1 - ask_spread * self.spread_threshold) <= ask_order.price:
-            #             if self.position.total_size < 0:
-            #                 continue
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, live_mode)
@@ -1055,11 +1061,6 @@ class MarketMakingSimulator:
         if self.algo_mode:
             self.check_triggers(price, timestamp, candle_index, live_mode)
         for bid_order in list(self.bid_orders):
-            # if bid_order.is_algo_order and not self.web_close_mode:
-            #     if self.last_executed_order and self.last_executed_order.order_side == bid_order.order_side:
-            #         if self.position.total_size > 0:
-            #             if self.last_executed_order.price * (1 + bid_spread * self.spread_threshold) >= bid_order.price:
-            #                 continue
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, live_mode)
@@ -1157,13 +1158,6 @@ class MarketMakingSimulator:
             candle.close = float(candle.close)
             candle.timestamp = self._normalize_timestamp(candle.timestamp)
         """Simulate trading for a single candle"""
-        # if self.close_on_weak_trend:
-        #     if self.position.total_size > 0:
-        #         if prediction.trend_strength < self.order_web_counter.trend_treshold:
-        #             self._close_position(self.position, candle.open, candle.timestamp, "Weak trend", candle_index, live_mode)
-        #     elif self.position.total_size < 0:
-        #         if prediction.trend_strength > -self.order_web_counter.trend_treshold:
-        #             self._close_position(self.position, candle.open, candle.timestamp, "Weak trend", candle_index, live_mode)
 
         # Get current market conditions
         # Create order web only if we don't have any orders
@@ -1321,11 +1315,8 @@ class MarketMakingSimulator:
             sharpe_ratio=sharpe_ratio,
             final_balance=self.balance,
             equity_curve=self.equity_curve,
-            regime_performance={},
             stop_losses=self.stop_losses,
             take_profits=self.take_profits,
-            pnl_limits=self.pnl_limits,
-            trend_strength_exits=self.trend_strength_exits  # Would need to be populated
         )
 
 
@@ -2112,8 +2103,16 @@ def run_simulation(simulator: MarketMakingSimulator,
                    total_rows: int,
                    lookback_size: int,
                    cache_db_path: str,
-                   cache_db: PredictionCacheDB
+                   cache_db: PredictionCacheDB,
+                #    use_optimized: bool = True  # NEW: Enable optimized version by default
                    ) -> None:
+    """
+    Run market making simulation
+    
+    Args:
+        use_optimized: If True, use optimized batch loading (10-50x faster)
+                      Set to False to use original version for debugging
+    """
     tot_len = total_rows
     percents = []
     with sqlite3.connect(cache_db_path) as conn:
@@ -2124,9 +2123,7 @@ def run_simulation(simulator: MarketMakingSimulator,
                 print(f"Progress: {percent}%")
                 print(f"Stop Losses: {simulator.stop_losses['i']} Volume: ${simulator.stop_losses['volume']:,.2f} PnL: ${simulator.stop_losses['pnl']:,.2f}")
                 print(f"Take Profits: {simulator.take_profits['i']} Volume: ${simulator.take_profits['volume']:,.2f} PnL: ${simulator.take_profits['pnl']:,.2f}")
-                print(f"PnL Limits: {simulator.pnl_limits['i']} Volume: ${simulator.pnl_limits['volume']:,.2f} PnL: ${simulator.pnl_limits['pnl']:,.2f}")
-                print(f"Trend Strength Exits: {simulator.trend_strength_exits['i']} Volume: ${simulator.trend_strength_exits['volume']:,.2f} PnL: ${simulator.trend_strength_exits['pnl']:,.2f}")
-                print(f"Reversals: {simulator.reversals['i']} Volume: ${simulator.reversals['volume']:,.2f} PnL: ${simulator.reversals['pnl']:,.2f}")
+                print(f"Trend Regime Orders: {simulator.trend_regime_orders['i']} Volume: ${simulator.trend_regime_orders['volume']:,.2f} PnL: ${simulator.trend_regime_orders['pnl']:,.2f}")
                 print(f"Limit Orders: {simulator.limit_orders['i']} Volume: ${simulator.limit_orders['volume']:,.2f} PnL: ${simulator.limit_orders['pnl']:,.2f}")
                 print(f"Fees: ${simulator.fees:,.2f}")
             if i < lookback_size:
@@ -2186,7 +2183,7 @@ def run_simulation(simulator: MarketMakingSimulator,
     pnl = simulator.position.get_pnl(float(historical_data['close'].iloc[-1]))
     simulator.balance = simulator.balance + pnl
     filepath = f"trading_performance_{int(time.time() * 1000)}.png"
-    simulator.plot_performance(filepath)
+    simulator.plot_performance(filepath, historical_data=historical_data)
     
     # Display breakout statistics
     # simulator.print_breakout_statistics()
@@ -2196,7 +2193,7 @@ def run_simulation(simulator: MarketMakingSimulator,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_173d.csv'
+    source_name = 'historical_1s_BTC_177d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     # df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -2214,7 +2211,7 @@ if __name__ == "__main__":
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=True,
+                                    lite_mode=False,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,
                                     last_executed_order=None) #last_executed_order)
@@ -2232,5 +2229,3 @@ if __name__ == "__main__":
     print(f"Sharpe Ratio: {results.sharpe_ratio:.3f}") 
     print(f"Stop Losses: {results.stop_losses['i']} Volume: ${results.stop_losses['volume']:,.2f} PnL: ${results.stop_losses['pnl']:,.2f}")
     print(f"Take Profits: {results.take_profits['i']} Volume: ${results.take_profits['volume']:,.2f} PnL: ${results.take_profits['pnl']:,.2f}")
-    print(f"PnL Limits: {results.pnl_limits['i']} Volume: ${results.pnl_limits['volume']:,.2f} PnL: ${results.pnl_limits['pnl']:,.2f}")
-    print(f"Trend Strength Exits: {results.trend_strength_exits['i']} Volume: ${results.trend_strength_exits['volume']:,.2f} PnL: ${results.trend_strength_exits['pnl']:,.2f}")

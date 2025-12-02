@@ -31,13 +31,6 @@ indicators_params = {
     'macd_signal': 80
 }
 
-class MarketRegime(Enum):
-    FLAT = "flat"
-    TRENDING_UP = "trending_up"
-    TRENDING_DOWN = "trending_down"
-    VOLATILE = "volatile"
-    BREAKOUT = "breakout"
-
 @dataclass
 class PredictionResult:
     # regime: MarketRegime
@@ -55,17 +48,6 @@ class PredictionResult:
     bb_upper_long: Optional[float] = None
     bb_lower_long: Optional[float] = None
     atr_long: Optional[float] = None
-
-@dataclass
-class PredictionEvaluation:
-    prediction: PredictionResult
-    actual_price_change: float  # Actual price change over the evaluation period
-    actual_volatility: float    # Actual volatility over the evaluation period
-    regime_accuracy: float      # 0-1, how well we predicted the regime
-    trend_accuracy: float       # 0-1, how well we predicted the trend direction
-    price_target_accuracy: float  # 0-1, how well our support/resistance levels held
-    overall_accuracy: float     # 0-1, weighted average of all accuracies
-    evaluation_period: int = 20  # Number of candles to look ahead for evaluation
 
 class OrderStatus:
     NEW = 'New'
@@ -131,8 +113,5 @@ class TradingResult:
     sharpe_ratio: float
     final_balance: float
     equity_curve: List[float]
-    regime_performance: Dict[MarketRegime, Dict[str, float]]
-    trend_strength_exits: Dict[str, float]
     stop_losses: Dict[str, float]
     take_profits: Dict[str, float]
-    pnl_limits: Dict[str, float]
