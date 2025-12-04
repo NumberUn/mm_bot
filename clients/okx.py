@@ -18,7 +18,6 @@ from database import Database
 import traceback
 from core.enums import OrderType, Candle, OrderStatus, Order, timeframes
 from fetch_historical_data import DataFetcher
-from market_extremes_calculator import MarketExtremesCalculator
 import pandas as pd
 import numpy as np
 
@@ -87,12 +86,7 @@ class OKXClient:
         #     self.print(f"Candles: {len(self.candles)}")
 
         self.data_fetcher = DataFetcher(self, self.symbol, 0)
-        # extremes_calc = MarketExtremesCalculator(self)
-        # self.prediction_module = PredictionModule(self.candles, extremes_calculator=extremes_calc)
-        # self.print(f"Prediction module initialized")
-        # self.last_prediction = self.prediction_module.predict(self.candles[-1])
         self.rate_limit = 0
-            # self.print(f"{self.unpack_prediction(self.last_prediction)}")
         self.print(f"OKXClient initialization completed")
 
     def unpack_prediction(self, prediction):
@@ -1075,7 +1069,7 @@ class OKXClient:
             orders = response['data']
         else:
             self.print(f"error get all orders: {response['msg']}")
-            return []
+            return dict()
         reformated_orders = dict()
         for order in orders:
             reformated_orders.update({order['ordId']: self.reformat_order(order)})

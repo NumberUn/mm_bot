@@ -17,7 +17,6 @@ settings = config['SETTINGS']
 
 class PredictionModule:
  
-    
     def __init__(self, candles, tests: bool = False, extremes_calculator=None):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.debug = False
@@ -46,6 +45,10 @@ class PredictionModule:
         self.tests = tests
         # self.print(f"PREDICTION MODULE: indicators_params: {self.indicators_params}")
         self.native_module = None
+        self.extremes_calculator = extremes_calculator
+        self.candles_df = self.get_start_candles_dataframe(candles, tests)
+        if self.extremes_calculator:
+            self._initialize_extremes()
         if not tests:
             self.native_module = NativePredictionModule(
                 candles=candles,
@@ -54,7 +57,6 @@ class PredictionModule:
             )
             self.print("Native prediction module initialized")
         # self.print(f"PREDICTION MODULE: indicators_params after multiplier: {self.indicators_params}")
-        self.candles_df = self.get_start_candles_dataframe(candles)
         self.last_prediction = None
         self.prediction_history = []
         self.evaluation_history = []  # Store evaluation results
@@ -67,9 +69,9 @@ class PredictionModule:
         # Single timeframe configuration - 3min candles only
         
         # Market extremes for proper normalization
-        self.extremes_calculator = extremes_calculator
-        if self.extremes_calculator:
-            self._initialize_extremes(self.timeframe)
+        if not self.tests:
+            self.candles_df = self.candles_df[-self.lookback_size:]
+        
         self.last_index = None
         # Default indicator weights (can be optimized)
         self.indicator_weights = {
@@ -98,13 +100,15 @@ class PredictionModule:
         line_number = inspect.getframeinfo(caller_frame).lineno
         print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
 
-    def get_start_candles_dataframe(self, candles) -> pd.DataFrame:
+    def get_start_candles_dataframe(self, candles, tests: bool = False) -> pd.DataFrame:
         """Get candles and convert to pandas DataFrame with technical indicators"""
         if self.debug:
             self.print(f"get_start_candles_dataframe: received {len(candles)} candles")
         
         if isinstance(candles, pd.DataFrame):
             df = candles
+            if tests:
+                return df
         else:
             data = []
             for candle in candles:
@@ -282,10 +286,9 @@ class PredictionModule:
         # self.print(self.candles_df_compare.tail(3).to_string()))
         # df = df.bfill()
         df = df.dropna()
-        df = df[-self.lookback_size:]
         # self.print("Last 3 rows after cutting:")
         # self.print(df.tail(3).to_string())
-        self.print(f"All indicators added to dataframe and cut to {self.lookback_size} candles")
+        self.print(f"All indicators added to dataframe")
         return df
     
     def _update_indicators_for_last_row(self):
@@ -488,33 +491,38 @@ class PredictionModule:
         for column, value in indicators.items():
             df.at[last_idx, column] = value
     
-    def _initialize_extremes(self, timeframe: int):
+    def _initialize_extremes(self):
         """Initialize market extremes for normalization"""
-        try:
-            # Try to load existing extremes and validate their quality
-            if self.extremes_calculator.load_extremes_from_file(timeframe=timeframes[timeframe]):
-                self.print("Loaded existing valid market extremes from file")
-                return
+        # Check if extremes are already set (e.g., passed from parent process)
+        if self.extremes_calculator.extremes:
+            self.print(f"Loaded existing extremes from calculator ({len(self.extremes_calculator.extremes)} groups)")
+            return
             
-            # If no valid existing extremes, calculate new ones
-            self.print("No valid extremes found. Calculating fresh market extremes (this may take a moment)...")
-            self.print("Requirements: >1 year data span, <1 week old data")
+        # try:
+        #     # Try to load existing extremes and validate their quality
+        #     if self.extremes_calculator.load_extremes_from_file(timeframe=timeframes[timeframe]):
+        #         self.print("Loaded existing valid market extremes from file")
+        #         return
             
-            extremes = self.extremes_calculator.fetch_and_calculate_extremes(self.coin, timeframes[timeframe])
+        #     # If no valid existing extremes, calculate new ones
+        #     self.print("No valid extremes found. Calculating fresh market extremes (this may take a moment)...")
+        #     self.print("Requirements: >1 year data span, <1 week old data")
             
-            if extremes:
-                self.print("Market extremes calculated successfully")
-                # Save for future use
-                self.extremes_calculator.save_extremes_to_file(timeframe=timeframes[timeframe])
-            else:
-                self.print("WARNING: Could not calculate market extremes. Using raw values.")
-                self.extremes_calculator = None
+        extremes = self.extremes_calculator.fetch_and_calculate_extremes(self.candles_df)
+            
+        #     if extremes:
+        #         self.print("Market extremes calculated successfully")
+        #         # Save for future use
+        #         self.extremes_calculator.save_extremes_to_file(timeframe=timeframes[timeframe])
+        #     else:
+        #         self.print("WARNING: Could not calculate market extremes. Using raw values.")
+        #         self.extremes_calculator = None
                 
-        except Exception as e:
-            traceback.print_exc()
-            self.print(f"ERROR: Failed to initialize market extremes: {e}")
-            self.print("Continuing without normalization...")
-            self.extremes_calculator = None
+        # except Exception as e:
+        #     traceback.print_exc()
+        #     self.print(f"ERROR: Failed to initialize market extremes: {e}")
+        #     self.print("Continuing without normalization...")
+        #     self.extremes_calculator = None
 
     def extend_dataframe_with_candle(self, new_candle: Candle) -> pd.DataFrame:
         """Extend the DataFrame with a new candle and calculate indicators efficiently"""

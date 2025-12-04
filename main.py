@@ -709,9 +709,6 @@ class MMBot:
             self.print("ERROR: Failed to load/create historical data!")
             return pd.DataFrame()
         
-        # Load candles for client
-        # self.historical_candles = self.load_candles_from_csv(historical_df)
-        # self.print(f"Loaded {len(self.historical_candles)} candles from CSV")
         return self.historical_df
     
     def update_missing_indicators_incrementally(self, last_candle_ts: pd.Timestamp):
@@ -756,56 +753,10 @@ class MMBot:
             candles=self.historical_df,
             extremes_calculator=extremes_calc
         )
-        
         # Update with missed candles - fetch from the last candle timestamp to now
         last_candle_ts = self.prediction_module.native_module.candles_df.index[-1]
-        # added_count = 0
-        # # Use loc to slice by timestamp (not iloc which requires integer positions)
-        # # Since last_candle_ts is already the last timestamp, this will process from that point onwards
-        # for idx, row in self.historical_df.loc[last_candle_ts:].iterrows():
-        #     if added_count != 0:
-        #         candle = Candle([
-        #             int(idx.timestamp() * 1000),
-        #             float(row['open']),
-        #             float(row['high']),
-        #             float(row['low']),
-        #             float(row['close']),
-        #             float(row['volume']),
-        #             float(row['volume_coin']),
-        #             float(row['volume_usd'])
-        #         ])
-        #         self.prediction_module.predict(candle)
-        #     added_count += 1
         self.update_missing_indicators_incrementally(last_candle_ts)
         self.ready = True
-        # self.print(f"Added {len(self.client.candles)} candles to prediction module")
-        
-        # now = pd.Timestamp.now(tz='UTC').tz_localize(None)
-        # Fetch missing candles FROM THE GAP START (last_candle_ts) to now
-        # gap_seconds = (now - last_candle_ts).total_seconds()
-        # if gap_seconds != 1:
-        #     # Calculate days to fetch - from last_candle_ts to now
-        #         # get_candles fetches the most recent N days, so we fetch enough to cover the gap
-        #     new_candles = []
-        #     while not new_candles:
-        #         try:
-        #             after = int((time.time() - gap_seconds) * 1000)
-        #             self.print(f"Fetching candles from {after} to fill gap {gap_seconds} seconds")
-        #             new_candles = self.client._candles_request([], '1s', after)
-        #         except Exception as e:
-        #             time.sleep(0.05)
-        #             continue
-        #     # Filter and add only candles AFTER last_candle_ts
-        #     added_count = 0
-        #     for c in new_candles:
-        #         # Handle timestamp that might be in milliseconds (int, float, or string
-        #         c_ts = self._convert_candle_timestamp(c)
-        #         if c_ts > last_candle_ts:
-        #             self.prediction_module.native_module.extend_dataframe_with_candle(c)
-        #             # self.client.candles.append(c)
-        #             # Also append to CSV
-        #             self.append_candle_to_csv(c)
-        #             added_count += 1
 
     def run_modules(self):
         self.print(f"Running modules. {len(self.client.candles)=}")

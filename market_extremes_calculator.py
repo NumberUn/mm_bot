@@ -4,12 +4,12 @@ from typing import Dict, List
 import configparser
 import sys
 from core.enums import Candle, timeframes
-import datetime
 import inspect
 import traceback
 import json
 import os
-from datetime import timedelta
+from datetime import datetime, timedelta
+
 from core.enums import timeframe_weights, indicators_params 
 
 config = configparser.ConfigParser()
@@ -21,7 +21,7 @@ class MarketExtremesCalculator:
     Calculates long-term market extremes for proper indicator normalization.
     Fetches 1 year of historical data and calculates percentiles for all indicators.
     """
-    data_timespan = {'1s': 160,
+    data_timespan = {'1s': 14,
                     '1m': 365,
                     '3m': 365,
                     '5m': 365,
@@ -59,102 +59,98 @@ class MarketExtremesCalculator:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        print(str(datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
 
-    def fetch_and_calculate_extremes(self, symbol: str = "BTC", timeframe: str = "3m") -> Dict:
+    def fetch_and_calculate_extremes(self, dataframe: pd.DataFrame = pd.DataFrame()) -> Dict:
         """
         Fetch 1 year of historical data and calculate extremes for all indicators
         """
-        import os
-        import pandas as pd
+        # # Check if historical data file already exists
+        # filename = f"historical_{timeframe}_{symbol}_{self.lookback_days}d.csv"
         
-        # Check if historical data file already exists
-        filename = f"historical_{timeframe}_{symbol}_{self.lookback_days}d.csv"
-        
-        if os.path.exists(filename):
-            # Check file size first (empty or very small files indicate corruption)
-            file_size = os.path.getsize(filename)
-            self.print(f"Found existing historical data file: {filename} ({file_size/1024/1024:.1f} MB)")
+        # if os.path.exists(filename):
+        #     # Check file size first (empty or very small files indicate corruption)
+        #     file_size = os.path.getsize(filename)
+        #     self.print(f"Found existing historical data file: {filename} ({file_size/1024/1024:.1f} MB)")
             
-            if file_size < 1024:  # Less than 1KB indicates empty/corrupt file
-                self.print(f"File is too small ({file_size} bytes), likely corrupt. Fetching fresh data...")
-                df = self._fetch_fresh_data(symbol)
-            else:
-                try:
-                    # Load from CSV file
-                    df = pd.read_csv(filename)
+        #     if file_size < 1024:  # Less than 1KB indicates empty/corrupt file
+        #         self.print(f"File is too small ({file_size} bytes), likely corrupt. Fetching fresh data...")
+        #         df = self._fetch_fresh_data(symbol)
+        #     else:
+        #         try:
+        #             # Load from CSV file
+        #             df = pd.read_csv(filename)
                     
-                    # Validate data quality before proceeding
-                    if len(df) == 0:
-                        raise ValueError("CSV file is empty")
+        #             # Validate data quality before proceeding
+        #             if len(df) == 0:
+        #                 raise ValueError("CSV file is empty")
                     
-                    if 'timestamp' not in df.columns:
-                        raise ValueError("CSV file missing timestamp column")
+        #             if 'timestamp' not in df.columns:
+        #                 raise ValueError("CSV file missing timestamp column")
                     
-                    df['timestamp'] = pd.to_datetime(df['timestamp'])
-                    df.set_index('timestamp', inplace=True)
-                    df = df.sort_index()  # Ensure oldest-first order
+        #             df['timestamp'] = pd.to_datetime(df['timestamp'])
+        #             df.set_index('timestamp', inplace=True)
+        #             df = df.sort_index()  # Ensure oldest-first order
                     
-                    self.print(f"Loaded {len(df)} candles from {filename}")
-                    self.print(f"Date range: {df.index[0]} to {df.index[-1]}")
+        #             self.print(f"Loaded {len(df)} candles from {filename}")
+        #             self.print(f"Date range: {df.index[0]} to {df.index[-1]}")
                     
-                    # Validate we have enough data (at least 300 days worth)
-                    data_span_days = (df.index[-1] - df.index[0]).days
-                    if data_span_days < self.lookback_days:
-                        raise ValueError(f"Insufficient data span: {data_span_days} days (need at least 300)")
+        #             # Validate we have enough data (at least 300 days worth)
+        #             data_span_days = (df.index[-1] - df.index[0]).days
+        #             if data_span_days < self.lookback_days:
+        #                 raise ValueError(f"Insufficient data span: {data_span_days} days (need at least 300)")
                     
-                    # Check if data is fresh (last candle should be within 2 weeks)
-                    from datetime import datetime, timedelta
-                    last_candle_time = df.index[-1]
-                    lookback = datetime.now() - timedelta(days=30)
+        #             # Check if data is fresh (last candle should be within 2 weeks)
+        #             last_candle_time = df.index[-1]
+        #             lookback = datetime.now() - timedelta(days=30)
                     
-                    if last_candle_time.replace(tzinfo=None) < lookback:
-                        self.print(f"Data is stale (last candle: {last_candle_time}). Fetching fresh data...")
-                        df = self._fetch_fresh_data(symbol)
-                    else:
-                        self.print(f"Data is fresh (last candle: {last_candle_time})")
-                        self.print(f"Data validation passed: {len(df)} candles, {data_span_days} days span")
-                        
-                except Exception as e:
-                    traceback.print_exc()
-                    self.print(f"Error loading or validating {filename}: {e}")
-                    self.print("Falling back to fetching fresh data...")
-                    df = self._fetch_fresh_data(symbol)
+        #             # if last_candle_time.replace(tzinfo=None) < lookback:
+        #             #     self.print(f"Data is stale (last candle: {last_candle_time}). Fetching fresh data...")
+        #             #     df = self._fetch_fresh_data(symbol)
+        #             # else:
+        #                 # self.print(f"Data is fresh (last candle: {last_candle_time})")
+        #                 # self.print(f"Data validation passed: {len(df)} candles, {data_span_days} days span")
+        #                 #TODO: Uncomment this when we have a way to refresh the data
+        #         except Exception as e:
+        #             traceback.print_exc()
+        #             self.print(f"Error loading or validating {filename}: {e}")
+        #             self.print("Falling back to fetching fresh data...")
+        #             df = self._fetch_fresh_data(symbol)
                 
 
-        else:
-            self.print(f"No existing data file found. Fetching fresh data for {symbol}...")
-            df = self._fetch_fresh_data(symbol)
-        
-        if df is None or len(df) < 1000:
-            self.print("ERROR: Insufficient historical data")
-            return {}
-        
-        # Store metadata about the data for validation
-        self.data_start_date = df.index[0].isoformat()
-        self.data_end_date = df.index[-1].isoformat()
-        self.data_timespan_days = (df.index[-1] - df.index[0]).days
-        
-        self.print(f"Data metadata: {self.data_timespan_days} days span, from {self.data_start_date} to {self.data_end_date}")
-        
-        # Optional downsampling for 1s timeframe to speed up extremes calculation
-        # Use stride from config if provided
-        # if self.timeframe == 0:
-        #     try:
-        #         stride = int(settings.get('EXTREMES_STRIDE', 10))
-        #     except Exception:
-        #         stride = 10
-        #     df_work = df.iloc[::stride].copy()
         # else:
-        df_work = df
+        #     self.print(f"No existing data file found. Fetching fresh data for {symbol}...")
+        #     df = self._fetch_fresh_data(symbol)
+        
+        # if df is None or len(df) < 1000:
+        #     self.print("ERROR: Insufficient historical data")
+        #     return {}
+        
+        # # Store metadata about the data for validation
+        # self.data_start_date = df.index[0].isoformat()
+        # self.data_end_date = df.index[-1].isoformat()
+        # self.data_timespan_days = (df.index[-1] - df.index[0]).days
+        
+        # self.print(f"Data metadata: {self.data_timespan_days} days span, from {self.data_start_date} to {self.data_end_date}")
+        
+        # # Optional downsampling for 1s timeframe to speed up extremes calculation
+        # # Use stride from config if provided
+        # # if self.timeframe == 0:
+        # #     try:
+        # #         stride = int(settings.get('EXTREMES_STRIDE', 10))
+        # #     except Exception:
+        # #         stride = 10
+        # #     df_work = df.iloc[::stride].copy()
+        # # else:
+        # df_work = df
 
-        # Downcast numeric columns to float32 to reduce memory and improve speed
-        for col in ['open', 'high', 'low', 'close', 'volume', 'volume_coin', 'volume_usd']:
-            if col in df_work.columns:
-                try:
-                    df_work[col] = df_work[col].astype('float32')
-                except Exception:
-                    pass
+        # # Downcast numeric columns to float32 to reduce memory and improve speed
+        # for col in ['open', 'high', 'low', 'close', 'volume', 'volume_coin', 'volume_usd']:
+        #     if col in df_work.columns:
+        #         try:
+        #             df_work[col] = df_work[col].astype('float32')
+        #         except Exception:
+        #             pass
 
         # Adjust indicator windows if 1s timeframe with stride to keep time horizons consistent
         original_params = dict(self.indicators_params)
@@ -173,11 +169,14 @@ class MarketExtremesCalculator:
         #     }
 
         # Add technical indicators on the working frame
-        self._add_technical_indicators(df_work)
-        self.print(f"Added technical indicators")
-        
+        # self._add_technical_indicators(df_work)
+        # self.print(f"Added technical indicators")
+        sec_needed = self.data_timespan[timeframes[self.timeframe]] * 86400
+        if len(dataframe) < sec_needed:
+            self.print(f"Not enough data to calculate extremes. Need {sec_needed} seconds, got {len(dataframe)}")
+            return None
         # Calculate extremes for all indicators
-        extremes = self._calculate_all_extremes(df_work)
+        extremes = self._calculate_all_extremes(dataframe)
         self.print(f"Calculated extremes for {len(extremes)} indicator groups")
         
         self.extremes = extremes
@@ -324,7 +323,7 @@ class MarketExtremesCalculator:
         df = pd.DataFrame(data)
         
         # Handle timestamp conversion
-        if isinstance(df['timestamp'].iloc[0], (pd.Timestamp, datetime.datetime)):
+        if isinstance(df['timestamp'].iloc[0], (pd.Timestamp, datetime)):
             df['timestamp'] = pd.to_datetime(df['timestamp'])
         else:
             df['timestamp'] = pd.to_datetime(pd.to_numeric(df['timestamp']), unit='ms')
@@ -498,9 +497,9 @@ class MarketExtremesCalculator:
         }
         
         # 7. Price vs SMA Extremes
-        price_vs_sma_short = ((valid_df['close'] - valid_df['sma_short']) / valid_df['sma_short']).fillna(0)
-        price_vs_sma_medium = ((valid_df['close'] - valid_df['sma_medium']) / valid_df['sma_medium']).fillna(0)
-        price_vs_sma_long = ((valid_df['close'] - valid_df['sma_long']) / valid_df['sma_long']).fillna(0)
+        # price_vs_sma_short = ((valid_df['close'] - valid_df['sma_short']) / valid_df['sma_short']).fillna(0)
+        # price_vs_sma_medium = ((valid_df['close'] - valid_df['sma_medium']) / valid_df['sma_medium']).fillna(0)
+        # price_vs_sma_long = ((valid_df['close'] - valid_df['sma_long']) / valid_df['sma_long']).fillna(0)
         
         extremes['price_vs_sma'] = self._calculate_indicator_extremes(valid_df, [
             'sma_short', 'sma_medium', 'sma_long'
@@ -703,7 +702,7 @@ class MarketExtremesCalculator:
         # Add metadata about the data used for extremes calculation
         extremes_with_metadata = {
             'metadata': {
-                'calculation_date': datetime.datetime.now().isoformat(),
+                'calculation_date': datetime.now().isoformat(),
                 'data_start_date': getattr(self, 'data_start_date', None),
                 'data_end_date': getattr(self, 'data_end_date', None),
                 'data_timespan_days': getattr(self, 'data_timespan_days', None),
@@ -739,20 +738,20 @@ class MarketExtremesCalculator:
                     return False
                 
                 # Validate data recency (last record must be < 1 week old)
-                data_end_date_str = metadata.get('data_end_date')
-                if data_end_date_str:
-                    try:
-                        data_end_date = datetime.datetime.fromisoformat(data_end_date_str.replace('Z', '+00:00'))
-                        days_old = (datetime.datetime.now() - data_end_date.replace(tzinfo=None)).days
-                        if days_old > 30:
-                            self.print(f"WARNING: Extremes data is {days_old} days old (last record: {data_end_date_str})")
-                            return False
-                    except (ValueError, TypeError) as e:
-                        self.print(f"WARNING: Could not parse data end date: {e}")
-                        return False
-                
+                # data_end_date_str = metadata.get('data_end_date')
+                # if data_end_date_str:
+                    # try:
+                    #     data_end_date = datetime.fromisoformat(data_end_date_str.replace('Z', '+00:00'))
+                    #     days_old = (datetime.now() - data_end_date.replace(tzinfo=None)).days
+                    #     if days_old > 30:
+                    #         self.print(f"WARNING: Extremes data is {days_old} days old (last record: {data_end_date_str})")
+                    #         return False
+                    # except (ValueError, TypeError) as e:
+                    #     self.print(f"WARNING: Could not parse data end date: {e}")
+                    #     return False
+                #TODO: Uncomment this when we have a way to refresh the data
                 self.extremes = extremes_data
-                self.print(f"Valid extremes loaded: {data_timespan_days} days span, {days_old} days old")
+                # self.print(f"Valid extremes loaded: {data_timespan_days} days span, {days_old} days old")
                 
             else:
                 # Old format - assume invalid since we can't verify timespan/recency

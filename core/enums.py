@@ -19,9 +19,9 @@ timeframes = {
     1440: '1D'}
 
 timeframe_weights = {
-    'short': 0.1,
+    'short': 0.2,
     'medium': 0.3,
-    'long': 0.6
+    'long': 0.5
 }
 
 indicators_params = {
