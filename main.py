@@ -777,7 +777,6 @@ class MMBot:
             start_balance=self.client.get_balance(),
             exchange_fee_maker=self.client.fee_maker,
             exchange_fee_taker=self.client.fee_taker,
-            candles=self.client.candles,
             start_position=self.client.get_position(),
             start_pos_price=self.client.position.get('entry_price', 0),
             lite_mode=False,
