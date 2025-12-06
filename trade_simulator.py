@@ -343,6 +343,7 @@ class MarketMakingSimulator:
         self.current_drawdown = 0.0
         self.risk_widen = 1.0
         self.take_profit = float(settings['TAKE_PROFIT'])
+        self.cut_profit = float(settings['CUT_PROFIT']) * float(settings['LEVERAGE'])
         self.stop_loss = float(settings['STOP_LOSS'])
         self.take_profit_enabled = True if settings['ENABLE_TAKE_PROFIT'] == "1" else False
         self.volume = 0
@@ -583,6 +584,9 @@ class MarketMakingSimulator:
         if self.position.is_flat():
             return
         avg_entry_price = self.position.avg_entry_price
+        current_pnl = self.position.get_pnl(current_price)
+        if current_pnl / self.balance >= self.cut_profit:
+            self._close_position(self.position, current_price, current_time, "cut profit", candle_index, live_mode)
         if self.position.is_long():
             stop_loss_price = (1 - self.stop_loss) * avg_entry_price
             take_profit_price = (1 + self.take_profit) * avg_entry_price
@@ -806,7 +810,7 @@ class MarketMakingSimulator:
             self.stop_losses['volume'] += trade_value
             self.stop_losses['pnl'] += pnl
             self.stop_losses['i'] += 1
-        elif reason == "take profit":
+        elif reason in ["take profit", "cut profit"]:
             self.take_profits['volume'] += trade_value
             self.take_profits['pnl'] += pnl
             self.take_profits['i'] += 1
@@ -2196,7 +2200,7 @@ def run_simulation(simulator: MarketMakingSimulator,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_batch_1s.csv'
+    source_name = 'precomputed_candles.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     # df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
