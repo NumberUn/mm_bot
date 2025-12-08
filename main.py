@@ -125,7 +125,9 @@ class MMBot:
             # Keep only the most recent rows (last 14 days)
             df = df.iloc[-max_rows:]
             # Rewrite the file with only the recent data
-            df.to_csv(csv_path, index=True)
+            # df.to_csv(csv_path, index=True)
+            with open(csv_path, 'w') as file:
+                file.write(df.to_csv(index=True))
             self.print(f"Reset CSV file: kept only last {len(df)} rows (14 days)")
         return df
     
@@ -173,8 +175,10 @@ class MMBot:
             combined_df = combined_df.iloc[-max_candles:]
         
         # Save
-        with open(csv_path, 'w') as file:
-            file.write(combined_df.to_csv(index=True))
+        # Check if file exists to determine if we need headers
+        file_exists = os.path.exists(csv_path)
+        with open(csv_path, 'a') as file:
+            file.write(new_df.to_csv(index=True, header=not file_exists))
         # combined_df.to_csv(csv_path, index=True)
         return combined_df
 
@@ -376,8 +380,10 @@ class MMBot:
                 combined_df = combined_df.sort_index()
             else:
                 combined_df = df_new
-            with open(csv_path, 'w') as file:
-                file.write(combined_df.to_csv(index=True))
+            # Check if file exists to determine if we need headers
+            file_exists = os.path.exists(csv_path)
+            with open(csv_path, 'a') as file:
+                file.write(df_new.to_csv(index=True, header=not file_exists))
                 self.print(f"Saved {len(combined_df)} candles to CSV")
             return combined_df
     
@@ -480,6 +486,8 @@ class MMBot:
                 self.print(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
                 return
         # Use file locking to prevent race conditions
+        # Check if file exists to determine if we need headers
+        file_exists = os.path.exists(csv_path)
         with open(csv_path, 'a') as file:
             new_row = pd.DataFrame({
                 'open': [float(candle.open)],
@@ -492,7 +500,7 @@ class MMBot:
             }, index=[candle_ts])
             
             # Fast append - no full file read needed
-            new_row.to_csv(csv_path, mode='a', header=False)
+            file.write(new_row.to_csv(index=True, header=not file_exists))
     
     
     def fill_csv_gaps(self, gaps: list[tuple[pd.Timestamp, pd.Timestamp]]) -> tuple[bool, list]:
