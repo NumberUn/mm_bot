@@ -1061,6 +1061,7 @@ class MMBot:
                     bid_orders[0].size = self.client.fit_size(bid_orders[0].size - pos_difference)
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
+            self.print(f"length of orders: {len(bid_orders)} {len(ask_orders)}")
             await self.manage_orders()
         elif not bid_orders and not ask_orders:
             if self.min_size_treshold > abs(self.client.get_position()):
@@ -1491,9 +1492,9 @@ class MMBot:
                 except:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
-            # self.print(f"Got response {request_id}")
+            self.print(f"Got response {request_id}")
             response_change.extend(data)
-        # print()
+        print()
             # self.print(f"Response change: {data}")
         self.update_new_orders(response_change, context='change')
 
