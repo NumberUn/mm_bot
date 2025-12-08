@@ -1714,6 +1714,9 @@ def compute_predictions(to_compute: list[int],
         lookback_size = 86400 * 14
         slice_data_start_ts = slice_start_ts - pd.Timedelta(seconds=lookback_size)
         slice_data_end_ts = slice_end_ts
+        if slice_data_end_ts - slice_data_start_ts < pd.Timedelta(seconds=lookback_size):
+            fix_start = lookback_size + 86400
+            slice_data_start_ts = historical_data.index[-fix_start]
         
         # Slice historical_data to get only the relevant portion
         mask = (historical_data.index >= slice_data_start_ts) & (historical_data.index <= slice_data_end_ts)
