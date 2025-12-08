@@ -1433,7 +1433,8 @@ class MMBot:
         # for o in self.bid_orders:
         #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
         # self.print(f"Updated order web:")
-        for o in self.bid_orders + self.ask_orders:
+        orders_to_check = self.bid_orders[:10] + self.ask_orders[:10] if not self.trend_regime else self.bid_orders + self.ask_orders
+        for o in orders_to_check:
             if not o.placed and not o.is_algo_order:
                 self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_side, 'client_id': o.client_id, 'reduceOnly': False}))
                 o.placed = True
