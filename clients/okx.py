@@ -970,7 +970,7 @@ class OKXClient:
             try:
                 await ws.ping()
                 if self.bot and queue != None:
-                    await self.check_ghost_orders(ws, queue, loop)
+                    await self.check_ghost_orders(queue, loop)
             except:
                 if ws == self.orders_ws:
                     self.restart_ws = True
