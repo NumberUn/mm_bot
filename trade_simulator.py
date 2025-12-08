@@ -1726,6 +1726,34 @@ def compute_predictions(to_compute: list[int],
         slice_data = historical_data[mask].copy()
         # timestamp is already the index from historical_data
         slice_data = slice_data.sort_index()
+        slice_data = slice_data.dropna().drop_duplicates(keep='last')
+        
+        # Calculate minimum rows needed for extremes calculation (14 days for 1s timeframe)
+        # extremes calculator needs: data_timespan['1s'] * 86400 = 14 * 86400 = 1,209,600 rows
+        
+        # Ensure we have enough data for extremes calculation
+        if len(slice_data) < lookback_size:
+            # Extend data window backwards from slice_end_ts to get enough historical data
+            # We need at least min_rows_for_extremes rows ending at slice_end_ts
+            extended_start_ts = slice_end_ts - pd.Timedelta(seconds=lookback_size)
+            
+            # Find the index in historical_data that corresponds to extended_start_ts
+            # Use the earliest available data if extended_start_ts is before historical_data start
+            if extended_start_ts < historical_data.index[0]:
+                extended_start_ts = historical_data.index[0]
+                print(f"  Extended start is before historical_data start, using earliest available: {extended_start_ts}")
+            
+            # Create extended mask from extended_start_ts to slice_end_ts
+            extended_mask = (historical_data.index >= extended_start_ts) & (historical_data.index <= slice_end_ts)
+            slice_data = historical_data[extended_mask].copy()
+            slice_data = slice_data.sort_index()
+            slice_data = slice_data.dropna().drop_duplicates(keep='last')
+            
+            if len(slice_data) < lookback_size:
+                print(f"  WARNING: Still not enough data after extension. Need {lookback_size} rows, have {len(slice_data)}")
+            else:
+                print(f"  Extended data window: {len(slice_data)} rows from {slice_data.index[0]} to {slice_data.index[-1]} for extremes calculation")
+        
         slice_data_computed = prediction_module._add_technical_indicators(slice_data)
         extremes = prediction_module.extremes_calculator.fetch_and_calculate_extremes(slice_data_computed)
         # Keep enough data for lookback: slice_size (to compute) + lookback_size (for history)
@@ -2226,7 +2254,7 @@ def run_simulation(simulator: MarketMakingSimulator,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_366d.csv'
+    source_name = 'historical_1s_BTC_372d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     # df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -2244,7 +2272,7 @@ if __name__ == "__main__":
     results = simulate_market_making(df, 
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=True,
+                                    lite_mode=False,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,
                                     last_executed_order=None) #last_executed_order)
