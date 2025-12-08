@@ -943,7 +943,10 @@ class OKXClient:
     
     @try_exc_async
     async def check_ghost_orders(self, ws, queue_response, loop):
-        valid_orders = [str(o.client_id) for o in self.bot.bid_orders + self.bot.ask_orders]
+        if self.bot.trend_regime:
+            valid_orders = [str(o.client_id) for o in self.bot.bid_orders + self.bot.ask_orders]
+        else:
+            valid_orders = [str(o.client_id) for o in self.bot.bid_orders[:10] + self.bot.ask_orders[:10]]
         all_orders = await self._get_all_orders_async()
         ghost_orders = []
         for order_id, order in all_orders.items():

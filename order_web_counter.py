@@ -25,8 +25,7 @@ class OrderWebCounter:
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.prediction_module = prediction_module
             # Base parameters
-        self.base_maker_fee = 0.0002
-        self.base_taker_fee = 0.0005
+        self.base_fee = float(settings['BASE_FEE'])
         self.client = client
         self.exchange_fee_maker = maker_fee
         self.exchange_fee_taker = taker_fee
@@ -110,11 +109,11 @@ class OrderWebCounter:
         atr_relative = self.current_atr / current_price if self.current_atr > 0 else 0.001
 
         # Indicator-driven mode (no regimes)
-        base_spread = max(self.base_maker_fee * self.base_multiplier, atr_relative * self.atr_multiplier)
-        profit_spread = self.base_maker_fee * self.profit_multiplier 
+        base_spread = max(self.base_fee * self.base_multiplier, atr_relative * self.atr_multiplier)
+        profit_spread = self.base_fee * self.profit_multiplier 
         vol_boost = self.volatility_boost * min(4, volatility_score)
-        base_spread = max(self.min_base_spread * self.base_maker_fee, base_spread * vol_boost)
-        profit_spread = max(self.min_profit_spread * self.base_maker_fee, profit_spread * vol_boost)
+        base_spread = max(self.min_base_spread * self.base_fee, base_spread * vol_boost)
+        profit_spread = max(self.min_profit_spread * self.base_fee, profit_spread * vol_boost)
         bid_spread = base_spread
         ask_spread = base_spread
 
@@ -545,14 +544,14 @@ class OrderWebCounter:
             self.first_ask_price = current_price * (1 + params['ask_spread'] / 2)
             self.similar_counts = 0
         self.similar_counts += 1
-        if self.first_bid_price >= current_price * (1 - self.base_maker_fee):
+        if self.first_bid_price >= current_price * (1 - self.base_fee):
             if len(bid_orders) > 0 and len(ask_orders) > 0:
                 return bid_orders, ask_orders, False
-            # self.first_bid_price = current_price * (1 - self.base_maker_fee)
-        if self.first_ask_price <= current_price * (1 + self.base_maker_fee):
+            # self.first_bid_price = current_price * (1 - self.base_fee)
+        if self.first_ask_price <= current_price * (1 + self.base_fee):
             if len(bid_orders) > 0 and len(ask_orders) > 0:
                 return bid_orders, ask_orders, False
-            # self.first_ask_price = current_price * (1 + self.base_maker_fee)
+            # self.first_ask_price = current_price * (1 + self.base_fee)
         new_bid_orders = []
         new_ask_orders = []
         tot_size = abs(position)

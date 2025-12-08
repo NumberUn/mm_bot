@@ -989,9 +989,32 @@ class MarketMakingSimulator:
         avg_win = np.mean([r for r in non_zero_returns if r > 0]) if winning_trades > 0 else 0
         avg_loss = np.mean([r for r in non_zero_returns if r < 0]) if losing_trades > 0 else 0
         
+        # Extract start and end dates from historical_data if available
+        start_date_str = "N/A"
+        end_date_str = "N/A"
+        if historical_data is not None and len(historical_data) > 0:
+            try:
+                # Get first and last index (should be datetime)
+                start_date = historical_data.index[0]
+                end_date = historical_data.index[-1]
+                # Format dates nicely
+                if hasattr(start_date, 'strftime'):
+                    start_date_str = start_date.strftime('%Y-%m-%d %H:%M:%S')
+                else:
+                    start_date_str = str(start_date)
+                if hasattr(end_date, 'strftime'):
+                    end_date_str = end_date.strftime('%Y-%m-%d %H:%M:%S')
+                else:
+                    end_date_str = str(end_date)
+            except Exception:
+                pass  # Keep default "N/A" if extraction fails
+        
         # Create text summary
         summary_text = f"""
         PERFORMANCE SUMMARY
+        
+        Start Date: {start_date_str}
+        End Date: {end_date_str}
         
         Starting Balance: ${self.start_balance:,.2f}
         Final Balance: ${self.balance:,.2f}
