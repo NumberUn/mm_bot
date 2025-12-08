@@ -1094,8 +1094,6 @@ class OKXClient:
                     expect_price = sent_data['price']
                     reason = sent_data['reason']
                     ping = result['timestamp_ms'] - sent_data['timestamp']
-                    self.position['amount'] += result['factual_amount_coin'] if result['side'] == 'buy' else -result['factual_amount_coin']
-                    self.position['amount_usd'] += result['factual_amount_usd'] if result['side'] == 'buy' else -result['factual_amount_usd']
                     if expect_price == 0 or expect_price is None:
                         self.print(f"expect price is 0 for order {result['client_id']}")
                         # self.print(f"{self.bot.sent_orders_exp_px=}")
