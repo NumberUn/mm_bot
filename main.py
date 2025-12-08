@@ -1562,12 +1562,14 @@ class MMBot:
 
     def new_orders_check_up(self):
         # num_not_placed = 0
-        for o in self.bid_orders:
+        bid_orders_to_check = self.bid_orders[:10] if not self.trend_regime else self.bid_orders
+        ask_orders_to_check = self.ask_orders[:10] if not self.trend_regime else self.ask_orders
+        for o in bid_orders_to_check:
             if not o.placed and not o.is_algo_order:
                 # num_not_placed += 1
                 self.bid_orders.remove(o)
                 self.print(f"Order {o.order_side} {o.price} {o.size} not placed")
-        for o in self.ask_orders:
+        for o in ask_orders_to_check:
             if not o.placed and not o.is_algo_order:
                 # num_not_placed += 1
                 self.ask_orders.remove(o)
