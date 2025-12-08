@@ -53,6 +53,7 @@ class MMBot:
         self.slippage_treshold = float(settings['SLIPPAGE_TRESHOLD'])
         self.stop_loss = float(settings['STOP_LOSS'])
         self.take_profit_enabled = True if settings['ENABLE_TAKE_PROFIT'] == "1" else False
+        self.cut_profit = float(settings['CUT_PROFIT']) * float(settings['LEVERAGE'])
         self.base_fee = 0.0005
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
             # Order web counter (shared logic with simulator
@@ -1251,7 +1252,19 @@ class MMBot:
         # 'last_timestamp': 0,
         # 'top_pnl': 0}
         pos = position.get('amount', 0)
+        entry_price = position.get('entry_price', 0)
+        px = orderbook['bids'][0][0]
         if not self.bid_orders and not self.ask_orders and pos == 0:
+            return
+        if pos > 0:
+            pnl = (px - entry_price) * pos
+        else:
+            pnl = (entry_price - px) * abs(pos)
+        if pnl / self.client.balance['total'] >= self.cut_profit:
+            await self.close_position(orderbook, reason='Cut profit')
+            message = f"Cut profit reached: \n{pos=} \n{entry_price=} \n{pnl=} \n{px=}"
+            self.telegram.send_message(message, TG_Groups.MainGroup)
+            self.print(message)
             return
         await self.check_stop_loss(orderbook, position)
         if not self.trend_regime:
