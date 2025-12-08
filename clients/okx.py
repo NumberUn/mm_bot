@@ -366,7 +366,7 @@ class OKXClient:
                     await loop.create_task(self._subscribe_positions(ws))
                     await loop.create_task(self._subscribe_orders(ws))
                     await asyncio.sleep(0.3)
-                loop.create_task(self._ping(ws, loop))
+                loop.create_task(self._ping(ws, loop, None))
                 async for msg in ws:
                     await self.process_ws_msg(msg, loop)
                 await ws.close()
@@ -782,7 +782,7 @@ class OKXClient:
                 response = json.loads(response.data)
                 if response.get('event') == 'error':
                     self.print(f"login response orders_loop: {response}")
-                ping_task = loop.create_task(self._ping(ws, loop))
+                ping_task = loop.create_task(self._ping(ws, loop, queue))
                 self.print(f"orders_processing_loop started")
                 # Ultra-optimized processing loop with ring buffer
                 while True:
@@ -942,7 +942,7 @@ class OKXClient:
         #      "sMsg": "Order successfully placed."}], "inTime": "1706882631273262", "outTime": "1706882631274259"}
     
     @try_exc_async
-    async def check_ghost_orders(self, ws, queue_response, loop):
+    async def check_ghost_orders(self, queue, loop):
         if self.bot.trend_regime:
             valid_orders = [str(o.client_id) for o in self.bot.bid_orders + self.bot.ask_orders]
         else:
@@ -952,26 +952,25 @@ class OKXClient:
         for order_id, order in all_orders.items():
             if order.get('client_id') not in valid_orders:
                 ghost_orders.append(Order(order_id=order_id))
-                if len(ghost_orders) == 20:
-                    message = f"cancelled {len(ghost_orders)} ghost orders"
-                    loop.create_task(self.ws_batch_orders_cancel(ghost_orders, ws, queue_response))
-                    self.print(message)
-                    loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
-                    ghost_orders = []
+                # if len(ghost_orders) == 20:
+                #     message = f"cancelled {len(ghost_orders)} ghost orders"
+                #     queue.put_nowait(('batch_orders_cancel', ghost_orders))
+                #     self.print(message)
+                #     loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
+                #     ghost_orders = []
         if len(ghost_orders) > 0:
             message = f"cancelled {len(ghost_orders)} ghost orders"
-            loop.create_task(self.ws_batch_orders_cancel(ghost_orders, ws, queue_response))
+            queue.put_nowait(('batch_orders_cancel', ghost_orders))
             self.print(message)
             loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
 
     @try_exc_async
-    async def _ping(self, ws, loop):
-        queue_response = self.queue_response
+    async def _ping(self, ws, loop, queue):
         while True:
             try:
                 await ws.ping()
-                if self.bot:
-                    await self.check_ghost_orders(ws, queue_response, loop)
+                if self.bot and queue != None:
+                    await self.check_ghost_orders(ws, queue, loop)
             except:
                 if ws == self.orders_ws:
                     self.restart_ws = True
