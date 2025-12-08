@@ -1261,19 +1261,20 @@ class MMBot:
         # 'top_pnl': 0}
         pos = position.get('amount', 0)
         entry_price = position.get('entry_price', 0)
-        px = orderbook['bids'][0][0]
-        if not self.bid_orders and not self.ask_orders and pos == 0:
-            return
-        if pos > 0:
-            pnl = (px - entry_price) * pos
-        else:
-            pnl = (entry_price - px) * abs(pos)
-        if pnl / self.client.balance['total'] >= self.cut_profit:
-            await self.close_position(orderbook, reason='Cut profit')
-            message = f"Cut profit reached: \n{pos=} \n{entry_price=} \n{pnl=} \n{px=}"
-            self.telegram.send_message(message, TG_Groups.MainGroup)
-            self.print(message)
-            return
+        if entry_price != 0:
+            px = orderbook['bids'][0][0]
+            if not self.bid_orders and not self.ask_orders and pos == 0:
+                return
+            if pos > 0:
+                pnl = (px - entry_price) * pos
+            else:
+                pnl = (entry_price - px) * abs(pos)
+            if pnl / self.client.balance['total'] >= self.cut_profit:
+                await self.close_position(orderbook, reason='Cut profit')
+                message = f"Cut profit reached: \n{pos=} \n{entry_price=} \n{pnl=} \n{px=}"
+                self.telegram.send_message(message, TG_Groups.MainGroup)
+                self.print(message)
+                return
         await self.check_stop_loss(orderbook, position)
         if not self.trend_regime:
             return
