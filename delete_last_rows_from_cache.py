@@ -25,6 +25,7 @@ def delete_last_rows_from_cache(db_path: str, num_rows: int = 86400):
         raise FileNotFoundError(f"Database file not found: {db_path}")
     
     # Tables to process (excluding meta table)
+    # Note: All three tables (predictions, indicators, indicators_all) will have their last N rows deleted
     tables = ['predictions', 'indicators', 'indicators_all']
     
     results = {}
@@ -91,9 +92,9 @@ def delete_last_rows_from_cache(db_path: str, num_rows: int = 86400):
                 results[table] = {'deleted': 0, 'error': str(e)}
         
         # Vacuum to reclaim space
-        print("\nRunning VACUUM to reclaim disk space...")
-        conn.execute("VACUUM")
-        print("VACUUM completed.")
+        # print("\nRunning VACUUM to reclaim disk space...")
+        # conn.execute("VACUUM")
+        # print("VACUUM completed.")
     
     return results
 
