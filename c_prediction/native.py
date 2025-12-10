@@ -398,6 +398,12 @@ class NativePredictionModule:
 
     def extend_dataframe_with_candle(self, new_candle: Candle):
         ts = pd.to_datetime(_to_epoch_ms(new_candle.timestamp), unit="ms")
+        
+        # Reject NaT timestamps - they corrupt the dataframe
+        if pd.isna(ts):
+            print(f"native.py: WARNING: Received candle with invalid/NaT timestamp: {new_candle.timestamp}. Skipping.")
+            return self.candles_df
+        
         df_row = {
             "open": float(new_candle.open),
             "high": float(new_candle.high),

@@ -10,10 +10,13 @@ import math
 import time
 import traceback
 from c_prediction.native import NativePredictionModule
+from core.telegram import Telegram, TG_Groups
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
 settings = config['SETTINGS']
+
+telegram = Telegram()
 
 class PredictionModule:
  
@@ -557,6 +560,15 @@ class PredictionModule:
         except Exception:
             # Fallback to robust conversion without forcing unit
             new_row['timestamp'] = pd.to_datetime(new_row['timestamp'], errors='coerce')
+        
+        # Reject NaT timestamps - they corrupt the dataframe
+        if pd.isna(new_row['timestamp'].iloc[0]):
+            message = f"WARNING: Received candle with invalid/NaT timestamp: {new_candle.timestamp}. Skipping."
+            message  += f"High: {new_candle.high}, Low: {new_candle.low}, Close: {new_candle.close}, Volume: {new_candle.volume}, Volume Coin: {new_candle.volume_coin}, Volume USD: {new_candle.volume_usd}"
+            self.print(message)
+            telegram.send_message(message, TG_Groups.Alerts)
+            return self.candles_df
+        
         new_row.set_index('timestamp', inplace=True)
         
         # Align columns with existing dataframe so indicator columns are present

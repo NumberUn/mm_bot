@@ -953,7 +953,7 @@ class MMBot:
         # self.prediction = self.cache_manager.get_prediction_for_candle(candle)
         df = self.prediction_module.native_module.candles_df
         last_candle_ts = df.index[-1]
-        if last_candle_ts == pd.NaT:
+        if pd.isna(last_candle_ts):
             message = f"Last candle timestamp is NaT"
             self.print(message + "\n" + df.tail(3).to_string())
             loop = asyncio.get_event_loop()
