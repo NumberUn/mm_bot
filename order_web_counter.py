@@ -493,7 +493,8 @@ class OrderWebCounter:
                          balance: float,
                          prediction: PredictionResult,
                          bid_orders: list[Order],
-                         ask_orders: list[Order]):
+                         ask_orders: list[Order],
+                         trend_regime: bool):
         """Create a new order web around the current price"""
         self.calculate_trading_parameters(current_price,
                                         prediction.volatility_score,
@@ -504,6 +505,8 @@ class OrderWebCounter:
             self.last_executed_client_id = int(last_executed_order.client_id)
         if abs(prediction.trend_strength) >= self.trend_treshold:
             if prediction.volatility_score >= self.vol_threshold:
+                if trend_regime:
+                    return bid_orders, ask_orders, True
                 # telegram_bot.send_message(f"Trend prevention web created for trend strength: {prediction.trend_strength} and volatility score: {prediction.volatility_score}", TG_Groups.MainGroup)
                 return self.create_trend_prevention_web(current_price, current_time, prediction, position)
         if abs(position) >= self.new_web_position_treshold * self.trade_params['max_position']:

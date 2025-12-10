@@ -334,6 +334,7 @@ class MarketMakingSimulator:
         self.equity_curve: List[float] = [start_balance]
         # Track the candle index for each balance point for accurate plotting
         self.equity_curve_indices: List[int] = [0]
+        self.trend_regime = False
         
         # Order management
         self.next_trade_id = 1
@@ -1248,7 +1249,7 @@ class MarketMakingSimulator:
         # Skip order placement during BREAKOUT only in regime-mode
 
         # Create/refresh order web BEFORE simulating intrabar price path so triggers can fire
-        bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
+        bid_orders, ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
                                                             candle.close,
                                                             candle.timestamp, 
                                                             self.last_executed_order,
@@ -1256,7 +1257,8 @@ class MarketMakingSimulator:
                                                             self.balance,
                                                             prediction,
                                                             self.bid_orders,
-                                                            self.ask_orders)  # No orderbook data in simulation
+                                                            self.ask_orders,
+                                                            self.trend_regime)  # No orderbook data in simulation
         # self.print(f"{candle.timestamp=}")
         # self.print(f"{candle.open=}")
         # self.print(f"{candle.high=}")

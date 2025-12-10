@@ -953,6 +953,14 @@ class MMBot:
         # self.prediction = self.cache_manager.get_prediction_for_candle(candle)
         df = self.prediction_module.native_module.candles_df
         last_candle_ts = df.index[-1]
+        if last_candle_ts == pd.NaT:
+            message = f"Last candle timestamp is NaT"
+            self.print(message + "\n" + df.tail(3).to_string())
+            loop = asyncio.get_event_loop()
+            loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
+            loop.create_task(self.telegram.async_send_message('Bot is down. Please check the logs.', TG_Groups.Alerts))
+            loop.create_task(self.cleanup(exit_reason="Last candle timestamp is NaT"))
+            quit()
         gap = (int(candle.timestamp) - int(last_candle_ts.timestamp() * 1000)) // 1000
         if gap > 1:
             self.print(f"Candle time gap: {gap} seconds")
@@ -1014,7 +1022,8 @@ class MMBot:
             balance=balance_usd,
             prediction=self.prediction,
             bid_orders=self.bid_orders,
-            ask_orders=self.ask_orders
+            ask_orders=self.ask_orders,
+            trend_regime=self.trend_regime
         )
 
             # ask_orders[0].size = min(self.client.fit_size(ask_orders[0].size + pos_difference), self.min_size)
