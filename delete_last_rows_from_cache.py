@@ -26,7 +26,7 @@ def delete_last_rows_from_cache(db_path: str, num_rows: int = 86400):
     
     # Tables to process (excluding meta table)
     # Note: All three tables (predictions, indicators, indicators_all) will have their last N rows deleted
-    tables = ['predictions', 'indicators', 'indicators_all']
+    tables = ['predictions', 'indicators']
     
     results = {}
     
