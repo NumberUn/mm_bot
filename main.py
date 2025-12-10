@@ -1527,7 +1527,14 @@ class MMBot:
 
     @try_exc_regular
     def update_new_orders(self, response, context: str = 'place'):
+        num = 0
         for order in response:
+            if num > 3:
+                self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+                self.bid_orders = []
+                self.ask_orders = []
+                self.print(f"Too many errors placing orders, clearing order web")
+                return
             for o in self.bid_orders:
                 if str(o.client_id) == order.get('clOrdId', None):
                     if order['sCode'] == '0':
@@ -1539,6 +1546,7 @@ class MMBot:
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
                         break
                     else:
+                        num += 1
                         self.bid_orders.remove(o)
                         self.print(f"Error placing bid order {o.client_id}: {order}")
                         break
@@ -1553,6 +1561,7 @@ class MMBot:
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
                         break
                     else:
+                        num += 1
                         self.ask_orders.remove(o)
                         self.print(f"Error placing ask order {o.client_id}: {order}")
                         break
