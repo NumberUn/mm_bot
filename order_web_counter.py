@@ -355,6 +355,7 @@ class OrderWebCounter:
         close_gradient_step = max(self.min_size, 2 * close_base_size / self.trend_limit_web_depth)
         open_base_size = params['max_position'] / self.open_web_depth
         open_gradient_step = max(self.min_size, 2 * open_base_size / self.open_web_depth)
+        spread_treshold = current_price * self.base_fee
         if prediction.trend_strength >= self.trend_treshold:  # Strong uptrend
             if position > self.min_size_treshold:
                 return [], [], True
@@ -378,7 +379,7 @@ class OrderWebCounter:
                     )
                     bids.append(close_order)
                 
-                spread_open = (finish_price - start_price) / self.open_web_depth
+                spread_open = max((finish_price - start_price) / self.open_web_depth, spread_treshold)
                 total_size = params['max_position']
                 self.first_bid_price = 0
                 self.first_ask_price = 0
@@ -442,7 +443,7 @@ class OrderWebCounter:
                         is_algo_order=True
                     )
                     asks.append(close_order)
-                spread_open = (start_price - finish_price) / self.open_web_depth
+                spread_open = max((start_price - finish_price) / self.open_web_depth, spread_treshold)
                 total_size = params['max_position']
                 self.first_bid_price = 0
                 self.first_ask_price = 0
