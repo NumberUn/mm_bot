@@ -326,6 +326,7 @@ class MarketMakingSimulator:
         self.exchange_fee_taker = exchange_fee_taker
         self.base_fee_taker = 0.0005
         self.last_executed_order = last_executed_order
+        self.prediction = None
 
         # Trading state
         self.bid_orders: List[Order] = []
@@ -346,6 +347,7 @@ class MarketMakingSimulator:
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.cut_profit = float(settings['CUT_PROFIT']) * float(settings['LEVERAGE'])
         self.stop_loss = float(settings['STOP_LOSS'])
+        self.stop_loss_multiplier = float(settings['STOP_LOSS_MULTIPLIER'])
         self.take_profit_enabled = True if settings['ENABLE_TAKE_PROFIT'] == "1" else False
         self.volume = 0
         self.fees = 0
@@ -578,7 +580,16 @@ class MarketMakingSimulator:
         """Set the prediction module for regime-based parameter calculation"""
         self.prediction_module = prediction_module
     
-    def check_triggers(self, current_price: float, current_time: pd.Timestamp, candle_index: int, live_mode: bool = False):
+
+    def get_stop_loss(self) -> float:
+        if self.prediction:
+            volatility_score = 1 + min(1, self.prediction.volatility_score) * self.stop_loss_multiplier
+        else:
+            volatility_score = 1
+        stop_loss = self.stop_loss * volatility_score
+        return stop_loss
+
+    def check_triggers(self, current_price: float, current_time: pd.Timestamp, candle_index: int, live_mode: bool = False, df: pd.DataFrame = None):
         """Check and execute stop losses for open positions"""
         # current_price = float(current_price)
         # Only check if there's an open position
@@ -589,23 +600,27 @@ class MarketMakingSimulator:
         if current_pnl / self.balance >= self.cut_profit:
             self._close_position(self.position, current_price, current_time, "cut profit", candle_index, live_mode)
         if self.position.is_long():
-            stop_loss_price = (1 - self.stop_loss) * avg_entry_price
-            take_profit_price = (1 + self.take_profit) * avg_entry_price
+            stop_loss = self.get_stop_loss()
+            stop_loss_price = (1 - stop_loss) * avg_entry_price
             if current_price <= stop_loss_price:
                 # self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index, live_mode)
-            elif current_price >= take_profit_price and self.take_profit_enabled:
-                # self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
-                self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index, live_mode)
+            if self.take_profit_enabled:
+                take_profit_price = (1 + self.take_profit) * avg_entry_price
+                if current_price >= take_profit_price:
+                    # self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
+                    self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index, live_mode)
         else:  # SHORT
-            stop_loss_price = (1 + self.stop_loss) * avg_entry_price
-            take_profit_price = (1 - self.take_profit) * avg_entry_price
+            stop_loss = self.get_stop_loss()
+            stop_loss_price = (1 + stop_loss) * avg_entry_price
             if current_price >= stop_loss_price:
                 # self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index, live_mode)
-            elif current_price <= take_profit_price and self.take_profit_enabled:
+            if self.take_profit_enabled:
+                take_profit_price = (1 - self.take_profit) * avg_entry_price
+                if current_price <= take_profit_price:
                 # self.print(f"Closing SHORT position at take profit: {current_price} <= {take_profit_price}")
-                self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index, live_mode)
+                    self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index, live_mode)
             
     
     def execute_order(self, order: Order, 
@@ -1192,13 +1207,11 @@ class MarketMakingSimulator:
             candle.close = float(candle.close)
             candle.timestamp = self._normalize_timestamp(candle.timestamp)
         """Simulate trading for a single candle"""
-
+        self.prediction = prediction
         # Get current market conditions
         # Create order web only if we don't have any orders
         # Execute orders that are triggered by the candle
         # IF OPEN IS HIGHER THAN CLOSE:
-        ask_spread = self.order_web_counter.trade_params.get('ask_spread', 0)
-        bid_spread = self.order_web_counter.trade_params.get('bid_spread', 0)
         if candle.open >= candle.close:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
             # self.check_asks(candle.high, candle.timestamp)
