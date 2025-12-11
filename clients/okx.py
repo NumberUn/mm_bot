@@ -969,8 +969,8 @@ class OKXClient:
         while True:
             try:
                 await ws.ping()
-                if self.bot and queue != None:
-                    await self.check_ghost_orders(queue, loop)
+                # if self.bot and queue != None:
+                #     await self.check_ghost_orders(queue, loop)
             except:
                 if ws == self.orders_ws:
                     self.restart_ws = True
@@ -1448,7 +1448,7 @@ class OKXClient:
             #     self.restart_ws = True
             #     return
             if response.get('code') != '0':
-                self.print(f"error cancel batch orders: {response['msg']}")
+                self.print(f"error cancel batch orders: {response}")
                 self.print(f"{msg=}")
             # self.print(f"cancel batch orders response: {response}")
             # self.batch_orders_response = response['data']

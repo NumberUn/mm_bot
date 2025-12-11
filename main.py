@@ -1449,7 +1449,30 @@ class MMBot:
                 o.placed = True
                 self.print(f"Expanded web for: {o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
             # self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        # print('\n\n')
+        # print('\n\n')s
+
+    @try_exc_async
+    async def check_ghost_orders(self, queue, loop):
+        if self.trend_regime:
+            valid_orders = [str(o.client_id) for o in self.bid_orders + self.ask_orders]
+        else:
+            valid_orders = [str(o.client_id) for o in self.bid_orders[:10] + self.ask_orders[:10]]
+        all_orders = await self.client._get_all_orders_async()
+        ghost_orders = []
+        for order_id, order in all_orders.items():
+            if order.get('client_id') not in valid_orders:
+                ghost_orders.append(Order(order_id=order_id))
+                # if len(ghost_orders) == 20:
+                #     message = f"cancelled {len(ghost_orders)} ghost orders"
+                #     queue.put_nowait(('batch_orders_cancel', ghost_orders))
+                #     self.print(message)
+                #     loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
+                #     ghost_orders = []
+        if len(ghost_orders) > 0:
+            message = f"cancelled {len(ghost_orders)} ghost orders"
+            queue.put_nowait(('batch_orders_cancel', ghost_orders))
+            self.print(message)
+            loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
 
     @try_exc_async
     async def manage_orders(self):
@@ -1574,6 +1597,9 @@ class MMBot:
                         self.ask_orders.remove(o)
                         self.print(f"Error placing ask order {o.client_id}: {order}")
                         break
+            if num > 0:
+                loop = asyncio.get_event_loop()
+                loop.create_task(self.check_ghost_orders(self.queue, loop))
             # if order['side'] == 'buy' and order['status'] in [OrderStatus.NEW, OrderStatus.PROCESSING]:
             #     for o in self.bid_orders:
             #         if o.price == order['expect_price']:
