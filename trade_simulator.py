@@ -579,11 +579,10 @@ class MarketMakingSimulator:
     def set_prediction_module(self, prediction_module: PredictionModule):
         """Set the prediction module for regime-based parameter calculation"""
         self.prediction_module = prediction_module
-    
 
     def get_stop_loss(self) -> float:
         if self.prediction:
-            volatility_score = 1 + min(1, self.prediction.volatility_score) * self.stop_loss_multiplier
+            volatility_score = (1 + min(1, self.prediction.volatility_score)) * self.stop_loss_multiplier
         else:
             volatility_score = 1
         stop_loss = self.stop_loss * volatility_score
@@ -622,7 +621,6 @@ class MarketMakingSimulator:
                 # self.print(f"Closing SHORT position at take profit: {current_price} <= {take_profit_price}")
                     self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index, live_mode)
             
-    
     def execute_order(self, order: Order, 
                             execution_price: float, 
                             execution_time: pd.Timestamp, 
