@@ -1448,6 +1448,8 @@ class MMBot:
                 self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_side, 'client_id': o.client_id, 'reduceOnly': False}))
                 o.placed = True
                 self.print(f"Expanded web for: {o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
+        loop = asyncio.get_event_loop()
+        loop.create_task(self.check_ghost_orders(self.queue, loop))
             # self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
         # print('\n\n')s
 
