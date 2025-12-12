@@ -54,7 +54,6 @@ class MMBot:
         self.stop_loss = float(settings['STOP_LOSS'])
         self.take_profit_enabled = True if settings['ENABLE_TAKE_PROFIT'] == "1" else False
         self.cut_profit = float(settings['CUT_PROFIT']) * float(settings['LEVERAGE'])
-        self.base_fee = 0.0005
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
             # Order web counter (shared logic with simulator
         self.last_sent_order = None
@@ -1146,38 +1145,12 @@ class MMBot:
         if size > 0:
             price = orderbook['bids'][0][0]
             # pnl = (price - entry_price) * size
-            # if self.stop_loss_price and price <= self.stop_loss_price:
-            #     await self.close_position(reason='PNL limit reached')
-            #     return True
-            # limit_pnl = abs(size) * price * self.base_fee * self.pnl_step
-            # # Update top pnl if we made a new high
-            # if pnl > limit_pnl and pnl > top_pnl:
-            #     self.client.position['top_pnl'] = pnl
-            #     self.print(f"Top PNL upd: pnl:{round(pnl, 2)} px:{round(price, 2)}")
-            #     # Target PnL for the whole position
-            #     target_pnl = self.pnl_cream * pnl
-            #     stop_loss_price = entry_price - target_pnl / max(size, 1e-12)
-            #     self.stop_loss_price = stop_loss_price
-            #     return False
             stop_loss_price = (1 - self.stop_loss) * entry_price
             if price <= stop_loss_price:
                 await self.close_position(orderbook, reason='Stop loss reached')
                 return True
         elif size < 0:
             price = orderbook['asks'][0][0]
-            # limit_pnl = abs(size) * price * self.base_fee * self.pnl_step
-            # pnl = (entry_price - price) * abs(size)
-            # if self.stop_loss_price and price >= self.stop_loss_price:
-            #     await self.close_position(reason='PNL limit reached')
-            #     return True
-            # # Update top pnl if we made a new high
-            # if pnl > limit_pnl and pnl > top_pnl:
-            #     self.client.position['top_pnl'] = pnl
-            #     # Target PnL for the whole position
-            #     target_pnl = self.pnl_cream * pnl
-            #     stop_loss_price = entry_price + target_pnl / max(abs(size), 1e-12)
-            #     self.stop_loss_price = stop_loss_price
-            #     return False
             stop_loss_price = (1 + self.stop_loss) * entry_price
             if price >= stop_loss_price:
                 await self.close_position(orderbook, reason='Stop loss reached')
