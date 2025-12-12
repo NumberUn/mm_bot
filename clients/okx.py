@@ -963,13 +963,13 @@ class OKXClient:
             for o in self.bot.bid_orders[10:]:
                 if o.placed:
                     o.placed = False
+                    ghost_orders.append(Order(client_id=o.client_id))
                     o.client_id = self.get_client_id()
-                    ghost_orders.append(Order(order_id=o.order_id))
             for o in self.bot.ask_orders[10:]:
                 if o.placed:
                     o.placed = False
+                    ghost_orders.append(Order(client_id=o.client_id))
                     o.client_id = self.get_client_id()
-                    ghost_orders.append(Order(order_id=o.order_id))
         if len(ghost_orders) > 0:
             message = f"cancelled {len(ghost_orders)} ghost orders"
             queue.put_nowait(('batch_orders_cancel', ghost_orders))
