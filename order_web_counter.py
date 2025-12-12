@@ -702,8 +702,6 @@ class OrderWebCounter:
             index = int(web_depth - len(ask_orders)) 
             # self.print(f"index: {index} web_depth: {web_depth} len(ask_orders): {len(ask_orders)} len(bid_orders): {len(bid_orders)}")            
             size = self.calculate_gradient_order_size(params['base_size'], gradient_step, abs(abs(index) - 1), web_depth, self.mm_gradient_factor)
-            if position > 0 and index < 0 and abs(position) > self.expand_pos_treshold * params['max_position']:
-                size *= self.expand_position_multiplier # * (1 + abs(position) / params['max_position'])
             size = max(size, gradient_step)
             for o in ask_orders:
                 o.index += 1
@@ -724,8 +722,6 @@ class OrderWebCounter:
             index = int(web_depth - len(bid_orders))
             # self.print(f"index: {index} web_depth: {web_depth} len(ask_orders): {len(ask_orders)} len(bid_orders): {len(bid_orders)}")            
             size = self.calculate_gradient_order_size(params['base_size'], gradient_step, abs(abs(index) - 1), web_depth, self.mm_gradient_factor)
-            if position < 0 and index < 0 and abs(position) > self.expand_pos_treshold * params['max_position']:
-                size *= self.expand_position_multiplier # * (1 + abs(position) / params['max_position'])
             size = max(size, gradient_step)
             for o in bid_orders:
                 o.index += 1
