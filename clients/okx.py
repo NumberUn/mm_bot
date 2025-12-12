@@ -265,14 +265,19 @@ class OKXClient:
                 if self.symbol in pos['instId']:
                     side = 'LONG' if float(pos['pos']) > 0 else 'SHORT'
                     amount_usd = float(pos['notionalUsd'])
+                    amount = amount_usd / float(pos['markPx'])
+                    entry_px = float(pos['avgPx'])
                     if side == 'SHORT':
                         amount_usd = -float(pos['notionalUsd'])
-                    amount = amount_usd / float(pos['markPx'])
+                        amount = -amount
+                        pnl = amount * (entry_px - float(pos['markPx']))
+                    if side == 'LONG':
+                        pnl = amount * (float(pos['markPx']) - entry_px)
                     position = {'side': side,
                                 'amount_usd': amount_usd,
                                 'amount': self.fit_size(amount),
-                                'entry_price': float(pos['avgPx']),
-                                'pnl': float(pos['upl']),
+                                'entry_price': entry_px,
+                                'pnl': pnl,
                                 'timestamp': int(time.time() * 1000),
                                 'last_entry_price': 0,
                                 'last_timestamp': 0,

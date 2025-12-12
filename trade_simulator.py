@@ -2195,6 +2195,16 @@ def run_simulation(simulator: MarketMakingSimulator,
             else:
                 setattr(simulator.order_web_counter, 'prefer_db_indicators', False)
             prediction = cache_db.get_prediction_by_ts(ts_ms, conn)
+            prediction.trend_strength = round(prediction.trend_strength, 4) if prediction.trend_strength is not None else None
+            prediction.volatility_score = round(prediction.volatility_score, 4) if prediction.volatility_score is not None else None
+            prediction.resistance = round(prediction.resistance, 2) if prediction.resistance is not None else None
+            prediction.support = round(prediction.support, 2) if prediction.support is not None else None
+            prediction.bb_upper = round(prediction.bb_upper, 2) if prediction.bb_upper is not None else None
+            prediction.bb_lower = round(prediction.bb_lower, 2) if prediction.bb_lower is not None else None
+            prediction.atr_upper = round(prediction.atr_upper, 2) if prediction.atr_upper is not None else None
+            prediction.atr_lower = round(prediction.atr_lower, 2) if prediction.atr_lower is not None else None
+            prediction.bb_upper_long = round(prediction.bb_upper_long, 2) if prediction.bb_upper_long is not None else None
+            prediction.bb_lower_long = round(prediction.bb_lower_long, 2) if prediction.bb_lower_long is not None else None
             if prediction is None:
                 # No fallback computation in lite mode; skip this candle
                 continue

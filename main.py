@@ -782,7 +782,7 @@ class MMBot:
             client=self.client)
         self.print(f"Order web counter initialized")
         self.simulator = MarketMakingSimulator(
-            start_balance=self.client.get_balance(),
+            start_balance=self.client.get_balance() - self.client.position.get('pnl', 0),
             exchange_fee_maker=self.client.fee_maker,
             exchange_fee_taker=self.client.fee_taker,
             start_position=self.client.get_position(),
@@ -965,6 +965,16 @@ class MMBot:
             self.print(f"Candle time gap: {gap} seconds")
             self.update_missing_indicators_incrementally(last_candle_ts)
         self.prediction = self.prediction_module.predict(candle)
+        self.prediction.trend_strength = round(self.prediction.trend_strength, 4) if self.prediction.trend_strength is not None else None
+        self.prediction.volatility_score = round(self.prediction.volatility_score, 4) if self.prediction.volatility_score is not None else None
+        self.prediction.resistance = round(self.prediction.resistance, 2) if self.prediction.resistance is not None else None
+        self.prediction.support = round(self.prediction.support, 2) if self.prediction.support is not None else None
+        self.prediction.bb_upper = round(self.prediction.bb_upper, 2) if self.prediction.bb_upper is not None else None
+        self.prediction.bb_lower = round(self.prediction.bb_lower, 2) if self.prediction.bb_lower is not None else None
+        self.prediction.atr_upper = round(self.prediction.atr_upper, 2) if self.prediction.atr_upper is not None else None
+        self.prediction.atr_lower = round(self.prediction.atr_lower, 2) if self.prediction.atr_lower is not None else None
+        self.prediction.bb_upper_long = round(self.prediction.bb_upper_long, 2) if self.prediction.bb_upper_long is not None else None  
+        self.prediction.bb_lower_long = round(self.prediction.bb_lower_long, 2) if self.prediction.bb_lower_long is not None else None
         df = self.prediction_module.native_module.candles_df
 
         # self.print(f"Old prediction time: {time.time() - time_start}")
