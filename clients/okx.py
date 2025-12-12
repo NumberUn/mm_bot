@@ -943,10 +943,7 @@ class OKXClient:
     
     @try_exc_async
     async def check_ghost_orders(self, queue, loop):
-        if self.bot.trend_regime:
-            valid_orders = [str(o.client_id) for o in self.bot.bid_orders + self.bot.ask_orders]
-        else:
-            valid_orders = [str(o.client_id) for o in self.bot.bid_orders[:10] + self.bot.ask_orders[:10]]
+        valid_orders = [str(o.client_id) for o in self.bot.bid_orders + self.bot.ask_orders]
         all_orders = await self._get_all_orders_async()
         ghost_orders = []
         for order_id, order in all_orders.items():
@@ -969,8 +966,8 @@ class OKXClient:
         while True:
             try:
                 await ws.ping()
-                # if self.bot and queue != None:
-                #     await self.check_ghost_orders(queue, loop)
+                if self.bot and queue != None:
+                    await self.check_ghost_orders(queue, loop)
             except:
                 if ws == self.orders_ws:
                     self.restart_ws = True

@@ -1395,12 +1395,12 @@ class MMBot:
         else:
             self.print(f"Order fully executed: {deal}")
         # Rebuild/expand web from shared logic using latest state
+        if self.trend_regime:
+            return
         df = self.prediction_module.native_module.candles_df
         if df is not None and not df.empty:
             self.order_web_counter.update_market_indicators(df=df, candle_index=len(df) - 1)
         position_btc = float(self.client.get_position())
-        if self.trend_regime:
-            return
         self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(
                         OrderType.BID if deal['side'] == 'buy' else OrderType.ASK, 
                         deal['factual_amount_coin'],
@@ -1429,33 +1429,10 @@ class MMBot:
                 else:
                     self.ask_orders[0].placed = True
                 self.print(f"Expanded web for: {o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
-        loop = asyncio.get_event_loop()
-        loop.create_task(self.check_ghost_orders(self.queue, loop))
+        # loop = asyncio.get_event_loop()
+        # loop.create_task(self.check_ghost_orders(self.queue, loop))
             # self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
         # print('\n\n')s
-
-    @try_exc_async
-    async def check_ghost_orders(self, queue, loop):
-        if self.trend_regime:
-            valid_orders = [str(o.client_id) for o in self.bid_orders + self.ask_orders]
-        else:
-            valid_orders = [str(o.client_id) for o in self.bid_orders[:10] + self.ask_orders[:10]]
-        all_orders = await self.client._get_all_orders_async()
-        ghost_orders = []
-        for order_id, order in all_orders.items():
-            if order.get('client_id') not in valid_orders:
-                ghost_orders.append(Order(order_id=order_id))
-                # if len(ghost_orders) == 20:
-                #     message = f"cancelled {len(ghost_orders)} ghost orders"
-                #     queue.put_nowait(('batch_orders_cancel', ghost_orders))
-                #     self.print(message)
-                #     loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
-                #     ghost_orders = []
-        if len(ghost_orders) > 0:
-            message = f"cancelled {len(ghost_orders)} ghost orders"
-            queue.put_nowait(('batch_orders_cancel', ghost_orders))
-            self.print(message)
-            loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
 
     @try_exc_async
     async def manage_orders(self):
@@ -1499,7 +1476,9 @@ class MMBot:
             response_place.extend(data)
             # self.print(f"Response place: {data}")
         # Place algo orders individually (OKX algo endpoint)
-        self.update_new_orders(response_place, context='place')
+        restart = self.update_new_orders(response_place, context='place')
+        if restart:
+            return
 
         while orders_to_change:
             request_id = self.client.id_generator(size=4)
@@ -1520,7 +1499,9 @@ class MMBot:
             response_change.extend(data)
         # print()
             # self.print(f"Response change: {data}")
-        self.update_new_orders(response_change, context='change')
+        restart = self.update_new_orders(response_change, context='change')
+        if restart:
+            return
 
         # 2) Then cancel any marked-for-deletion orders to avoid race with placement
         # chunk = []
@@ -1549,7 +1530,7 @@ class MMBot:
                 self.bid_orders = []
                 self.ask_orders = []
                 self.print(f"Too many errors placing orders, clearing order web")
-                return
+                return True
             for o in self.bid_orders:
                 if str(o.client_id) == order.get('clOrdId', None):
                     if order['sCode'] == '0':
@@ -1580,9 +1561,9 @@ class MMBot:
                         self.ask_orders.remove(o)
                         self.print(f"Error placing ask order {o.client_id}: {order}")
                         break
-            if num > 0:
-                loop = asyncio.get_event_loop()
-                loop.create_task(self.check_ghost_orders(self.queue, loop))
+            # if num > 0:
+            #     loop = asyncio.get_event_loop()
+            #     loop.create_task(self.check_ghost_orders(self.queue, loop))
             # if order['side'] == 'buy' and order['status'] in [OrderStatus.NEW, OrderStatus.PROCESSING]:
             #     for o in self.bid_orders:
             #         if o.price == order['expect_price']:
@@ -1698,7 +1679,9 @@ class MMBot:
             # if self.client.new_candle:
             #     self.client.new_candle = False
             #     asyncio.run(self.count_order_web())
-            time.sleep(0.01)
+            loop = asyncio.get_event_loop()
+            loop.create_task(self.check_ghost_orders(self.queue, loop))
+            time.sleep(10)
         
 
 def signal_handler(signum, frame):
