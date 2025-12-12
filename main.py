@@ -783,7 +783,7 @@ class MMBot:
             client=self.client)
         self.print(f"Order web counter initialized")
         self.simulator = MarketMakingSimulator(
-            start_balance=self.client.get_balance() - self.client.position.get('pnl', 0),
+            start_balance=self.client.get_balance(),
             exchange_fee_maker=self.client.fee_maker,
             exchange_fee_taker=self.client.fee_taker,
             start_position=self.client.get_position(),
@@ -1044,11 +1044,11 @@ class MMBot:
         # self.print(f"{candle.volume_coin=}")
         # self.print(f"{candle.volume_usd=}\n")
         # self.print(f"{self.unpack_prediction(prediction)}")
-        for o in bid_orders:
-            self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} placed:{o.placed} client_id:{o.client_id} order_id:{o.order_id}")
-        for o in ask_orders:
-            self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} placed:{o.placed} client_id:{o.client_id} order_id:{o.order_id}")
-        print('\n\n')
+        # for o in bid_orders:
+        #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} placed:{o.placed} client_id:{o.client_id} order_id:{o.order_id}")
+        # for o in ask_orders:
+        #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} placed:{o.placed} client_id:{o.client_id} order_id:{o.order_id}")
+        # print('\n\n')
         # if to_delete:
         #     self.client.cancel_all_orders()
         #     self.bid_orders = []
