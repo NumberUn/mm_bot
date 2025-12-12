@@ -89,6 +89,10 @@ class OKXClient:
         self.rate_limit = 0
         self.print(f"OKXClient initialization completed")
 
+    @staticmethod
+    def get_client_id() -> int:
+        return random.randint(1, 999999999999999999999)
+
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
         # message += f"Regime: {prediction.regime}\n"
@@ -955,6 +959,17 @@ class OKXClient:
                 #     self.print(message)
                 #     loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
                 #     ghost_orders = []
+        if not self.bot.trend_regime:
+            for o in self.bot.bid_orders[10:]:
+                if o.placed:
+                    o.placed = False
+                    o.client_id = self.get_client_id()
+                    ghost_orders.append(Order(order_id=o.order_id))
+            for o in self.bot.ask_orders[10:]:
+                if o.placed:
+                    o.placed = False
+                    o.client_id = self.get_client_id()
+                    ghost_orders.append(Order(order_id=o.order_id))
         if len(ghost_orders) > 0:
             message = f"cancelled {len(ghost_orders)} ghost orders"
             queue.put_nowait(('batch_orders_cancel', ghost_orders))
