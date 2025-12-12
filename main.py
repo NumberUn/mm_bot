@@ -783,7 +783,7 @@ class MMBot:
             client=self.client)
         self.print(f"Order web counter initialized")
         self.simulator = MarketMakingSimulator(
-            start_balance=self.client.get_balance(),
+            start_balance=self.client.get_balance() - self.client.position.get('pnl', 0),
             exchange_fee_maker=self.client.fee_maker,
             exchange_fee_taker=self.client.fee_taker,
             start_position=self.client.get_position(),
@@ -1044,11 +1044,11 @@ class MMBot:
         # self.print(f"{candle.volume_coin=}")
         # self.print(f"{candle.volume_usd=}\n")
         # self.print(f"{self.unpack_prediction(prediction)}")
-        # for o in bid_orders:
-        #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} placed:{o.placed} client_id:{o.client_id} order_id:{o.order_id}")
-        # for o in ask_orders:
-        #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} placed:{o.placed} client_id:{o.client_id} order_id:{o.order_id}")
-        # print('\n\n')
+        for o in bid_orders:
+            self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} placed:{o.placed} client_id:{o.client_id} order_id:{o.order_id}")
+        for o in ask_orders:
+            self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} placed:{o.placed} client_id:{o.client_id} order_id:{o.order_id}")
+        print('\n\n')
         # if to_delete:
         #     self.client.cancel_all_orders()
         #     self.bid_orders = []
@@ -1426,7 +1426,8 @@ class MMBot:
         if df is not None and not df.empty:
             self.order_web_counter.update_market_indicators(df=df, candle_index=len(df) - 1)
         position_btc = float(self.client.get_position())
-
+        if self.trend_regime:
+            return
         self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(
                         OrderType.BID if deal['side'] == 'buy' else OrderType.ASK, 
                         deal['factual_amount_coin'],
@@ -1442,11 +1443,18 @@ class MMBot:
         # for o in self.bid_orders:
         #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
         # self.print(f"Updated order web:")
-        orders_to_check = self.bid_orders[:10] + self.ask_orders[:10] if not self.trend_regime else self.bid_orders + self.ask_orders
+        orders_to_check = list()
+        if len(self.bid_orders) > 0:
+            orders_to_check.append(self.bid_orders[0])
+        if len(self.ask_orders) > 0:
+            orders_to_check.append(self.ask_orders[0])
         for o in orders_to_check:
-            if not o.placed and not o.is_algo_order:
+            if not o.placed:
                 self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_side, 'client_id': o.client_id, 'reduceOnly': False}))
-                o.placed = True
+                if o.side == OrderType.BID:
+                    self.bid_orders[0].placed = True
+                else:
+                    self.ask_orders[0].placed = True
                 self.print(f"Expanded web for: {o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
         loop = asyncio.get_event_loop()
         loop.create_task(self.check_ghost_orders(self.queue, loop))

@@ -692,9 +692,6 @@ class OrderWebCounter:
                         bid_orders: list[Order],
                         ask_orders: list[Order]):
         """Add new orders to expand the web on the specified side"""
-        for o in ask_orders + bid_orders:
-            if o.order_subtype in ["trigger_limit", "trigger", 'trigger_open']:
-                return bid_orders, ask_orders
         params = self._get_current_params()
         web_depth = int((len(ask_orders) + len(bid_orders)) / 2) + 1
         if web_depth == 0:

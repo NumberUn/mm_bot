@@ -347,7 +347,6 @@ class MarketMakingSimulator:
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.cut_profit = float(settings['CUT_PROFIT']) * float(settings['LEVERAGE'])
         self.stop_loss = float(settings['STOP_LOSS'])
-        self.stop_loss_multiplier = float(settings['STOP_LOSS_MULTIPLIER'])
         self.take_profit_enabled = True if settings['ENABLE_TAKE_PROFIT'] == "1" else False
         self.volume = 0
         self.fees = 0
@@ -599,8 +598,8 @@ class MarketMakingSimulator:
         if current_pnl / self.balance >= self.cut_profit:
             self._close_position(self.position, current_price, current_time, "cut profit", candle_index, live_mode)
         if self.position.is_long():
-            stop_loss = self.get_stop_loss()
-            stop_loss_price = (1 - stop_loss) * avg_entry_price
+            # stop_loss = self.get_stop_loss()
+            stop_loss_price = (1 - self.stop_loss) * avg_entry_price
             if current_price <= stop_loss_price:
                 # self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index, live_mode)
@@ -610,8 +609,8 @@ class MarketMakingSimulator:
                     # self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
                     self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index, live_mode)
         else:  # SHORT
-            stop_loss = self.get_stop_loss()
-            stop_loss_price = (1 + stop_loss) * avg_entry_price
+            # stop_loss = self.get_stop_loss()
+            stop_loss_price = (1 + self.stop_loss) * avg_entry_price
             if current_price >= stop_loss_price:
                 # self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index, live_mode)
@@ -764,13 +763,14 @@ class MarketMakingSimulator:
         self.last_executed_order = order if order.order_subtype.startswith('limit') else None
         # Remove executed order from active orders
         # self.orders = [o for o in self.orders if not o.executed]
-        self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(order.order_side, 
-                                                                                  order.size,
-                                                                                  execution_price, 
-                                                                                  execution_time, 
-                                                                                  self.position.total_size,
-                                                                                  self.bid_orders,
-                                                                                  self.ask_orders)
+        if not self.trend_regime:
+            self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(order.order_side, 
+                                                                                    order.size,
+                                                                                    execution_price, 
+                                                                                    execution_time, 
+                                                                                    self.position.total_size,
+                                                                                    self.bid_orders,
+                                                                                    self.ask_orders)
         if abs(self.position.total_size) <= self.min_size:
             self.position.total_size = 0
             self.position.avg_entry_price = 0.0
