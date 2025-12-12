@@ -1424,7 +1424,7 @@ class MMBot:
         for o in orders_to_check:
             if not o.placed:
                 self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_side, 'client_id': o.client_id, 'reduceOnly': False}))
-                if o.side == OrderType.BID:
+                if o.order_side == OrderType.BID:
                     self.bid_orders[0].placed = True
                 else:
                     self.ask_orders[0].placed = True
