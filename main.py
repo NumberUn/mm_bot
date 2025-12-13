@@ -217,13 +217,18 @@ class MMBot:
         # OPTIMIZATION: Only read first and last rows to get timestamps, not entire file
         first_ts = None
         last_ts = None
-        
-                # Read only first row (very fast - just 1 row)
-        first_row = pd.read_csv(csv_path, nrows=1, index_col=0, on_bad_lines='skip')
-        if len(first_row) > 0:
-            first_ts = pd.to_datetime(first_row.index[0], errors='coerce')
-        # Read only last row using tail command (very fast)
-        last_ts = self._get_last_candle_timestamp(csv_path)
+
+        # If the CSV doesn't exist (or is empty), treat as "no data" and fetch fresh.
+        # This prevents FileNotFoundError on first run.
+        if os.path.exists(csv_path) and os.path.getsize(csv_path) > 0:
+            # Read only first row (very fast - just 1 row)
+            first_row = pd.read_csv(csv_path, nrows=1, index_col=0, on_bad_lines='skip')
+            if len(first_row) > 0:
+                first_ts = pd.to_datetime(first_row.index[0], errors='coerce')
+            # Read only last row using tail command (very fast)
+            last_ts = self._get_last_candle_timestamp(csv_path)
+        else:
+            self.print(f"Historical CSV missing/empty ({csv_path}); fetching fresh window from API")
         # Skip trimming on init - it's expensive. Trimming happens during append_candle_to_csv
         # which maintains the 2-week window automatically. Only check if first_ts is way too old.
         combined_df = None
