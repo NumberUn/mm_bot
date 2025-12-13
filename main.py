@@ -1685,13 +1685,13 @@ class MMBot:
         num_orders = len(orders)
         tot_size = sum([-o['expect_amount_coin'] if o['side'] == 'sell' else o['expect_amount_coin'] for o in orders.values()])
         self.telegram.send_start_message(settings, self.client, num_orders, tot_size)
-        while True:
+        # while True:
             # if self.client.new_candle:
             #     self.client.new_candle = False
             #     asyncio.run(self.count_order_web())
             # loop = asyncio.get_event_loop()
             # loop.create_task(self.check_ghost_orders(self.queue, loop))
-            time.sleep(86400)
+        time.sleep(86400)
         
 
 def signal_handler(signum, frame):

@@ -71,6 +71,7 @@ class OKXClient:
         # self.candles = self._candles_request([], '1s', int((time.time() + 100) * 1000))
         self.candles = []
         self.last_candle_update = int(time.time() * 1000)
+        self._last_ghost_check_mono = time.monotonic()
         # if not lite_mode:
         #     if not candles:
         #         fetched = None
@@ -952,6 +953,11 @@ class OKXClient:
     
     @try_exc_async
     async def check_ghost_orders(self, queue, loop):
+        now_mono = time.monotonic()
+            # Keep this slightly under 15s (ping interval) to avoid drift corner cases
+        if now_mono - self._last_ghost_check_mono < 14.0:
+            return
+        self._last_ghost_check_mono = now_mono
         valid_orders = [str(o.client_id) for o in self.bot.bid_orders + self.bot.ask_orders]
         all_orders = await self._get_all_orders_async()
         ghost_orders = []
