@@ -504,6 +504,7 @@ class OrderWebCounter:
                                         balance)
         if last_executed_order != None:
             self.last_executed_client_id = int(last_executed_order.client_id)
+        self.print(f"Prediction: {prediction.trend_strength} {prediction.volatility_score} {prediction.bb_upper} {prediction.bb_lower} {prediction.bb_middle} {prediction.bb_position}")
         if abs(prediction.trend_strength) >= self.trend_treshold:
             if prediction.volatility_score >= self.vol_threshold:
                 if trend_regime:
