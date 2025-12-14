@@ -87,6 +87,24 @@ class OrderWebCounter:
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
         print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+    
+    def unpack_prediction(self, prediction):
+        message = f"\nPrediction: {prediction.timestamp}\n"
+        # message += f"Regime: {prediction.regime}\n"
+        message += f"Volatility score: {prediction.volatility_score}\n"
+        message += f"Trend strength: {prediction.trend_strength}\n"
+        # message += f"Confidence: {prediction.confidence}\n"
+        # message += f"Recommended action: {prediction.recommended_action}\n"
+        message += f"Resistance: {prediction.resistance}\n"
+        message += f"Support: {prediction.support}\n"
+        message += f"BB upper: {prediction.bb_upper}\n"
+        message += f"BB lower: {prediction.bb_lower}\n"
+        message += f"ATR upper: {prediction.atr_upper}\n"
+        message += f"BB upper long: {prediction.bb_upper_long}\n"
+        message += f"BB lower long: {prediction.bb_lower_long}\n"
+        message += f"ATR long: {prediction.atr_long}\n"
+        message += f"ATR lower: {prediction.atr_lower}\n\n"
+        return message
 
     def get_client_id(self) -> int:
         return randint(1, 999999999999999999999)
@@ -504,7 +522,7 @@ class OrderWebCounter:
                                         balance)
         if last_executed_order != None:
             self.last_executed_client_id = int(last_executed_order.client_id)
-        self.print(f"Prediction: {prediction.trend_strength} {prediction.volatility_score} {prediction.bb_upper} {prediction.bb_lower} {prediction.bb_middle} {prediction.bb_position}")
+        self.print(f"Prediction: {self.un}")
         if abs(prediction.trend_strength) >= self.trend_treshold:
             if prediction.volatility_score >= self.vol_threshold:
                 if trend_regime:
