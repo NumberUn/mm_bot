@@ -77,7 +77,7 @@ class OrderWebCounter:
         self.close_start_treshold = float(settings['CLOSE_START_TRESHOLD'])
         self.expand_pos_treshold = float(settings['EXPAND_POS_TRESHOLD'])
         self.expand_position_multiplier = float(settings['EXPAND_POS_MULTIPLIER'])
-        self.new_web_position_treshold = float(settings['NEW_WEB_POS_TRESHOLD'])
+        # self.new_web_position_treshold = float(settings['NEW_WEB_POS_TRESHOLD'])
         self.similar_counts_treshold = int(settings['SIMILAR_COUNTS_TRESHOLD'])
         self.bias_close_multiplier = float(settings['BIAS_CLOSE_MULTIPLIER'])
         self.bias_open_multiplier = float(settings['BIAS_OPEN_MULTIPLIER'])
@@ -527,23 +527,11 @@ class OrderWebCounter:
                         return self.create_trend_prevention_web(current_price, current_time, prediction, position)
                     elif prediction.trend_strength < 0 and position > -self.min_size_treshold:
                         return self.create_trend_prevention_web(current_price, current_time, prediction, position)
-        if abs(position) >= self.new_web_position_treshold * self.trade_params['max_position']:
-            for o in bid_orders + ask_orders:
-                if o.order_subtype.startswith('limit'):
-                    return bid_orders, ask_orders, False
-        for o in bid_orders:
-            if o.order_subtype in ['take_profit', 'trigger_open']:
-                if prediction.trend_strength >= self.trend_prev_threshold and prediction.volatility_score >= self.vol_prev_threshold:
-                    return bid_orders, ask_orders, True
-        for o in ask_orders:
-            if o.order_subtype in ['take_profit', 'trigger_open']:
-                if prediction.trend_strength <= -self.trend_prev_threshold and prediction.volatility_score >= self.vol_prev_threshold:
-                    return bid_orders, ask_orders, True
         if not self.trade_params['params_changed']:
-            for o in bid_orders + ask_orders:
-                if o.order_subtype.startswith('limit'):
-                    return bid_orders, ask_orders, False
-            return bid_orders, ask_orders, True
+            if trend_regime:
+                return bid_orders, ask_orders, True
+            else:
+                return bid_orders, ask_orders, False
         self.trade_params['params_changed'] = False
         params = self.trade_params
         web_depth = self.trade_params['web_depth']
