@@ -58,6 +58,7 @@ class OrderWebCounter:
         self.vol_threshold = float(settings['VOL_THRESHOLD'])
         self.vol_prev_threshold = float(settings['VOL_PREV_THRESHOLD'])
         self.trend_prev_threshold = float(settings['TREND_PREV_THRESHOLD'])
+        self.atr_treshold = float(settings['ATR_TRESHOLD'])
         self.volatile_gradient_factor = float(settings['VOLATILE_GRADIENT_FACTOR'])
         self.mm_gradient_factor = float(settings['MM_GRADIENT_FACTOR'])
         self.base_balance = float(settings['BASE_BALANCE'])
@@ -522,13 +523,13 @@ class OrderWebCounter:
                                         balance)
         if last_executed_order != None:
             self.last_executed_client_id = int(last_executed_order.client_id)
-        self.print(f"Prediction: {self.un}")
         if abs(prediction.trend_strength) >= self.trend_treshold:
             if prediction.volatility_score >= self.vol_threshold:
                 if trend_regime:
                     return bid_orders, ask_orders, True
+                if (prediction.resistance - prediction.support) / current_price > self.atr_treshold:
                 # telegram_bot.send_message(f"Trend prevention web created for trend strength: {prediction.trend_strength} and volatility score: {prediction.volatility_score}", TG_Groups.MainGroup)
-                return self.create_trend_prevention_web(current_price, current_time, prediction, position)
+                    return self.create_trend_prevention_web(current_price, current_time, prediction, position)
         if abs(position) >= self.new_web_position_treshold * self.trade_params['max_position']:
             for o in bid_orders + ask_orders:
                 if o.order_subtype.startswith('limit'):
