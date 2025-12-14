@@ -376,12 +376,9 @@ class OrderWebCounter:
         open_gradient_step = max(self.min_size, 2 * open_base_size / self.open_web_depth)
         spread_treshold = current_price * self.base_fee
         if prediction.trend_strength >= self.trend_treshold:  # Strong uptrend
-            if position > self.min_size_treshold:
-                return [], [], True
             # Create bid orders above resistance to ride the trend
-            resistance_price = prediction.resistance
             # Close any existing short position first
-            distance = resistance_price - current_price
+            distance = prediction.resistance - current_price
             start_price = current_price + distance * self.support_resistance_start
             finish_price = current_price + distance * self.support_resistance_end
             if position <= self.min_size_treshold:
@@ -440,11 +437,8 @@ class OrderWebCounter:
                         asks.append(order)
                 return bids, asks, True
         elif prediction.trend_strength <= -self.trend_treshold:  # Strong downtrend
-            if position < -self.min_size_treshold:
-                return [], [], True
             # Create ask orders below support to ride the trend down
             # self.print(f"Strong downtrend detected. Creating ask web below support: {finish_price}")
-            
             # Close any existing long position first
             distance = current_price - prediction.support
             start_price = current_price - distance * self.support_resistance_start
@@ -529,7 +523,10 @@ class OrderWebCounter:
                     return bid_orders, ask_orders, True
                 if (prediction.resistance - prediction.support) / current_price > self.atr_treshold:
                 # telegram_bot.send_message(f"Trend prevention web created for trend strength: {prediction.trend_strength} and volatility score: {prediction.volatility_score}", TG_Groups.MainGroup)
-                    return self.create_trend_prevention_web(current_price, current_time, prediction, position)
+                    if prediction.trend_strength > 0 and position < self.min_size_treshold:
+                        return self.create_trend_prevention_web(current_price, current_time, prediction, position)
+                    elif prediction.trend_strength < 0 and position > -self.min_size_treshold:
+                        return self.create_trend_prevention_web(current_price, current_time, prediction, position)
         if abs(position) >= self.new_web_position_treshold * self.trade_params['max_position']:
             for o in bid_orders + ask_orders:
                 if o.order_subtype.startswith('limit'):

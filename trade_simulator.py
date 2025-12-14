@@ -320,7 +320,6 @@ class MarketMakingSimulator:
         settings = config['SETTINGS']
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.start_balance = start_balance
-        self.algo_mode = algo_mode
         self.balance = start_balance
         self.exchange_fee_maker = exchange_fee_maker
         self.exchange_fee_taker = exchange_fee_taker
@@ -1095,22 +1094,22 @@ class MarketMakingSimulator:
 
     def check_asks(self, price, timestamp, candle_index, live_mode: bool = False):
         # price = float(price) if isinstance(price, str) else price
-        if self.algo_mode:
-            self.check_triggers(price, timestamp, candle_index, live_mode)
         for ask_order in list(self.ask_orders):
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, live_mode)
+            else:
+                return
         # self.check_top_pnl(price, timestamp, candle_index)
     
     def check_bids(self, price, timestamp, candle_index, live_mode: bool = False):
         # price = float(price) if isinstance(price, str) else price
-        if self.algo_mode:
-            self.check_triggers(price, timestamp, candle_index, live_mode)
         for bid_order in list(self.bid_orders):
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, live_mode)
+            else:
+                return
         # self.check_top_pnl(price, timestamp, candle_index)
     
     def check_top_pnl(self, price: float, timestamp: pd.Timestamp, candle_index: int, live_mode: bool = False):
@@ -1213,32 +1212,39 @@ class MarketMakingSimulator:
         if candle.open >= candle.close:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
             # self.check_asks(candle.high, candle.timestamp)
-        
+            self.check_triggers(candle.open, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
 
+            self.check_triggers(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             # self.check_bids(candle.low, candle.timestamp)
+            self.check_triggers(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             # LAST MOVE FROM LOW TO CLOSE (ASKS)
             # self.check_asks(candle.close, candle.timestamp)
+            self.check_triggers(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
         elif candle.open <= candle.close:
+            self.check_triggers(candle.open, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
 
+            self.check_triggers(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             # self.check_bids(candle.low, candle.timestamp)
+            self.check_triggers(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
             # LAST MOVE FROM LOW TO CLOSE (ASKS)
             # self.check_asks(candle.close, candle.timestamp)
+            self.check_triggers(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
         #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
