@@ -446,8 +446,8 @@ class OrderWebCounter:
                     is_algo_order=True
                 )
                 asks.append(close_order)
-                spread_open = max((start_price - finish_price) / self.open_web_depth, spread_treshold)
             if position > -total_size * self.max_pos_treshold:
+                spread_open = max((start_price - finish_price) / self.open_web_depth, spread_treshold)
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Open order size/total size: {order_size}/{total_size}")
