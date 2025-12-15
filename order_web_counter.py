@@ -67,6 +67,7 @@ class OrderWebCounter:
         self.trend_influence_low_treshold = float(settings['TREND_INFLUENCE_LOW_TRESHOLD'])
         self.trend_influence_high_treshold = float(settings['TREND_INFLUENCE_HIGH_TRESHOLD'])
         self.bb_bias_treshold = float(settings['BB_BIAS_TRESHOLD'])
+        self.max_pos_treshold = float(settings['MAX_POS_TRESHOLD'])
             # Order management
         self.min_size = min_size
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
@@ -396,7 +397,7 @@ class OrderWebCounter:
                     is_algo_order=True
                 )
                 bids.append(close_order)
-                
+            if position < total_size * self.max_pos_treshold:
                 spread_open = max((finish_price - start_price) / self.open_web_depth, spread_treshold)
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
@@ -446,6 +447,7 @@ class OrderWebCounter:
                 )
                 asks.append(close_order)
                 spread_open = max((start_price - finish_price) / self.open_web_depth, spread_treshold)
+            if position > -total_size * self.max_pos_treshold:
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
                     # self.print(f"Open order size/total size: {order_size}/{total_size}")
