@@ -1098,8 +1098,8 @@ class MarketMakingSimulator:
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, live_mode)
-            else:
-                return
+            # else:
+            #     return
         # self.check_top_pnl(price, timestamp, candle_index)
     
     def check_bids(self, price, timestamp, candle_index, live_mode: bool = False):
@@ -1108,8 +1108,8 @@ class MarketMakingSimulator:
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, live_mode)
-            else:
-                return
+            # else:
+            #     return
         # self.check_top_pnl(price, timestamp, candle_index)
     
     def check_top_pnl(self, price: float, timestamp: pd.Timestamp, candle_index: int, live_mode: bool = False):
