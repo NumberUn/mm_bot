@@ -1041,7 +1041,7 @@ class MMBot:
         )
         if trend_regime != self.trend_regime:
             loop = asyncio.get_event_loop()
-            loop.create_task(self.telegram.async_send_message(f"Trend regime changed to {trend_regime}", TG_Groups.MainGroup))
+            loop.create_task(self.telegram.async_send_message(f"Trend regime changed to {trend_regime}. Trend: {self.prediction.trend_strength} Volatility: {self.prediction.volatility_score}", TG_Groups.MainGroup))
         self.trend_regime = trend_regime
             # ask_orders[0].size = min(self.client.fit_size(ask_orders[0].size + pos_difference), self.min_size)
         # self.print(f"Create order web time: {time.time() - time_start}")
