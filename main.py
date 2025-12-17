@@ -1028,7 +1028,7 @@ class MMBot:
         balance_usd = self.client.get_balance()
         # current_price = self.client.get_current_price()
         # time_start = time.time()
-        bid_orders, ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
+        bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
             current_price=float(candle.close),
             current_time=pd.Timestamp.now(),
             last_executed_order=self.simulator.last_executed_order,
@@ -1039,7 +1039,10 @@ class MMBot:
             ask_orders=self.ask_orders,
             trend_regime=self.trend_regime
         )
-
+        if trend_regime != self.trend_regime:
+            loop = asyncio.get_event_loop()
+            loop.create_task(self.telegram.async_send_message(f"Trend regime changed to {trend_regime}", TG_Groups.MainGroup))
+        self.trend_regime = trend_regime
             # ask_orders[0].size = min(self.client.fit_size(ask_orders[0].size + pos_difference), self.min_size)
         # self.print(f"Create order web time: {time.time() - time_start}")
         # self.print('\n\nNEW ORDER WEB')
