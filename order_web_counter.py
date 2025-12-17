@@ -515,6 +515,9 @@ class OrderWebCounter:
                     #     return self.create_trend_prevention_web(current_price, current_time, prediction, position)
                     # else:
                     #     return bid_orders, ask_orders, True
+        if abs(prediction.trend_strength) >= self.trend_prev_threshold or prediction.volatility_score >= self.vol_prev_threshold:
+            if trend_regime:
+                return bid_orders, ask_orders, True
         if not self.trade_params['params_changed']:
             if trend_regime:
                 return bid_orders, ask_orders, True
