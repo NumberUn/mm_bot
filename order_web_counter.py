@@ -379,7 +379,7 @@ class OrderWebCounter:
         open_gradient_step = max(self.min_size, 2 * open_base_size / self.open_web_depth)
         spread_treshold = current_price * self.base_fee
         total_size = params['max_position']
-        trend_way = (prediction.resistance - prediction.support) / current_price > self.atr_treshold & prediction.volatility_score >= self.vol_threshold
+        trend_way = (prediction.resistance - prediction.support) / current_price > self.atr_treshold and prediction.volatility_score >= self.vol_threshold
         if prediction.trend_strength >= self.trend_prev_treshold:  # Strong uptrend
             # Create bid orders above resistance to ride the trend
             # Close any existing short position first
