@@ -485,7 +485,7 @@ class OrderWebCounter:
                             # self.print(f"Bid take profit order: {order.price}, {order.size}")
                             bids.append(order)
                     return bids, asks, True
-        return [], [], True
+        return bids, asks, True
 
     def create_order_web(self, 
                          current_price: float, 
