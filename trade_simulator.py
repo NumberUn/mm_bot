@@ -1278,7 +1278,7 @@ class MarketMakingSimulator:
                                                             self.trend_regime)  # No orderbook data in simulation
         if trend_regime != self.trend_regime:
             self.trend_regime = trend_regime
-            self.print(f"Trend regime changed to {trend_regime} at {candle.timestamp} {prediction.trend_strength=} {prediction.volatility_score=}")
+            # self.print(f"Trend regime changed to {trend_regime} at {candle.timestamp} {prediction.trend_strength=} {prediction.volatility_score=}")
         # self.print(f"{candle.timestamp=}")
         # self.print(f"{candle.open=}")
         # self.print(f"{candle.high=}")
