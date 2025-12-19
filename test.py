@@ -1,4 +1,4 @@
-a = [1, 2, 3]
+a = b = 1
 
-for b in a[10:]:
-    print(b)
+print(a)
+print(b)
