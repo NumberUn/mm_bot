@@ -10,9 +10,9 @@ class BinanceClient:
         self.api_secret = api_secret
         self.base_url = 'https://api.binance.com'
 
-    def get_candles(self, pair: str, interval: str, startTime: int = None, endTime: int = None, limit: int = 1000):
+    def get_candles(self, pair: str, interval: str, startTime: int = None, endTime: int = None, limit: int = 1000, max_retries: int = 5):
         """
-        Fetch candles from Binance API
+        Fetch candles from Binance API with retry logic
         
         Args:
             pair: Trading pair (e.g., 'BTCUSDT')
@@ -20,9 +20,10 @@ class BinanceClient:
             startTime: Start time in milliseconds
             endTime: End time in milliseconds
             limit: Number of candles to fetch (max 1000 for 1s interval)
+            max_retries: Maximum number of retry attempts for failed requests
         
         Returns:
-            List of candles in Binance format
+            List of candles in Binance format, or None if all retries failed
         """
         url = f'{self.base_url}/api/v3/klines'
         params = {
@@ -35,14 +36,35 @@ class BinanceClient:
             params['startTime'] = startTime
         if endTime:
             params['endTime'] = endTime
-            
-        try:
-            response = requests.get(url, params=params, timeout=10)
-            response.raise_for_status()
-            return response.json()
-        except requests.exceptions.RequestException as e:
-            print(f"Error fetching candles: {e}")
-            return []
+        
+        # Retry logic with exponential backoff
+        for attempt in range(max_retries):
+            try:
+                # Increase timeout for retries (especially for read timeouts)
+                timeout = 10 + (attempt * 5)  # 10s, 15s, 20s, 25s, 30s
+                response = requests.get(url, params=params, timeout=timeout)
+                response.raise_for_status()
+                return response.json()
+            except requests.exceptions.Timeout as e:
+                if attempt < max_retries - 1:
+                    wait_time = min(2 ** attempt, 30)  # Exponential backoff, max 30s
+                    print(f"⚠️  Timeout error (attempt {attempt + 1}/{max_retries}): {e}")
+                    print(f"   Retrying in {wait_time}s...")
+                    time.sleep(wait_time)
+                else:
+                    print(f"❌ Timeout error after {max_retries} attempts: {e}")
+                    return None
+            except requests.exceptions.RequestException as e:
+                if attempt < max_retries - 1:
+                    wait_time = min(2 ** attempt, 30)  # Exponential backoff, max 30s
+                    print(f"⚠️  Request error (attempt {attempt + 1}/{max_retries}): {e}")
+                    print(f"   Retrying in {wait_time}s...")
+                    time.sleep(wait_time)
+                else:
+                    print(f"❌ Request error after {max_retries} attempts: {e}")
+                    return None
+        
+        return None
 
     def convert_candle_to_csv_format(self, candle):
         """
@@ -139,12 +161,14 @@ class BinanceClient:
         total_candles = 0
         all_rows = []
         batch_count = 0
+        consecutive_failures = 0
+        max_consecutive_failures = 10  # Stop only after many consecutive failures
         
         # Fetch data in batches
         while current_time_ms < end_time_ms:
             batch_count += 1
             
-            # Fetch batch
+            # Fetch batch with retry logic
             candles = self.get_candles(
                 pair=pair,
                 interval=interval,
@@ -153,7 +177,34 @@ class BinanceClient:
                 limit=batch_size
             )
             
-            if not candles:
+            # Handle failed requests (None means all retries exhausted)
+            if candles is None:
+                consecutive_failures += 1
+                print(f"⚠️  Failed to fetch batch {batch_count} (consecutive failures: {consecutive_failures})")
+                
+                # Save any accumulated data before retrying
+                if all_rows:
+                    self._save_batch_to_csv(all_rows, output_file, file_exists)
+                    print(f"💾 Saved {len(all_rows):,} candles to disk (checkpoint before retry)")
+                    all_rows = []
+                    file_exists = True
+                
+                # If too many consecutive failures, stop to avoid infinite loop
+                if consecutive_failures >= max_consecutive_failures:
+                    print(f"❌ Too many consecutive failures ({consecutive_failures}), stopping...")
+                    break
+                
+                # Wait longer before retrying the same batch
+                wait_time = min(consecutive_failures * 5, 60)  # Up to 60 seconds
+                print(f"   Waiting {wait_time}s before retrying same batch...")
+                time.sleep(wait_time)
+                continue  # Retry the same batch without advancing current_time_ms
+            
+            # Reset failure counter on success
+            consecutive_failures = 0
+            
+            # Check if we got empty result (end of data)
+            if len(candles) == 0:
                 print(f"⚠️  No more candles returned, stopping...")
                 break
             
@@ -177,7 +228,8 @@ class BinanceClient:
                   f"Current: {progress_dt.strftime('%Y-%m-%d %H:%M:%S')}")
             
             # Save incrementally every 10 batches (10k candles) to avoid memory issues
-            if batch_count % 10 == 0:
+            # Also save after every batch if we've accumulated a lot of data
+            if batch_count % 10 == 0 or len(all_rows) >= 10000:
                 self._save_batch_to_csv(all_rows, output_file, file_exists)
                 print(f"💾 Saved {len(all_rows):,} candles to disk")
                 all_rows = []  # Clear memory
@@ -226,9 +278,9 @@ if __name__ == "__main__":
     total = client.fetch_and_save_historical_candles(
         pair='BTCUSDT',
         interval='1s',
-        start_date='2024-12-08 07:53:41',  # Will use 1 year ago
-        end_date='2025-06-08 17:42:33',  # Your specified end date
-        output_file='historical_1s_BTC_binance.csv',
+        start_date='2023-12-08 07:53:41',  # Will use 1 year ago
+        end_date='2024-12-08 07:52:33',  # Your specified end date
+        output_file='historical_1s_BTC_binance_2023-2024.csv',
         batch_size=1000  # Max for 1s interval on Binance
     )
     
