@@ -675,19 +675,17 @@ class OKXClient:
                     amount_usd = float(position['notionalUsd'])  
                 else: 
                     amount_usd = -float(position['notionalUsd'])
-                ob = self.orderbook
+                mark_px = float(position['markPx'])
+                amount = amount_usd / mark_px
                 # Check if orderbook has required keys before accessing
-                if not ob or 'bids' not in ob or 'asks' not in ob or not ob['bids'] or not ob['asks']:
-                    # Fallback to markPx if orderbook not available
-                    real_pnl = float(position.get('upl', 0))
-                elif float(position['pos']) > 0:
-                    real_pnl = (ob['bids'][0][0] - float(position['avgPx'])) * float(position['pos'])
+                if float(position['pos']) > 0:
+                    real_pnl = (mark_px - float(position['avgPx'])) * amount
                 else:
-                    real_pnl = (float(position['avgPx']) - ob['asks'][0][0]) * abs(float(position['pos']))
-                self.print(f"{ob['bids'][0][0]=} {position['avgPx']=} {real_pnl=} {float(position['pos'])=}")
+                    real_pnl = (float(position['avgPx']) - mark_px) * abs(amount)
+                self.print(f"{mark_px=} {position['avgPx']=} {real_pnl=} {amount=}")
                 self.position = {'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
                                 'amount_usd': amount_usd,
-                                'amount': self.fit_size(amount_usd / float(position['markPx'])),
+                                'amount': self.fit_size(amount),
                                 'entry_price': float(position['avgPx']),
                                 'top_pnl': real_pnl if last_position.get('top_pnl', 0) < real_pnl else last_position.get('top_pnl', 0),
                                 'pnl': real_pnl,
