@@ -356,6 +356,11 @@ class MarketMakingSimulator:
         self.slippage = float(settings['SLIPPAGE'])
         # Realized PnL from implicit partial closes when flipping direction
         # Prediction module (heavy) – skip in lite mode on local/macOS
+        if start_position != 0.0:
+            if start_position > 0:
+                self.position.add_long(start_position, start_pos_price, pd.Timestamp.now())
+            else:
+                self.position.add_short(abs(start_position), start_pos_price, pd.Timestamp.now())
         if lite_mode:
             # Minimal stub to provide lookback_size for OrderWebCounter
             class _StubPM:
@@ -404,17 +409,15 @@ class MarketMakingSimulator:
             self.order_web_counter = order_web_counter
             self.print(f"Order web counter initialized (live mode)")
             self.client = client
+            pnl = self.client.position['pnl']
         # Regime tracking for sustainable parameter calculation
-        if start_position != 0.0:
-            if start_position > 0:
-                self.position.add_long(start_position, start_pos_price, pd.Timestamp.now())
-            else:
-                self.position.add_short(abs(start_position), start_pos_price, pd.Timestamp.now())
             message = f"SIMULATOR INITIALIZED:\n"
             message += f"Starting position: {start_position} at {start_pos_price}\n"
             message += f"Starting balance: {start_balance}\n"
             message += f"Last executed price: {last_executed_order.price}\n"
             message += f"Last executed order side: {last_executed_order.order_side}\n"
+            message += f"PNL: {pnl}\n"
+            message += f"Balance: {start_balance - pnl}\n"
             telegram.send_message(message, TG_Groups.MainGroup)
         self.trade_params: Optional[Dict[str, float]] = None
         self.min_size = self.client.get_min_size()

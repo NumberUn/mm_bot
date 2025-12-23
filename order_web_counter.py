@@ -505,8 +505,8 @@ class OrderWebCounter:
                                         balance)
         if last_executed_order != None:
             self.last_executed_client_id = int(last_executed_order.client_id)
-        if abs(prediction.trend_strength) >= self.trend_prev_treshold:
-            if prediction.volatility_score >= self.vol_prev_threshold:
+        if abs(prediction.trend_strength) >= self.trend_treshold:
+            if prediction.volatility_score >= self.vol_threshold:
                 if (prediction.resistance - prediction.support) / current_price > self.atr_treshold:
                     if trend_regime:
                         return bid_orders, ask_orders, True

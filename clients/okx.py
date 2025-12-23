@@ -53,6 +53,7 @@ class OKXClient:
         self.orderbook = {}
         self.instrument = self.get_instrument(self.symbol)
         self.position = self.get_http_position()
+        self.print(f"Position: {self.position}")
         self.fee_maker = 0.0002
         self.fee_taker = 0.0005
         self.stop_loss = float(settings['STOP_LOSS'])
@@ -692,7 +693,6 @@ class OKXClient:
                                 'timestamp': int(time.time() * 1000),
                                 'last_entry_price': last_position.get('entry_price', 0),
                                 'last_timestamp': last_position.get('timestamp', 0)}
-                # self.print(self.position)   
 
     @try_exc_async
     async def _update_account(self, obj):

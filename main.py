@@ -786,8 +786,9 @@ class MMBot:
             last_id=int(last_id),
             client=self.client)
         self.print(f"Order web counter initialized")
+        pnl = self.client.position['pnl']
         self.simulator = MarketMakingSimulator(
-            start_balance=self.client.get_balance(),
+            start_balance=self.client.get_balance() - pnl,
             exchange_fee_maker=self.client.fee_maker,
             exchange_fee_taker=self.client.fee_taker,
             start_position=self.client.get_position(),
@@ -1028,12 +1029,15 @@ class MMBot:
         balance_usd = self.client.get_balance()
         # current_price = self.client.get_current_price()
         # time_start = time.time()
+        pnl = self.client.position['pnl']
+        clean_balance = balance_usd - pnl
+        self.print(f"Clean balance: {clean_balance}")
         bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
             current_price=float(candle.close),
             current_time=pd.Timestamp.now(),
             last_executed_order=self.simulator.last_executed_order,
             position=position,
-            balance=balance_usd,
+            balance=clean_balance,
             prediction=self.prediction,
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders,
