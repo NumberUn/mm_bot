@@ -406,12 +406,12 @@ class MarketMakingSimulator:
             )
             self.print(f"Order web counter initialized")
         elif live_mode:
+            self.client = client
             pnl = self.client.position['pnl']
             self.start_balance = start_balance - pnl
             self.balance = start_balance - pnl
             self.order_web_counter = order_web_counter
             self.print(f"Order web counter initialized (live mode)")
-            self.client = client
         # Regime tracking for sustainable parameter calculation
             message = f"SIMULATOR INITIALIZED:\n"
             message += f"Starting position: {start_position} at {start_pos_price}\n"
