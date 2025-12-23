@@ -406,18 +406,20 @@ class MarketMakingSimulator:
             )
             self.print(f"Order web counter initialized")
         elif live_mode:
+            pnl = self.client.position['pnl']
+            self.start_balance = start_balance - pnl
+            self.balance = start_balance - pnl
             self.order_web_counter = order_web_counter
             self.print(f"Order web counter initialized (live mode)")
             self.client = client
-            pnl = self.client.position['pnl']
         # Regime tracking for sustainable parameter calculation
             message = f"SIMULATOR INITIALIZED:\n"
             message += f"Starting position: {start_position} at {start_pos_price}\n"
-            message += f"Starting balance: {start_balance}\n"
+            message += f"Unrealized P&L: {pnl}\n"
+            message += f"Total balance: {start_balance}\n"
+            message += f"Clean balance: {start_balance - pnl}\n"
             message += f"Last executed price: {last_executed_order.price}\n"
             message += f"Last executed order side: {last_executed_order.order_side}\n"
-            message += f"PNL: {pnl}\n"
-            message += f"Balance: {start_balance - pnl}\n"
             telegram.send_message(message, TG_Groups.MainGroup)
         self.trade_params: Optional[Dict[str, float]] = None
         self.min_size = self.client.get_min_size()
