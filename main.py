@@ -957,14 +957,17 @@ class MMBot:
         # self.prediction = self.cache_manager.get_prediction_for_candle(candle)
         df = self.prediction_module.native_module.candles_df
         last_candle_ts = df.index[-1]
-        if pd.isna(last_candle_ts):
-            message = f"Last candle timestamp is NaT"
-            self.print(message + "\n" + df.tail(3).to_string())
-            loop = asyncio.get_event_loop()
-            loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
-            loop.create_task(self.telegram.async_send_message('Bot is down. Please check the logs.', TG_Groups.Alerts))
-            loop.create_task(self.cleanup(exit_reason="Last candle timestamp is NaT"))
-            quit()
+        i = -1
+        while pd.isna(last_candle_ts):
+            i -= 1
+            last_candle_ts = df.index[i]
+            # message = f"Last candle timestamp is NaT"
+            # self.print(message + "\n" + df.tail(3).to_string())
+            # loop = asyncio.get_event_loop()
+            # loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
+            # loop.create_task(self.telegram.async_send_message('Bot is down. Please check the logs.', TG_Groups.Alerts))
+            # self.cleanup(exit_reason="Last candle timestamp is NaT")
+            # quit()
         gap = (int(candle.timestamp) - int(last_candle_ts.timestamp() * 1000)) // 1000
         if gap > 1:
             self.print(f"Candle time gap: {gap} seconds")
