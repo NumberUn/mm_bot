@@ -682,7 +682,7 @@ class OKXClient:
                     real_pnl = (mark_px - float(position['avgPx'])) * amount
                 else:
                     real_pnl = (float(position['avgPx']) - mark_px) * abs(amount)
-                self.print(f"{mark_px=} {position['avgPx']=} {real_pnl=} {amount=}")
+                # self.print(f"{mark_px=} {position['avgPx']=} {real_pnl=} {amount=}")
                 self.position = {'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
                                 'amount_usd': amount_usd,
                                 'amount': self.fit_size(amount),

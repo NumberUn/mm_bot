@@ -786,9 +786,8 @@ class MMBot:
             last_id=int(last_id),
             client=self.client)
         self.print(f"Order web counter initialized")
-        pnl = self.client.position['pnl']
         self.simulator = MarketMakingSimulator(
-            start_balance=self.client.get_balance() - pnl,
+            start_balance=self.client.get_balance(),
             exchange_fee_maker=self.client.fee_maker,
             exchange_fee_taker=self.client.fee_taker,
             start_position=self.client.get_position(),

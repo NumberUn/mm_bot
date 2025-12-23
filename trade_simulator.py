@@ -417,7 +417,7 @@ class MarketMakingSimulator:
             message += f"Starting position: {start_position} at {start_pos_price}\n"
             message += f"Unrealized P&L: {pnl}\n"
             message += f"Total balance: {start_balance}\n"
-            message += f"Clean balance: {start_balance - pnl}\n"
+            message += f"Margin balance: {start_balance - pnl}\n"
             message += f"Last executed price: {last_executed_order.price}\n"
             message += f"Last executed order side: {last_executed_order.order_side}\n"
             telegram.send_message(message, TG_Groups.MainGroup)
