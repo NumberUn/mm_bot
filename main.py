@@ -961,6 +961,7 @@ class MMBot:
         while pd.isna(last_candle_ts):
             i -= 1
             last_candle_ts = df.index[i]
+            df = df.iloc[:i]
             # message = f"Last candle timestamp is NaT"
             # self.print(message + "\n" + df.tail(3).to_string())
             # loop = asyncio.get_event_loop()
