@@ -1031,7 +1031,7 @@ class MMBot:
         # time_start = time.time()
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
-        self.print(f"Clean balance: {clean_balance}")
+        # self.print(f"Clean balance: {clean_balance}")
         bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
             current_price=float(candle.close),
             current_time=pd.Timestamp.now(),

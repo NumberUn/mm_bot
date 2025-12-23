@@ -684,6 +684,7 @@ class OKXClient:
                     real_pnl = (ob['bids'][0][0] - float(position['avgPx'])) * float(position['pos'])
                 else:
                     real_pnl = (float(position['avgPx']) - ob['asks'][0][0]) * abs(float(position['pos']))
+                self.print(f"{ob['bids'][0][0]=} {position['avgPx']=} {real_pnl=} {float(position['pos'])=}")
                 self.position = {'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
                                 'amount_usd': amount_usd,
                                 'amount': self.fit_size(amount_usd / float(position['markPx'])),
