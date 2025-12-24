@@ -997,7 +997,7 @@ class PredictionModule:
             self.print(f"  rsi_trend: {rsi_trend}\n\n")
         
         # All components should be valid since we ensure enough historical data
-        global_trend = self._calculate_global_trend(current_price)
+        global_trend = self.extremes_calculator.extremes['global_trend']
         # Combine all indicators with configurable weights - no clipping to preserve full information
         trend_strength = (
             multi_timeframe_trend * self.indicator_weights['multi_timeframe'] +

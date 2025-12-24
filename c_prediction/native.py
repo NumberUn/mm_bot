@@ -569,7 +569,7 @@ class NativePredictionModule:
         rsi_divergence = float(components.rsi_divergence)
         rsi_trend = rsi_level * 0.5 + rsi_momentum * 0.3 + rsi_divergence * 0.2
 
-        global_trend = self._calculate_global_trend(current_price)
+        global_trend = ec.extremes['global_trend']
 
         trend_strength = (
             multi * weights.indicator_weights_multi_timeframe

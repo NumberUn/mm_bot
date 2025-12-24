@@ -508,6 +508,10 @@ class MarketExtremesCalculator:
         extremes['extreme_high'] = valid_df['close'].max()
         extremes['extreme_low'] = valid_df['close'].min()
         extremes['start_price'] = valid_df['close'].iloc[0]
+
+        # Global trend (based on latest row vs long-term extremes)
+        trend = self.get_global_trend(extremes)
+        extremes['global_trend'] = trend
         # Print summary
         self._print_extremes_summary(extremes)
         
@@ -568,6 +572,102 @@ class MarketExtremesCalculator:
             'mean': float(clean_series.mean()),
             'std': float(clean_series.std())
         }
+
+    def _directional_normalize_from_extremes(self, value: float, ex: Dict) -> float:
+        """Map value to an (unclipped) directional score using p5/p95."""
+        try:
+            p5 = float(ex.get('p5', 0.0))
+            p95 = float(ex.get('p95', 0.0))
+            if p95 <= p5:
+                return 0.0
+            return 2.0 * (float(value) - p5) / (p95 - p5) - 1.0
+        except Exception:
+            return 0.0
+
+    def get_global_trend(self, extremes: Dict = None) -> float:
+        """
+        Return a single global trend score in **[-1, 1]** computed from `extremes` only.
+
+        This is a *long-horizon bias* score, not a "what's happening right now" score:
+        - It does NOT look at the latest candle/row.
+        - It uses ONLY the `weighted` distribution summary stats inside `extremes`.
+
+        How it's computed (method):
+        - For each directional indicator group with a `weighted` entry, take:
+            - μ = weighted mean
+            - σ = weighted std
+          (Both are already precomputed inside `extremes[group]['weighted']`.)
+        - Convert to a dimensionless bias: z = μ / (σ + eps)
+        - Squash into [-1, 1]: s = tanh(z / k)
+            - k controls saturation (roughly: how many σ until "strong trend")
+        - Combine component scores via weighted average; clip to [-1, 1].
+
+        Intuition:
+        - If ROC/momentum/price-vs-SMA/etc have negative means relative to their variability,
+          the score trends toward -1 (bearish bias).
+        - If they have positive means, it trends toward +1 (bullish bias).
+        """
+        ex_all = extremes if extremes is not None else self.extremes
+        if not isinstance(ex_all, dict) or len(ex_all) == 0:
+            return 0.0
+
+        def _safe_float(v, default=0.0) -> float:
+            try:
+                if v is None or (isinstance(v, float) and np.isnan(v)):
+                    return float(default)
+                return float(v)
+            except Exception:
+                return float(default)
+
+        def _get_mu_sigma(group: str):
+            g = ex_all.get(group)
+            if not isinstance(g, dict):
+                return None
+            w = g.get('weighted')
+            if not isinstance(w, dict):
+                return None
+            # Per your requirement: only use weighted distribution summaries (mean/std)
+            mu = _safe_float(w.get('mean'), 0.0)
+            sigma = _safe_float(w.get('std'), 0.0)
+            return mu, sigma
+
+        # Which groups define "global trend" (and why):
+        # - roc: persistent drift in returns
+        # - momentum: persistent drift in absolute price change over windows
+        # - price_vs_sma: persistent regime relative to MA baselines
+        # - rsi_level: persistent strength/weakness bias around 50
+        # - acceleration: persistent convexity / trend "ramping"
+
+        eps = 1e-12
+        k = 2.0  # saturation scale in σ (smaller => more aggressive saturation)
+
+        indicator_weights = {
+            'roc': 0.2,
+            'momentum': 0.2,
+            'price_vs_sma': 0.2,
+            'rsi_level': 0.2,
+            'acceleration': 0.2,
+        }
+        weighted_sum = 0.0
+        weight_total = 0.0
+        for group, wgt in indicator_weights.items():
+            stats = _get_mu_sigma(group)
+            if stats is None:
+                continue
+            mu, sigma = stats
+            z = mu / (sigma + eps)
+            s = float(np.tanh(z / k))  # already in [-1, 1]
+            weighted_sum += wgt * s
+            weight_total += wgt
+
+        if weight_total <= 0.0:
+            return 0.0
+        out = weighted_sum / weight_total
+        if out > 1.0:
+            return 1.0
+        if out < -1.0:
+            return -1.0
+        return float(out)
     
     def _print_extremes_summary(self, extremes: Dict):
         """Print summary of calculated extremes"""
@@ -576,20 +676,39 @@ class MarketExtremesCalculator:
         for indicator_group, data in extremes.items():
             self.print(f"\n{indicator_group.upper()}:")
             
-            if isinstance(data, dict) and 'weighted' in data:
+            # Special: global trend is a single [-1,1] float
+            if indicator_group == 'global_trend':
+                try:
+                    self.print(f"  global_trend: {float(data):.6f}")
+                except Exception:
+                    self.print(f"  global_trend: {data}")
+                continue
+
+            # Scalar values (prices)
+            if not isinstance(data, dict):
+                if indicator_group in ['extreme_low', 'extreme_high', 'start_price']:
+                    try:
+                        self.print(f"  {indicator_group}: {float(data):.6f}")
+                    except Exception:
+                        self.print(f"  {indicator_group}: {data}")
+                continue
+
+            # Dict-shaped indicators:
+            # Print weighted summary if available
+            if 'weighted' in data and isinstance(data.get('weighted'), dict) and 'p1' in data['weighted']:
                 weighted = data['weighted']
                 self.print(f"  Weighted Range: [{weighted['p1']:.6f}, {weighted['p99']:.6f}]")
                 self.print(f"  Weighted Mean±Std: {weighted['mean']:.6f} ± {weighted['std']:.6f}")
-            
-            # Show individual timeframe ranges for key indicators
-            if indicator_group in ['roc', 'momentum', 'volume_factor']:
-                for timeframe in ['short', 'medium', 'long']:
-                    if timeframe in data:
-                        tf_data = data[timeframe]
-                        self.print(f"  {timeframe}: [{tf_data['p5']:.6f}, {tf_data['p95']:.6f}]")
-            
-            elif indicator_group in ['extreme_low', 'extreme_high', 'start_price']:
-                self.print(f"  {indicator_group}: {data:.6f}")
+
+            # Print any sub-keys that look like percentile dicts (covers MACD, acceleration, etc.)
+            for k, v in data.items():
+                if k == 'weighted':
+                    continue
+                if isinstance(v, dict) and 'p5' in v and 'p95' in v:
+                    try:
+                        self.print(f"  {k}: [{v['p5']:.6f}, {v['p95']:.6f}]")
+                    except Exception:
+                        pass
     
     def normalize_value(self, value: float, indicator_group: str, timeframe: str = 'weighted', method: str = 'directional') -> float:
         """
