@@ -100,7 +100,7 @@ def compute_prediction_chunk(start_idx: int, end_idx: int) -> list:
         out.append(pr)
     
     # Print error summary for this chunk (only in first batch for brevity)
-    if error_count > 0 and start_idx == 14400:
+    if error_count > 0:
         print(f"  [Worker] Chunk {start_idx}-{end_idx}: {error_count}/{len(out)} predictions failed. First error: {first_error}")
     
     return out
@@ -317,8 +317,8 @@ class MarketMakingSimulator:
             max_leverage: Maximum leverage allowed
             exchange_fee: Exchange fee per trade (0.0002 = 0.02%)
         """
-        settings = config['SETTINGS']
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
+        self.settings = config['SETTINGS']
         self.start_balance = start_balance
         self.balance = start_balance
         self.exchange_fee_maker = exchange_fee_maker
@@ -343,17 +343,16 @@ class MarketMakingSimulator:
         self.peak_balance = start_balance
         self.current_drawdown = 0.0
         self.risk_widen = 1.0
-        self.take_profit = float(settings['TAKE_PROFIT'])
-        self.cut_profit = float(settings['CUT_PROFIT']) * float(settings['LEVERAGE'])
-        self.stop_loss = float(settings['STOP_LOSS'])
-        self.take_profit_enabled = True if settings['ENABLE_TAKE_PROFIT'] == "1" else False
+        self.take_profit_enabled = True if self.settings['TAKE_PROFIT_ENABLED'] == "1" else False
+        # self.stop_loss, self.cut_profit = self.get_stoploss_and_takeprofit(settings)
+        # self.cut_profit = self.cut_profit * float(settings['LEVERAGE'])
         self.volume = 0
         self.fees = 0
         self.stop_losses = {'i': 0, 'volume': 0, 'pnl': 0}
         self.take_profits = {'i': 0, 'volume': 0, 'pnl': 0}
         self.limit_orders = {'i': 0, 'volume': 0, 'pnl': 0}
         self.trend_regime_orders = {'i': 0, 'volume': 0, 'pnl': 0}
-        self.slippage = float(settings['SLIPPAGE'])
+        self.slippage = float(self.settings['SLIPPAGE'])
         # Realized PnL from implicit partial closes when flipping direction
         # Prediction module (heavy) – skip in lite mode on local/macOS
         if start_position != 0.0:
@@ -366,14 +365,14 @@ class MarketMakingSimulator:
             class _StubPM:
                 def __init__(self, lookback_size: int):
                     self.lookback_size = lookback_size
-            self.client = OKXClient(config['OKX'], settings, lite_mode=True)
+            self.client = OKXClient(config['OKX'], self.settings, lite_mode=True)
             self.extremes_calc = None
             stub_pm = _StubPM(lookback_override if lookback_override is not None else 120)
             # Use stub as prediction_module to satisfy checks in simulation
             self.prediction_module = stub_pm
             self.order_web_counter = OrderWebCounter(
                 prediction_module=stub_pm,
-                settings=settings,
+                settings=self.settings,
                 maker_fee=self.exchange_fee_maker,
                 taker_fee=self.exchange_fee_taker,
                 min_size=0.0001,
@@ -382,7 +381,7 @@ class MarketMakingSimulator:
             )
             self.print(f"Order web counter initialized (lite mode)")
         elif not live_mode and not lite_mode:
-            self.client = OKXClient(config['OKX'], settings, candles=[])
+            self.client = OKXClient(config['OKX'], self.settings, candles=[])
             print(f"Client initialized")
             self.extremes_calc = MarketExtremesCalculator(self.client)
             print(f"Extremes calculator initialized")
@@ -397,7 +396,7 @@ class MarketMakingSimulator:
             # Create settings dict for OrderWebCounter from config
             self.order_web_counter = OrderWebCounter(
                 prediction_module=self.prediction_module,
-                settings=settings,
+                settings=self.settings,
                 maker_fee=self.exchange_fee_maker,
                 taker_fee=self.exchange_fee_taker,
                 min_size=0.0001,  # Default minimum size for simulation
@@ -423,7 +422,7 @@ class MarketMakingSimulator:
             telegram.send_message(message, TG_Groups.MainGroup)
         self.trade_params: Optional[Dict[str, float]] = None
         self.min_size = self.client.get_min_size()
-        self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
+        self.min_size_treshold = self.min_size * float(self.settings['MIN_SIZE_TRESHOLD'])
         # Breakout statistics tracking
         self.trend_thresholds = [0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0]
         self.breakout_stats = {
@@ -434,6 +433,12 @@ class MarketMakingSimulator:
                 'downtrend_support_breaks': 0
             } for threshold in self.trend_thresholds
         }
+
+    def get_stoploss_and_takeprofit(self, prediction: PredictionResult):
+        max_volatility = (prediction.extreme_high - prediction.extreme_low) / prediction.extreme_low
+        stoploss = max_volatility * float(self.settings['STOP_LOSS_MULTIPLIER'])
+        takeprofit = max_volatility * float(self.settings['TAKE_PROFIT_MULTIPLIER'])
+        return stoploss, takeprofit
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -583,15 +588,7 @@ class MarketMakingSimulator:
         """Set the prediction module for regime-based parameter calculation"""
         self.prediction_module = prediction_module
 
-    def get_stop_loss(self) -> float:
-        if self.prediction:
-            volatility_score = (1 + min(1, self.prediction.volatility_score)) * self.stop_loss_multiplier
-        else:
-            volatility_score = 1
-        stop_loss = self.stop_loss * volatility_score
-        return stop_loss
-
-    def check_triggers(self, current_price: float, current_time: pd.Timestamp, candle_index: int, live_mode: bool = False, df: pd.DataFrame = None):
+    def check_triggers(self, current_price: float, current_time: pd.Timestamp, candle_index: int, prediction: PredictionResult, live_mode: bool = False, df: pd.DataFrame = None):
         """Check and execute stop losses for open positions"""
         # current_price = float(current_price)
         # Only check if there's an open position
@@ -599,11 +596,11 @@ class MarketMakingSimulator:
             return
         avg_entry_price = self.position.avg_entry_price
         current_pnl = self.position.get_pnl(current_price)
-        if current_pnl / self.balance >= self.cut_profit:
+        stoploss, takeprofit = self.get_stoploss_and_takeprofit(prediction)
+        if current_pnl / self.balance >= takeprofit:
             self._close_position(self.position, current_price, current_time, "cut profit", candle_index, live_mode)
         if self.position.is_long():
-            # stop_loss = self.get_stop_loss()
-            stop_loss_price = (1 - self.stop_loss) * avg_entry_price
+            stop_loss_price = (1 - stoploss) * avg_entry_price
             if current_price <= stop_loss_price:
                 # self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index, live_mode)
@@ -613,8 +610,7 @@ class MarketMakingSimulator:
                     # self.print(f"Closing LONG position at take profit: {current_price} >= {take_profit_price}")
                     self._close_position(self.position, take_profit_price, current_time, "take profit", candle_index, live_mode)
         else:  # SHORT
-            # stop_loss = self.get_stop_loss()
-            stop_loss_price = (1 + self.stop_loss) * avg_entry_price
+            stop_loss_price = (1 + stoploss) * avg_entry_price
             if current_price >= stop_loss_price:
                 # self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
                 self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index, live_mode)
@@ -1217,39 +1213,39 @@ class MarketMakingSimulator:
         if candle.open >= candle.close:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
             # self.check_asks(candle.high, candle.timestamp)
-            self.check_triggers(candle.open, candle.timestamp, candle_index, live_mode)
+            self.check_triggers(candle.open, candle.timestamp, candle_index, prediction,live_mode)
             self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
 
-            self.check_triggers(candle.high, candle.timestamp, candle_index, live_mode)
+            self.check_triggers(candle.high, candle.timestamp, candle_index, prediction, live_mode)
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             # self.check_bids(candle.low, candle.timestamp)
-            self.check_triggers(candle.low, candle.timestamp, candle_index, live_mode)
+            self.check_triggers(candle.low, candle.timestamp, candle_index, prediction, live_mode)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             # LAST MOVE FROM LOW TO CLOSE (ASKS)
             # self.check_asks(candle.close, candle.timestamp)
-            self.check_triggers(candle.close, candle.timestamp, candle_index, live_mode)
+            self.check_triggers(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
         elif candle.open <= candle.close:
-            self.check_triggers(candle.open, candle.timestamp, candle_index, live_mode)
+            self.check_triggers(candle.open, candle.timestamp, candle_index, prediction, live_mode)
             self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
 
-            self.check_triggers(candle.low, candle.timestamp, candle_index, live_mode)
+            self.check_triggers(candle.low, candle.timestamp, candle_index, prediction, live_mode)
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             # self.check_bids(candle.low, candle.timestamp)
-            self.check_triggers(candle.high, candle.timestamp, candle_index, live_mode)
+            self.check_triggers(candle.high, candle.timestamp, candle_index, prediction, live_mode)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
             # LAST MOVE FROM LOW TO CLOSE (ASKS)
             # self.check_asks(candle.close, candle.timestamp)
-            self.check_triggers(candle.close, candle.timestamp, candle_index, live_mode)
+            self.check_triggers(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
         #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
@@ -1594,7 +1590,7 @@ def compute_predictions(to_compute: list[int],
         # Calculate the data window needed (include lookback padding)
         # We need data from before slice_start_ts for lookback
         # Add some extra padding for safety
-        lookback_size = 86400 * 14
+        lookback_size = 86400 * 28
         slice_data_start_ts = slice_start_ts - pd.Timedelta(seconds=lookback_size)
         slice_data_end_ts = slice_end_ts
         # Slice historical_data to get only the relevant portion
@@ -1974,7 +1970,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
     cache_db_path, tf_label = get_cache_db_path()
     print(f"cache_db_path='{cache_db_path}'")
     lookback = lookback_size if prediction_module is None else prediction_module.lookback_size
-    lookback = 86400 * 14 + 10
+    lookback = 86400 * 28 + 10
     # Initialize SQLite prediction cache
     cache_db = PredictionCacheDB(cache_db_path)
     # Validate existing cache metadata if present
@@ -2137,7 +2133,7 @@ if __name__ == "__main__":
                                 size=0.0016)
 
     # last_executed_order = None
-    results = simulate_market_making(df, 
+    results = simulate_market_making(df,
                                     source_name=source_name, 
                                     start_balance=100000, 
                                     lite_mode=False,

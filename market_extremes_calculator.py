@@ -588,7 +588,7 @@ class MarketExtremesCalculator:
                         tf_data = data[timeframe]
                         self.print(f"  {timeframe}: [{tf_data['p5']:.6f}, {tf_data['p95']:.6f}]")
             
-            elif indicator_group in ['extreme_low', 'extreme_high']:
+            elif indicator_group in ['extreme_low', 'extreme_high', 'start_price']:
                 self.print(f"  {indicator_group}: {data:.6f}")
     
     def normalize_value(self, value: float, indicator_group: str, timeframe: str = 'weighted', method: str = 'directional') -> float:

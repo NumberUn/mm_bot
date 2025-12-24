@@ -496,7 +496,7 @@ class NativePredictionModule:
         result = self._predict_native()
         if result is None:
             raise RuntimeError("Native module returned no result despite being ready")
-        self._apply_extremes(result)
+        self._apply_extremes(result, candle.close)
         result.extreme_low = self.extremes_calculator.extremes['extreme_low']
         result.extreme_high = self.extremes_calculator.extremes['extreme_high']
         if candle.close < result.extreme_low:
@@ -505,11 +505,20 @@ class NativePredictionModule:
         if candle.close > result.extreme_high:
             self.extremes_calculator.extremes['extreme_high'] = candle.close
             result.extreme_high = candle.close
+        result.start_price = self.extremes_calculator.extremes['start_price']
         self.candles_df.loc[result.timestamp, "atr_long"] = result.atr_long
         self.candles_df.loc[result.timestamp, "bb_upper_long"] = result.bb_upper_long
         self.candles_df.loc[result.timestamp, "bb_lower_long"] = result.bb_lower_long
-        self.candles_df.loc[result.timestamp, "start_price"] = self.extremes_calculator.extremes['start_price']
         return result
+
+    def _calculate_global_trend(self, current_price: float) -> float:
+        long_price_diff = (self.extremes_calculator.extremes['start_price'] - current_price) / self.extremes_calculator.extremes['start_price']
+        global_trend = long_price_diff / 5
+        if global_trend > 1:
+            global_trend = 1
+        elif global_trend < -1:
+            global_trend = -1
+        return global_trend
 
     def predict_latest(self) -> PredictionResult:
         return self.predict()
@@ -521,7 +530,7 @@ class NativePredictionModule:
             return None
         return components
 
-    def _apply_extremes(self, result: PredictionResult) -> None:
+    def _apply_extremes(self, result: PredictionResult, current_price: float) -> None:
         if not self.extremes_calculator or not hasattr(self.extremes_calculator, "extremes"):
             return
         components = self.get_trend_components()
@@ -560,12 +569,15 @@ class NativePredictionModule:
         rsi_divergence = float(components.rsi_divergence)
         rsi_trend = rsi_level * 0.5 + rsi_momentum * 0.3 + rsi_divergence * 0.2
 
+        global_trend = self._calculate_global_trend(current_price)
+
         trend_strength = (
             multi * weights.indicator_weights_multi_timeframe
             + momentum_trend * weights.indicator_weights_momentum
             + ma_trend * weights.indicator_weights_moving_averages
             + macd_trend * weights.indicator_weights_macd
             + rsi_trend * weights.indicator_weights_rsi
+            + global_trend * weights.indicator_weights_global_trend
         )
 
         result.trend_strength = trend_strength

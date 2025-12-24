@@ -51,9 +51,9 @@ class MMBot:
         self.running = True
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.slippage_treshold = float(settings['SLIPPAGE_TRESHOLD'])
-        self.stop_loss = float(settings['STOP_LOSS'])
-        self.take_profit_enabled = True if settings['ENABLE_TAKE_PROFIT'] == "1" else False
-        self.cut_profit = float(settings['CUT_PROFIT']) * float(settings['LEVERAGE'])
+        self.take_profit_enabled = True if settings['TAKE_PROFIT_ENABLED'] == "1" else False
+        self.stop_loss, self.cut_profit = self.get_stoploss_and_takeprofit()
+        self.cut_profit = self.cut_profit * float(settings['LEVERAGE'])
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
             # Order web counter (shared logic with simulator
         self.last_sent_order = None
@@ -946,6 +946,15 @@ class MMBot:
         self.print(f"Cache compare (last 1d): total={total} matched={matched} mismatches={mismatches} missing={missing}")
         for line in logs:
             self.print(f"  {line}")
+
+    @try_exc_regular
+    def get_stoploss_and_takeprofit(self):
+        etreme_high = self.prediction_module.extremes_calculator.extremes['extreme_high']
+        etreme_low = self.prediction_module.extremes_calculator.extremes['extreme_low']
+        max_volatility = (etreme_high - etreme_low) / etreme_low
+        stoploss = max_volatility * self.stop_loss
+        takeprofit = max_volatility * self.take_profit
+        return stoploss, takeprofit
 
     @try_exc_async
     async def count_order_web(self, candle: Candle):

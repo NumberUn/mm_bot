@@ -1,4 +1,5 @@
 import numpy as np
+from numpy._core.numerictypes import long
 import pandas as pd
 from typing import List, Dict
 import configparser
@@ -957,6 +958,7 @@ class PredictionModule:
             self.print(f"  Short term trend: {short_term_trend}")
             self.print(f"  Medium term trend: {medium_term_trend}")
             self.print(f"  Long term trend: {long_term_trend}")
+
         
         # Weight multi-timeframe trends using 50/30/20 weights
         multi_timeframe_trend = (
@@ -995,18 +997,27 @@ class PredictionModule:
             self.print(f"  rsi_trend: {rsi_trend}\n\n")
         
         # All components should be valid since we ensure enough historical data
-        
+        global_trend = self._calculate_global_trend(current_price)
         # Combine all indicators with configurable weights - no clipping to preserve full information
         trend_strength = (
             multi_timeframe_trend * self.indicator_weights['multi_timeframe'] +
             momentum_trend * self.indicator_weights['momentum'] +
             ma_trend * self.indicator_weights['moving_averages'] +
             macd_trend * self.indicator_weights['macd'] +
-            rsi_trend * self.indicator_weights['rsi']
+            rsi_trend * self.indicator_weights['rsi'] +
+            global_trend * self.indicator_weights['global_trend']
         )
-        
         return trend_strength
     
+    def _calculate_global_trend(self, current_price: float) -> float:
+        long_price_diff = (self.extremes_calculator.extremes['start_price'] - current_price) / self.extremes_calculator.extremes['start_price']
+        global_trend = long_price_diff / 5
+        if global_trend > 1:
+            global_trend = 1
+        elif global_trend < -1:
+            global_trend = -1
+        return global_trend
+
     def _calculate_trend(self, df: pd.DataFrame, candle_index: int, lookback_window: int) -> float:
         # Use data from candle_index-min_candles_needed to candle_index for short-term trend (oldest-first data)
         # Ensure start_idx is not negative (same as _calculate_momentum_trend)

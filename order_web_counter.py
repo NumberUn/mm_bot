@@ -73,7 +73,6 @@ class OrderWebCounter:
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
         self.params_treshold = float(settings['PARAMS_TRESHOLD'])
         self.trend_regime_web_depth = float(settings['TREND_REGIME_WEB_DEPTH'])
-        self.stop_loss = float(settings['STOP_LOSS'])
         self.slippage = float(settings['SLIPPAGE'])
         self.close_start_treshold = float(settings['CLOSE_START_TRESHOLD'])
         self.expand_pos_treshold = float(settings['EXPAND_POS_TRESHOLD'])

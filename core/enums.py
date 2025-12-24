@@ -32,11 +32,12 @@ indicators_params = {
 }
 
 indicator_weights = {
-    'multi_timeframe': 0.2,
-    'momentum': 0.2,
-    'moving_averages': 0.2,
-    'macd': 0.2,
-    'rsi': 0.2
+    'multi_timeframe': 0.18,
+    'momentum': 0.18,
+    'moving_averages': 0.18,
+    'macd': 0.18,
+    'rsi': 0.18,
+    'global_trend': 0.1
 }
 
 volatility_score_weights = {
@@ -63,6 +64,7 @@ class PredictionResult:
     bb_upper_long: Optional[float] = None
     bb_lower_long: Optional[float] = None
     atr_long: Optional[float] = None
+    start_price: Optional[float] = None
 
 class OrderStatus:
     NEW = 'New'
