@@ -31,13 +31,23 @@ indicators_params = {
     'macd_signal': 80
 }
 
+indicator_weights = {
+    'multi_timeframe': 0.2,
+    'momentum': 0.35,
+    'moving_averages': 0.2,
+    'macd': 0.15,
+    'rsi': 0.1
+}
+
+volatility_score_weights = {
+    'atr': 0.5,
+    'price_volatility': 0.5
+}
+
 @dataclass
 class PredictionResult:
-    # regime: MarketRegime
     volatility_score: float  # 0-1, higher = more volatile
     trend_strength: float    # -1 to 1, negative = bearish, positive = bullish
-    # confidence: float        # 0-1, how confident we are in the prediction
-    # recommended_action: str  # "continue_mm", "reduce_spread", "close_positions", "wait"
     timestamp: Optional[pd.Timestamp] = None  # When this prediction was made
     resistance: Optional[float] = None
     support: Optional[float] = None
@@ -45,6 +55,11 @@ class PredictionResult:
     bb_lower: Optional[float] = None
     atr_upper: Optional[float] = None
     atr_lower: Optional[float] = None
+    bb_upper_long: Optional[float] = None
+    bb_lower_long: Optional[float] = None
+    atr_long: Optional[float] = None
+    extreme_high: Optional[float] = None
+    extreme_low: Optional[float] = None
     bb_upper_long: Optional[float] = None
     bb_lower_long: Optional[float] = None
     atr_long: Optional[float] = None

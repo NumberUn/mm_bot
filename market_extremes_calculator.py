@@ -505,6 +505,8 @@ class MarketExtremesCalculator:
             'sma_short', 'sma_medium', 'sma_long'
         ], price_vs=True)
         
+        extremes['extreme_high'] = valid_df['close'].max()
+        extremes['extreme_low'] = valid_df['close'].min()
         # Print summary
         self._print_extremes_summary(extremes)
         
@@ -584,6 +586,9 @@ class MarketExtremesCalculator:
                     if timeframe in data:
                         tf_data = data[timeframe]
                         self.print(f"  {timeframe}: [{tf_data['p5']:.6f}, {tf_data['p95']:.6f}]")
+            
+            elif indicator_group in ['extreme_low', 'extreme_high']:
+                self.print(f"  {indicator_group}: {data:.6f}")
     
     def normalize_value(self, value: float, indicator_group: str, timeframe: str = 'weighted', method: str = 'directional') -> float:
         """

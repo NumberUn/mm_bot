@@ -3,7 +3,7 @@ import pandas as pd
 from typing import List, Dict
 import configparser
 import sys
-from core.enums import PredictionResult, indicators_params, Candle, timeframes, timeframe_weights
+from core.enums import PredictionResult, indicators_params, Candle, timeframes, timeframe_weights, volatility_score_weights, indicator_weights
 import datetime
 import inspect
 import math
@@ -77,22 +77,13 @@ class PredictionModule:
         
         self.last_index = None
         # Default indicator weights (can be optimized)
-        self.indicator_weights = {
-            'multi_timeframe': 0.2,
-            'momentum': 0.35,
-            'moving_averages': 0.2,
-            'macd': 0.15,
-            'rsi': 0.1
-        }
+        self.indicator_weights = indicator_weights
         
         # Multi-timeframe sub-weights - using correct keys
         self.timeframe_weights = timeframe_weights
 
         # Volatility score weights
-        self.volatility_score_weights = {
-            'atr': 0.5,
-            'price_volatility': 0.5
-        }
+        self.volatility_score_weights = volatility_score_weights
         
         # Initialize native module for verification
 
@@ -767,7 +758,15 @@ class PredictionModule:
         
         # Get timestamp for this candle
         current_timestamp = df.index[relative_candle_index]
-        
+        extreme_low = self.extremes_calculator.extremes['extreme_low']
+        extreme_high = self.extremes_calculator.extremes['extreme_high']
+        close_price = df['close'].iloc[relative_candle_index]
+        if close_price < extreme_low:
+            self.extremes_calculator.extremes['extreme_low'] = close_price
+            extreme_low = close_price
+        if close_price > extreme_high:
+            self.extremes_calculator.extremes['extreme_high'] = close_price
+            extreme_high = close_price
         # Create prediction result
         result = PredictionResult(
             volatility_score=volatility_score,
@@ -780,7 +779,12 @@ class PredictionModule:
             bb_upper=price_targets.get('bb_upper'),
             bb_lower=price_targets.get('bb_lower'),
             atr_upper=price_targets.get('atr_upper'),
-            atr_lower=price_targets.get('atr_lower')
+            atr_lower=price_targets.get('atr_lower'),
+            extreme_low=extreme_low,
+            extreme_high=extreme_high,
+            atr_long=df['atr_long'].iloc[relative_candle_index],
+            bb_upper_long=df['bb_upper_long'].iloc[relative_candle_index],
+            bb_lower_long=df['bb_lower_long'].iloc[relative_candle_index]
         )
         return result
     

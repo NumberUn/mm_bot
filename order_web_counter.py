@@ -225,24 +225,20 @@ class OrderWebCounter:
                 return
         self.trade_params = new_params
     
-    def update_market_indicators(self, df: pd.DataFrame = None, candle_index: int = None, current_price: float = None):
+    def update_market_indicators(self, df: pd.DataFrame = None, candle_index: int = None, current_price: float = None, prediction: PredictionResult = None):
         """Update market indicators for dynamic parameter calculation"""
         lookback_size = self.prediction_module.lookback_size if self.prediction_module else 14400
         if candle_index < lookback_size:  # Need enough data for indicators
             return
         # If DB-backed indicators are provided and flagged, skip recomputation
-        if getattr(self, 'prefer_db_indicators', False):
-            # Ensure derived fields are set when using cached indicators
-            if self.bb_upper and self.bb_lower:
-                self.bb_middle = (self.bb_upper + self.bb_lower) / 2
-        else:
+        if current_price is None:
             current_price = df['close'].iloc[candle_index]
-            # Get ATR
-            self.current_atr = df['atr_long'].iloc[candle_index]
-            # Get Bollinger Bands
-            self.bb_upper = df['bb_upper_long'].iloc[candle_index]
-            self.bb_lower = df['bb_lower_long'].iloc[candle_index]
-            self.bb_middle = (self.bb_upper + self.bb_lower) / 2
+        # Get ATR
+        self.current_atr = prediction.atr_long
+        # Get Bollinger Bands
+        self.bb_upper = prediction.bb_upper_long
+        self.bb_lower = prediction.bb_lower_long
+        self.bb_middle = (self.bb_upper + self.bb_lower) / 2
         
         # Get current price
         

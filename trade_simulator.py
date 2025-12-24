@@ -1262,9 +1262,9 @@ class MarketMakingSimulator:
         #     # self.check_bids(candle.close, candle.timestamp)
         #     self.check_asks(candle.close, candle.timestamp, candle_index)
         if df is not None:
-            self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index)
+            self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=prediction)
         else:
-            self.order_web_counter.update_market_indicators(candle_index=candle_index, current_price=candle.close)
+            self.order_web_counter.update_market_indicators(candle_index=candle_index, current_price=candle.close, prediction=prediction)
         
         # Indicator-driven recalculation each candle (no regime) or on regime change
         # Indicator-only mode: recalc spreads/sizes and rebuild web EVERY candle
@@ -1424,32 +1424,17 @@ class PredictionCacheDB:
                     bb_upper REAL,
                     bb_lower REAL,
                     atr_upper REAL,
-                    atr_lower REAL
-                )
-                """
-            )
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS indicators (
-                    ts INTEGER PRIMARY KEY, -- epoch ms
-                    i INTEGER,              -- optional original index
+                    atr_lower REAL,
+                    extreme_low REAL,
+                    extreme_high REAL,
                     atr_long REAL,
                     bb_upper_long REAL,
                     bb_lower_long REAL
                 )
                 """
             )
-            # Ensure flexible payload column exists for storing ALL indicators compactly
-            try:
-                cur = conn.execute("PRAGMA table_info(indicators)")
-                cols = {row[1] for row in cur.fetchall()}
-                if 'payload' not in cols:
-                    conn.execute("ALTER TABLE indicators ADD COLUMN payload TEXT")
-            except Exception:
-                # If PRAGMA or ALTER fails, continue; we will operate without payload
-                pass
+
             conn.execute("CREATE INDEX IF NOT EXISTS idx_predictions_i ON predictions(i)")
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_indicators_i ON indicators(i)")
 
     def read_meta(self) -> dict:
         with sqlite3.connect(self.db_path) as conn:
@@ -1481,8 +1466,8 @@ class PredictionCacheDB:
         conn.executemany(
             """
             INSERT OR REPLACE INTO predictions(
-                ts, i, volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower
-            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ts, i, volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             rows
         )
@@ -1493,151 +1478,15 @@ class PredictionCacheDB:
             cur = conn.execute("SELECT ts FROM indicators")
             return {int(r[0]) for r in cur.fetchall()}
 
-    def ensure_indicators_all_table(self, columns: list[str]):
-        """Ensure a wide indicators table exists with one column per indicator.
-        Columns are created as REAL. 'ts' (PRIMARY KEY) and 'i' are always present.
-        """
-        if not columns:
-            return
-        with sqlite3.connect(self.db_path) as conn:
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS indicators_all (
-                    ts INTEGER PRIMARY KEY,
-                    i INTEGER
-                )
-                """
-            )
-            # Add any missing columns
-            cur = conn.execute("PRAGMA table_info(indicators_all)")
-            existing = {row[1] for row in cur.fetchall()}
-            for col in columns:
-                if col in ("ts", "i"):
-                    continue
-                if col not in existing:
-                    try:
-                        conn.execute(f"ALTER TABLE indicators_all ADD COLUMN {col} REAL")
-                    except Exception:
-                        # If creation fails (e.g., bad name), skip this column
-                        pass
-            conn.execute("CREATE INDEX IF NOT EXISTS idx_indicators_all_i ON indicators_all(i)")
-
-    def insert_indicators_all(self, rows: list[tuple], columns: list[str], conn: sqlite3.Connection):
-        """Upsert rows into indicators_all with provided columns.
-        rows are tuples of (ts, i, values...) matching columns order.
-        """
-        if not rows or not columns:
-            return
-        # Build dynamic SQL
-        col_list = ", ".join(["ts", "i"] + columns)
-        placeholders = ", ".join(["?", "?"] + ["?"] * len(columns))
-        sql = f"INSERT OR REPLACE INTO indicators_all({col_list}) VALUES({placeholders})"
-        conn.executemany(sql, rows)
-        conn.commit()
-
-    def insert_indicators(self, rows: list, conn: sqlite3.Connection):
-        if not rows:
-            return
-        # Determine if payload column exists to decide insert shape
-        try:
-            cur = conn.execute("PRAGMA table_info(indicators)")
-            cols = {row[1] for row in cur.fetchall()}
-            has_payload = 'payload' in cols
-        except Exception:
-            has_payload = False
-        if has_payload:
-            conn.executemany(
-                """
-                INSERT OR REPLACE INTO indicators(
-                    ts, i, atr_long, bb_upper_long, bb_lower_long, payload
-                ) VALUES(?, ?, ?, ?, ?, ?)
-                """,
-                rows
-            )
-        else:
-            conn.executemany(
-                """
-                INSERT OR REPLACE INTO indicators(
-                    ts, i, atr_long, bb_upper_long, bb_lower_long
-                ) VALUES(?, ?, ?, ?, ?)
-                """,
-                [r[:5] for r in rows]
-            )
-        conn.commit()
-
-    def get_indicators_by_ts(self, ts_ms: int, conn: sqlite3.Connection) -> Optional[dict]:
-        # Try fetching including payload; fallback to legacy 3-column read
-        result: dict | None = None
-        try:
-            cur = conn.execute(
-                "SELECT atr_long, bb_upper_long, bb_lower_long, payload FROM indicators WHERE ts=?",
-                (int(ts_ms),)
-            )
-            row = cur.fetchone()
-            if row:
-                atr_long, bb_u_l, bb_l_l, payload = row
-                # Robust float coercion (handles bytes/str/np types)
-                def _to_float_safe(v):
-                    if v is None:
-                        return None
-                    try:
-                        if isinstance(v, (bytes, bytearray)):
-                            v = v.decode(errors='ignore')
-                        return float(v)
-                    except Exception:
-                        return None
-                result = {
-                    'atr_long': _to_float_safe(atr_long),
-                    'bb_upper_long': _to_float_safe(bb_u_l),
-                    'bb_lower_long': _to_float_safe(bb_l_l),
-                }
-                if payload:
-                    try:
-                        payload_dict = json.loads(payload)
-                        if isinstance(payload_dict, dict):
-                            # Merge without overriding explicit fields
-                            for k, v in payload_dict.items():
-                                if k not in result:
-                                    result[k] = v
-                    except Exception:
-                        pass
-        except Exception:
-            result = None
-        if result is None:
-            # Legacy schema
-            cur = conn.execute(
-                "SELECT atr_long, bb_upper_long, bb_lower_long FROM indicators WHERE ts=?",
-                (int(ts_ms),)
-            )
-            row = cur.fetchone()
-            if not row:
-                return None
-            atr_long, bb_u_l, bb_l_l = row
-            def _to_float_safe(v):
-                if v is None:
-                    return None
-                try:
-                    if isinstance(v, (bytes, bytearray)):
-                        v = v.decode(errors='ignore')
-                    return float(v)
-                except Exception:
-                    return None
-            result = {
-                'atr_long': _to_float_safe(atr_long),
-                'bb_upper_long': _to_float_safe(bb_u_l),
-                'bb_lower_long': _to_float_safe(bb_l_l),
-            }
-        return result
-
     def get_prediction_by_ts(self, ts_ms: int, conn: sqlite3.Connection) -> Optional[PredictionResult]:
         cur = conn.execute(
-            "SELECT volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower FROM predictions WHERE ts=?",
+            "SELECT volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long FROM predictions WHERE ts=?",
             (int(ts_ms),)
         )
         row = cur.fetchone()
         if not row:
             return None
-        vol, trend, ts, res, sup, bb_u, bb_l, atr_u, atr_l = row
+        vol, trend, ts, res, sup, bb_u, bb_l, atr_u, atr_l, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long = row
         ts_parsed = pd.to_datetime(ts) if ts else None
         return PredictionResult(
             volatility_score=float(vol) if vol is not None else 0.0,
@@ -1648,7 +1497,12 @@ class PredictionCacheDB:
             bb_upper=bb_u,
             bb_lower=bb_l,
             atr_upper=atr_u,
-            atr_lower=atr_l
+            atr_lower=atr_l,
+            extreme_low=extreme_low,
+            extreme_high=extreme_high,
+            atr_long=atr_long,
+            bb_upper_long=bb_upper_long,
+            bb_lower_long=bb_lower_long
         )
 
 def _ranges_from_sorted_list(sorted_list):
@@ -1869,7 +1723,12 @@ def compute_predictions(to_compute: list[int],
                                     getattr(pr, 'bb_upper', None),
                                     getattr(pr, 'bb_lower', None),
                                     getattr(pr, 'atr_upper', None),
-                                    getattr(pr, 'atr_lower', None)
+                                    getattr(pr, 'atr_lower', None),
+                                    getattr(pr, 'extreme_low', None),
+                                    getattr(pr, 'extreme_high', None),
+                                    getattr(pr, 'atr_long', None),
+                                    getattr(pr, 'bb_upper_long', None),
+                                    getattr(pr, 'bb_lower_long', None)
                                 )
                             )
                         print(f"    Chunk {s}-{e}: {none_count} None results, {len(rows)} valid predictions to save")
@@ -1887,15 +1746,15 @@ def compute_predictions(to_compute: list[int],
                 
                 # Extract indicators from prediction module's dataframe
                 # Check which indicators already exist
-                insert_indicators_chunk(slice_to_compute, 
-                                        idx_to_ts, 
-                                        historical_data, 
-                                        ts_to_rel_idx, 
-                                        cache_db, 
-                                        cache_db_path, 
-                                        conn, 
-                                        ranges,
-                                        pool)
+                # insert_indicators_chunk(slice_to_compute, 
+                #                         idx_to_ts, 
+                #                         historical_data, 
+                #                         ts_to_rel_idx, 
+                #                         cache_db, 
+                #                         cache_db_path, 
+                #                         conn, 
+                #                         ranges,
+                #                         pool)
         # Clear slice data from memory
         del slice_data
         # del slice_candles
@@ -2188,27 +2047,24 @@ def run_simulation(simulator: MarketMakingSimulator,
             ts = historical_data.index[i]
             ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
             # Load indicators for this candle from DB if available, else fallback to DataFrame
-            ind = None
-            try:
-                ind = cache_db.get_indicators_by_ts(ts_ms, conn)
-            except Exception:
-                ind = None
-            if ind is not None and ind.get('bb_upper_long') is not None and ind.get('bb_lower_long') is not None:
-                # Provide DB-backed indicators to order web counter
-                def _flt(x):
-                    try:
-                        return float(x)
-                    except Exception:
-                        return 0.0
-                simulator.order_web_counter.current_atr = _flt(ind.get('atr_long'))
-                simulator.order_web_counter.bb_upper = _flt(ind.get('bb_upper_long'))
-                simulator.order_web_counter.bb_lower = _flt(ind.get('bb_lower_long'))
-                simulator.order_web_counter.bb_middle = (simulator.order_web_counter.bb_upper + simulator.order_web_counter.bb_lower) / 2
-                # Flag to avoid recomputation from DataFrame
-                setattr(simulator.order_web_counter, 'prefer_db_indicators', True)
-            else:
-                setattr(simulator.order_web_counter, 'prefer_db_indicators', False)
+            # ind = None
+            # try:
+            #     ind = cache_db.get_indicators_by_ts(ts_ms, conn)
+            # except Exception:
+            #     ind = None
+            # if ind is not None and ind.get('bb_upper_long') is not None and ind.get('bb_lower_long') is not None:
+            #     # Provide DB-backed indicators to order web counter
+            #     def _flt(x):
+            #         try:
+            #             return float(x)
+            #         except Exception:
+            #             return 0.0
+
+            # else:
+            #     setattr(simulator.order_web_counter, 'prefer_db_indicators', False)
             prediction = cache_db.get_prediction_by_ts(ts_ms, conn)
+            prediction.atr_long = round(prediction.atr_long, 2) if prediction.atr_long is not None else None
+            # Flag to avoid recomputation from DataFrame
             prediction.trend_strength = round(prediction.trend_strength, 4) if prediction.trend_strength is not None else None
             prediction.volatility_score = round(prediction.volatility_score, 4) if prediction.volatility_score is not None else None
             prediction.resistance = round(prediction.resistance, 2) if prediction.resistance is not None else None
@@ -2219,6 +2075,8 @@ def run_simulation(simulator: MarketMakingSimulator,
             prediction.atr_lower = round(prediction.atr_lower, 2) if prediction.atr_lower is not None else None
             prediction.bb_upper_long = round(prediction.bb_upper_long, 2) if prediction.bb_upper_long is not None else None
             prediction.bb_lower_long = round(prediction.bb_lower_long, 2) if prediction.bb_lower_long is not None else None
+            prediction.extreme_high = round(prediction.extreme_high, 2) if prediction.extreme_high is not None else None
+            prediction.extreme_low = round(prediction.extreme_low, 2) if prediction.extreme_low is not None else None
             if prediction is None:
                 # No fallback computation in lite mode; skip this candle
                 continue
@@ -2259,7 +2117,7 @@ def run_simulation(simulator: MarketMakingSimulator,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_372d.csv'
+    source_name = 'historical_1s_BTC_binance_2023-2024.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     # df = optimize_df_dtypes(df)
     print(f"{len(df)=}")

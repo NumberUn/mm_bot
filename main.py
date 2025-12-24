@@ -1008,7 +1008,7 @@ class MMBot:
             return [], []
         candle_index = len(df) - 1
         # time_start = time.time()
-        self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index)
+        self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
         # self.print(f"Update market indicators time: {time.time() - time_start}")
         # return
         # prediction = self.client.last_prediction
@@ -1424,7 +1424,7 @@ class MMBot:
             return
         df = self.prediction_module.native_module.candles_df
         if df is not None and not df.empty:
-            self.order_web_counter.update_market_indicators(df=df, candle_index=len(df) - 1)
+            self.order_web_counter.update_market_indicators(df=df, candle_index=len(df) - 1, prediction=self.prediction)
         position_btc = float(self.client.get_position())
         self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(
                         OrderType.BID if deal['side'] == 'buy' else OrderType.ASK, 

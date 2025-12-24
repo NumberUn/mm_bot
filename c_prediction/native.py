@@ -483,7 +483,7 @@ class NativePredictionModule:
             atr_lower=float(native.atr_lower),
             bb_upper_long=float(native.bb_upper_long),
             bb_lower_long=float(native.bb_lower_long),
-            atr_long=float(native.atr_long),
+            atr_long=float(native.atr_long)
         )
     
     def predict(self, candle: Optional[Candle] = None) -> PredictionResult:
@@ -497,6 +497,15 @@ class NativePredictionModule:
         if result is None:
             raise RuntimeError("Native module returned no result despite being ready")
         self._apply_extremes(result)
+        result.extreme_low = self.extremes_calculator.extremes['extreme_low']
+        result.extreme_high = self.extremes_calculator.extremes['extreme_high']
+        if candle.close < result.extreme_low:
+            self.extremes_calculator.extremes['extreme_low'] = candle.close
+            result.extreme_low = candle.close
+        if candle.close > extreme_high:
+            self.extremes_calculator.extremes['extreme_high'] = candle.close
+            result.extreme_high = candle.close
+        result.extreme_high = extreme_high if candle.close < extreme_high else candle.close
         self.candles_df.loc[result.timestamp, "atr_long"] = result.atr_long
         self.candles_df.loc[result.timestamp, "bb_upper_long"] = result.bb_upper_long
         self.candles_df.loc[result.timestamp, "bb_lower_long"] = result.bb_lower_long

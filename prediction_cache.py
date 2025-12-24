@@ -25,7 +25,12 @@ class PredictionCacheDB:
                     bb_upper REAL,
                     bb_lower REAL,
                     atr_upper REAL,
-                    atr_lower REAL
+                    atr_lower REAL,
+                    extreme_low REAL,
+                    extreme_high REAL,
+                    atr_long REAL,
+                    bb_upper_long REAL,
+                    bb_lower_long REAL
                 )
                 """
             )
@@ -45,7 +50,7 @@ class PredictionCacheDB:
     def load_last_n(self, n: int) -> List[Tuple]:
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.execute(
-                "SELECT ts,i,volatility_score,trend_strength,timestamp,resistance,support,bb_upper,bb_lower,atr_upper,atr_lower "
+                "SELECT ts,i,volatility_score,trend_strength,timestamp,resistance,support,bb_upper,bb_lower,atr_upper,atr_lower,extreme_low,extreme_high,atr_long,bb_upper_long,bb_lower_long "
                 "FROM predictions ORDER BY ts DESC LIMIT ?",
                 (int(n),)
             )
@@ -58,13 +63,13 @@ class PredictionCacheDB:
             close_conn = True
         try:
             cur = conn.execute(
-                "SELECT volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower FROM predictions WHERE ts=?",
+                "SELECT volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long FROM predictions WHERE ts=?",
                 (int(ts_ms),)
             )
             row = cur.fetchone()
             if not row:
                 return None
-            vol, trend, ts, res, sup, bb_u, bb_l, atr_u, atr_l = row
+            vol, trend, ts, res, sup, bb_u, bb_l, atr_u, atr_l, extreme_low, extreme_high, atr_long, bb_u_l, bb_l_l = row
             ts_parsed = pd.to_datetime(ts) if ts else None
             return PredictionResult(
                 volatility_score=float(vol) if vol is not None else 0.0,
@@ -75,7 +80,12 @@ class PredictionCacheDB:
                 bb_upper=float(bb_u) if bb_u is not None else None,
                 bb_lower=float(bb_l) if bb_l is not None else None,
                 atr_upper=float(atr_u) if atr_u is not None else None,
-                atr_lower=float(atr_l) if atr_l is not None else None
+                atr_lower=float(atr_l) if atr_l is not None else None,
+                extreme_low=float(extreme_low) if extreme_low is not None else None,
+                extreme_high=float(extreme_high) if extreme_high is not None else None,
+                atr_long=float(atr_long) if atr_long is not None else None,
+                bb_upper_long=float(bb_u_l) if bb_u_l is not None else None,
+                bb_lower_long=float(bb_l_l) if bb_l_l is not None else None
             )
         except Exception:
             print(f"Error getting prediction by ts PREDICTION CACHE: {ts_ms}")
@@ -89,8 +99,8 @@ class PredictionCacheDB:
         conn.executemany(
             """
             INSERT OR REPLACE INTO predictions(
-                ts, i, volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower
-            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ts, i, volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             rows
         )
@@ -248,7 +258,12 @@ class PredictionCacheManager:
                             getattr(pr, 'bb_upper', None),
                             getattr(pr, 'bb_lower', None),
                             getattr(pr, 'atr_upper', None),
-                            getattr(pr, 'atr_lower', None))
+                            getattr(pr, 'atr_lower', None),
+                            getattr(pr, 'extreme_low', None),
+                            getattr(pr, 'extreme_high', None),
+                            getattr(pr, 'atr_long', None),
+                            getattr(pr, 'bb_upper_long', None),
+                            getattr(pr, 'bb_lower_long', None))
                     self.db.insert_predictions([pred], conn)
         print(f"PREDICTION CACHE: done ensuring up to date")
 
@@ -273,7 +288,12 @@ class PredictionCacheManager:
             getattr(pr, 'bb_upper', None),
             getattr(pr, 'bb_lower', None),
             getattr(pr, 'atr_upper', None),
-            getattr(pr, 'atr_lower', None)
+            getattr(pr, 'atr_lower', None),
+            getattr(pr, 'extreme_low', None),
+            getattr(pr, 'extreme_high', None),
+            getattr(pr, 'atr_long', None),
+            getattr(pr, 'bb_upper_long', None),
+            getattr(pr, 'bb_lower_long', None)
         )]
         with sqlite3.connect(self.db.db_path) as conn:
             self.db.insert_predictions(row, conn)
