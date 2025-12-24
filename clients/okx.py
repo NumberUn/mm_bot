@@ -1648,21 +1648,29 @@ if __name__ == "__main__":
         ])
         candles.append(candle)
     client = OKXClient(config['OKX'], config['SETTINGS'], candles=candles)
-    # q = asyncio.Queue()
-    # q_response = asyncio.Queue()
-    # client.run(q, q_response)
-    # pos = abs(client.get_position())
+    q = asyncio.Queue()
+    q_response = asyncio.Queue()
+    client.run(q, q_response)
+    pos = client.get_position()
     # client.close_position()
     # client.cancel_all_orders()
-    # q.put_nowait(('create_order', {'price': 0, 
-    #                                'size': pos, 
-    #                                'side': 'buy',
-    #                                'client_id': '1',
-    #                                'reduceOnly': False}))
+    if pos > 0:
+        q.put_nowait(('create_order', {'price': 0, 
+                                    'size': pos, 
+                                    'side': 'sell',
+                                    'client_id': '1',
+                                    'reduceOnly': False}))
+    else:
+        q.put_nowait(('create_order', {'price': 0, 
+                                    'size': abs(pos), 
+                                    'side': 'buy',
+                                    'client_id': '1',
+                                    'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=7)
+    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=7)
     while True:
         time.sleep(1)
+        print(client.get_position())
     # for _ in range(1):
     #     time_start = time.time()
     #     candles = client._candles_request([], '1s', int((time_start + 100) * 1000))
