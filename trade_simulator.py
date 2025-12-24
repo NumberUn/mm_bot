@@ -9,7 +9,7 @@ import numpy as np
 from dataclasses import dataclass
 from typing import List, Dict, Optional
 from prediction_module import PredictionModule, PredictionResult
-from core.enums import Candle, OrderType, Order, TradingResult
+from core.enums import Candle, OrderType, Order, TradingResult, indicators_params
 from core.telegram import Telegram, TG_Groups
 from clients.okx import OKXClient
 import datetime
@@ -1429,7 +1429,8 @@ class PredictionCacheDB:
                     extreme_high REAL,
                     atr_long REAL,
                     bb_upper_long REAL,
-                    bb_lower_long REAL
+                    bb_lower_long REAL,
+                    start_price REAL
                 )
                 """
             )
@@ -1466,8 +1467,8 @@ class PredictionCacheDB:
         conn.executemany(
             """
             INSERT OR REPLACE INTO predictions(
-                ts, i, volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long
-            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ts, i, volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long, start_price
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             rows
         )
@@ -1480,13 +1481,13 @@ class PredictionCacheDB:
 
     def get_prediction_by_ts(self, ts_ms: int, conn: sqlite3.Connection) -> Optional[PredictionResult]:
         cur = conn.execute(
-            "SELECT volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long FROM predictions WHERE ts=?",
+            "SELECT volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long, start_price FROM predictions WHERE ts=?",
             (int(ts_ms),)
         )
         row = cur.fetchone()
         if not row:
             return None
-        vol, trend, ts, res, sup, bb_u, bb_l, atr_u, atr_l, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long = row
+        vol, trend, ts, res, sup, bb_u, bb_l, atr_u, atr_l, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long, start_price = row
         ts_parsed = pd.to_datetime(ts) if ts else None
         return PredictionResult(
             volatility_score=float(vol) if vol is not None else 0.0,
@@ -1502,7 +1503,8 @@ class PredictionCacheDB:
             extreme_high=extreme_high,
             atr_long=atr_long,
             bb_upper_long=bb_upper_long,
-            bb_lower_long=bb_lower_long
+            bb_lower_long=bb_lower_long,
+            start_price=start_price
         )
 
 def _ranges_from_sorted_list(sorted_list):
@@ -1728,7 +1730,8 @@ def compute_predictions(to_compute: list[int],
                                     getattr(pr, 'extreme_high', None),
                                     getattr(pr, 'atr_long', None),
                                     getattr(pr, 'bb_upper_long', None),
-                                    getattr(pr, 'bb_lower_long', None)
+                                    getattr(pr, 'bb_lower_long', None),
+                                    getattr(pr, 'start_price', None)
                                 )
                             )
                         print(f"    Chunk {s}-{e}: {none_count} None results, {len(rows)} valid predictions to save")
@@ -1865,16 +1868,17 @@ def get_cache_db_path() -> tuple[str, str]:
 
 
 def get_minimal_indicators_windows(timeframe: int, sec_mult: int) -> tuple[int, int]:
+    windows = indicators_params.copy()
     if timeframe == 0:
-        short_w = 20 * sec_mult
-        med_w = 60 * sec_mult
-        long_w = 120 * sec_mult
-        macd_sig = 9 * sec_mult
+        short_w = windows['short'] * sec_mult
+        med_w = windows['medium'] * sec_mult
+        long_w = windows['long'] * sec_mult
+        macd_sig = windows['macd_signal'] * sec_mult
     else:
-        short_w = 20
-        med_w = 60
-        long_w = 120
-        macd_sig = 9
+        short_w = windows['short']
+        med_w = windows['medium']
+        long_w = windows['long']
+        macd_sig = windows['macd_signal']
     lookback_size = max(long_w * 3, med_w * 2, macd_sig * 2, short_w, med_w, long_w)
     return lookback_size, long_w
 
@@ -2077,6 +2081,7 @@ def run_simulation(simulator: MarketMakingSimulator,
             prediction.bb_lower_long = round(prediction.bb_lower_long, 2) if prediction.bb_lower_long is not None else None
             prediction.extreme_high = round(prediction.extreme_high, 2) if prediction.extreme_high is not None else None
             prediction.extreme_low = round(prediction.extreme_low, 2) if prediction.extreme_low is not None else None
+            prediction.start_price = round(prediction.start_price, 2) if prediction.start_price is not None else None
             if prediction is None:
                 # No fallback computation in lite mode; skip this candle
                 continue

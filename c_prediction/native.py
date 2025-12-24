@@ -502,13 +502,13 @@ class NativePredictionModule:
         if candle.close < result.extreme_low:
             self.extremes_calculator.extremes['extreme_low'] = candle.close
             result.extreme_low = candle.close
-        if candle.close > extreme_high:
+        if candle.close > result.extreme_high:
             self.extremes_calculator.extremes['extreme_high'] = candle.close
             result.extreme_high = candle.close
-        result.extreme_high = extreme_high if candle.close < extreme_high else candle.close
         self.candles_df.loc[result.timestamp, "atr_long"] = result.atr_long
         self.candles_df.loc[result.timestamp, "bb_upper_long"] = result.bb_upper_long
         self.candles_df.loc[result.timestamp, "bb_lower_long"] = result.bb_lower_long
+        self.candles_df.loc[result.timestamp, "start_price"] = self.extremes_calculator.extremes['start_price']
         return result
 
     def predict_latest(self) -> PredictionResult:

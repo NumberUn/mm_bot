@@ -507,6 +507,7 @@ class MarketExtremesCalculator:
         
         extremes['extreme_high'] = valid_df['close'].max()
         extremes['extreme_low'] = valid_df['close'].min()
+        extremes['start_price'] = valid_df['close'].iloc[0]
         # Print summary
         self._print_extremes_summary(extremes)
         

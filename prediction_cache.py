@@ -30,7 +30,8 @@ class PredictionCacheDB:
                     extreme_high REAL,
                     atr_long REAL,
                     bb_upper_long REAL,
-                    bb_lower_long REAL
+                    bb_lower_long REAL,
+                    start_price REAL
                 )
                 """
             )
@@ -50,7 +51,7 @@ class PredictionCacheDB:
     def load_last_n(self, n: int) -> List[Tuple]:
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.execute(
-                "SELECT ts,i,volatility_score,trend_strength,timestamp,resistance,support,bb_upper,bb_lower,atr_upper,atr_lower,extreme_low,extreme_high,atr_long,bb_upper_long,bb_lower_long "
+                "SELECT ts,i,volatility_score,trend_strength,timestamp,resistance,support,bb_upper,bb_lower,atr_upper,atr_lower,extreme_low,extreme_high,atr_long,bb_upper_long,bb_lower_long,start_price "
                 "FROM predictions ORDER BY ts DESC LIMIT ?",
                 (int(n),)
             )
@@ -63,7 +64,7 @@ class PredictionCacheDB:
             close_conn = True
         try:
             cur = conn.execute(
-                "SELECT volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long FROM predictions WHERE ts=?",
+                "SELECT volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long, start_price FROM predictions WHERE ts=?",
                 (int(ts_ms),)
             )
             row = cur.fetchone()
@@ -99,8 +100,8 @@ class PredictionCacheDB:
         conn.executemany(
             """
             INSERT OR REPLACE INTO predictions(
-                ts, i, volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long
-            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ts, i, volatility_score, trend_strength, timestamp, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower, extreme_low, extreme_high, atr_long, bb_upper_long, bb_lower_long, start_price
+            ) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             rows
         )
@@ -263,7 +264,8 @@ class PredictionCacheManager:
                             getattr(pr, 'extreme_high', None),
                             getattr(pr, 'atr_long', None),
                             getattr(pr, 'bb_upper_long', None),
-                            getattr(pr, 'bb_lower_long', None))
+                            getattr(pr, 'bb_lower_long', None),
+                            getattr(pr, 'start_price', None))
                     self.db.insert_predictions([pred], conn)
         print(f"PREDICTION CACHE: done ensuring up to date")
 
@@ -293,7 +295,8 @@ class PredictionCacheManager:
             getattr(pr, 'extreme_high', None),
             getattr(pr, 'atr_long', None),
             getattr(pr, 'bb_upper_long', None),
-            getattr(pr, 'bb_lower_long', None)
+            getattr(pr, 'bb_lower_long', None),
+            getattr(pr, 'start_price', None)
         )]
         with sqlite3.connect(self.db.db_path) as conn:
             self.db.insert_predictions(row, conn)

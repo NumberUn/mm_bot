@@ -19,24 +19,24 @@ timeframes = {
     1440: '1D'}
 
 timeframe_weights = {
-    'short': 0.2,
-    'medium': 0.3,
-    'long': 0.5
+    'short': 0.25,
+    'medium': 0.35,
+    'long': 0.4
 }
 
 indicators_params = {
-    'short': 20,
-    'medium': 60,
-    'long': 120,
-    'macd_signal': 80
+    'short': 40,
+    'medium': 120,
+    'long': 480,
+    'macd_signal': 100
 }
 
 indicator_weights = {
     'multi_timeframe': 0.2,
-    'momentum': 0.35,
+    'momentum': 0.2,
     'moving_averages': 0.2,
-    'macd': 0.15,
-    'rsi': 0.1
+    'macd': 0.2,
+    'rsi': 0.2
 }
 
 volatility_score_weights = {

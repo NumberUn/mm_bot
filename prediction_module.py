@@ -784,7 +784,8 @@ class PredictionModule:
             extreme_high=extreme_high,
             atr_long=df['atr_long'].iloc[relative_candle_index],
             bb_upper_long=df['bb_upper_long'].iloc[relative_candle_index],
-            bb_lower_long=df['bb_lower_long'].iloc[relative_candle_index]
+            bb_lower_long=df['bb_lower_long'].iloc[relative_candle_index],
+            start_price=self.extremes_calculator.extremes['start_price']
         )
         return result
     
