@@ -1671,6 +1671,7 @@ if __name__ == "__main__":
     while True:
         time.sleep(1)
         print(client.get_position())
+        print(client.get_balance())
     # for _ in range(1):
     #     time_start = time.time()
     #     candles = client._candles_request([], '1s', int((time_start + 100) * 1000))
