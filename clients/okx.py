@@ -1657,13 +1657,13 @@ if __name__ == "__main__":
     if pos > 0:
         q.put_nowait(('create_order', {'price': 0, 
                                     'size': pos, 
-                                    'side': 'sell',
+                                    'side': OrderType.ASK,
                                     'client_id': '1',
                                     'reduceOnly': False}))
     else:
         q.put_nowait(('create_order', {'price': 0, 
                                     'size': abs(pos), 
-                                    'side': 'buy',
+                                    'side': OrderType.BID,
                                     'client_id': '1',
                                     'reduceOnly': False}))
     # client.test_batch_orders()
