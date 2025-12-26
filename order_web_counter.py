@@ -56,8 +56,6 @@ class OrderWebCounter:
         self.support_resistance_start = float(settings['SUP_RES_START'])
         self.volatility_boost = float(settings['VOLATILITY_BOOST'])
         self.vol_threshold = float(settings['VOL_THRESHOLD'])
-        self.vol_prev_threshold = float(settings['VOL_PREV_THRESHOLD'])
-        self.trend_prev_treshold = float(settings['TREND_PREV_THRESHOLD'])
         self.atr_treshold = float(settings['ATR_TRESHOLD'])
         self.volatile_gradient_factor = float(settings['VOLATILE_GRADIENT_FACTOR'])
         self.mm_gradient_factor = float(settings['MM_GRADIENT_FACTOR'])

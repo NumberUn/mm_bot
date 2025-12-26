@@ -1137,7 +1137,7 @@ class OKXClient:
                 self.orders.update({order['ordId']: result})
 
     @try_exc_regular
-    def get_candles(self, timeframe: int, days: float, symbol: str = None):
+    def get_candles(self, timeframe: int, days: float, symbol: str = None, start_date: str = None):
         self.print(f"getting candles for {timeframe} {days}")
         """timeframe - minutes timeframe for candlesticks(1, 3, 5, 15, 30), int
         days - period to be fetched in days, float"""
@@ -1151,8 +1151,13 @@ class OKXClient:
             candle_type = str(timeframe) + 'm'
             timeframe *= 60
         days_to_seconds = int(days * 24 * 60 * 60 * 1000)
-        now = int(int(time.time()) * 1000 + 600000)
-        after = int(now - days_to_seconds)
+        if start_date:
+            after = datetime.datetime.strptime(start_date, '%Y-%m-%d %H:%M:%S')
+            after = int(after.timestamp() * 1000)
+            now = after + days_to_seconds
+        else:
+            now = int(int(time.time()) * 1000 + 600000)
+            after = int(now - days_to_seconds)
         pause = 2 / 20
         step_in_seconds = int(timeframe * 1000 * 300)
         candles = list()
@@ -1633,21 +1638,21 @@ if __name__ == "__main__":
     import sys
     config = configparser.ConfigParser()
     config.read(sys.argv[1], "utf-8")
-    df = pd.read_csv('historical_1s_BTC_0.2d.csv', index_col=0, parse_dates=True)
-    candles = []
-    for _, row in df.iterrows():
-        candle = Candle([
-            row.name,
-            row['open'],
-            row['high'],
-            row['low'],
-            row['close'],
-            row['volume'],
-            row['volume_coin'],
-            row['volume_usd']
-        ])
-        candles.append(candle)
-    client = OKXClient(config['OKX'], config['SETTINGS'], candles=candles)
+    # df = pd.read_csv('historical_1s_BTC_0.2d.csv', index_col=0, parse_dates=True)
+    # candles = []
+    # for _, row in df.iterrows():
+    #     candle = Candle([
+    #         row.name,
+    #         row['open'],
+    #         row['high'],
+    #         row['low'],
+    #         row['close'],
+    #         row['volume'],
+    #         row['volume_coin'],
+    #         row['volume_usd']
+    #     ])
+    #     candles.append(candle)
+    client = OKXClient(config['OKX'], config['SETTINGS'], candles=None)
     # q = asyncio.Queue()
     # q_response = asyncio.Queue()
     # client.run(q, q_response)
@@ -1667,7 +1672,7 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=18)
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=1, days=420, start_date='2023-11-08 07:00:00')
     while True:
         time.sleep(1)
         print(client.get_position())

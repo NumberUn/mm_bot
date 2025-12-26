@@ -18,7 +18,7 @@ class DataFetcher:
         self.client = client
         self.all_data = {}
         
-    def fetch_historical_data(self, symbol=None, timeframe=3, days=None):
+    def fetch_historical_data(self, symbol=None, timeframe=3, days=None, start_date=None):
         if symbol is None:
             symbol = self.symbol
         if days is None:
@@ -42,7 +42,7 @@ class DataFetcher:
             print(f"\nFetching {timeframe_name} data...")
             
             # Fetch candles for this timeframe
-            candles = self.client.get_candles(timeframe=timeframe, days=days)
+            candles = self.client.get_candles(timeframe=timeframe, days=days, start_date=start_date)
             
             if not candles:
                 print(f"No {timeframe_name} candles received from API")
