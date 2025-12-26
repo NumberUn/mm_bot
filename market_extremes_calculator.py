@@ -22,7 +22,7 @@ class MarketExtremesCalculator:
     Fetches 1 year of historical data and calculates percentiles for all indicators.
     """
     data_timespan = {'1s': 14,
-                    '1m': 365,
+                    '1m': 60,
                     '3m': 365,
                     '5m': 365,
                     '15m': 365,
@@ -38,7 +38,11 @@ class MarketExtremesCalculator:
         self.fetch_historical_data = client.data_fetcher.fetch_historical_data
         self.extremes = {}
         self.coin = settings['COIN']
-        self.timeframe = int(config['SETTINGS']['TIMEFRAME'])
+        self.timeframe = int(config['SETTINGS']['BASE_TIMEFRAME'])
+        self.short_timeframe = int(config['SETTINGS']['SHORT_TIMEFRAME'])
+        self.medium_timeframe = int(config['SETTINGS']['MEDIUM_TIMEFRAME'])
+        self.long_timeframe = int(config['SETTINGS']['LONG_TIMEFRAME'])
+        self.global_timeframe = int(config['SETTINGS']['GLOBAL_TIMEFRAME'])
         self.lookback_days = self.data_timespan[timeframes[self.timeframe]]  # 1 year
         self.sec_candle_multiplier = int(settings['SEC_CANDLE_MULTIPLIER'])
         # Initialize counters for tracking normalization calls
@@ -171,9 +175,12 @@ class MarketExtremesCalculator:
         # Add technical indicators on the working frame
         # self._add_technical_indicators(df_work)
         # self.print(f"Added technical indicators")
-        sec_needed = self.data_timespan[timeframes[self.timeframe]] * 86400
-        if len(dataframe) < sec_needed:
-            self.print(f"Not enough data to calculate extremes. Need {sec_needed} seconds, got {len(dataframe)}")
+        if self.timeframe == 0:
+            candles_needed = self.data_timespan[timeframes[self.timeframe]] * 86400
+        else:
+            candles_needed = self.data_timespan[timeframes[self.timeframe]] * 1440
+        if len(dataframe) < candles_needed:
+            self.print(f"Not enough data to calculate extremes. Need {candles_needed} candles, got {len(dataframe)}")
             return None
         # Calculate extremes for all indicators
         extremes = self._calculate_all_extremes(dataframe)
@@ -505,13 +512,25 @@ class MarketExtremesCalculator:
             'sma_short', 'sma_medium', 'sma_long'
         ], price_vs=True)
         
-        extremes['extreme_high'] = valid_df['close'].max()
-        extremes['extreme_low'] = valid_df['close'].min()
-        extremes['start_price'] = valid_df['close'].iloc[0]
+        extremes['extreme_high'] = valid_df['high'].max()
+        extremes['extreme_low'] = valid_df['low'].min()
+        extremes['start_price'] = float(valid_df['close'].iloc[0])
+        extremes['end_price'] = float(valid_df['close'].iloc[-1])
+        extremes['n_bars'] = int(len(valid_df))
 
-        # Global trend (based on latest row vs long-term extremes)
-        trend = self.get_global_trend(extremes)
-        extremes['global_trend'] = trend
+        # Average ATR% over the same window (used to scale drift into a unitless trend score).
+        # Prefer atr_long if present; otherwise fall back to 0.0.
+        try:
+            if 'atr_long' in valid_df.columns:
+                atr_pct = (valid_df['atr_long'] / valid_df['close']).replace([np.inf, -np.inf], np.nan).dropna()
+                extremes['avg_atr_pct'] = float(atr_pct.mean()) if len(atr_pct) > 0 else 0.0
+            else:
+                extremes['avg_atr_pct'] = 0.0
+        except Exception:
+            extremes['avg_atr_pct'] = 0.0
+
+        # Global trend (start->end drift scaled by average ATR%)
+        extremes['global_trend'] = float(self.get_global_trend(extremes))
         # Print summary
         self._print_extremes_summary(extremes)
         
@@ -586,26 +605,19 @@ class MarketExtremesCalculator:
 
     def get_global_trend(self, extremes: Dict = None) -> float:
         """
-        Return a single global trend score in **[-1, 1]** computed from `extremes` only.
+        Return a single global trend score in **[-1, 1]** computed from `extremes` only,
+        using:
+        - start_price
+        - end_price
+        - avg_atr_pct (average ATR/close)
+        - n_bars (number of bars in the lookback window)
 
-        This is a *long-horizon bias* score, not a "what's happening right now" score:
-        - It does NOT look at the latest candle/row.
-        - It uses ONLY the `weighted` distribution summary stats inside `extremes`.
-
-        How it's computed (method):
-        - For each directional indicator group with a `weighted` entry, take:
-            - μ = weighted mean
-            - σ = weighted std
-          (Both are already precomputed inside `extremes[group]['weighted']`.)
-        - Convert to a dimensionless bias: z = μ / (σ + eps)
-        - Squash into [-1, 1]: s = tanh(z / k)
-            - k controls saturation (roughly: how many σ until "strong trend")
-        - Combine component scores via weighted average; clip to [-1, 1].
-
-        Intuition:
-        - If ROC/momentum/price-vs-SMA/etc have negative means relative to their variability,
-          the score trends toward -1 (bearish bias).
-        - If they have positive means, it trends toward +1 (bullish bias).
+        Method:
+        - total_log_return = ln(end_price / start_price)
+        - avg_atr_pct ≈ typical per-bar movement (unitless)
+        - expected_random_walk_move ≈ avg_atr_pct * sqrt(n_bars)
+        - z = total_log_return / (expected_random_walk_move + eps)
+        - global_trend = tanh(z / k)  in [-1, 1]
         """
         ex_all = extremes if extremes is not None else self.extremes
         if not isinstance(ex_all, dict) or len(ex_all) == 0:
@@ -619,55 +631,26 @@ class MarketExtremesCalculator:
             except Exception:
                 return float(default)
 
-        def _get_mu_sigma(group: str):
-            g = ex_all.get(group)
-            if not isinstance(g, dict):
-                return None
-            w = g.get('weighted')
-            if not isinstance(w, dict):
-                return None
-            # Per your requirement: only use weighted distribution summaries (mean/std)
-            mu = _safe_float(w.get('mean'), 0.0)
-            sigma = _safe_float(w.get('std'), 0.0)
-            return mu, sigma
+        start_price = _safe_float(ex_all.get('start_price'), 0.0)
+        end_price = _safe_float(ex_all.get('end_price'), 0.0)
+        avg_atr_pct = _safe_float(ex_all.get('avg_atr_pct'), 0.0)
+        n_bars = int(_safe_float(ex_all.get('n_bars'), 0.0))
 
-        # Which groups define "global trend" (and why):
-        # - roc: persistent drift in returns
-        # - momentum: persistent drift in absolute price change over windows
-        # - price_vs_sma: persistent regime relative to MA baselines
-        # - rsi_level: persistent strength/weakness bias around 50
-        # - acceleration: persistent convexity / trend "ramping"
+        if start_price <= 0.0 or end_price <= 0.0 or n_bars <= 1:
+            return 0.0
 
         eps = 1e-12
-        k = 2.0  # saturation scale in σ (smaller => more aggressive saturation)
+        k = 1.5  # saturation scale (smaller => faster saturation)
 
-        indicator_weights = {
-            'roc': 0.2,
-            'momentum': 0.2,
-            'price_vs_sma': 0.2,
-            'rsi_level': 0.2,
-            'acceleration': 0.2,
-        }
-        weighted_sum = 0.0
-        weight_total = 0.0
-        for group, wgt in indicator_weights.items():
-            stats = _get_mu_sigma(group)
-            if stats is None:
-                continue
-            mu, sigma = stats
-            z = mu / (sigma + eps)
-            s = float(np.tanh(z / k))  # already in [-1, 1]
-            weighted_sum += wgt * s
-            weight_total += wgt
-
-        if weight_total <= 0.0:
-            return 0.0
-        out = weighted_sum / weight_total
+        total_log_return = float(np.log(end_price / start_price))
+        expected_random_walk_move = float(max(0.0, avg_atr_pct) * np.sqrt(float(n_bars)))
+        z = total_log_return / (expected_random_walk_move + eps)
+        out = float(np.tanh(z / k))
         if out > 1.0:
             return 1.0
         if out < -1.0:
             return -1.0
-        return float(out)
+        return out
     
     def _print_extremes_summary(self, extremes: Dict):
         """Print summary of calculated extremes"""
@@ -684,9 +667,9 @@ class MarketExtremesCalculator:
                     self.print(f"  global_trend: {data}")
                 continue
 
-            # Scalar values (prices)
+            # Scalar values
             if not isinstance(data, dict):
-                if indicator_group in ['extreme_low', 'extreme_high', 'start_price']:
+                if indicator_group in ['extreme_low', 'extreme_high', 'start_price', 'end_price', 'avg_atr_pct', 'n_bars']:
                     try:
                         self.print(f"  {indicator_group}: {float(data):.6f}")
                     except Exception:

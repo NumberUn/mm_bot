@@ -21,7 +21,8 @@ timeframes = {
 timeframe_weights = {
     'short': 0.17,
     'medium': 0.26,
-    'long': 0.57
+    'long': 0.41,
+    'global': 0.16
 }
 
 indicators_params = {

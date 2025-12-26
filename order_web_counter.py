@@ -105,6 +105,9 @@ class OrderWebCounter:
         message += f"BB lower long: {prediction.bb_lower_long}\n"
         message += f"ATR long: {prediction.atr_long}\n"
         message += f"ATR lower: {prediction.atr_lower}\n\n"
+        message += f"Extreme high: {prediction.extreme_high}\n"
+        message += f"Extreme low: {prediction.extreme_low}\n"
+        message += f"Start price: {prediction.start_price}\n"
         return message
 
     def get_client_id(self) -> int:
@@ -229,6 +232,7 @@ class OrderWebCounter:
         lookback_size = self.prediction_module.lookback_size if self.prediction_module else 14400
         if candle_index < lookback_size:  # Need enough data for indicators
             return
+        # self.print(self.unpack_prediction(prediction))
         # If DB-backed indicators are provided and flagged, skip recomputation
         if current_price is None:
             current_price = df['close'].iloc[candle_index]

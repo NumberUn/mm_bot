@@ -84,9 +84,12 @@ class MMBot:
     def _historical_csv_path(self) -> str:
         """Get path to historical candles CSV file."""
         coin = settings['COIN']
-        timeframe = settings['TIMEFRAME']
-        sec_mult = settings.get('SECONDARY_MULTIPLIER', '1')
-        return f"historical_candles_{coin}_{timeframe}s_secx{sec_mult}.csv"
+        timeframe = settings['BASE_TIMEFRAME']
+        if timeframe == '0':
+            sec_mult = settings.get('SEC_CANDLE_MULTIPLIER', '1')
+            return f"historical_candles_{coin}_{timeframe}s_secx{sec_mult}.csv"
+        else:
+            return f"historical_candles_{coin}_{timeframe}m.csv"
     
     def load_and_check_historical_csv(self) -> pd.DataFrame:
         """
@@ -201,13 +204,13 @@ class MMBot:
         
         csv_path = self._historical_csv_path()
         two_weeks_seconds = 14 * 24 * 60 * 60  # 14 days in seconds
-        timeframe_seconds = int(settings['TIMEFRAME']) if int(settings['TIMEFRAME']) > 0 else 1
+        timeframe_seconds = int(settings['BASE_TIMEFRAME']) if int(settings['BASE_TIMEFRAME']) > 0 else 1
         max_candles = two_weeks_seconds // timeframe_seconds
         
         
         # Determine how much to fetch
         now = pd.Timestamp.now(tz='UTC').tz_localize(None)
-        timeframe = int(settings['TIMEFRAME'])
+        timeframe = int(settings['BASE_TIMEFRAME'])
         
         # Always work with 14-day window from NOW
         two_weeks_ago = now - pd.Timedelta(days=14)
@@ -401,7 +404,7 @@ class MMBot:
             return []
         
         try:
-            timeframe = int(settings['TIMEFRAME'])
+            timeframe = int(settings['BASE_TIMEFRAME'])
             if timeframe >= 60:
                 candle_type = str(int(timeframe / 60)) + 'H'
             elif timeframe == 0:
@@ -543,7 +546,7 @@ class MMBot:
                             continue
                         
                         # Calculate exact number of candles needed
-                        timeframe_seconds = int(settings['TIMEFRAME']) if int(settings['TIMEFRAME']) > 0 else 1
+                        timeframe_seconds = int(settings['BASE_TIMEFRAME']) if int(settings['BASE_TIMEFRAME']) > 0 else 1
                         expected_candles = int(gap_seconds / timeframe_seconds)
                         
                         self.print(f"Filling gap: {gap_start} -> {gap_end} ({gap_seconds:.0f}s, ~{expected_candles} candles)")
@@ -826,7 +829,7 @@ class MMBot:
                 return dataframe
         # Ensure sorted ascending
         idx = idx.sort_values()
-        timeframe = int(settings.get('TIMEFRAME', 0))
+        timeframe = int(settings.get('BASE_TIMEFRAME', 0))
         expected = pd.Timedelta(seconds=1 if timeframe == 0 else timeframe * 60)
         diffs = idx.to_series().diff().dropna()
         gaps = diffs[diffs > expected]
@@ -861,7 +864,7 @@ class MMBot:
     # Cached predictions compare (last 1 day)
     # =========================
     def _cache_db_path(self) -> str:
-        tf = int(settings['TIMEFRAME'])
+        tf = int(settings['BASE_TIMEFRAME'])
         sec_mult = int(settings['SEC_CANDLE_MULTIPLIER'])
         tf_label = '1s' if tf == 0 else (f"{tf}m" if tf < 60 else f"{tf//60}H")
         name = f"pred_cache_{settings['COIN']}_{tf_label}"

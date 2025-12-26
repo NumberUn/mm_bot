@@ -1528,8 +1528,11 @@ def compute_predictions(to_compute: list[int],
     print(f"Computing {len(to_compute)} predictions")
     # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
     # choose chunk size to limit task overhead while keeping load balanced
-    slice_size = 86400# in seconds (1 day)
-    
+    timeframe = int(config['SETTINGS'].get('BASE_TIMEFRAME', 3))
+    if timeframe == 0:
+        slice_size = 86400
+    else:
+        slice_size = 1440
     # Ensure historical_data index is datetime
     if not isinstance(historical_data.index, pd.DatetimeIndex):
         historical_data.index = pd.to_datetime(historical_data.index)
@@ -1549,14 +1552,21 @@ def compute_predictions(to_compute: list[int],
     end_ts = historical_data.index[last_idx]
     
     # Calculate number of slices based on time range
-    time_span_seconds = (end_ts - start_ts).total_seconds()
-    num_slices = max(1, int(time_span_seconds / slice_size) + 1)
+    if timeframe == 0:
+        time_span = (end_ts - start_ts).total_seconds()
+    else:
+        time_span = (end_ts - start_ts).total_seconds() / 60
+    num_slices = max(1, int(time_span / slice_size) + 1)
     
     # Create time-based slices
     slices = []
     for i in range(num_slices):
-        slice_start_ts = start_ts + pd.Timedelta(seconds=i * slice_size)
-        slice_end_ts = start_ts + pd.Timedelta(seconds=(i + 1) * slice_size)
+        if timeframe == 0:
+            slice_start_ts = start_ts + pd.Timedelta(seconds=i * slice_size)
+            slice_end_ts = start_ts + pd.Timedelta(seconds=(i + 1) * slice_size)
+        else:
+            slice_start_ts = start_ts + pd.Timedelta(minutes=i * slice_size)
+            slice_end_ts = start_ts + pd.Timedelta(minutes=(i + 1) * slice_size)
         if i == num_slices - 1:
             # Last slice includes the end timestamp
             slice_end_ts = end_ts
@@ -1590,8 +1600,12 @@ def compute_predictions(to_compute: list[int],
         # Calculate the data window needed (include lookback padding)
         # We need data from before slice_start_ts for lookback
         # Add some extra padding for safety
-        lookback_size = 86400 * 28
-        slice_data_start_ts = slice_start_ts - pd.Timedelta(seconds=lookback_size)
+        if timeframe == 0:
+            lookback_size = 86400 * 28
+            slice_data_start_ts = slice_start_ts - pd.Timedelta(seconds=lookback_size)
+        else:
+            lookback_size = 1440 * 60 # 2 months
+            slice_data_start_ts = slice_start_ts - pd.Timedelta(minutes=lookback_size)
         slice_data_end_ts = slice_end_ts
         # Slice historical_data to get only the relevant portion
         mask = (historical_data.index >= slice_data_start_ts) & (historical_data.index <= slice_data_end_ts)
@@ -1672,7 +1686,7 @@ def compute_predictions(to_compute: list[int],
         
         # Process this slice with the sliced data
         # chunk = max(10000, len(rel_to_compute) // max(1, sim_procs * 100))
-        chunk = 86400 // sim_procs + 10
+        chunk = slice_size // sim_procs + 10
         # Split contiguous ranges and then further chunk large ranges
         contiguous = _ranges_from_sorted_list(rel_to_compute)
         ranges = []
@@ -1852,7 +1866,7 @@ def insert_indicators_chunk(slice_to_compute: list[int],
         
 
 def get_cache_db_path() -> tuple[str, str]:
-    timeframe = int(config['SETTINGS'].get('TIMEFRAME', 3))
+    timeframe = int(config['SETTINGS'].get('BASE_TIMEFRAME', 3))
     sec_mult = int(config['SETTINGS'].get('SEC_CANDLE_MULTIPLIER', 40))
     tf_label = '1s' if timeframe == 0 else f"{timeframe}m" if timeframe < 60 else f"{timeframe//60}H"
     # Cache name independent of source file, keyed by timeframe only
@@ -1863,7 +1877,7 @@ def get_cache_db_path() -> tuple[str, str]:
     return cache_db_path, tf_label
 
 
-def get_minimal_indicators_windows(timeframe: int, sec_mult: int) -> tuple[int, int]:
+def get_minimal_indicators_windows(timeframe: int, sec_mult: int) -> int:
     windows = indicators_params.copy()
     if timeframe == 0:
         short_w = windows['short'] * sec_mult
@@ -1876,7 +1890,7 @@ def get_minimal_indicators_windows(timeframe: int, sec_mult: int) -> tuple[int, 
         long_w = windows['long']
         macd_sig = windows['macd_signal']
     lookback_size = max(long_w * 3, med_w * 2, macd_sig * 2, short_w, med_w, long_w)
-    return lookback_size, long_w
+    return lookback_size
 
 
 def build_sim_candles(historical_data: pd.DataFrame, lite_mode: bool) -> list[Candle]:
@@ -1919,6 +1933,7 @@ def check_if_cache_is_valid(cache_db: PredictionCacheDB,
     return meta
 
 def simulate_market_making(historical_data: pd.DataFrame, 
+                          compute_source_name: str = "",
                           start_balance: float = 1000,
                           source_name: str = "",
                           lite_mode: bool = True,
@@ -1940,7 +1955,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
         historical_data = historical_data[~historical_data.index.duplicated(keep='last')]
         historical_data = historical_data.sort_index()
     
-    lookback_size, long_w = get_minimal_indicators_windows(timeframe, sec_mult)
+    lookback_size = get_minimal_indicators_windows(timeframe, sec_mult)
     total_rows = len(historical_data)
     print(f"len_df={total_rows}")
     # Derive indicator windows from config (mirror PredictionModule)
@@ -1970,7 +1985,8 @@ def simulate_market_making(historical_data: pd.DataFrame,
     cache_db_path, tf_label = get_cache_db_path()
     print(f"cache_db_path='{cache_db_path}'")
     lookback = lookback_size if prediction_module is None else prediction_module.lookback_size
-    lookback = 86400 * 28 + 10
+    slice_size = 86400 if timeframe == 0 else 1440
+    lookback = slice_size * 60 + 10
     # Initialize SQLite prediction cache
     cache_db = PredictionCacheDB(cache_db_path)
     # Validate existing cache metadata if present
@@ -1981,10 +1997,15 @@ def simulate_market_making(historical_data: pd.DataFrame,
         have = set()
     # Build map index->timestamp ms for keying
     # Determine which indices are missing in the DB to compute only those
+    if compute_source_name:
+        df = pd.read_csv(compute_source_name, index_col=0, parse_dates=True)
+        df = df.sort_index()
+        total_rows_compute = len(df)
+        historical_data_for_computation = df
     idx_to_ts = {}
-    indices = list(range(lookback, total_rows))
+    indices = list(range(lookback, total_rows_compute))
     for i in indices:
-        ts = historical_data.index[i]
+        ts = historical_data_for_computation.index[i]
         ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
         idx_to_ts[i] = ts_ms
     to_compute = [i for i in indices if idx_to_ts[i] not in have]
@@ -2001,7 +2022,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
                             cache_db_path, 
                             meta, 
                             lookback,
-                            historical_data,
+                            historical_data_for_computation,
                             prediction_module)
     # Indicators are now extracted per-slice from prediction module's dataframe (memory efficient)
     # Run simulation
@@ -2030,6 +2051,7 @@ def run_simulation(simulator: MarketMakingSimulator,
     """
     tot_len = total_rows
     percents = []
+    last_prediction = PredictionResult(trend_strength=0.0, volatility_score=0.0, timestamp=historical_data.index[0])
     with sqlite3.connect(cache_db_path) as conn:
         for i in range(total_rows):
             percent = (i / tot_len * 100) // 1 if i > 0 else 0
@@ -2062,25 +2084,35 @@ def run_simulation(simulator: MarketMakingSimulator,
 
             # else:
             #     setattr(simulator.order_web_counter, 'prefer_db_indicators', False)
+
             prediction = cache_db.get_prediction_by_ts(ts_ms, conn)
-            prediction.atr_long = round(prediction.atr_long, 2) if prediction.atr_long is not None else None
-            # Flag to avoid recomputation from DataFrame
-            prediction.trend_strength = round(prediction.trend_strength, 4) if prediction.trend_strength is not None else None
-            prediction.volatility_score = round(prediction.volatility_score, 4) if prediction.volatility_score is not None else None
-            prediction.resistance = round(prediction.resistance, 2) if prediction.resistance is not None else None
-            prediction.support = round(prediction.support, 2) if prediction.support is not None else None
-            prediction.bb_upper = round(prediction.bb_upper, 2) if prediction.bb_upper is not None else None
-            prediction.bb_lower = round(prediction.bb_lower, 2) if prediction.bb_lower is not None else None
-            prediction.atr_upper = round(prediction.atr_upper, 2) if prediction.atr_upper is not None else None
-            prediction.atr_lower = round(prediction.atr_lower, 2) if prediction.atr_lower is not None else None
-            prediction.bb_upper_long = round(prediction.bb_upper_long, 2) if prediction.bb_upper_long is not None else None
-            prediction.bb_lower_long = round(prediction.bb_lower_long, 2) if prediction.bb_lower_long is not None else None
-            prediction.extreme_high = round(prediction.extreme_high, 2) if prediction.extreme_high is not None else None
-            prediction.extreme_low = round(prediction.extreme_low, 2) if prediction.extreme_low is not None else None
-            prediction.start_price = round(prediction.start_price, 2) if prediction.start_price is not None else None
-            if prediction is None:
+            # print(f"ts={ts}, ts_ms={ts_ms}")
+            # print(f"last_prediction.timestamp={last_prediction.timestamp}")
+            if prediction:
+                # print(f"prediction.trend_strength={prediction.trend_strength}")
+
+                prediction.atr_long = round(prediction.atr_long, 2) if prediction.atr_long is not None else None
+                # Flag to avoid recomputation from DataFrame
+                prediction.trend_strength = round(prediction.trend_strength, 4) if prediction.trend_strength is not None else None
+                prediction.volatility_score = round(prediction.volatility_score, 4) if prediction.volatility_score is not None else None
+                prediction.resistance = round(prediction.resistance, 2) if prediction.resistance is not None else None
+                prediction.support = round(prediction.support, 2) if prediction.support is not None else None
+                prediction.bb_upper = round(prediction.bb_upper, 2) if prediction.bb_upper is not None else None
+                prediction.bb_lower = round(prediction.bb_lower, 2) if prediction.bb_lower is not None else None
+                prediction.atr_upper = round(prediction.atr_upper, 2) if prediction.atr_upper is not None else None
+                prediction.atr_lower = round(prediction.atr_lower, 2) if prediction.atr_lower is not None else None
+                prediction.bb_upper_long = round(prediction.bb_upper_long, 2) if prediction.bb_upper_long is not None else None
+                prediction.bb_lower_long = round(prediction.bb_lower_long, 2) if prediction.bb_lower_long is not None else None
+                prediction.extreme_high = round(prediction.extreme_high, 2) if prediction.extreme_high is not None else None
+                prediction.extreme_low = round(prediction.extreme_low, 2) if prediction.extreme_low is not None else None
+                prediction.start_price = round(prediction.start_price, 2) if prediction.start_price is not None else None
+            elif prediction is None:
+                ts_diff = (ts - last_prediction.timestamp).total_seconds()
+                prediction = last_prediction
+                if 0 > ts_diff or ts_diff > 60:
                 # No fallback computation in lite mode; skip this candle
-                continue
+                    continue
+                
             # Track breakout statistics (compare current prediction with next candle)
             # if i < len(candles) - 1:  # Make sure we have a next candle
             #     next_candle = candles[i + 1]
@@ -2102,6 +2134,7 @@ def run_simulation(simulator: MarketMakingSimulator,
             # Pass minimal indicator df (df_ind) for update_market_indicators
             # prediction.trend_strength -= 0.01
             simulator.simulate_candle(candle, prediction, i)
+            last_prediction = prediction
 
     # Plot performance visualization
     # Finalize with last close from historical data
@@ -2118,7 +2151,8 @@ def run_simulation(simulator: MarketMakingSimulator,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    source_name = 'historical_1s_BTC_372d.csv'
+    compute_source_name = 'historical_1m_BTC_390d.csv'
+    source_name = 'historical_1s_BTC_387d.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     # df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
@@ -2134,9 +2168,10 @@ if __name__ == "__main__":
 
     # last_executed_order = None
     results = simulate_market_making(df,
+                                    compute_source_name=compute_source_name,
                                     source_name=source_name, 
                                     start_balance=100000, 
-                                    lite_mode=False,
+                                    lite_mode=True,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,
                                     last_executed_order=None) #last_executed_order)
