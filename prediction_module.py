@@ -33,9 +33,9 @@ class PredictionModule:
             self.indicators_params['medium'] *= self.sec_candle_multiplier
             self.indicators_params['long'] *= self.sec_candle_multiplier
             self.indicators_params['macd_signal'] *= self.sec_candle_multiplier
-        max_acceleration_window = self.indicators_params['long'] * 3  # 360
-        max_rsi_divergence_window = self.indicators_params['medium'] * 2  # 120
-        max_macd_momentum_window = self.indicators_params['macd_signal'] * 2  # 18
+        max_acceleration_window = self.indicators_params['long'] * 3
+        max_rsi_divergence_window = self.indicators_params['medium'] * 2
+        max_macd_momentum_window = self.indicators_params['macd_signal'] * 2
         self.print(f"max_acceleration_window: {max_acceleration_window}")
         self.print(f"max_rsi_divergence_window: {max_rsi_divergence_window}")
         self.print(f"max_macd_momentum_window: {max_macd_momentum_window}")

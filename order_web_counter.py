@@ -129,8 +129,8 @@ class OrderWebCounter:
         atr_relative = self.current_atr / current_price if self.current_atr > 0 else 0.001
 
         # Indicator-driven mode (no regimes)
-        base_spread = atr_relative * self.atr_multiplier
-        profit_spread = atr_relative * self.atr_multiplier
+        base_spread = atr_relative * self.base_multiplier
+        profit_spread = atr_relative * self.profit_multiplier
         # profit_spread = self.base_fee * self.profit_multiplier 
         # vol_boost = self.volatility_boost * min(4, volatility_score)
         base_spread = max(self.min_base_spread * self.base_fee, base_spread) # * vol_boost

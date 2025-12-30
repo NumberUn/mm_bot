@@ -384,6 +384,7 @@ class MarketExtremesCalculator:
         high_close = np.abs(df['high'] - df['close'].shift(1))
         low_close = np.abs(df['low'] - df['close'].shift(1))
         true_range = np.maximum(high_low, np.maximum(high_close, low_close))
+        
         df['atr_short'] = true_range.rolling(window=short_window).mean()
         df['atr_medium'] = true_range.rolling(window=medium_window).mean()
         df['atr_long'] = true_range.rolling(window=long_window).mean()
@@ -392,6 +393,7 @@ class MarketExtremesCalculator:
         df['volume_sma_short'] = df['volume_usd'].rolling(window=short_window).mean()
         df['volume_sma_medium'] = df['volume_usd'].rolling(window=medium_window).mean()
         df['volume_sma_long'] = df['volume_usd'].rolling(window=long_window).mean()
+
         df['volume_ratio_short'] = df['volume_usd'] / df['volume_sma_short']
         df['volume_ratio_medium'] = df['volume_usd'] / df['volume_sma_medium']
         df['volume_ratio_long'] = df['volume_usd'] / df['volume_sma_long']
@@ -400,6 +402,7 @@ class MarketExtremesCalculator:
         df['momentum_short'] = df['close'] - df['close'].shift(short_window)
         df['momentum_medium'] = df['close'] - df['close'].shift(medium_window)
         df['momentum_long'] = df['close'] - df['close'].shift(long_window)
+
         df['roc_short'] = (df['close'] - df['close'].shift(short_window)) / df['close'].shift(short_window)
         df['roc_medium'] = (df['close'] - df['close'].shift(medium_window)) / df['close'].shift(medium_window)
         df['roc_long'] = (df['close'] - df['close'].shift(long_window)) / df['close'].shift(long_window)
