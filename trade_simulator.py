@@ -1525,6 +1525,7 @@ def compute_predictions(to_compute: list[int],
                         lookback_size: int,
                         historical_data: pd.DataFrame, 
                         prediction_module: PredictionModule):
+    lookback_global = int(config['SETTINGS'].get('LOOKBACK_GLOBAL', 30))
     print(f"Computing {len(to_compute)} predictions")
     # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
     # choose chunk size to limit task overhead while keeping load balanced
@@ -1604,7 +1605,7 @@ def compute_predictions(to_compute: list[int],
             lookback_size = 86400 * 28
             slice_data_start_ts = slice_start_ts - pd.Timedelta(seconds=lookback_size)
         else:
-            lookback_size = 1440 * 60 # 2 months
+            lookback_size = 1440 * (lookback_global + 1) # 2 months
             slice_data_start_ts = slice_start_ts - pd.Timedelta(minutes=lookback_size)
         slice_data_end_ts = slice_end_ts
         # Slice historical_data to get only the relevant portion
@@ -1986,7 +1987,8 @@ def simulate_market_making(historical_data: pd.DataFrame,
     print(f"cache_db_path='{cache_db_path}'")
     lookback = lookback_size if prediction_module is None else prediction_module.lookback_size
     slice_size = 86400 if timeframe == 0 else 1440
-    lookback = slice_size * 60 + 10
+    lookback_global = int(config['SETTINGS'].get('LOOKBACK_GLOBAL', 30))
+    lookback = slice_size * (lookback_global + 1) + 10
     # Initialize SQLite prediction cache
     cache_db = PredictionCacheDB(cache_db_path)
     # Validate existing cache metadata if present
@@ -2151,11 +2153,11 @@ def run_simulation(simulator: MarketMakingSimulator,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    # compute_source_name = 'historical_1m_BTC_390d.csv'
-    # source_name = 'historical_1s_BTC_387d.csv'
+    compute_source_name = 'historical_1m_BTC_390d.csv'
+    source_name = 'historical_1s_BTC_387d.csv'
 
-    compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
-    source_name = 'historical_1s_BTC_binance_2022-2023.csv'
+    # compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
+    # source_name = 'historical_1s_BTC_binance_2022-2023.csv'
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     # df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
