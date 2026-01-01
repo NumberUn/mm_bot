@@ -19,9 +19,9 @@ timeframes = {
     1440: '1D'}
 
 timeframe_weights = {
-    'short': 0.17,
+    'short': 0.2,
     'medium': 0.26,
-    'long': 0.41,
+    'long': 0.38,
     'global': 0.16
 }
 
