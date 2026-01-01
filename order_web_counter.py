@@ -66,6 +66,8 @@ class OrderWebCounter:
         self.trend_influence_high_treshold = float(settings['TREND_INFLUENCE_HIGH_TRESHOLD'])
         self.bb_bias_treshold = float(settings['BB_BIAS_TRESHOLD'])
         self.max_pos_treshold = float(settings['MAX_POS_TRESHOLD'])
+        self.trend_position_limit = float(settings['TREND_POSITION_LIMIT'])
+        self.take_profit_multiplier = float(settings['TAKE_PROFIT_MULTIPLIER'])
             # Order management
         self.min_size = min_size
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
@@ -364,6 +366,11 @@ class OrderWebCounter:
             return order, total_size - size
         return None, total_size
 
+    def get_takeprofit(self, prediction: PredictionResult):
+        max_volatility = (prediction.extreme_high - prediction.extreme_low) / prediction.extreme_low
+        takeprofit = max_volatility * self.take_profit_multiplier
+        return takeprofit
+
     def create_trend_prevention_web(self, current_price: float, current_time: pd.Timestamp, 
                                  prediction: PredictionResult, position: float = 0.0):
         params = self.trade_params
@@ -378,7 +385,7 @@ class OrderWebCounter:
         open_gradient_step = max(self.min_size, 2 * open_base_size / self.open_web_depth)
         
         spread_treshold = current_price * self.base_fee
-        total_size = close_web_size = params['max_position']
+        total_size = close_web_size = params['max_position'] * self.trend_position_limit
         pos_treshold = total_size * self.max_pos_treshold
         if prediction.trend_strength > 0:  # Strong uptrend
             # Create bid orders above resistance to ride the trend
@@ -416,7 +423,8 @@ class OrderWebCounter:
                     if order:
                         # self.print(f"Bid open order: {order.price}, {order.size}")
                         bids.append(order)
-                web_top_px = start_price * (1 + self.trend_regime_web_depth)
+                takeprofit = self.get_takeprofit(prediction)
+                web_top_px = start_price * (1 + takeprofit)
                 spread_abs = (web_top_px - start_price) / self.trend_limit_web_depth * self.close_start_treshold
                 for i in range(self.trend_limit_web_depth):
                     order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.trend_limit_web_depth, self.volatile_gradient_factor)
@@ -467,7 +475,8 @@ class OrderWebCounter:
                     if order:
                         # self.print(f"Ask open order: {order.price}, {order.size}")
                         asks.append(order)
-                web_top_px = start_price * (1 - self.trend_regime_web_depth)
+                takeprofit = self.get_takeprofit(prediction)
+                web_top_px = start_price * (1 - takeprofit)
                 spread_abs = (start_price - web_top_px) / self.trend_limit_web_depth * self.close_start_treshold
                 for i in range(self.trend_limit_web_depth):
                     order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.trend_limit_web_depth, self.volatile_gradient_factor)

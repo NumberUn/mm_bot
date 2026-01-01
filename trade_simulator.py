@@ -2151,13 +2151,11 @@ def run_simulation(simulator: MarketMakingSimulator,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-<<<<<<< Updated upstream
-    compute_source_name = 'historical_1m_BTC_420d.csv'
-    source_name = 'historical_1s_BTC_binance_2023-2024.csv'
-=======
+    # compute_source_name = 'historical_1m_BTC_390d.csv'
+    # source_name = 'historical_1s_BTC_387d.csv'
+
     compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
     source_name = 'historical_1s_BTC_binance_2022-2023.csv'
->>>>>>> Stashed changes
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     # df = optimize_df_dtypes(df)
     print(f"{len(df)=}")
