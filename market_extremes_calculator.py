@@ -38,6 +38,8 @@ class MarketExtremesCalculator:
         self.fetch_historical_data = client.data_fetcher.fetch_historical_data
         self.extremes = {}
         self.coin = settings['COIN']
+        self.lookback_global = int(config['SETTINGS']['LOOKBACK_GLOBAL'])
+        self.data_timespan['1m'] = self.lookback_global
         self.timeframe = int(config['SETTINGS']['BASE_TIMEFRAME'])
         self.short_timeframe = int(config['SETTINGS']['SHORT_TIMEFRAME'])
         self.medium_timeframe = int(config['SETTINGS']['MEDIUM_TIMEFRAME'])
