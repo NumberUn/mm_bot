@@ -1,8 +1,9 @@
 import requests
 import time
 import pandas as pd
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import os
+import re
 
 class BinanceClient:
     def __init__(self, api_key=None, api_secret=None):
@@ -76,7 +77,9 @@ class BinanceClient:
         
         Our format: timestamp, open, high, low, close, volume, volume_coin, volume_usd
         """
-        timestamp = datetime.fromtimestamp(candle[0] / 1000).strftime('%Y-%m-%d %H:%M:%S')
+        # Binance openTime is epoch milliseconds in UTC.
+        # Use UTC consistently to avoid local-time offsets when resuming downloads.
+        timestamp = datetime.fromtimestamp(candle[0] / 1000, tz=timezone.utc).strftime('%Y-%m-%d %H:%M:%S')
         open_price = float(candle[1])
         high = float(candle[2])
         low = float(candle[3])
@@ -119,17 +122,52 @@ class BinanceClient:
         Returns:
             Total number of candles fetched
         """
+        def _read_last_timestamp_from_csv(path: str) -> str | None:
+            """Read the last (non-header) CSV row timestamp without loading the full file."""
+            if not os.path.exists(path) or os.path.getsize(path) <= 0:
+                return None
+            with open(path, "rb") as f:
+                f.seek(0, os.SEEK_END)
+                end = f.tell()
+                if end <= 0:
+                    return None
+                # Read backwards in chunks until we find at least one newline.
+                chunk_size = 8192
+                buffer = b""
+                pos = end
+                while pos > 0 and b"\n" not in buffer:
+                    read_size = min(chunk_size, pos)
+                    pos -= read_size
+                    f.seek(pos)
+                    buffer = f.read(read_size) + buffer
+                lines = buffer.splitlines()
+                if not lines:
+                    return None
+                last_line = lines[-1].decode("utf-8", errors="ignore").strip()
+                # Skip possible trailing empty line
+                if not last_line and len(lines) >= 2:
+                    last_line = lines[-2].decode("utf-8", errors="ignore").strip()
+                if not last_line:
+                    return None
+                # CSV format: timestamp,open,high,low,close,volume,volume_coin,volume_usd
+                # If the file previously ended without a newline, the last "line" can contain
+                # multiple concatenated rows. In that case, pick the LAST timestamp present.
+                timestamp_matches = re.findall(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}", last_line)
+                if timestamp_matches:
+                    return timestamp_matches[-1]
+                return last_line.split(",")[0].strip()
+
         # Calculate start time (1 year ago if not specified)
         if start_date is None:
-            start_dt = datetime.now() - timedelta(days=365)
+            start_dt = datetime.now(timezone.utc) - timedelta(days=365)
         else:
-            start_dt = datetime.strptime(start_date, '%Y-%m-%d %H:%M:%S')
+            start_dt = datetime.strptime(start_date, '%Y-%m-%d %H:%M:%S').replace(tzinfo=timezone.utc)
         
         # Parse end date
-        end_dt = datetime.strptime(end_date, '%Y-%m-%d %H:%M:%S')
+        end_dt = datetime.strptime(end_date, '%Y-%m-%d %H:%M:%S').replace(tzinfo=timezone.utc)
         
         # Adjust end date if it's in the future
-        now = datetime.now()
+        now = datetime.now(timezone.utc)
         if end_dt > now:
             print(f"⚠️  End date {end_date} is in the future, using current time instead")
             end_dt = now
@@ -148,13 +186,28 @@ class BinanceClient:
         file_exists = os.path.exists(output_file)
         if file_exists:
             print(f"📂 File exists, will append new data...")
-            existing_df = pd.read_csv(output_file)
-            print(f"   Existing rows: {len(existing_df):,}")
-            
-            # Get last timestamp to resume from there
-            last_timestamp = pd.to_datetime(existing_df['timestamp'].iloc[-1])
-            start_time_ms = int(last_timestamp.timestamp() * 1000) + 1000  # Start 1 second after last
-            print(f"   Resuming from: {last_timestamp}")
+            # Count rows cheaply (excluding header)
+            try:
+                with open(output_file, "rb") as f:
+                    existing_rows = max(0, sum(1 for _ in f) - 1)
+            except Exception:
+                existing_rows = None
+            if existing_rows is not None:
+                print(f"   Existing rows: {existing_rows:,}")
+            else:
+                print(f"   Existing rows: (unknown)")
+
+            # Get last timestamp to resume from there (UTC)
+            last_ts_str = _read_last_timestamp_from_csv(output_file)
+            if last_ts_str:
+                last_timestamp_utc = pd.to_datetime(last_ts_str, utc=True)
+                # Binance startTime is inclusive. To avoid any chance of missing a candle
+                # (especially when the CSV may have a partially-written last line), resume
+                # from the last seen timestamp and rely on de-dup downstream if needed.
+                start_time_ms = int(last_timestamp_utc.value // 1_000_000)
+                print(f"   Resuming from: {last_timestamp_utc.to_pydatetime()}")
+            else:
+                print("   Could not read last timestamp; resuming from configured start_date")
             print()
         
         current_time_ms = start_time_ms
@@ -219,7 +272,7 @@ class BinanceClient:
             last_candle_time = candles[-1][0]
             current_time_ms = last_candle_time + 1000  # Move to next second
             
-            progress_dt = datetime.fromtimestamp(last_candle_time / 1000)
+            progress_dt = datetime.fromtimestamp(last_candle_time / 1000, tz=timezone.utc)
             progress_pct = ((last_candle_time - start_time_ms) / (end_time_ms - start_time_ms)) * 100
             
             print(f"Batch {batch_count}: Fetched {len(candles)} candles | "
@@ -262,6 +315,19 @@ class BinanceClient:
         df = pd.DataFrame(rows)
         
         if append and os.path.exists(output_file):
+            # Ensure the file ends with a newline before appending; otherwise the first
+            # appended row will be glued to the last existing row (corrupting the CSV).
+            try:
+                with open(output_file, "rb+") as f:
+                    f.seek(0, os.SEEK_END)
+                    size = f.tell()
+                    if size > 0:
+                        f.seek(-1, os.SEEK_END)
+                        last_byte = f.read(1)
+                        if last_byte != b"\n":
+                            f.write(b"\n")
+            except Exception:
+                pass
             # Append without header
             df.to_csv(output_file, mode='a', header=False, index=False)
         else:
@@ -277,10 +343,10 @@ if __name__ == "__main__":
     # From 1 year ago to specified end date
     total = client.fetch_and_save_historical_candles(
         pair='BTCUSDT',
-        interval='1s',
-        start_date='2023-12-08 07:53:41',  # Will use 1 year ago
-        end_date='2024-12-08 07:52:33',  # Your specified end date
-        output_file='historical_1s_BTC_binance_2023-2024.csv',
+        interval='1m',
+        start_date='2022-10-08 07:53:41',  # Will use 1 year ago
+        end_date='2023-12-08 07:52:33',  # Your specified end date
+        output_file='historical_1m_BTC_binance_2022-2023.csv',
         batch_size=1000  # Max for 1s interval on Binance
     )
     
