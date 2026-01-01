@@ -93,7 +93,7 @@ class PredictionModule:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
 
     def get_start_candles_dataframe(self, candles, tests: bool = False) -> pd.DataFrame:
         """Get candles and convert to pandas DataFrame with technical indicators"""

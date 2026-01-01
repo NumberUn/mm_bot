@@ -63,7 +63,7 @@ class MarketExtremesCalculator:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        print(str(datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
 
     def fetch_and_calculate_extremes(self, dataframe: pd.DataFrame = pd.DataFrame()) -> Dict:
         """
