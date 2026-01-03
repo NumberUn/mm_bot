@@ -434,9 +434,9 @@ class MarketMakingSimulator:
             } for threshold in self.trend_thresholds
         }
 
-    def get_stoploss_and_takeprofit(self, prediction: PredictionResult):
-        stoploss = prediction.atr_long * float(self.settings['STOP_LOSS_MULTIPLIER'])
-        takeprofit = prediction.atr_long * float(self.settings['TAKE_PROFIT_MULTIPLIER'])
+    def get_stoploss_and_takeprofit(self, prediction: PredictionResult, current_price: float):
+        stoploss = prediction.atr_long * float(self.settings['STOP_LOSS_MULTIPLIER']) / current_price
+        takeprofit = prediction.atr_long * float(self.settings['TAKE_PROFIT_MULTIPLIER']) / current_price
         return stoploss, takeprofit
 
     def print(self, *args, **kwargs):
@@ -595,7 +595,7 @@ class MarketMakingSimulator:
             return
         avg_entry_price = self.position.avg_entry_price
         current_pnl = self.position.get_pnl(current_price)
-        stoploss, takeprofit = self.get_stoploss_and_takeprofit(prediction)
+        stoploss, takeprofit = self.get_stoploss_and_takeprofit(prediction, current_price)
         if current_pnl / self.balance >= takeprofit:
             self._close_position(self.position, current_price, current_time, "cut profit", candle_index, live_mode)
         if self.position.is_long():

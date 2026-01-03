@@ -366,9 +366,8 @@ class OrderWebCounter:
             return order, total_size - size
         return None, total_size
 
-    def get_takeprofit(self, prediction: PredictionResult):
-        max_volatility = (prediction.extreme_high - prediction.extreme_low) / prediction.extreme_low
-        takeprofit = max_volatility * self.take_profit_multiplier
+    def get_takeprofit(self, prediction: PredictionResult, current_price: float):
+        takeprofit = prediction.atr_long * self.take_profit_multiplier / current_price
         return takeprofit
 
     def create_trend_prevention_web(self, current_price: float, current_time: pd.Timestamp, 
@@ -423,7 +422,7 @@ class OrderWebCounter:
                     if order:
                         # self.print(f"Bid open order: {order.price}, {order.size}")
                         bids.append(order)
-                takeprofit = self.get_takeprofit(prediction)
+                takeprofit = self.get_takeprofit(prediction, current_price)
                 web_top_px = start_price * (1 + takeprofit)
                 spread_abs = (web_top_px - start_price) / self.trend_limit_web_depth * self.close_start_treshold
                 for i in range(self.trend_limit_web_depth):
@@ -475,7 +474,7 @@ class OrderWebCounter:
                     if order:
                         # self.print(f"Ask open order: {order.price}, {order.size}")
                         asks.append(order)
-                takeprofit = self.get_takeprofit(prediction)
+                takeprofit = self.get_takeprofit(prediction, current_price)
                 web_top_px = start_price * (1 - takeprofit)
                 spread_abs = (start_price - web_top_px) / self.trend_limit_web_depth * self.close_start_treshold
                 for i in range(self.trend_limit_web_depth):
