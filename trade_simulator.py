@@ -435,9 +435,8 @@ class MarketMakingSimulator:
         }
 
     def get_stoploss_and_takeprofit(self, prediction: PredictionResult):
-        max_volatility = (prediction.extreme_high - prediction.extreme_low) / prediction.extreme_low
-        stoploss = max_volatility * float(self.settings['STOP_LOSS_MULTIPLIER'])
-        takeprofit = max_volatility * float(self.settings['TAKE_PROFIT_MULTIPLIER'])
+        stoploss = prediction.atr_long * float(self.settings['STOP_LOSS_MULTIPLIER'])
+        takeprofit = prediction.atr_long * float(self.settings['TAKE_PROFIT_MULTIPLIER'])
         return stoploss, takeprofit
 
     def print(self, *args, **kwargs):
@@ -2156,10 +2155,10 @@ if __name__ == "__main__":
     # compute_source_name = 'historical_1m_BTC_390d.csv'
     # source_name = 'historical_1s_BTC_387d.csv'
 
-    # compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
-    # source_name = 'historical_1s_BTC_binance_2022-2023.csv'
-    compute_source_name = 'historical_1m_BTC_420d.csv'
-    source_name = 'historical_1s_BTC_binance_2023-2024.csv'
+    compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
+    source_name = 'historical_1s_BTC_binance_2022-2023.csv'
+    # compute_source_name = 'historical_1m_BTC_420d.csv'
+    # source_name = 'historical_1s_BTC_binance_2023-2024.csv'
     # 
     df = pd.read_csv(source_name, index_col=0, parse_dates=True)
     # df = optimize_df_dtypes(df)
