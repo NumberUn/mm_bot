@@ -435,8 +435,9 @@ class MarketMakingSimulator:
         }
 
     def get_stoploss_and_takeprofit(self, prediction: PredictionResult, current_price: float):
-        stoploss = prediction.atr_long * float(self.settings['STOP_LOSS_MULTIPLIER']) / current_price
-        takeprofit = prediction.atr_long * float(self.settings['TAKE_PROFIT_MULTIPLIER']) / current_price
+        long_atr = (prediction.resistance - prediction.support) / current_price # TODO: apply this ATR
+        stoploss = long_atr * float(self.settings['STOP_LOSS_MULTIPLIER'])
+        takeprofit = long_atr * float(self.settings['TAKE_PROFIT_MULTIPLIER'])
         return stoploss, takeprofit
 
     def print(self, *args, **kwargs):
@@ -2152,11 +2153,11 @@ def run_simulation(simulator: MarketMakingSimulator,
 if __name__ == "__main__":
     # Load historical data
     # source_name = 'historical_1s_ETH_90d_part1_30d.csv'
-    # compute_source_name = 'historical_1m_BTC_390d.csv'
-    # source_name = 'historical_1s_BTC_387d.csv'
+    compute_source_name = 'historical_1m_BTC_390d.csv'
+    source_name = 'historical_1s_BTC_387d.csv'
 
-    compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
-    source_name = 'historical_1s_BTC_binance_2022-2023.csv'
+    # compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
+    # source_name = 'historical_1s_BTC_binance_2022-2023.csv'
     # compute_source_name = 'historical_1m_BTC_420d.csv'
     # source_name = 'historical_1s_BTC_binance_2023-2024.csv'
     # 
