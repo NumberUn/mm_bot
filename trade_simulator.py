@@ -435,7 +435,8 @@ class MarketMakingSimulator:
         }
 
     def get_stoploss_and_takeprofit(self, prediction: PredictionResult, current_price: float):
-        long_atr = (prediction.resistance - prediction.support) / current_price # TODO: apply this ATR
+        # long_atr = (prediction.resistance - prediction.support) / current_price # TODO: apply this ATR
+        long_atr = prediction.atr_long
         stoploss = long_atr * float(self.settings['STOP_LOSS_MULTIPLIER'])
         takeprofit = long_atr * float(self.settings['TAKE_PROFIT_MULTIPLIER'])
         return stoploss, takeprofit
