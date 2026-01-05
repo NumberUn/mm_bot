@@ -145,11 +145,11 @@ class OrderWebCounter:
         abs_trend = min(1, abs(trend_strength))
         if trend_strength >= 0:
             # Uptrend: bids tighter, asks wider
-            bid_spread *= 1.0 - min(self.trend_influence_low_treshold, abs_trend * self.trend_spread_influence)
+            # bid_spread *= 1.0 - min(self.trend_influence_low_treshold, abs_trend * self.trend_spread_influence)
             ask_spread *= 1.0 + min(self.trend_influence_high_treshold, abs_trend * self.trend_spread_influence)
         else:
             # Downtrend: asks tighter, bids wider
-            ask_spread *= 1.0 - min(self.trend_influence_low_treshold, abs_trend * self.trend_spread_influence)
+            # ask_spread *= 1.0 - min(self.trend_influence_low_treshold, abs_trend * self.trend_spread_influence)
             bid_spread *= 1.0 + min(self.trend_influence_high_treshold, abs_trend * self.trend_spread_influence)
 
         # Bollinger position influence: near upper band widen asks, near lower widen bids
