@@ -1,16 +1,15 @@
+from multiprocessing.reduction import DupFd
 import numpy as np
 from numpy._core.numerictypes import long
 import pandas as pd
 from typing import List, Dict
 import configparser
 import sys
-from core.enums import PredictionResult, indicators_params, Candle, timeframes, timeframe_weights, volatility_score_weights, indicator_weights
+from core.enums import PredictionResult, indicators_windows, Candle, macd_weights, rsi_weights
+from core.enums import timeframes, timeframe_weights, volatility_score_weights, indicator_weights
 import datetime
 import inspect
 import math
-import time
-import traceback
-from c_prediction.native import NativePredictionModule
 from core.telegram import Telegram, TG_Groups
 
 config = configparser.ConfigParser()
@@ -21,221 +20,131 @@ telegram = Telegram()
 
 class PredictionModule:
  
-    def __init__(self, candles, tests: bool = False, extremes_calculator=None):
+    def __init__(self, compute_data_df: dict[str, pd.DataFrame], tests: bool = False, extremes_calculator=None):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.debug = False
-        self.timeframe = int(settings['BASE_TIMEFRAME'])  # 3-minute candles
-        self.sec_candle_multiplier = int(settings['SEC_CANDLE_MULTIPLIER'])
+        self.timeframe = int(settings['SHORT_TIMEFRAME'])
         self.coin = settings['COIN']
-        self.indicators_params = indicators_params.copy()
-        if self.timeframe == 0:
-            self.indicators_params['short'] *= self.sec_candle_multiplier
-            self.indicators_params['medium'] *= self.sec_candle_multiplier
-            self.indicators_params['long'] *= self.sec_candle_multiplier
-            self.indicators_params['macd_signal'] *= self.sec_candle_multiplier
-        max_acceleration_window = self.indicators_params['long'] * 3
-        max_rsi_divergence_window = self.indicators_params['medium'] * 2
-        max_macd_momentum_window = self.indicators_params['macd_signal'] * 2
-        self.print(f"max_acceleration_window: {max_acceleration_window}")
-        self.print(f"max_rsi_divergence_window: {max_rsi_divergence_window}")
-        self.print(f"max_macd_momentum_window: {max_macd_momentum_window}")
-        self.lookback_size = max(
-            max(self.indicators_params.values()),  # Basic indicators: 120
-            max_acceleration_window,  # 360
-            max_rsi_divergence_window,  # 120
-            max_macd_momentum_window  # 18
-        )
-        self.print(f"lookback_size: {self.lookback_size}")
-        self.tests = tests
-        # self.print(f"PREDICTION MODULE: indicators_params: {self.indicators_params}")
-        self.native_module = None
+        self.indicators_windows = indicators_windows.copy()
+        self.macd_weights = macd_weights
+        self.rsi_weights = rsi_weights
+        self.lookback_size = self.get_lookback_size_candles()
         self.extremes_calculator = extremes_calculator
-        self.candles_df = self.get_start_candles_dataframe(candles, tests)
-        if self.extremes_calculator:
-            self._initialize_extremes()
-        if not tests:
-            self.native_module = NativePredictionModule(
-                candles=candles,
-                tests=tests,
-                extremes_calculator=extremes_calculator
-            )
-            self.print("Native prediction module initialized")
-        # self.print(f"PREDICTION MODULE: indicators_params after multiplier: {self.indicators_params}")
+        if tests:
+            self.compute_data_df = compute_data_df
+        else:
+            self.compute_data_df = self.get_start_dataframe(compute_data_df, tests)
+            if self.extremes_calculator:
+                self.extremes = self._initialize_extremes()
         self.last_prediction = None
         self.prediction_history = []
         self.evaluation_history = []  # Store evaluation results
         self.volatility_thresholds = None  # Will be calculated from real data
-        # Calculate minimum candles needed for all indicators
-        # Acceleration calculation needs long * 3 = 360 candles
-        # RSI divergence needs medium * 2 = 120 candles  
-        # MACD momentum needs macd_signal * 2 = 18 candles
-
-        # Single timeframe configuration - 3min candles only
-        
-        # Market extremes for proper normalization
-        if not self.tests:
-            self.candles_df = self.candles_df[-self.lookback_size:]
-        
         self.last_index = None
-        # Default indicator weights (can be optimized)
         self.indicator_weights = indicator_weights
-        
-        # Multi-timeframe sub-weights - using correct keys
         self.timeframe_weights = timeframe_weights
-
-        # Volatility score weights
         self.volatility_score_weights = volatility_score_weights
-        
-        # Initialize native module for verification
-
         self.updates_num = 0
+        # Volume should usually act as *confirmation* (strength), not direction.
+        # We implement it as a multiplier on the directional momentum core:
+        #   momentum_with_volume = momentum_core * (1 + alpha * tanh(volume_activity))
+        # Where volume_activity ~ (volume_ratio - 1) normalized to ~[-1, 1].
+        self.volume_confirmation_alpha = float(settings['VOLUME_CONFIRMATION_ALPHA'])
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
         print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
 
-    def get_start_candles_dataframe(self, candles, tests: bool = False) -> pd.DataFrame:
+    @staticmethod
+    def get_lookback_size_candles() -> int:
+        windows = indicators_windows.copy()
+        global_w = windows['global']
+        global_timeframe = int(config['SETTINGS']['GLOBAL_TIMEFRAME'])
+        short_timeframe = int(config['SETTINGS']['SHORT_TIMEFRAME'])
+        lookback_size = (global_w * 5) * global_timeframe / short_timeframe
+        return int(lookback_size)
+
+    def get_start_dataframe(self, dataframe: dict[str, pd.DataFrame], tests: bool = False) -> dict[str, pd.DataFrame]:
         """Get candles and convert to pandas DataFrame with technical indicators"""
+
+        if tests or dataframe == {}:
+            return dataframe
         if self.debug:
-            self.print(f"get_start_candles_dataframe: received {len(candles)} candles")
-        
-        if isinstance(candles, pd.DataFrame):
-            df = candles
-            if tests:
-                return df
-        else:
-            data = []
-            for candle in candles:
-                data.append({
-                    'timestamp': candle.timestamp,
-                    'open': float(candle.open),
-                    'high': float(candle.high),
-                    'low': float(candle.low),
-                    'close': float(candle.close),
-                    'volume': float(candle.volume) if hasattr(candle, 'volume') else 0,
-                    'volume_coin': float(candle.volume_coin) if hasattr(candle, 'volume_coin') else 0,
-                    'volume_usd': float(candle.volume_usd) if hasattr(candle, 'volume_usd') else 0
-                })
-            
-            df = pd.DataFrame(data)
-            if self.debug:
-                self.print(f"get_start_candles_dataframe: created DataFrame with {len(df)} rows")
-            
-            # Handle timestamp conversion - check if it's already a datetime or needs conversion
-            if len(df) > 0:
-                if isinstance(df['timestamp'].iloc[0], (pd.Timestamp, datetime.datetime)):
-                    # Already datetime objects, just convert to pandas datetime
-                    df['timestamp'] = pd.to_datetime(df['timestamp'])
-                else:
-                    # Assume numeric timestamp in milliseconds
-                    df['timestamp'] = pd.to_datetime(pd.to_numeric(df['timestamp']), unit='ms')
-        
-        # Check for invalid timestamps before setting index
-            invalid_before = df['timestamp'].isna().sum()
-            if invalid_before > 0 and self.debug:
-                self.print(f"WARNING: {invalid_before} invalid timestamps (NaT) before setting index")
-            
-            df.set_index('timestamp', inplace=True)
+            self.print(f"get_start_candles_dataframe: received {len(dataframe['short'])} candles")
         
         # Remove duplicates BEFORE filtering invalid timestamps
         # This ensures we don't have duplicate timestamps in the dataframe
-        duplicates_before = df.index.duplicated().sum()
+        duplicates_before = dataframe['short'].index.duplicated().sum()
         if duplicates_before > 0:
             if self.debug:
                 self.print(f"WARNING: Found {duplicates_before} duplicate timestamps, removing (keeping last)")
-            df = df[~df.index.duplicated(keep='last')]
+            dataframe['short'] = dataframe['short'][~dataframe['short'].index.duplicated(keep='last')]
         
         # Filter out invalid timestamps (NaT, 1970-01-01, or future dates)
         now = pd.Timestamp.now()
         min_valid_date = pd.Timestamp('2020-01-01')
         valid_mask = (
-            df.index.notna() & 
-            (df.index >= min_valid_date) & 
-            (df.index <= now)
+            dataframe['short'].index.notna() & 
+            (dataframe['short'].index >= min_valid_date) & 
+            (dataframe['short'].index <= now)
         )
         invalid_count = (~valid_mask).sum()
         if invalid_count > 0:
             if self.debug:
                 self.print(f"WARNING: Filtering out {invalid_count} rows with invalid timestamps")
-                invalid_samples = df[~valid_mask].head(5)
+                invalid_samples = dataframe['short'][~valid_mask].head(5)
                 self.print(f"  Sample invalid timestamps: {invalid_samples.index.tolist()}")
-            df = df[valid_mask]
+            dataframe['short'] = dataframe['short'][valid_mask]
         
         # Sort by timestamp to ensure oldest-first order (newest at the end)
-        df = df.sort_index()
+        dataframe['short'] = dataframe['short'].sort_index()
         
         if self.debug:
-            self.print(f"get_start_candles_dataframe: after filtering and sorting: {len(df)} rows")
-            if len(df) > 0:
-                self.print(f"  First timestamp: {df.index[0]}, Last timestamp: {df.index[-1]}")
+            self.print(f"get_start_candles_dataframe: after filtering and sorting: {len(dataframe)} rows")
+            if len(dataframe['short']) > 0:
+                self.print(f"  First timestamp: {dataframe['short'].index[0]}, Last timestamp: {dataframe['short'].index[-1]}")
         
         # Add technical indicators
-        self._add_technical_indicators(df)
+        for frame in dataframe.keys():
+            self._add_technical_indicators(dataframe[frame], frame)
         
         if self.debug:
-            self.print(f"get_start_candles_dataframe: after adding indicators: {len(df)} rows")
+            self.print(f"get_start_candles_dataframe: after adding indicators: {len(dataframe)} rows")
         
-        return df
+        return dataframe
     
-    def _add_technical_indicators(self, df: pd.DataFrame):
+    def _add_technical_indicators(self, df: pd.DataFrame, dataframe_type: str = 'short'):
         """Add various technical indicators to the DataFrame"""
-        short_window = self.indicators_params['short']
-        medium_window = self.indicators_params['medium']
-        long_window = self.indicators_params['long']
-        macd_signal_window = self.indicators_params['macd_signal']
-
-        # Simple moving averages
-        df['sma_short'] = df['close'].rolling(window=short_window).mean()   # Short-term
-        df['sma_medium'] = df['close'].rolling(window=medium_window).mean()   # Medium-term
-        df['sma_long'] = df['close'].rolling(window=long_window).mean() # Long-term
+        window_size = self.indicators_windows[dataframe_type]
+        window_short = window_size * 0.4
+        macd_signal_window = self.indicators_windows['macd_signal']
         
+        # Simple moving averages
+        df['sma'] = df['close'].rolling(window=window_size).mean()
         # Exponential moving averages
-        df['ema_short'] = df['close'].ewm(span=short_window).mean()         # Short-term
-        df['ema_medium'] = df['close'].ewm(span=medium_window).mean()         # Medium-term
-        df['ema_long'] = df['close'].ewm(span=long_window).mean()       # Long-term
+        df['ema'] = df['close'].ewm(span=window_size).mean()
+        df['ema_short'] = df['close'].ewm(span=window_short).mean()
         
         # MACD (using short/long EMAs) (Moving Average Convergence Divergence)
-        df['macd'] = df['ema_medium'] - df['ema_long']
+        df['macd'] = df['ema_short'] - df['ema']
         df['macd_signal'] = df['macd'].ewm(span=macd_signal_window).mean()
         df['macd_histogram'] = df['macd'] - df['macd_signal']
         
         # RSI (try both 10 and 20) - with better error handling
         delta = df['close'].diff()
-        gain_short = (delta.where(delta > 0, 0)).rolling(window=short_window).mean()
-        loss_short = (-delta.where(delta < 0, 0)).rolling(window=short_window).mean()
-        rs_short = gain_short / loss_short  # Avoid division by zero
-        df['rsi_short'] = 100 - (100 / (1 + rs_short))
-        
-        gain_medium = (delta.where(delta > 0, 0)).rolling(window=medium_window).mean()
-        loss_medium = (-delta.where(delta < 0, 0)).rolling(window=medium_window).mean()
-        rs_medium = gain_medium / loss_medium  # Avoid division by zero
-        df['rsi_medium'] = 100 - (100 / (1 + rs_medium))
-        
-        gain_long = (delta.where(delta > 0, 0)).rolling(window=long_window).mean()
-        loss_long = (-delta.where(delta < 0, 0)).rolling(window=long_window).mean()
-        rs_long = gain_long / loss_long  # Avoid division by zero
-        df['rsi_long'] = 100 - (100 / (1 + rs_long))
+        gain = (delta.where(delta > 0, 0)).rolling(window=window_size).mean()
+        loss = (-delta.where(delta < 0, 0)).rolling(window=window_size).mean()
+        rs = gain / loss  # Avoid division by zero
+        df['rsi'] = 100 - (100 / (1 + rs))
         
         # Bollinger Bands
         # Explicitly use ddof=1 (sample std) to match C implementation
-        df['bb_middle_short'] = df['close'].rolling(window=short_window).mean()
-        bb_std_short = df['close'].rolling(window=short_window).std(ddof=1)
-        df['bb_upper_short'] = df['bb_middle_short'] + (bb_std_short * 2)
-        df['bb_lower_short'] = df['bb_middle_short'] - (bb_std_short * 2)
-        df['bb_width_short'] = (df['bb_upper_short'] - df['bb_lower_short']) / df['bb_middle_short']
-        
-        df['bb_middle_medium'] = df['close'].rolling(window=medium_window).mean()
-        bb_std_medium = df['close'].rolling(window=medium_window).std(ddof=1)
-        df['bb_upper_medium'] = df['bb_middle_medium'] + (bb_std_medium * 2)
-        df['bb_lower_medium'] = df['bb_middle_medium'] - (bb_std_medium * 2)
-        df['bb_width_medium'] = (df['bb_upper_medium'] - df['bb_lower_medium']) / df['bb_middle_medium']
-
-        df['bb_middle_long'] = df['close'].rolling(window=long_window).mean()
-        bb_std_long = df['close'].rolling(window=long_window).std(ddof=1)
-        df['bb_upper_long'] = df['bb_middle_long'] + (bb_std_long * 2)
-        df['bb_lower_long'] = df['bb_middle_long'] - (bb_std_long * 2)
-        df['bb_width_long'] = (df['bb_upper_long'] - df['bb_lower_long']) / df['bb_middle_long']
+        df['bb_middle'] = df['close'].rolling(window=window_size).mean()
+        bb_std = df['close'].rolling(window=window_size).std(ddof=1)
+        df['bb_upper'] = df['bb_middle'] + (bb_std * 2)
+        df['bb_lower'] = df['bb_middle'] - (bb_std * 2)
+        df['bb_width'] = (df['bb_upper'] - df['bb_lower']) / df['bb_middle']
         
         # ATR (window 30) - Fixed for oldest-first data
         high_low = df['high'] - df['low']
@@ -243,64 +152,37 @@ class PredictionModule:
         high_close = np.abs(df['high'] - df['close'].shift(1))  # Use shift(1) for oldest-first
         low_close = np.abs(df['low'] - df['close'].shift(1))    # Use shift(1) for oldest-first
         true_range = np.maximum(high_low, np.maximum(high_close, low_close))
-        df['atr_short'] = true_range.rolling(window=short_window).mean()
-        df['atr_medium'] = true_range.rolling(window=medium_window).mean()
-        df['atr_long'] = true_range.rolling(window=long_window).mean()
+        df['atr'] = true_range.rolling(window=window_size).mean()
         
         # Volume simple moving averages
-        df['volume_sma_short'] = df['volume_usd'].rolling(window=short_window).mean()
-        df['volume_sma_medium'] = df['volume_usd'].rolling(window=medium_window).mean()
-        df['volume_sma_long'] = df['volume_usd'].rolling(window=long_window).mean()
+        df['volume_sma'] = df['volume_usd'].rolling(window=window_size).mean()
 
         # Volume ratio (volume / sma)
-        df['volume_ratio_short'] = df['volume_usd'] / df['volume_sma_short']
-        df['volume_ratio_medium'] = df['volume_usd'] / df['volume_sma_medium']
-        df['volume_ratio_long'] = df['volume_usd'] / df['volume_sma_long']
-        
+        df['volume_ratio'] = df['volume_usd'] / df['volume_sma']
 
         # Price momentum - Fixed for oldest-first data
         # For oldest-first data, we need to get past price using shift(window)
-        df['momentum_short'] = df['close'] - df['close'].shift(short_window)  # Use shift(window) for oldest-first
-        df['momentum_medium'] = df['close'] - df['close'].shift(medium_window)  # Use shift(window) for oldest-first
-        df['momentum_long'] = df['close'] - df['close'].shift(long_window)  # Use shift(window) for oldest-first
-        df['roc_short'] = (df['close'] - df['close'].shift(short_window)) / df['close'].shift(short_window)
-        df['roc_medium'] = (df['close'] - df['close'].shift(medium_window)) / df['close'].shift(medium_window)
-        df['roc_long'] = (df['close'] - df['close'].shift(long_window)) / df['close'].shift(long_window)
+        df['momentum'] = df['close'] - df['close'].shift(window_size)  # Use shift(window) for oldest-first
+        df['roc'] = (df['close'] - df['close'].shift(window_size)) / df['close'].shift(window_size)
         
         # Support and Resistance levels (use 20 for short-term context)
-        df['support_short'] = df['low'].rolling(window=short_window).min()
-        df['support_medium'] = df['low'].rolling(window=medium_window).min()
-        df['support_long'] = df['low'].rolling(window=long_window).min()
-        df['resistance_short'] = df['high'].rolling(window=short_window).max()
-        df['resistance_medium'] = df['high'].rolling(window=medium_window).max()
-        df['resistance_long'] = df['high'].rolling(window=long_window).max()
-        
-        # Fill NaN values with reasonable defaults
-        # self.print("Last 3 rows before cutting:")
-        # self.print(df.tail(3).to_string())
-        # self.print(self.candles_df_compare.tail(3).to_string()))
-        # df = df.bfill()
+        df['support'] = df['low'].rolling(window=window_size).min()
+        df['resistance'] = df['high'].rolling(window=window_size).max()
         df = df.dropna()
-        # self.print("Last 3 rows after cutting:")
-        # self.print(df.tail(3).to_string())
         self.print(f"All indicators added to dataframe")
         return df
     
-    def _update_indicators_for_last_row(self):
+    def _update_indicators_for_last_row(self, dataframe_type: str = 'short'):
         """Update technical indicators only for the latest candle"""
-        if self.candles_df.empty:
+        if self.compute_data_df.empty:
             return
 
-        df = self.candles_df
-        # Use candles_df_compare as reference for previous indicator values
-        # since it was just recalculated by _add_technical_indicators()
-        # df_ref = self.candles_df_compare if hasattr(self, 'candles_df_compare') and not self.candles_df_compare.empty else df
+        df = self.compute_data_df[dataframe_type]
         last_idx = df.index[-1]
 
-        short_window = self.indicators_params['short']
-        medium_window = self.indicators_params['medium']
-        long_window = self.indicators_params['long']
-        macd_signal_window = self.indicators_params['macd_signal']
+        window_size = self.indicators_windows[dataframe_type]
+        short_window = window_size * 0.4
+        macd_signal_window = self.indicators_windows['macd_signal']
 
         close_series = df['close']
         high_series = df['high']
@@ -373,10 +255,7 @@ class PredictionModule:
         indicators = {}
 
         # Simple moving averages
-        indicators['sma_short'] = compute_sma(short_window)
-        indicators['sma_medium'] = compute_sma(medium_window)
-        indicators['sma_long'] = compute_sma(long_window)
-
+        indicators['sma'] = compute_sma(window_size)
         # Exponential moving averages - using manual recursive method to maintain infinite history
         # This avoids "resetting" the EMA when the dataframe is trimmed (truncating early history)
         
@@ -384,15 +263,11 @@ class PredictionModule:
         # If dataframe was trimmed, this row still exists as long as max_rows >= 2
         if len(df) > 1:
             prev_row = df.iloc[-2]
-            prev_ema_short = prev_row.get('ema_short', np.nan)
-            prev_ema_medium = prev_row.get('ema_medium', np.nan)
-            prev_ema_long = prev_row.get('ema_long', np.nan)
+            prev_ema = prev_row.get('ema', np.nan)
             prev_macd_signal = prev_row.get('macd_signal', np.nan)
         else:
             # Fallback for very first candle or if data is missing
-            prev_ema_short = np.nan
-            prev_ema_medium = np.nan
-            prev_ema_long = np.nan
+            prev_ema = np.nan
             prev_macd_signal = np.nan
 
         current_price = close_series.iloc[-1]
@@ -409,80 +284,39 @@ class PredictionModule:
             else:
                 return (current_val * alpha) + (prev_ema * (1.0 - alpha))
 
-        indicators['ema_short'] = calculate_recursive_ema(current_price, prev_ema_short, short_window)
-        indicators['ema_medium'] = calculate_recursive_ema(current_price, prev_ema_medium, medium_window)
-        indicators['ema_long'] = calculate_recursive_ema(current_price, prev_ema_long, long_window)
-
+        indicators['ema_short'] = calculate_recursive_ema(current_price, prev_ema, short_window)
+        indicators['ema'] = calculate_recursive_ema(current_price, prev_ema, window_size)
         # MACD and signal
-        macd_value = indicators['ema_medium'] - indicators['ema_long']
+        macd_value = indicators['ema_short'] - indicators['ema']
         indicators['macd'] = macd_value
-        
         # Calculate MACD signal recursively
         # Note: MACD signal is EMA of MACD line.
         indicators['macd_signal'] = calculate_recursive_ema(macd_value, prev_macd_signal, macd_signal_window)
         indicators['macd_histogram'] = macd_value - indicators['macd_signal']
-
         # RSI values
-        indicators['rsi_short'] = compute_rsi(short_window)
-        indicators['rsi_medium'] = compute_rsi(medium_window)
-        indicators['rsi_long'] = compute_rsi(long_window)
-
+        indicators['rsi'] = compute_rsi(window_size)
         # Bollinger Bands
-        bb_middle_short, bb_upper_short, bb_lower_short, bb_width_short = compute_bb(short_window)
-        bb_middle_medium, bb_upper_medium, bb_lower_medium, bb_width_medium = compute_bb(medium_window)
-        bb_middle_long, bb_upper_long, bb_lower_long, bb_width_long = compute_bb(long_window)
+        bb_middle, bb_upper, bb_lower, bb_width = compute_bb(window_size)
         indicators.update({
-            'bb_middle_short': bb_middle_short,
-            'bb_upper_short': bb_upper_short,
-            'bb_lower_short': bb_lower_short,
-            'bb_width_short': bb_width_short,
-            'bb_middle_medium': bb_middle_medium,
-            'bb_upper_medium': bb_upper_medium,
-            'bb_lower_medium': bb_lower_medium,
-            'bb_width_medium': bb_width_medium,
-            'bb_middle_long': bb_middle_long,
-            'bb_upper_long': bb_upper_long,
-            'bb_lower_long': bb_lower_long,
-            'bb_width_long': bb_width_long,
+            'bb_middle': bb_middle,
+            'bb_upper': bb_upper,
+            'bb_lower': bb_lower,
+            'bb_width': bb_width,
         })
-
         # ATR values
-        indicators['atr_short'] = compute_atr(short_window)
-        indicators['atr_medium'] = compute_atr(medium_window)
-        indicators['atr_long'] = compute_atr(long_window)
-
+        indicators['atr'] = compute_atr(window_size)
         # Volume averages and ratios
-        volume_sma_short = compute_volume_sma(short_window)
-        volume_sma_medium = compute_volume_sma(medium_window)
-        volume_sma_long = compute_volume_sma(long_window)
-        indicators['volume_sma_short'] = volume_sma_short
-        indicators['volume_sma_medium'] = volume_sma_medium
-        indicators['volume_sma_long'] = volume_sma_long
-
+        volume_sma = compute_volume_sma(window_size)
+        indicators['volume_sma'] = volume_sma
         latest_volume = volume_usd_series.iloc[-1] if not volume_usd_series.empty else np.nan
-        indicators['volume_ratio_short'] = (latest_volume / volume_sma_short) if pd.notna(volume_sma_short) and volume_sma_short != 0 else np.nan
-        indicators['volume_ratio_medium'] = (latest_volume / volume_sma_medium) if pd.notna(volume_sma_medium) and volume_sma_medium != 0 else np.nan
-        indicators['volume_ratio_long'] = (latest_volume / volume_sma_long) if pd.notna(volume_sma_long) and volume_sma_long != 0 else np.nan
-
+        indicators['volume_ratio'] = (latest_volume / volume_sma) if pd.notna(volume_sma) and volume_sma != 0 else np.nan
         # Momentum and rate of change
-        momentum_short, roc_short = compute_momentum(short_window)
-        momentum_medium, roc_medium = compute_momentum(medium_window)
-        momentum_long, roc_long = compute_momentum(long_window)
-        indicators['momentum_short'] = momentum_short
-        indicators['momentum_medium'] = momentum_medium
-        indicators['momentum_long'] = momentum_long
-        indicators['roc_short'] = roc_short
-        indicators['roc_medium'] = roc_medium
-        indicators['roc_long'] = roc_long
-
+        momentum, roc = compute_momentum(window_size)
+        indicators['momentum'] = momentum
+        indicators['roc'] = roc
         # Support and resistance
-        indicators['support_short'] = tail(low_series, short_window).min()
-        indicators['support_medium'] = tail(low_series, medium_window).min()
-        indicators['support_long'] = tail(low_series, long_window).min()
-        indicators['resistance_short'] = tail(high_series, short_window).max()
-        indicators['resistance_medium'] = tail(high_series, medium_window).max()
-        indicators['resistance_long'] = tail(high_series, long_window).max()
-
+        indicators['support'] = tail(low_series, window_size).min()
+        indicators['resistance'] = tail(high_series, window_size).max()
         for column, value in indicators.items():
             df.at[last_idx, column] = value
     
@@ -492,150 +326,68 @@ class PredictionModule:
         if self.extremes_calculator.extremes:
             self.print(f"Loaded existing extremes from calculator ({len(self.extremes_calculator.extremes)} groups)")
             return
-            
-        # try:
-        #     # Try to load existing extremes and validate their quality
-        #     if self.extremes_calculator.load_extremes_from_file(timeframe=timeframes[timeframe]):
-        #         self.print("Loaded existing valid market extremes from file")
-        #         return
-            
-        #     # If no valid existing extremes, calculate new ones
-        #     self.print("No valid extremes found. Calculating fresh market extremes (this may take a moment)...")
-        #     self.print("Requirements: >1 year data span, <1 week old data")
-            
-        extremes = self.extremes_calculator.fetch_and_calculate_extremes(self.candles_df)
-            
-        #     if extremes:
-        #         self.print("Market extremes calculated successfully")
-        #         # Save for future use
-        #         self.extremes_calculator.save_extremes_to_file(timeframe=timeframes[timeframe])
-        #     else:
-        #         self.print("WARNING: Could not calculate market extremes. Using raw values.")
-        #         self.extremes_calculator = None
-                
-        # except Exception as e:
-        #     traceback.print_exc()
-        #     self.print(f"ERROR: Failed to initialize market extremes: {e}")
-        #     self.print("Continuing without normalization...")
-        #     self.extremes_calculator = None
+        return self.extremes_calculator.fetch_and_calculate_extremes(self.compute_data_df)
 
-    def extend_dataframe_with_candle(self, new_candle: Candle) -> pd.DataFrame:
+    def _normalize_timestamp(self, timestamp) -> pd.Timestamp:
+        if isinstance(timestamp, (pd.Timestamp, datetime.datetime)):
+            return pd.to_datetime(timestamp, errors='coerce')
+        else:
+            ts_num = pd.to_numeric(timestamp, errors='coerce')
+            probe = float(ts_num.iloc[0]) if hasattr(ts_num, 'iloc') else float(ts_num)
+            # Infer unit by magnitude: ns ~1e18, ms ~1e12, s ~1e9
+            if probe > 1e16:
+                unit = 'ns'
+            elif probe > 1e11:
+                unit = 'ms'
+            else:
+                unit = 's'
+            return pd.to_datetime(ts_num, unit=unit, errors='coerce')
+
+    def extend_dataframe_with_candle(self, new_candle: Candle, frame: str = 'short') -> pd.DataFrame:
         """Extend the DataFrame with a new candle and calculate indicators efficiently"""
         # Convert new candle to DataFrame row
         new_row = pd.DataFrame([{
-            'timestamp': new_candle.timestamp,
+            'timestamp': self._normalize_timestamp(new_candle.timestamp),
             'open': float(new_candle.open),
             'high': float(new_candle.high),
             'low': float(new_candle.low),
             'close': float(new_candle.close),
-            'volume': float(new_candle.volume),
             'volume_coin': float(new_candle.volume_coin),
             'volume_usd': float(new_candle.volume_usd)
         }])
-        # self.print(f"New row: {new_row}")
-        # Convert timestamp safely (detect datetime vs numeric and infer units)
-        ts_val = new_row['timestamp'].iloc[0]
-        try:
-            if isinstance(ts_val, (pd.Timestamp, datetime.datetime)):
-                new_row['timestamp'] = pd.to_datetime(new_row['timestamp'], errors='coerce')
-            else:
-                ts_num = pd.to_numeric(new_row['timestamp'], errors='coerce')
-                probe = float(ts_num.iloc[0]) if hasattr(ts_num, 'iloc') else float(ts_num)
-                # Infer unit by magnitude: ns ~1e18, ms ~1e12, s ~1e9
-                if probe > 1e16:
-                    unit = 'ns'
-                elif probe > 1e11:
-                    unit = 'ms'
-                else:
-                    unit = 's'
-                new_row['timestamp'] = pd.to_datetime(ts_num, unit=unit, errors='coerce')
-        except Exception:
-            # Fallback to robust conversion without forcing unit
-            new_row['timestamp'] = pd.to_datetime(new_row['timestamp'], errors='coerce')
-        
-        # Reject NaT timestamps - they corrupt the dataframe
         if pd.isna(new_row['timestamp'].iloc[0]):
             message = f"WARNING: Received candle with invalid/NaT timestamp: {new_candle.timestamp}. Skipping."
             message  += f"High: {new_candle.high}, Low: {new_candle.low}, Close: {new_candle.close}, Volume: {new_candle.volume}, Volume Coin: {new_candle.volume_coin}, Volume USD: {new_candle.volume_usd}"
             self.print(message)
             telegram.send_message(message, TG_Groups.Alerts)
-            return self.candles_df
+            return self.compute_data_df[frame]
         
         new_row.set_index('timestamp', inplace=True)
         
-        # Align columns with existing dataframe so indicator columns are present
-        # if not self.candles_df.empty:
-        #     new_row = new_row.reindex(columns=self.candles_df.columns, fill_value=np.nan)
-        
-        # # Add the new candle to the main DataFrame
-        # self.candles_df = pd.concat([self.candles_df, new_row])
-        # self.candles_df = self.candles_df.sort_index()
-        # Add the new candle to the main DataFrame
-        # time_start = time.time()
-        if self.candles_df.empty:
-            self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
+        if self.compute_data_df[frame].empty:
+            self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
         else:
             new_index = new_row.index[0]
             if new_index == self.last_index:
                 # Update existing candle with same timestamp
-                self.candles_df.loc[self.last_index, new_row.columns] = new_row.iloc[0]
+                self.compute_data_df[frame].loc[self.last_index, new_row.columns] = new_row.iloc[0]
             else:
                 if self.last_index == None:
-                    self.last_index = self.candles_df.index[-1]
+                    self.last_index = self.compute_data_df[frame].index[-1]
                 if (new_index - self.last_index).total_seconds() != 1:
                     self.print(
                         f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.last_index}). Skipping."
                     )
-                    return self.candles_df
+                    return self.compute_data_df[frame]
                 
                 # Append new candle
-                self.candles_df = pd.concat([self.candles_df, new_row], copy=False)
+                self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
             self.last_index = new_index
-        
-        # Remove duplicates, keeping the last (newest) occurrence
-        self.candles_df = self.candles_df[~self.candles_df.index.duplicated(keep='last')]
-        
-        # Sort by timestamp to ensure chronological order (critical for correct slicing)
-        self.candles_df = self.candles_df.sort_index()
-        
-        # Keep only the required lookback window plus the latest candle
-        # Trim by timestamp (last N rows after sorting) to ensure we keep the most recent candles
-        self.updates_num += 1
-        if self.updates_num >= 300 or len(self.candles_df) > self.lookback_size + 300:
-            self.updates_num = 0
-            max_rows = self.lookback_size + 1
-            # After sorting, take the last N rows (most recent by timestamp)
-            self.candles_df = self.candles_df.iloc[-max_rows:]
-            # Update last_index after trimming
-            if not self.candles_df.empty:
-                self.last_index = self.candles_df.index[-1]
-
-        # Print last few rows for visibility
-        # tail_size = min(5, len(self.candles_df))
-        # columns_to_print = [col for col in ['open', 'high', 'low', 'close', 'volume', 'volume_coin', 'volume_usd'] if col in self.candles_df.columns]
-        # snapshot = self.candles_df[columns_to_print].tail(tail_size) if columns_to_print else self.candles_df.tail(tail_size)
-        # self.print("Latest candles (oldest first in window):")
-        # self.print(snapshot.to_string())
-        # time_start = time.time()
-        # self.print(f"All dataframe recalc time: {time.time() - time_start}")
-        # Calculate indicators only for the latest candle
-        # time_start = time.time()
-        self._update_indicators_for_last_row()
-        
-        # self.print(f"Last row recalc time: {time.time() - time_start}")
-        # # Debug: self.Print last 10 rows after extending DataFrame
-        # self.print(f"\n=== DataFrame extended with new candle (total: {len(self.candles_df)}) ===")
-        # self.print("Last 10 rows after extending DataFrame (oldest first):")
-        # self.print(self.candles_df.tail(3).to_string())
-        # self.print("=" * 80)
-
-        # self.candles_df_compare = self.candles_df_compare[~self.candles_df_compare.index.duplicated(keep='last')]
-        # # Debug: self.Print last 10 rows after extending DataFrame
-        # self.print(f"\n=== DataFrame compare extended with new candle (total: {len(self.candles_df_compare)}) ===")
-        # self.print("Last 10 rows after extending DataFrame (oldest first):")
-        # self.print(self.candles_df_compare.tail(3).to_string())
-        # self.print("=" * 80)
-        return self.candles_df
+        self.compute_data_df[frame] = self.compute_data_df[frame][~self.compute_data_df[frame].index.duplicated(keep='last')]
+        self.compute_data_df[frame] = self.compute_data_df[frame].sort_index()
+        self.last_index = self.compute_data_df[frame].index[-1]
+        self._update_indicators_for_last_row(frame)
+        return self.compute_data_df[frame]
     
     def predict(self, candle: Candle = None) -> PredictionResult:
         """
@@ -645,52 +397,20 @@ class PredictionModule:
         """
         # Use current DataFrame if no new candles provided
         if candle:
-            # last_ts_native = self.native_module.candles_df.index[-1]
-            # last_ts_py = self.candles_df.index[-1]
-            # if last_ts_native != last_ts_py:
-            #     self.print(f"WTF? Modules last timestamps mismatch: {last_ts_native} != {last_ts_py}")
-            #     return None
-            # time_start = time.time()
-            # self.print(f"volume: {candle.volume}")
-            # self.print(f"volume_coin: {candle.volume_coin}")
-            # self.print(f"volume_usd: {candle.volume_usd}")
-            # time_start = time.time()
-            # self.extend_dataframe_with_candle(candle)
-            # # # self._add_technical_indicators(self.candles_df)
-            # # # self.print(f"Extend dataframe with candle time: {time.time() - time_start}")
-
-            # result_py = self._predict_single_candle(len(self.candles_df) - 1)
-            result = self.native_module.predict(candle)
-
-            # self.print(f"Predict PY single candle time: {time.time() - time_start}")
-            # # Native Verification
-            # time_start = time.time()
-            # if self.native_module:
-            # try:
-            #     # self.print(f"Native prediction C: {native_res}")
-            #     # self.print(f"Prediction PY: {result}\n")
-            #     self._compare_results(result_py, result)
-            # except Exception as e:
-            #     self.print(f"Native prediction verification failed: {e}")
-            #     if self.debug:
-            #         traceback.print_exc()
-            # self.print(f"Native prediction C + verification time: {time.time() - time_start}")
-            
-            # self.print(f"Predict single candle time: {time.time() - time_start}")
-            # Store the prediction
-            # self.last_prediction = result
+            result = self._predict_single_candle(len(self.compute_data_df['short']) - 1)
             return result
         else:
             # Mode 2: Predict for each row (for backtesting)
-            return self._predict_all_candles(self.candles_df)
+            return self._predict_all_candles(self.compute_data_df)
   
-    def _predict_all_candles(self, df: pd.DataFrame) -> List[PredictionResult]:
+    def _predict_all_candles(self, df: dict[str, pd.DataFrame]) -> List[PredictionResult]:
         """Make predictions for each historical candle (for backtesting)"""
         predictions = []
         min_candles_needed = self.lookback_size  # 360 candles (includes acceleration calculation)
         
         # First, calculate indicators for the entire DataFrame
-        self._add_technical_indicators(df)
+        for frame in df.keys():
+            self._add_technical_indicators(df[frame], frame)
         
         # Then iterate through each candle and make predictions
         # Start from min_candles_needed to have enough data for indicators
@@ -712,8 +432,8 @@ class PredictionModule:
     
     def _predict_single_candle(self, candle_index: int) -> PredictionResult:
         """Make prediction for a specific candle using historical data up to that point"""
-        if candle_index >= len(self.candles_df):
-            raise ValueError(f"Invalid candle_index: {candle_index} >= {len(self.candles_df)}")
+        if candle_index >= len(self.compute_data_df['short']):
+            raise ValueError(f"Invalid candle_index: {candle_index} >= {len(self.compute_data_df)}")
         
         if candle_index < self.lookback_size:
             raise ValueError(f"Not enough historical data: candle_index {candle_index} < required {self.lookback_size}")
@@ -721,72 +441,57 @@ class PredictionModule:
         # Calculate the slice to get the correct historical window
         # We need lookback_size candles of history + 1 current candle = lookback_size + 1 total
         # Use timestamp-based slicing to ensure we get the correct time window even if candles are missing
-        current_timestamp = self.candles_df.index[candle_index]
-        expected_interval = pd.Timedelta(seconds=1) if self.timeframe == 0 else pd.Timedelta(minutes=self.timeframe)
+        current_timestamp = self.compute_data_df['short'].index[candle_index]
+        expected_interval = pd.Timedelta(minutes=self.timeframe)
         # Calculate the start timestamp based on the expected time window
         start_timestamp = current_timestamp - (expected_interval * self.lookback_size)
         
         # Find the index range that covers this time window
         # Get all candles from start_timestamp to current_timestamp (inclusive)
-        mask = (self.candles_df.index >= start_timestamp) & (self.candles_df.index <= current_timestamp)
-        df = self.candles_df[mask].copy()
-        
-        # If we don't have enough candles, use index-based fallback
-        if len(df) < self.lookback_size + 1:
-            if self.debug:
-                self.print(f"WARNING: Timestamp-based slice only has {len(df)} candles, using index-based fallback")
-            start_index = max(0, candle_index - self.lookback_size)
-            end_index = candle_index + 1
-            df = self.candles_df[start_index:end_index].copy()
-        
-        # Adjust candle_index to be relative to the sliced dataframe
-        # Find the index of current_timestamp in the sliced dataframe
-        relative_candle_index = len(df) - 1  # Current candle is always the last in the slice
-        
-        # Recalculate indicators on the slice to ensure consistency
-        # This is critical because the dataframe may have been trimmed, causing different historical data
-        # By recalculating on the slice, we ensure indicators match what the simulator would compute
+        df = {}
+        for frame in self.compute_data_df.keys():
+            mask = (self.compute_data_df[frame].index >= start_timestamp) & (self.compute_data_df[frame].index <= current_timestamp)
+            df[frame] = self.compute_data_df[frame][mask].copy()
 
-        # Adjust candle_index to be relative to the sliced dataframe
-        # relative_candle_index = candle_index - start_index
-        # Get the candle we're predicting for
-        # Calculate indicators using data up to this point
-        volatility_score = self.calculate_volatility_score(df, relative_candle_index)
-        
-        trend_strength = self.calculate_trend_strength(df, relative_candle_index)
-        
+        relative_candle_index = len(df['short']) - 1  # Current candle is always the last in the slice
+        volatility_scores = self.calculate_volatility_score(df, relative_candle_index)
+        trend_strengths = self.calculate_trend_strength(df, relative_candle_index)
         price_targets = self.calculate_price_targets(df, relative_candle_index)
         
         # Get timestamp for this candle
-        current_timestamp = df.index[relative_candle_index]
-        extreme_low = self.extremes_calculator.extremes['extreme_low']
-        extreme_high = self.extremes_calculator.extremes['extreme_high']
-        close_price = df['close'].iloc[relative_candle_index]
-        if close_price < extreme_low:
-            self.extremes_calculator.extremes['extreme_low'] = close_price
-            extreme_low = close_price
-        if close_price > extreme_high:
-            self.extremes_calculator.extremes['extreme_high'] = close_price
-            extreme_high = close_price
-        # Create prediction result
+        current_timestamp = df['short'].index[relative_candle_index]
         result = PredictionResult(
-            volatility_score=volatility_score,
-            trend_strength=trend_strength,
-            # confidence=confidence,
-            # recommended_action=recommended_action,
             timestamp=current_timestamp,
-            resistance=price_targets['resistance'],
-            support=price_targets['support'],
-            bb_upper=price_targets.get('bb_upper'),
-            bb_lower=price_targets.get('bb_lower'),
-            atr_upper=price_targets.get('atr_upper'),
-            atr_lower=price_targets.get('atr_lower'),
-            extreme_low=extreme_low,
-            extreme_high=extreme_high,
-            atr_long=df['atr_long'].iloc[relative_candle_index],
-            bb_upper_long=df['bb_upper_long'].iloc[relative_candle_index],
-            bb_lower_long=df['bb_lower_long'].iloc[relative_candle_index],
-            start_price=self.extremes_calculator.extremes['start_price']
+            current_price=df['short']['close'].iloc[-1],
+            volatility_score_long=volatility_scores['long'],
+            volatility_score_short=volatility_scores['short'],
+            volatility_score_medium=volatility_scores['medium'],
+            volatility_score_global=volatility_scores['global'],
+            trend_strength_long=trend_strengths['long'],
+            trend_strength_short=trend_strengths['short'],
+            trend_strength_medium=trend_strengths['medium'],
+            trend_strength_global=trend_strengths['global'],
+            resistance_global=price_targets['global']['resistance'],
+            resistance_short=price_targets['short']['resistance'],
+            resistance_medium=price_targets['medium']['resistance'],
+            resistance_long=price_targets['long']['resistance'],
+            support_global=price_targets['global']['support'],
+            support_short=price_targets['short']['support'],
+            support_medium=price_targets['medium']['support'],
+            support_long=price_targets['long']['support'],
+            atr_global=df['global']['atr'].iloc[-1],
+            atr_long=df['long']['atr'].iloc[-1],
+            atr_short=df['short']['atr'].iloc[-1],
+            atr_medium=df['medium']['atr'].iloc[-1],
+            bb_upper_global=df['global']['bb_upper'].iloc[-1],
+            bb_upper_short=df['short']['bb_upper'].iloc[-1],
+            bb_upper_medium=df['medium']['bb_upper'].iloc[-1],
+            bb_upper_long=df['long']['bb_upper'].iloc[-1],
+            bb_lower_global=df['global']['bb_lower'].iloc[-1],
+            bb_lower_short=df['short']['bb_lower'].iloc[-1],
+            bb_lower_medium=df['medium']['bb_lower'].iloc[-1],
+            bb_lower_long=df['long']['bb_lower'].iloc[-1],
+            
         )
         return result
     
@@ -794,234 +499,119 @@ class PredictionModule:
         """Get prediction using the current DataFrame (for real-time updates)"""
         return self.predict()  # No candle parameter = latest prediction
 
-    def _compare_results(self, py_res: PredictionResult, native_res: PredictionResult):
-        """Compare Python and Native prediction results and log discrepancies"""
-        if not py_res or not native_res:
-            return
-
-        diffs = []
-        
-        def check(name, v1, v2, tol=1e-5, rel_tol=1e-4):
-            # Convert None to NaN for consistent comparison
-            f1 = float('nan') if v1 is None else float(v1)
-            f2 = float('nan') if v2 is None else float(v2)
-
-            # Both are NaN (or None) -> Match
-            if math.isnan(f1) and math.isnan(f2):
-                return
-            
-            # One is NaN, the other is not -> Mismatch
-            if math.isnan(f1) or math.isnan(f2):
-                diffs.append(f"{name}: Py={v1}, Native={v2}")
-                return
-                
-            # Both are numbers -> Compare with absolute and relative tolerance
-            # For price-based values (bb_upper, bb_lower, etc.), use relative tolerance
-            abs_diff = abs(f1 - f2)
-            rel_diff = abs_diff / max(abs(f1), abs(f2), 1.0)  # Avoid division by zero
-            
-            # Use relative tolerance for large values (>100), absolute for small values
-            if abs(f1) > 100 or abs(f2) > 100:
-                if rel_diff > rel_tol:
-                    diffs.append(f"{name}: Py={v1:.6f}, Native={v2:.6f}, Diff={f1-f2:.6f}, RelDiff={rel_diff:.2e}")
-            else:
-                if abs_diff > tol:
-                    diffs.append(f"{name}: Py={v1:.6f}, Native={v2:.6f}, Diff={f1-f2:.6f}")
-
-        check("volatility_score", py_res.volatility_score, native_res.volatility_score)
-        check("trend_strength", py_res.trend_strength, native_res.trend_strength)
-        check("resistance", py_res.resistance, native_res.resistance)
-        check("support", py_res.support, native_res.support)
-        check("bb_upper", py_res.bb_upper, native_res.bb_upper)
-        check("bb_lower", py_res.bb_lower, native_res.bb_lower)
-        check("atr_upper", py_res.atr_upper, native_res.atr_upper)
-        check("atr_lower", py_res.atr_lower, native_res.atr_lower)
-        
-        if diffs:
-            self.print(f"PREDICTION MISMATCH at {py_res.timestamp}:")
-            for d in diffs:
-                self.print(f"  {d}")
     
     def get_latest_candle(self) -> pd.Series:
         """Get the most recent candle as a pandas Series"""
-        if self.candles_df.empty:
+        if self.compute_data_df.empty:
             return pd.Series()
-        return self.candles_df.iloc[-1]  # For oldest-first data, last candle is the latest
+        return self.compute_data_df.iloc[-1]  # For oldest-first data, last candle is the latest
     
     def get_recent_candles(self, num_candles: int = 100) -> pd.DataFrame:
         """Get the most recent N candles"""
-        if self.candles_df.empty:
+        if self.compute_data_df.empty:
             return pd.DataFrame()
-        return self.candles_df.tail(num_candles)  # For oldest-first data, use tail() instead of head()
+        return self.compute_data_df.tail(num_candles)  # For oldest-first data, use tail() instead of head()
     
-    def calculate_volatility_score(self, df: pd.DataFrame, candle_index: int = 0) -> float:
-        """Calculate volatility score based on ATR and price movements - no clipping to preserve full information"""
-        # Get values for the specific candle
-        short_window = self.indicators_params['short']
-        medium_window = self.indicators_params['medium']
-        long_window = self.indicators_params['long']
+    @staticmethod
+    def _frame_index_at_or_before(frame_df: pd.DataFrame, timestamp: pd.Timestamp) -> int | None:
+        pos = int(frame_df.index.searchsorted(timestamp, side='right') - 1)
+        return pos
 
-        current_atr_short = df['atr_short'].iloc[candle_index]
-        avg_atr_short = df['atr_short'].rolling(window=short_window).mean().iloc[candle_index]
-        atr_ratio_short = current_atr_short / avg_atr_short if avg_atr_short > 0 else 1.0
+    def calculate_volatility_score(self, df: dict[str, pd.DataFrame], candle_index: int = 0) -> float:
+        """
+        Calculate volatility score per timeframe group.
 
-        current_atr_medium = df['atr_medium'].iloc[candle_index]
-        avg_atr_medium = df['atr_medium'].rolling(window=medium_window).mean().iloc[candle_index]
-        atr_ratio_medium = current_atr_medium / avg_atr_medium if avg_atr_medium > 0 else 1.0
+        If `df` is a dict-like mapping: {'short': df_short, 'medium': df_medium, 'long': df_long, 'global': df_global},
+        then `candle_index` is interpreted as an index into the SHORT dataframe, and the other frames are aligned
+        by timestamp (latest candle <= short_timestamp).
+        """
 
-        current_atr_long = df['atr_long'].iloc[candle_index]
-        avg_atr_long = df['atr_long'].rolling(window=long_window).mean().iloc[candle_index]
-        atr_ratio_long = current_atr_long / avg_atr_long if avg_atr_long > 0 else 1.0
-        
-        # Weighted ATR ratio using 50/30/20 weights
-        atr_ratio = (atr_ratio_short * self.timeframe_weights['short'] +
-                     atr_ratio_medium * self.timeframe_weights['medium'] +
-                     atr_ratio_long * self.timeframe_weights['long'])
-        
-        # Price volatility (standard deviation of returns) - using all 3 timeframes
-        start_idx_short = max(0, candle_index - short_window + 1)
-        returns_short = df['close'].iloc[start_idx_short:candle_index+1].pct_change().dropna()
-        
-        start_idx_medium = max(0, candle_index - medium_window + 1)
-        returns_medium = df['close'].iloc[start_idx_medium:candle_index+1].pct_change().dropna()
-        
-        start_idx_long = max(0, candle_index - long_window + 1)
-        returns_long = df['close'].iloc[start_idx_long:candle_index+1].pct_change().dropna()
-        
-        price_volatility_short = returns_short.std() if len(returns_short) > 0 else 0.0
-        price_volatility_medium = returns_medium.std() if len(returns_medium) > 0 else 0.0
-        price_volatility_long = returns_long.std() if len(returns_long) > 0 else 0.0
+        # Normalize input into a frame-map
+        timestamp = df['short'].index[candle_index]
 
-        # Weighted price volatility using 50/30/20 weights
-        price_volatility = (price_volatility_short * self.timeframe_weights['short'] +
-                            price_volatility_medium * self.timeframe_weights['medium'] +
-                            price_volatility_long * self.timeframe_weights['long'])
-        
-        # Combine ATR and price volatility - no clipping to preserve full information
-        volatility_score = (atr_ratio * self.volatility_score_weights['atr'] + 
-                            price_volatility * self.volatility_score_weights['price_volatility'])
-        return volatility_score
+        volatility: Dict[str, float] = {}
+        for frame_name in df.keys():
+            frame_df = df[frame_name]
+            # self.print(f"{frame_name=} {frame_df.columns=}")
 
-    def calculate_trend_strength(self, df: pd.DataFrame, candle_index: int = 0) -> float:
-        """Calculate trend strength using multi-timeframe analysis - no clipping to preserve full information"""
-            
-        # Get values for the specific candle
-        current_price = df['close'].iloc[candle_index]
-        sma_short = df['sma_short'].iloc[candle_index]
-        sma_medium = df['sma_medium'].iloc[candle_index]
-        sma_long = df['sma_long'].iloc[candle_index]
-        if self.debug:
-            self.print(f"DEBUG: Index: {df.index[-1]}")
-            self.print(f"  Length dataframe: {len(df)}")
-            self.print(f"  Candle index: {candle_index}")
-            self.print(f"  Current price: {current_price}")
-            self.print(f"  SMA short: {sma_short}")
-            self.print(f"  SMA medium: {sma_medium}")
-            self.print(f"  SMA long: {sma_long}")
-            # Debug: Check if underlying data matches by comparing a few historical prices
-            if candle_index >= 20:
-                self.print(f"  Price 20 candles ago: {df['close'].iloc[candle_index - 20]}")
-                self.print(f"  Price 100 candles ago: {df['close'].iloc[candle_index - 100] if candle_index >= 100 else 'N/A'}")
-                self.print(f"  First price in slice: {df['close'].iloc[0]}")
-                self.print(f"  First index in slice: {df.index[0]}")
-                self.print(f"  Last index in slice: {df.index[-1]}")
-                # Check for gaps in timestamps (missing candles)
-                if len(df) > 1:
-                    time_diffs = df.index.to_series().diff().dropna()
-                    expected_interval = pd.Timedelta(seconds=1) if self.timeframe == 0 else pd.Timedelta(minutes=self.timeframe)
-                    gaps = time_diffs[time_diffs > expected_interval * 1.5]  # Allow 50% tolerance
-                    if len(gaps) > 0:
-                        self.print(f"  WARNING: Found {len(gaps)} timestamp gaps in slice (missing candles)")
-                        self.print(f"  Largest gap: {gaps.max()} at index {gaps.idxmax()}")
-                    # Show first few and last few timestamps to compare
-                    if len(df) >= 5:
-                        self.print(f"  First 3 timestamps: {df.index[:3].tolist()}")
-                        self.print(f"  Last 3 timestamps: {df.index[-3:].tolist()}")
-                # Check dataframe length vs expected
-                expected_length = self.lookback_size + 1
-                if len(df) != expected_length:
-                    self.print(f"  WARNING: Slice length {len(df)} != expected {expected_length}")
-                # Check if the slice covers the expected time range
-                if len(df) > 1:
-                    actual_time_span = df.index[-1] - df.index[0]
-                    expected_time_span = expected_interval * self.lookback_size
-                    if abs((actual_time_span - expected_time_span).total_seconds()) > expected_interval.total_seconds():
-                        self.print(f"  WARNING: Time span mismatch - actual: {actual_time_span}, expected: {expected_time_span}")
-        # 1. Multi-timeframe price analysis using all 3 periods
-        short_lookback_window = self.indicators_params['short']
-        short_term_trend = self._calculate_trend(df, candle_index, short_lookback_window)
-        medium_lookback_window = self.indicators_params['medium']
-        medium_term_trend = self._calculate_trend(df, candle_index, medium_lookback_window)
-        long_lookback_window = self.indicators_params['long']
-        long_term_trend = self._calculate_trend(df, candle_index, long_lookback_window)
-        if self.debug:
-            self.print(f"  Short term trend: {short_term_trend}")
-            self.print(f"  Medium term trend: {medium_term_trend}")
-            self.print(f"  Long term trend: {long_term_trend}")
+            frame_candle_index = candle_index if frame_name == 'short' else self._frame_index_at_or_before(frame_df, timestamp)
+            window = self.indicators_windows[frame_name]
 
-        
-        # Weight multi-timeframe trends using 50/30/20 weights
-        multi_timeframe_trend = (
-            short_term_trend * self.timeframe_weights['short'] +
-            medium_term_trend * self.timeframe_weights['medium'] +
-            long_term_trend * self.timeframe_weights['long']
-        )
-        
-        # 2. Enhanced momentum indicators
-        momentum_trend = self._calculate_momentum_trend(df, candle_index)
-        # 3. Price vs moving averages using all 3 timeframes
-        price_vs_sma_short = (current_price - sma_short) / sma_short if sma_short > 0 else 0.0
-        price_vs_sma_medium = (current_price - sma_medium) / sma_medium if sma_medium > 0 else 0.0
-        price_vs_sma_long = (current_price - sma_long) / sma_long if sma_long > 0 else 0.0
-        
-        ma_trend = (
-            price_vs_sma_short * self.timeframe_weights['short'] + 
-            price_vs_sma_medium * self.timeframe_weights['medium'] + 
-            price_vs_sma_long * self.timeframe_weights['long']
-        )
-        
-        # Normalize using long-term market extremes if available
-        if self.extremes_calculator and hasattr(self.extremes_calculator, 'extremes'):
-            ma_trend = self.extremes_calculator.normalize_value(ma_trend, 'price_vs_sma', 'weighted', 'directional')
-        
-        # 4. MACD trend
-        macd_trend = self._calculate_macd_trend(df, candle_index)
-        # 5. RSI trend
-        rsi_trend = self._calculate_rsi_trend(df, candle_index)
-        # Debug: Check for NaN values in components
-        if self.debug:
-            self.print(f"  multi_timeframe_trend: {multi_timeframe_trend}")
-            self.print(f"  momentum_trend: {momentum_trend}")
-            self.print(f"  ma_trend: {ma_trend}")
-            self.print(f"  macd_trend: {macd_trend}")
-            self.print(f"  rsi_trend: {rsi_trend}\n\n")
-        
-        # All components should be valid since we ensure enough historical data
-        global_trend = self.extremes_calculator.extremes['global_trend']
-        # Combine all indicators with configurable weights - no clipping to preserve full information
-        trend_strength = (
-            multi_timeframe_trend * self.indicator_weights['multi_timeframe'] +
-            momentum_trend * self.indicator_weights['momentum'] +
-            ma_trend * self.indicator_weights['moving_averages'] +
-            macd_trend * self.indicator_weights['macd'] +
-            rsi_trend * self.indicator_weights['rsi'] +
-            global_trend * self.indicator_weights['global_trend']
-        )
-        return trend_strength
-    
-    def _calculate_global_trend(self, current_price: float) -> float:
-        long_price_diff = (self.extremes_calculator.extremes['start_price'] - current_price) / self.extremes_calculator.extremes['start_price']
-        global_trend = long_price_diff / 5
-        if global_trend > 1:
-            global_trend = 1
-        elif global_trend < -1:
-            global_trend = -1
-        return global_trend
+            current_atr = float(frame_df['atr'].iloc[frame_candle_index])
+            avg_atr = float(frame_df['atr'].rolling(window=window).mean().iloc[frame_candle_index])
+            atr_ratio = current_atr / avg_atr if avg_atr > 1e-12 else 1.0
+
+            start_idx = max(0, frame_candle_index - window + 1)
+            returns = frame_df['close'].iloc[start_idx:frame_candle_index + 1].pct_change().dropna()
+            price_volatility = float(returns.std()) if len(returns) > 0 else 0.0
+
+            volatility_score = (
+                atr_ratio * float(self.volatility_score_weights['atr']) +
+                price_volatility * float(self.volatility_score_weights['price_volatility'])
+            )
+            volatility[frame_name] = volatility_score
+
+        return volatility
+
+    def calculate_trend_strength(self, df: dict[str, pd.DataFrame], candle_index: int = 0) -> float:
+        """
+        Calculate trend strength per timeframe group.
+
+        If `df` is a dict-like mapping: {'short': df_short, 'medium': df_medium, 'long': df_long, 'global': df_global},
+        then `candle_index` is interpreted as an index into the SHORT dataframe, and the other frames are aligned
+        by timestamp (latest candle <= short_timestamp).
+        """
+        # Normalize input into a frame-map
+        timestamp = df['short'].index[candle_index]
+        current_price_short = df['short']['close'].iloc[candle_index]
+
+        trends: Dict[str, float] = {}
+        for frame_name in df.keys():
+            frame_df = df[frame_name]
+
+            frame_candle_index = candle_index if frame_name == 'short' else self._frame_index_at_or_before(frame_df, timestamp)
+
+            window = self.indicators_windows[frame_name]
+
+            sma_value = frame_df['sma'].iloc[frame_candle_index]
+            price_vs_sma = (current_price_short - sma_value) / sma_value if sma_value > 1e-12 else 0.0
+
+            # Price slope trend on this frame
+            slope_trend = self._calculate_trend(frame_df, frame_candle_index, window)
+
+            # Momentum / MACD / RSI trends computed on this frame's candles
+            momentum_trend = self._calculate_momentum_trend(frame_df, frame_name, frame_candle_index, window)
+            macd_trend = self._calculate_macd_trend(frame_df, frame_name, frame_candle_index)
+            rsi_trend = self._calculate_rsi_trend(frame_df, frame_name,frame_candle_index)
+
+            # 6. Normalize MA component
+            ma_trend = self.extremes_calculator.normalize_value(price_vs_sma, 'price_vs_sma', frame_name, 'directional')
+
+            # 7. Combine trend strengths
+            trend_strength = (
+                slope_trend * self.indicator_weights['slope_trend'] +
+                momentum_trend * self.indicator_weights['momentum'] +
+                ma_trend * self.indicator_weights['moving_averages'] +
+                macd_trend * self.indicator_weights['macd'] +
+                rsi_trend * self.indicator_weights['rsi']
+            )
+            if self.debug:
+                self.print(f"{frame_name}")
+                self.print(f"Slope Trend (normalized -1:1): {slope_trend}")
+                self.print(f"Momentum Trend (normalized -1:1): {momentum_trend}")
+                self.print(f"MA Trend (normalized -1:1): {ma_trend}")
+                self.print(f"MACD Trend (normalized -1:1): {macd_trend}")
+                self.print(f"RSI Trend (normalized -1:1): {rsi_trend}")
+                self.print(f"Trend Strength: {trend_strength}")
+                print()
+            trends[frame_name] = trend_strength
+
+        return trends
 
     def _calculate_trend(self, df: pd.DataFrame, candle_index: int, lookback_window: int) -> float:
         # Use data from candle_index-min_candles_needed to candle_index for short-term trend (oldest-first data)
         # Ensure start_idx is not negative (same as _calculate_momentum_trend)
-        start_idx = max(0, candle_index - lookback_window + 1)
+        start_idx = max(0, candle_index - lookback_window)
         recent_prices = df['close'].iloc[start_idx:candle_index+1]
         
         # Linear regression slope
@@ -1040,160 +630,57 @@ class PredictionModule:
         normalized_slope = slope / denom
         return float(normalized_slope) if np.isfinite(normalized_slope) else 0.0
     
-    def _normalize_indicator(self, value: float, historical_values: pd.Series, method: str = 'zscore') -> float:
-        """Normalize an indicator value to a standard scale without clipping"""
-        if len(historical_values) < 10:  # Need minimum data for normalization
-            return value
-            
-        if method == 'zscore':
-            # Z-score normalization: (value - mean) / std
-            mean_val = historical_values.mean()
-            std_val = historical_values.std()
-            if std_val > 0:
-                return (value - mean_val) / std_val
-            else:
-                return 0.0
-        
-        elif method == 'percentile':
-            # Percentile ranking: 0-1 scale
-            return historical_values.rank(pct=True).iloc[-1] if value in historical_values else 0.5
-            
-        elif method == 'minmax':
-            # Min-max normalization: (value - min) / (max - min)
-            min_val = historical_values.min()
-            max_val = historical_values.max()
-            if max_val > min_val:
-                return (value - min_val) / (max_val - min_val)
-            else:
-                return 0.5
-                
-        else:
-            return value
+    def _calculate_momentum_trend(self, df: pd.DataFrame, frame_name: str, candle_index: int, window: int) -> float:
+        """Calculate momentum-based trend using multiple indicators.
 
-    def _calculate_momentum_trend(self, df: pd.DataFrame, candle_index: int) -> float:
-        """Calculate momentum-based trend using multiple indicators - no clipping to preserve full information"""
-        momentum_factors = []
-        
+        Note: volume is used as a *confirmation multiplier* (strong volume amplifies the existing directional
+        momentum; weak volume dampens it). This avoids incorrectly treating volume itself as bullish/bearish.
+        """
+        momentum_factors: list[float] = []
+
         # 1. Rate of Change (ROC) using all 3 timeframes
-        roc_short = df['roc_short'].iloc[candle_index]
-        roc_medium = df['roc_medium'].iloc[candle_index]
-        roc_long = df['roc_long'].iloc[candle_index]
-        
-        # Weighted ROC using 50/30/20 weights - normalize using long-term extremes
-        roc_trend = (roc_short * self.timeframe_weights['short'] +
-                     roc_medium * self.timeframe_weights['medium'] +
-                     roc_long * self.timeframe_weights['long'])
-        
-        # Normalize using long-term market extremes if available
-        if self.extremes_calculator and hasattr(self.extremes_calculator, 'extremes'):
-            roc_trend = self.extremes_calculator.normalize_value(roc_trend, 'roc', 'weighted', 'directional')
-            if self.debug:
-                self.print(f"ROC Trend (normalized -1:1): {roc_trend}")
-        else:
-            if self.debug:
-                self.print(f"ROC Trend (raw): {roc_trend}")
+        roc_trend = df['roc'].iloc[candle_index]
+        roc_trend = self.extremes_calculator.normalize_value(roc_trend, 'roc', frame_name, 'directional')
         momentum_factors.append(roc_trend)
         
         # 2. Momentum indicator using all 3 timeframes
-        momentum_short = df['momentum_short'].iloc[candle_index]
-        momentum_medium = df['momentum_medium'].iloc[candle_index]
-        momentum_long = df['momentum_long'].iloc[candle_index]
-        
-        # Weighted momentum using 50/30/20 weights - normalize using long-term extremes
-        momentum = (momentum_short * self.timeframe_weights['short'] +
-                    momentum_medium * self.timeframe_weights['medium'] +
-                    momentum_long * self.timeframe_weights['long'])
-        
-        # Normalize using long-term market extremes if available
-        if self.extremes_calculator and hasattr(self.extremes_calculator, 'extremes'):
-            momentum = self.extremes_calculator.normalize_value(momentum, 'momentum', 'weighted', 'directional')
-            if self.debug:
-                self.print(f"Momentum (normalized -1:1): {momentum}")
-        else:
-            if self.debug:
-                self.print(f"Momentum (raw): {momentum}")
+        momentum = df['momentum'].iloc[candle_index]
+        momentum = self.extremes_calculator.normalize_value(momentum, 'momentum', frame_name, 'directional')
         momentum_factors.append(momentum)
         
-        # 3. Price acceleration (second derivative) using all 3 timeframes
-        short_window = self.indicators_params['short'] * 3  # 60 candles for acceleration
-        medium_window = self.indicators_params['medium'] * 3  # 180 candles for acceleration
-        long_window = self.indicators_params['long'] * 3  # 360 candles for acceleration
-
-        start_idx_short = max(0, candle_index - short_window + 1)
-        start_idx_medium = max(0, candle_index - medium_window + 1)
-        start_idx_long = max(0, candle_index - long_window + 1)
-
-        recent_prices_short = df['close'].iloc[start_idx_short:candle_index+1]
-        recent_prices_medium = df['close'].iloc[start_idx_medium:candle_index+1]
-        recent_prices_long = df['close'].iloc[start_idx_long:candle_index+1]
-        
-        # Calculate acceleration for each timeframe
-        acceleration_short = 0.0
-        acceleration_medium = 0.0
-        acceleration_long = 0.0
-        
-        if len(recent_prices_short) >= 3:
-            x_short = np.arange(len(recent_prices_short))
-            y_short = recent_prices_short.values
-            acceleration_short = np.polyfit(x_short, y_short, 2)[0] * 2
-            
-        if len(recent_prices_medium) >= 3:
-            x_medium = np.arange(len(recent_prices_medium))
-            y_medium = recent_prices_medium.values
-            acceleration_medium = np.polyfit(x_medium, y_medium, 2)[0] * 2
-            
-        if len(recent_prices_long) >= 3:
-            x_long = np.arange(len(recent_prices_long))
-            y_long = recent_prices_long.values
-            acceleration_long = np.polyfit(x_long, y_long, 2)[0] * 2
-        
-        # Weighted acceleration using 50/30/20 weights - normalize using long-term extremes
-        acceleration = (acceleration_short * self.timeframe_weights['short'] +
-                        acceleration_medium * self.timeframe_weights['medium'] +
-                        acceleration_long * self.timeframe_weights['long'])
-        
-        # Normalize using long-term market extremes if available
-        if self.extremes_calculator and hasattr(self.extremes_calculator, 'extremes'):
-            acceleration = self.extremes_calculator.normalize_value(acceleration, 'acceleration', 'weighted', 'directional')
-            if self.debug:
-                self.print(f"Acceleration (normalized -1:1): {acceleration}")
-        else:
-            if self.debug:
-                self.print(f"Acceleration (raw): {acceleration}")
+        # 3. Price acceleration
+        start_idx = max(0, candle_index - (window * 3 + 1))
+        recent_prices = df['close'].iloc[start_idx:candle_index+1]
+        acceleration = 0.0
+        if len(recent_prices) >= 3:
+            x = np.arange(len(recent_prices))
+            y = recent_prices.values
+            acceleration = np.polyfit(x, y, 2)[0] * 2
+        acceleration = self.extremes_calculator.normalize_value(acceleration, 'acceleration', frame_name, 'directional')
         momentum_factors.append(acceleration)
         
-        # 4. Volume-weighted momentum using all 3 timeframes
-        volume_ratio_short = df['volume_ratio_short'].iloc[candle_index]
-        volume_ratio_medium = df['volume_ratio_medium'].iloc[candle_index]
-        volume_ratio_long = df['volume_ratio_long'].iloc[candle_index]
-        
-        # Calculate volume factors - no clipping to preserve full information
-        volume_factor_short = (volume_ratio_short - 1) if not pd.isna(volume_ratio_short) else 0.0
-        volume_factor_medium = (volume_ratio_medium - 1) if not pd.isna(volume_ratio_medium) else 0.0
-        volume_factor_long = (volume_ratio_long - 1) if not pd.isna(volume_ratio_long) else 0.0
-        
-        # Weighted volume factor using 50/30/20 weights - normalize using long-term extremes
-        volume_factor = (volume_factor_short * self.timeframe_weights['short'] +
-                         volume_factor_medium * self.timeframe_weights['medium'] +
-                         volume_factor_long * self.timeframe_weights['long'])
-        
-        # Normalize using long-term market extremes if available
-        if self.extremes_calculator and hasattr(self.extremes_calculator, 'extremes'):
-            volume_factor = self.extremes_calculator.normalize_value(volume_factor, 'volume_factor', 'weighted', 'strength')
-            if self.debug:
-                self.print(f"Volume Factor (normalized 0:1): {volume_factor}")
-        else:
-            if self.debug:
-                self.print(f"Volume Factor (raw): {volume_factor}")
-        momentum_factors.append(volume_factor)
-        
-        # Combine momentum factors - no clipping to preserve full information
-        if momentum_factors:
-            return np.mean(momentum_factors)
-        else:
-            return 0.0
+        # 4. Combine directional momentum factors
+        momentum_core = float(np.mean(momentum_factors))
+
+        # 5. Volume confirmation multiplier (activity above/below typical)
+        volume_ratio = df['volume_ratio'].iloc[candle_index] if 'volume_ratio' in df.columns else np.nan
+        volume_activity = (float(volume_ratio) - 1.0) if pd.notna(volume_ratio) else 0.0
+
+        volume_activity = self.extremes_calculator.normalize_value(
+                volume_activity, 'volume_factor', frame_name, 'directional'
+            )
+        # Smooth and bound impact so a single massive print doesn't explode the score
+        volume_mult = 1.0 + float(self.volume_confirmation_alpha) * math.tanh(volume_activity)
+        if self.debug:
+            self.print(f"Acceleration (normalized -1:1): {acceleration}")
+            self.print(f"Momentum (normalized -1:1): {momentum}")
+            self.print(f"ROC Trend (normalized -1:1): {roc_trend}")
+            self.print(f"Volume Activity (normalized ~-1:1): {volume_activity}")
+            self.print(f"Volume Multiplier: {volume_mult}")
+            print()
+        return momentum_core * volume_mult
                 
-    def _calculate_macd_trend(self, df: pd.DataFrame, candle_index: int) -> float:
+    def _calculate_macd_trend(self, df: pd.DataFrame, frame_name: str, candle_index: int) -> float:
         """Calculate enhanced MACD trend"""
         macd_current = df['macd'].iloc[candle_index]
         macd_signal = df['macd_signal'].iloc[candle_index]
@@ -1202,7 +689,7 @@ class PredictionModule:
         macd_cross = 1.0 if macd_current > macd_signal else -1.0
         
         # MACD histogram trend (last 5 periods)
-        macd_hist_window = self.indicators_params['macd_signal']  # 9 periods
+        macd_hist_window = self.indicators_windows['macd_signal']  # 9 periods
         start_idx = max(0, candle_index - macd_hist_window + 1)
         
         hist_series = df['macd_histogram'].iloc[start_idx:candle_index+1]
@@ -1210,7 +697,7 @@ class PredictionModule:
         hist_trend = hist_diff.mean() if len(hist_diff) > 0 else 0.0  # Get data up to this candle
         
         # MACD momentum (change over time)
-        macd_momentum_window = self.indicators_params['macd_signal'] * 2  # 18 periods
+        macd_momentum_window = self.indicators_windows['macd_signal'] * 2  # 18 periods
         if candle_index >= macd_momentum_window:
             macd_shifted = df['macd'].iloc[candle_index - macd_momentum_window]
             macd_momentum = 0.0 if abs(macd_shifted) <= 1e-12 else (macd_current - macd_shifted) / abs(macd_shifted)
@@ -1218,51 +705,26 @@ class PredictionModule:
             macd_momentum = 0.0
         
         # Normalize using long-term market extremes if available
-        if self.extremes_calculator and hasattr(self.extremes_calculator, 'extremes'):
-            hist_trend = self.extremes_calculator.normalize_value(hist_trend, 'macd', 'histogram_trend', 'directional')
-            macd_momentum = self.extremes_calculator.normalize_value(macd_momentum, 'macd', 'momentum', 'directional')
-            if self.debug:
-                self.print(f"MACD Histogram Trend (normalized -1:1): {hist_trend}")
-                self.print(f"MACD Momentum (normalized -1:1): {macd_momentum}")
-        else:
-            if self.debug:
-                self.print(f"MACD Histogram Trend (raw): {hist_trend}")
-                self.print(f"MACD Momentum (raw): {macd_momentum}")
+        hist_trend = self.extremes_calculator.normalize_value(hist_trend, 'macd_hist_trend', frame_name, 'directional')
+        macd_momentum = self.extremes_calculator.normalize_value(macd_momentum, 'macd_momentum', frame_name, 'directional')
+        if self.debug:
+            self.print(f"MACD Cross: {macd_cross}")
+            self.print(f"MACD Histogram Trend (normalized -1:1): {hist_trend}")
+            self.print(f"MACD Momentum (normalized -1:1): {macd_momentum}")
+            print()
         # Combine MACD factors
-        macd_trend = (macd_cross * 0.4 + 
-                      hist_trend * 0.3 + 
-                      macd_momentum * 0.3)
+        macd_trend = (macd_cross * self.macd_weights['macd_cross'] + 
+                      hist_trend * self.macd_weights['hist_trend'] + 
+                      macd_momentum * self.macd_weights['macd_momentum'])
         return macd_trend
     
-    def _calculate_rsi_trend(self, df: pd.DataFrame, candle_index: int) -> float:
+    def _calculate_rsi_trend(self, df: pd.DataFrame, frame_name: str, candle_index: int) -> float:
         """Calculate enhanced RSI trend using all 3 timeframes - no clipping to preserve full information"""
-        rsi_short = df['rsi_short'].iloc[candle_index]
-        rsi_medium = df['rsi_medium'].iloc[candle_index]
-        rsi_long = df['rsi_long'].iloc[candle_index]
-        
-        # Check for NaN values in RSI components
-        if np.isnan(rsi_short) or np.isnan(rsi_medium) or np.isnan(rsi_long):
-            if self.debug:
-                self.print(f"WARNING: NaN in RSI components: short={rsi_short}, medium={rsi_medium}, long={rsi_long}")
-            return 0.0  # Return neutral value instead of NaN
-        
-        # Weighted RSI using 50/30/20 weights
-        rsi_current = (rsi_short * self.timeframe_weights['short'] +
-                       rsi_medium * self.timeframe_weights['medium'] +
-                       rsi_long * self.timeframe_weights['long'])
-        
-        # Final NaN check
-        if np.isnan(rsi_current):
-            if self.debug:
-                self.print(f"WARNING: NaN in weighted RSI current: {rsi_current}")
-            return 0.0
-        
-        # RSI level trend (distance from neutral 50)
+        rsi_current = df['rsi'].iloc[candle_index]
         rsi_level = (rsi_current - 50)  # Keep full range, don't divide by 50
-        
         # Normalize RSI level using long-term market extremes if available
         if self.extremes_calculator and hasattr(self.extremes_calculator, 'extremes'):
-            rsi_level = self.extremes_calculator.normalize_value(rsi_level, 'rsi_level', 'weighted', 'directional')
+            rsi_level = self.extremes_calculator.normalize_value(rsi_level, 'rsi_level', frame_name, 'directional')
             if self.debug:
                 self.print(f"RSI Level (normalized -1:1): {rsi_level}")
         else:
@@ -1270,63 +732,105 @@ class PredictionModule:
                 self.print(f"RSI Level (raw): {rsi_level}")
         
         # RSI momentum (change over time) using long-term RSI for stability
-        rsi_momentum_window = self.indicators_params['long']  # Use long timeframe for momentum
-        if candle_index >= rsi_momentum_window:
-            rsi_momentum = rsi_current - df['rsi_long'].iloc[candle_index - rsi_momentum_window]
+        window = self.indicators_windows[frame_name]
+        if candle_index >= window:
+            rsi_momentum = rsi_current - df['rsi'].iloc[candle_index - window]
         else:
             rsi_momentum = 0
         
-        # RSI divergence detection (simplified) using all 3 timeframes
-        rsi_divergence_window = self.indicators_params['medium'] * 2  # 120 periods
+        # RSI divergence detection (volatility-aware, no hardcoded magic thresholds)
+        rsi_divergence_window = window * 2
         if candle_index >= rsi_divergence_window:
             start_idx = candle_index - rsi_divergence_window + 1
-            price_high = df['close'].iloc[start_idx:candle_index+1].max()
-            rsi_high = df['rsi_long'].iloc[start_idx:candle_index+1].max()
-            current_price = df['close'].iloc[candle_index]
-            
-            # Bearish divergence: price higher but RSI lower - no arbitrary thresholds
-            if current_price > price_high * 0.98 and rsi_current < rsi_high * 0.9:
-                divergence_factor = -0.3
-            # Bullish divergence: price lower but RSI higher - no arbitrary thresholds
-            elif current_price < df['close'].iloc[start_idx:candle_index+1].min() * 1.02 and rsi_current > df['rsi_long'].iloc[start_idx:candle_index+1].min() * 1.1:
-                divergence_factor = 0.3
-            else:
-                divergence_factor = 0
+            recent_prices = df['close'].iloc[start_idx:candle_index + 1]
+            recent_rsi_values = df['rsi'].iloc[start_idx:candle_index + 1]
+
+            recent_price_high = recent_prices.max()
+            recent_price_low = recent_prices.min()
+            recent_price_range = float(recent_price_high - recent_price_low)
+
+            recent_rsi_high = recent_rsi_values.max()
+            recent_rsi_low = recent_rsi_values.min()
+            recent_rsi_range = float(recent_rsi_high - recent_rsi_low)
+
+            current_price = float(df['close'].iloc[candle_index])
+            current_atr = float(df['atr'].iloc[candle_index]) if 'atr' in df.columns else 0.0
+
+            eps = 1e-12
+
+            # "Near extreme" thresholds: use whichever is larger (ATR-scaled or range-scaled),
+            # so it adapts to both low-vol chop and high-vol trend regimes.
+            price_distance_threshold = float(
+                max(
+                    current_atr * 0.75,              # 0.75 ATR from the extreme counts as "near"
+                    recent_price_range * 0.10         # or 10% of the recent window range
+                )
+            )
+            rsi_distance_threshold = float(max(recent_rsi_range * 0.25, 2.0))  # at least 2 RSI points
+
+            # Continuous divergence strengths (0..1): 1 means strong divergence signal.
+            price_near_high_strength = max(
+                0, 1.0 - (recent_price_high - current_price) / (price_distance_threshold + eps))
+            price_near_low_strength = max(
+                0, 1.0 - (current_price - recent_price_low) / (price_distance_threshold + eps))
+            rsi_below_recent_high_strength = max(
+                0, (recent_rsi_high - rsi_current) / (rsi_distance_threshold + eps))
+            rsi_above_recent_low_strength = max(
+                0, (rsi_current - recent_rsi_low) / (rsi_distance_threshold + eps))
+            bearish_divergence_strength = min(1.0, price_near_high_strength) * min(1.0, rsi_below_recent_high_strength)
+            bullish_divergence_strength = min(1.0, price_near_low_strength) * min(1.0, rsi_above_recent_low_strength)
+            # Final divergence factor in [-1, 1]: + => bullish divergence, - => bearish divergence.
+            divergence_factor = float(bullish_divergence_strength - bearish_divergence_strength)
         else:
             divergence_factor = 0
-        
         # Combine RSI factors - no clipping to preserve full information
-        rsi_trend = (rsi_level * 0.5 + rsi_momentum * 0.3 + divergence_factor * 0.2)
+        rsi_trend = (rsi_level * self.rsi_weights['rsi_level'] + 
+                    rsi_momentum * self.rsi_weights['rsi_momentum'] + 
+                    divergence_factor * self.rsi_weights['rsi_divergence'])
         return rsi_trend
 
     def calculate_price_targets(self, df: pd.DataFrame, candle_index: int = 0) -> Dict[str, float]:
         """Calculate support and resistance levels"""
+        price_targets = {}
+        timestamp = df['short'].index[candle_index]
+
+        for frame in ['short', 'medium', 'long', 'global']:
+            valid_df = df[frame]
+            frame_candle_index = candle_index if frame == 'short' else self._frame_index_at_or_before(valid_df, timestamp)
+
+            # Get values for the specific candle
+            current_price = valid_df['close'].iloc[frame_candle_index]
+            # Support and resistance levels - look back from frame_candle_index
+            start_idx = max(0, frame_candle_index - self.indicators_windows[frame])  # Look back up to 50 candles
+            recent_support = valid_df['support'].iloc[start_idx:frame_candle_index+1].min()
+            recent_resistance = valid_df['resistance'].iloc[start_idx:frame_candle_index+1].max()
             
-        # Get values for the specific candle
-        current_price = df['close'].iloc[candle_index]
-        
-        # Support and resistance levels - look back from candle_index
-        start_idx = max(0, candle_index - self.indicators_params['long'])  # Look back up to 50 candles
-        recent_support = df['support_long'].iloc[start_idx:candle_index+1].min()
-        recent_resistance = df['resistance_long'].iloc[start_idx:candle_index+1].max()
-        
-        # Bollinger Bands
-        bb_upper = df['bb_upper_long'].iloc[candle_index]
-        bb_lower = df['bb_lower_long'].iloc[candle_index]
-        
-        # ATR-based targets
-        atr = df['atr_long'].iloc[candle_index]
-        atr_upper = current_price + (atr * 2)
-        atr_lower = current_price - (atr * 2)
-        
-        return {
-            'support': recent_support,
-            'resistance': recent_resistance,
-            'bb_upper': bb_upper,
-            'bb_lower': bb_lower,
-            'atr_upper': atr_upper,
-            'atr_lower': atr_lower
-        }
+            # Bollinger Bands
+            bb_upper = valid_df['bb_upper'].iloc[frame_candle_index]
+            bb_lower = valid_df['bb_lower'].iloc[frame_candle_index]
+            
+            # ATR-based targets
+            atr = valid_df['atr'].iloc[frame_candle_index]
+            atr_upper = current_price + (atr * 2)
+            atr_lower = current_price - (atr * 2)
+            price_targets[frame] = {
+                'support': recent_support,
+                'resistance': recent_resistance,
+                'bb_upper': bb_upper,
+                'bb_lower': bb_lower,
+                'atr_upper': atr_upper,
+                'atr_lower': atr_lower
+            }
+            if self.debug:
+                self.print(f"{frame}")
+                self.print(f"Support: {recent_support}")
+                self.print(f"Resistance: {recent_resistance}")
+                self.print(f"BB Upper: {bb_upper}")
+                self.print(f"BB Lower: {bb_lower}")
+                self.print(f"ATR Upper: {atr_upper}")
+                self.print(f"ATR Lower: {atr_lower}")
+                self.print(f"ATR: {atr}")
+        return price_targets
 
     def get_prediction_summary(self) -> str:
         """Get a summary of the latest prediction"""

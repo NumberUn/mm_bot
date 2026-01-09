@@ -60,7 +60,7 @@ class OKXClient:
         self.orders = self._get_all_orders()
         self.restart_ws = False
         self.order_loop = uvloop.new_event_loop()
-        self.timeframe = int(settings['BASE_TIMEFRAME'])
+        self.timeframe = int(settings['SHORT_TIMEFRAME'])
         self.request_ids = dict()
         self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0, 0]
         self.last_candle_ts = int(time.time())
@@ -96,17 +96,35 @@ class OKXClient:
 
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
-        # message += f"Regime: {prediction.regime}\n"
-        message += f"Volatility score: {prediction.volatility_score}\n"
-        message += f"Trend strength: {prediction.trend_strength}\n"
-        # message += f"Confidence: {prediction.confidence}\n"
-        # message += f"Recommended action: {prediction.recommended_action}\n"
-        message += f"Resistance: {prediction.resistance}\n"
-        message += f"Support: {prediction.support}\n"
-        message += f"BB upper: {prediction.bb_upper}\n"
-        message += f"BB lower: {prediction.bb_lower}\n"
-        message += f"ATR upper: {prediction.atr_upper}\n"
-        message += f"ATR lower: {prediction.atr_lower}\n\n"
+        message += f"Current price: {prediction.current_price}\n"
+        message += f"Volatility score long: {prediction.volatility_score_long}\n"
+        message += f"Volatility score short: {prediction.volatility_score_short}\n"
+        message += f"Volatility score medium: {prediction.volatility_score_medium}\n"
+        message += f"Volatility score global: {prediction.volatility_score_global}\n"
+        message += f"Trend strength long: {prediction.trend_strength_long}\n"
+        message += f"Trend strength short: {prediction.trend_strength_short}\n"
+        message += f"Trend strength medium: {prediction.trend_strength_medium}\n"
+        message += f"Trend strength global: {prediction.trend_strength_global}\n"
+        message += f"Resistance long: {prediction.resistance_long}\n"
+        message += f"Resistance short: {prediction.resistance_short}\n"
+        message += f"Resistance medium: {prediction.resistance_medium}\n"
+        message += f"Resistance global: {prediction.resistance_global}\n"
+        message += f"Support long: {prediction.support_long}\n"
+        message += f"Support short: {prediction.support_short}\n"
+        message += f"Support medium: {prediction.support_medium}\n"
+        message += f"Support global: {prediction.support_global}\n"
+        message += f"BB upper long: {prediction.bb_upper_long}\n"
+        message += f"BB upper short: {prediction.bb_upper_short}\n"
+        message += f"BB upper medium: {prediction.bb_upper_medium}\n"
+        message += f"BB upper global: {prediction.bb_upper_global}\n"
+        message += f"BB lower long: {prediction.bb_lower_long}\n"
+        message += f"BB lower short: {prediction.bb_lower_short}\n"
+        message += f"BB lower medium: {prediction.bb_lower_medium}\n"
+        message += f"BB lower global: {prediction.bb_lower_global}\n"
+        message += f"ATR long: {prediction.atr_long}\n"
+        message += f"ATR short: {prediction.atr_short}\n"
+        message += f"ATR medium: {prediction.atr_medium}\n"
+        message += f"ATR global: {prediction.atr_global}\n\n"
         return message
 
     def get_and_update_candle_gaps(self):
@@ -442,7 +460,6 @@ class OKXClient:
                                 self.local_candle[4],
                                 0,
                                 0,
-                                0,
                                 0
                                 ]
             if self.bot and self.local_candle[1] != 0:
@@ -590,7 +607,6 @@ class OKXClient:
         alert_message += f"\n{candle[4]} | {local_candle[4]}"
         alert_message += f"\n{round(float(candle[5]), 2)} | {round(local_candle[5], 2)}"
         alert_message += f"\n{round(float(candle[6]), 2)} | {round(local_candle[6], 2)}"
-        alert_message += f"\n{round(float(candle[7]), 2)} | {round(local_candle[7], 2)}"
         alert_message += f"\nUpdates, num: {local_candle[8]}"
         # alert_message += f"\nAvg ping: {self.avg_ping}"
         return alert_message
@@ -629,20 +645,18 @@ class OKXClient:
             if self.bot:
                 if self.bot.prediction != None and self.bot.ready:
                     if getattr(self.bot, 'simulator', False):
-                        df = self.bot.prediction_module.native_module.candles_df
+                        df = self.bot.prediction_module.compute_data_df
                         self.bot.simulator.simulate_candle(Candle(candle), 
                                                             self.bot.prediction, 
-                                                            len(df) - 1, 
+                                                            len(df['short']) - 1, 
                                                             live_mode=True,
-                                                            df=df)
+                                                            df=df['short'])
             # Step 5: Append candle to historical CSV and check for gaps
                 # time_start = time.time()
                 self.bot.append_candle_to_csv(candle_obj)
                 # self.print(f"append candle to csv and check gaps: {time.time() - time_start} sec")
             self.last_candle_update = int(candle[0])
   
-
-
     @try_exc_async
     async def _update_positions(self, obj):
         if not obj['data']:
@@ -1647,7 +1661,6 @@ if __name__ == "__main__":
     #         row['high'],
     #         row['low'],
     #         row['close'],
-    #         row['volume'],
     #         row['volume_coin'],
     #         row['volume_usd']
     #     ])
@@ -1672,11 +1685,11 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=1, days=420, start_date='2023-11-08 07:00:00')
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=1200, start_date='2022-07-08 07:00:00')
     while True:
         time.sleep(1)
-        print(client.get_position())
-        print(client.get_balance())
+        # print(client.get_position())
+        # print(client.get_balance())
     # for _ in range(1):
     #     time_start = time.time()
     #     candles = client._candles_request([], '1s', int((time_start + 100) * 1000))

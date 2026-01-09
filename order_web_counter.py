@@ -6,7 +6,7 @@ from typing import Dict
 import pandas as pd
 from dataclasses import dataclass
 from typing import Optional
-from core.enums import OrderType, Order
+from core.enums import OrderType, Order, timeframe_weights
 from random import randint
 # from core.telegram import Telegram, TG_Groups
 
@@ -44,11 +44,8 @@ class OrderWebCounter:
         self.bb_position = 0.0
         self.trade_params = {}
             # Indicator-driven mode configuration
-        # self.max_exposure_pct = float(settings['MAX_EXPOSURE_PCT'])
-        # self.inventory_skew_strength = float(settings['INVENTORY_SKEW_STRENGTH'])
         self.trend_spread_influence = float(settings['TREND_SPREAD_INFLUENCE'])
         self.bb_spread_influence = float(settings['BB_SPREAD_INFLUENCE'])
-        self.atr_multiplier = float(settings['ATR_MULTIPLIER'])
         self.profit_multiplier = float(settings['PROFIT_MULTIPLIER'])
         self.base_multiplier = float(settings['BASE_MULTIPLIER'])
         self.trend_treshold = float(settings['TREND_TRESHOLD'])
@@ -72,12 +69,8 @@ class OrderWebCounter:
             # Order management
         self.min_size = min_size
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
-        self.params_treshold = float(settings['PARAMS_TRESHOLD'])
-        self.trend_regime_web_depth = float(settings['TREND_REGIME_WEB_DEPTH'])
         self.slippage = float(settings['SLIPPAGE'])
         self.close_start_treshold = float(settings['CLOSE_START_TRESHOLD'])
-        self.expand_pos_treshold = float(settings['EXPAND_POS_TRESHOLD'])
-        self.expand_position_multiplier = float(settings['EXPAND_POS_MULTIPLIER'])
         # self.new_web_position_treshold = float(settings['NEW_WEB_POS_TRESHOLD'])
         self.similar_counts_treshold = int(settings['SIMILAR_COUNTS_TRESHOLD'])
         self.bias_close_multiplier = float(settings['BIAS_CLOSE_MULTIPLIER'])
@@ -92,23 +85,35 @@ class OrderWebCounter:
     
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
-        # message += f"Regime: {prediction.regime}\n"
-        message += f"Volatility score: {prediction.volatility_score}\n"
-        message += f"Trend strength: {prediction.trend_strength}\n"
-        # message += f"Confidence: {prediction.confidence}\n"
-        # message += f"Recommended action: {prediction.recommended_action}\n"
-        message += f"Resistance: {prediction.resistance}\n"
-        message += f"Support: {prediction.support}\n"
-        message += f"BB upper: {prediction.bb_upper}\n"
-        message += f"BB lower: {prediction.bb_lower}\n"
-        message += f"ATR upper: {prediction.atr_upper}\n"
+        message += f"Current price: {prediction.current_price}\n"
+        message += f"Volatility score long: {prediction.volatility_score_long}\n"
+        message += f"Volatility score short: {prediction.volatility_score_short}\n"
+        message += f"Volatility score medium: {prediction.volatility_score_medium}\n"
+        message += f"Volatility score global: {prediction.volatility_score_global}\n"
+        message += f"Trend strength long: {prediction.trend_strength_long}\n"
+        message += f"Trend strength short: {prediction.trend_strength_short}\n"
+        message += f"Trend strength medium: {prediction.trend_strength_medium}\n"
+        message += f"Trend strength global: {prediction.trend_strength_global}\n"
+        message += f"Resistance long: {prediction.resistance_long}\n"
+        message += f"Resistance short: {prediction.resistance_short}\n"
+        message += f"Resistance medium: {prediction.resistance_medium}\n"
+        message += f"Resistance global: {prediction.resistance_global}\n"
+        message += f"Support long: {prediction.support_long}\n"
+        message += f"Support short: {prediction.support_short}\n"
+        message += f"Support medium: {prediction.support_medium}\n"
+        message += f"Support global: {prediction.support_global}\n"
         message += f"BB upper long: {prediction.bb_upper_long}\n"
+        message += f"BB upper short: {prediction.bb_upper_short}\n"
+        message += f"BB upper medium: {prediction.bb_upper_medium}\n"
+        message += f"BB upper global: {prediction.bb_upper_global}\n"
         message += f"BB lower long: {prediction.bb_lower_long}\n"
+        message += f"BB lower short: {prediction.bb_lower_short}\n"
+        message += f"BB lower medium: {prediction.bb_lower_medium}\n"
+        message += f"BB lower global: {prediction.bb_lower_global}\n"
         message += f"ATR long: {prediction.atr_long}\n"
-        message += f"ATR lower: {prediction.atr_lower}\n\n"
-        message += f"Extreme high: {prediction.extreme_high}\n"
-        message += f"Extreme low: {prediction.extreme_low}\n"
-        message += f"Start price: {prediction.start_price}\n"
+        message += f"ATR short: {prediction.atr_short}\n"
+        message += f"ATR medium: {prediction.atr_medium}\n"
+        message += f"ATR global: {prediction.atr_global}\n\n"
         return message
 
     def get_client_id(self) -> int:
@@ -120,8 +125,7 @@ class OrderWebCounter:
 
     def calculate_trading_parameters(self, 
             current_price: float, 
-            volatility_score: float, 
-            trend_strength: float,
+            prediction: PredictionResult,
             position: float,
             balance: float) -> Dict[str, float]:
         """Calculate dynamic trading parameters.
@@ -129,20 +133,19 @@ class OrderWebCounter:
         Otherwise, derive spreads and sizes directly from indicators with risk management.
         """
         
-        atr_relative = self.current_atr / current_price if self.current_atr > 0 else 0.001
+        atr_relative = prediction.atr_medium / current_price
 
         # Indicator-driven mode (no regimes)
-        base_spread = atr_relative * self.base_multiplier
-        profit_spread = atr_relative * self.profit_multiplier
-        # profit_spread = self.base_fee * self.profit_multiplier 
-        # vol_boost = self.volatility_boost * min(4, volatility_score)
+        vol_boost = self.volatility_boost * min(4, prediction.volatility_score_medium)
+        base_spread = atr_relative * self.base_multiplier * vol_boost
+        profit_spread = atr_relative * self.profit_multiplier * vol_boost
         bid_spread = base_spread
         ask_spread = base_spread
 
         # Trend influence: widen side against the trend, tighten with trend
         # trend_strength in [-1, 1]
-        abs_trend = min(1, abs(trend_strength))
-        if trend_strength >= 0:
+        abs_trend = min(1, abs(prediction.trend_strength_medium))
+        if prediction.trend_strength_medium >= 0:
             # Uptrend: bids tighter, asks wider
             bid_spread *= 1.0 - min(self.trend_influence_tight_treshold, abs_trend * self.trend_spread_influence)
             ask_spread *= 1.0 + min(self.trend_influence_wide_treshold, abs_trend * self.trend_spread_influence)
@@ -166,26 +169,8 @@ class OrderWebCounter:
             max_position_value = self.base_balance * self.max_leverage
         else:
             max_position_value = balance * self.max_leverage
-        # max_position_value = self.base_balance * self.max_leverage
         max_position_coin = max_position_value / current_price
-        # remaining_exposure_value = max(0, max_position_value - abs(current_exposure_value))
-        # rem_exposure_coin = remaining_exposure_value / current_price
-        # web_depth = self.calculate_dynamic_web_depth(volatility_score, trend_strength)
         base_order_size = max_position_coin / self.mm_web_depth
-        # if current_exposure_value > 0:
-        #     base_bid_size = rem_exposure_coin / web_depth
-        #     base_ask_size = (position + max_position_coin) / web_depth
-        # else:
-        #     base_bid_size = (abs(position) + max_position_coin) / web_depth
-        #     base_ask_size = remaining_exposure_value / current_price / web_depth
-        # Apply drawdown-based adaptation
-        # bid_spread *= risk_widen
-        # ask_spread *= risk_widen
-        # profit_spread *= risk_widen
-        # base_bid_size /= risk_widen
-        # base_ask_size /= risk_widen
-
-        # Inventory skew (reduce size on the side that increases exposure)
         current_exposure_value = position * current_price
         exposure_ratio = current_exposure_value / max_position_value  # [-1..1]
         long_bias = 1 + max(0, exposure_ratio)
@@ -196,55 +181,34 @@ class OrderWebCounter:
         if long_bias > 1:
             ask_spread /= max(1, long_bias * self.bias_close_multiplier)
             bid_spread *= max(1, long_bias * self.bias_open_multiplier)
-        # size_bias = self.inventory_skew_strength
-        # bid_size_mult = max(0.1, 1.0 - long_bias * size_bias + short_bias * size_bias)
-        # ask_size_mult = max(0.1, 1.0 - short_bias * size_bias + long_bias * size_bias)
-
-        # # If already at exposure limit on a side, stop adding orders that increase exposure
-        # # disable_bids = long_bias >= 0.98
-        # # disable_asks = short_bias >= 0.98
-
-        # bid_size = max(self.min_size, base_bid_size * bid_size_mult)
-        # ask_size = max(self.min_size, base_ask_size * ask_size_mult)
         new_params = {
             'bid_spread': max(self.min_base_spread * self.base_fee, bid_spread),
             'ask_spread': max(self.min_base_spread * self.base_fee, ask_spread),
             'profit_spread': max(self.min_profit_spread * self.base_fee, profit_spread),
-            # 'bid_size': bid_size,
-            # 'ask_size': ask_size,
             'base_size': base_order_size,
             'web_depth': self.mm_web_depth,
-            'trend_strength': trend_strength,
+            'trend_strength': prediction.trend_strength_medium,
             'max_position': max_position_coin,
             'params_changed': True
         }
-        # # Debug exposure limits
-        # if disable_bids:
-        #     self.print(f"BIDS DISABLED: long_bias={long_bias:.3f}, position={position:.3f}, exposure_ratio={exposure_ratio:.3f}")
-        # if disable_asks:
-        #     self.print(f"ASKS DISABLED: short_bias={short_bias:.3f}, position={position:.3f}, exposure_ratio={exposure_ratio:.3f}")
         if self.trade_params:
             if not self.compare_params(self.trade_params, new_params):
-                # self.print(f"Parameters unchanged, skipping order creation. Change: {self._calculate_param_change(last_params, self.trade_params):.4f}")
                 return
         self.trade_params = new_params
     
-    def update_market_indicators(self, df: pd.DataFrame = None, candle_index: int = None, current_price: float = None, prediction: PredictionResult = None):
+    def update_market_indicators(self, df: dict[str, pd.DataFrame] = None, candle_index: int = None, current_price: float = None, prediction: PredictionResult = None):
         """Update market indicators for dynamic parameter calculation"""
-        lookback_size = self.prediction_module.lookback_size if self.prediction_module else 14400
+        lookback_size = self.prediction_module.lookback_size
         if candle_index < lookback_size:  # Need enough data for indicators
             return
         # self.print(self.unpack_prediction(prediction))
         # If DB-backed indicators are provided and flagged, skip recomputation
         if current_price is None:
-            current_price = df['close'].iloc[candle_index]
-        # Get ATR
-        self.current_atr = prediction.atr_long
+            current_price = df['short']['close'].iloc[candle_index]
         # Get Bollinger Bands
         self.bb_upper = prediction.bb_upper_long
         self.bb_lower = prediction.bb_lower_long
         self.bb_middle = (self.bb_upper + self.bb_lower) / 2
-        
         # Get current price
         
         # Calculate BB position (0 = at lower band, 1 = at upper band)
@@ -272,7 +236,7 @@ class OrderWebCounter:
     def compare_params(self, last_params: Dict[str, float], new_params: Dict[str, float]) -> bool:
         """Compare trading parameters"""
         params_change = self._calculate_param_change(last_params, new_params)
-        if params_change > self.params_treshold:
+        if params_change > 0:
             return True
         return False
     
@@ -371,8 +335,12 @@ class OrderWebCounter:
         takeprofit = prediction.atr_long * self.take_profit_multiplier / current_price
         return takeprofit
 
-    def create_trend_prevention_web(self, current_price: float, current_time: pd.Timestamp, 
-                                 prediction: PredictionResult, position: float = 0.0):
+    def create_trend_prevention_web(self, 
+                                    current_price: float, 
+                                    current_time: pd.Timestamp, 
+                                    prediction: PredictionResult, 
+                                    trend_strength: float, 
+                                    position: float = 0.0):
         params = self.trade_params
         asks = []
         bids = []
@@ -387,10 +355,10 @@ class OrderWebCounter:
         spread_treshold = current_price * self.base_fee
         total_size = close_web_size = params['max_position'] * self.trend_position_limit
         pos_treshold = total_size * self.max_pos_treshold
-        if prediction.trend_strength > 0:  # Strong uptrend
+        if trend_strength > 0:  # Strong uptrend
             # Create bid orders above resistance to ride the trend
             # Close any existing short position first
-            distance = prediction.resistance - current_price
+            distance = prediction.resistance_long - current_price
             start_price = current_price + distance * self.support_resistance_start
             finish_price = current_price + distance * self.support_resistance_end
             if position <= -self.min_size_treshold:
@@ -443,8 +411,8 @@ class OrderWebCounter:
                         if order:
                             asks.append(order)
             return bids, asks, True
-        elif prediction.trend_strength < 0:  # Strong downtrend
-            distance = current_price - prediction.support
+        elif trend_strength < 0:  # Strong downtrend
+            distance = current_price - prediction.support_long
             start_price = current_price - distance * self.support_resistance_start
             finish_price = current_price - distance * self.support_resistance_end
             if position >= self.min_size_treshold:
@@ -498,6 +466,20 @@ class OrderWebCounter:
             return bids, asks, True
         return bids, asks, True
 
+    def get_weighted_trend_strength(self, prediction: PredictionResult) -> float:
+        trend_strength = (prediction.trend_strength_short * timeframe_weights['short'] + 
+                          prediction.trend_strength_medium * timeframe_weights['medium'] + 
+                          prediction.trend_strength_long * timeframe_weights['long'] + 
+                          prediction.trend_strength_global * timeframe_weights['global'])
+        return trend_strength
+    
+    def get_weighted_volatility_score(self, prediction: PredictionResult) -> float:
+        volatility_score = (prediction.volatility_score_short * timeframe_weights['short'] + 
+                            prediction.volatility_score_medium * timeframe_weights['medium'] + 
+                            prediction.volatility_score_long * timeframe_weights['long'] + 
+                            prediction.volatility_score_global * timeframe_weights['global'])
+        return volatility_score
+
     def create_order_web(self, 
                          current_price: float, 
                          current_time: pd.Timestamp, 
@@ -510,29 +492,20 @@ class OrderWebCounter:
                          trend_regime: bool):
         """Create a new order web around the current price"""
         self.calculate_trading_parameters(current_price,
-                                        prediction.volatility_score,
-                                        prediction.trend_strength,
-                                        position,
-                                        balance)
+                                          prediction,
+                                          position,
+                                          balance)
         if last_executed_order != None:
             self.last_executed_client_id = int(last_executed_order.client_id)
-        if abs(prediction.trend_strength) >= self.trend_treshold:
-            if prediction.volatility_score >= self.vol_threshold:
-                if (prediction.resistance - prediction.support) / current_price > self.atr_treshold:
+        trend_strength = self.get_weighted_trend_strength(prediction)
+        volatility_score = self.get_weighted_volatility_score(prediction)
+        if abs(trend_strength) >= self.trend_treshold:
+            if volatility_score >= self.vol_threshold:
+                if (prediction.resistance_long - prediction.support_long) / current_price > self.atr_treshold:
                     if trend_regime:
                         return bid_orders, ask_orders, True
                     else:
-                        return self.create_trend_prevention_web(current_price, current_time, prediction, position)
-                # telegram_bot.send_message(f"Trend prevention web created for trend strength: {prediction.trend_strength} and volatility score: {prediction.volatility_score}", TG_Groups.MainGroup)
-                    # if prediction.trend_strength > 0 and position < self.min_size_treshold:
-                    #     return self.create_trend_prevention_web(current_price, current_time, prediction, position)
-                    # elif prediction.trend_strength < 0 and position > -self.min_size_treshold:
-                    #     return self.create_trend_prevention_web(current_price, current_time, prediction, position)
-                    # else:
-                    #     return bid_orders, ask_orders, True
-        # if abs(prediction.trend_strength) >= self.trend_prev_treshold or prediction.volatility_score >= self.vol_prev_threshold:
-        #     if trend_regime:
-        #         return bid_orders, ask_orders, True
+                        return self.create_trend_prevention_web(current_price, current_time, prediction, trend_strength, position)
         if not self.trade_params['params_changed']:
             if trend_regime:
                 return bid_orders, ask_orders, True
@@ -542,8 +515,6 @@ class OrderWebCounter:
         params = self.trade_params
         web_depth = self.trade_params['web_depth']
         gradient_step = max(self.min_size, 2 * params['base_size'] / params['web_depth'])
-        # similar_counts_treshold = self.similar_counts_treshold / min(1, abs(prediction.trend_strength))
-        # similar_counts_treshold /= min(1, abs(prediction.volatility_score))
         if last_executed_order != None:
             if abs(position) > self.min_size_treshold:
                 if last_executed_order.order_subtype.startswith('limit'):

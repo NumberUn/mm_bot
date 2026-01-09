@@ -18,27 +18,48 @@ timeframes = {
     720: '12H',
     1440: '1D'}
 
+data_timespan = {'1s': 5,
+                '1m': 7,
+                '3m': 14,
+                '5m': 14,
+                '15m': 21,
+                '30m': 21,
+                '1H': 30,
+                '2H': 30,
+                '4H': 45,
+                '8H': 45,
+                '12H': 60,
+                '1D': 150}
+
+# Timeframe weights which may vary depending on the strategy
 timeframe_weights = {
     'short': 0.2,
-    'medium': 0.26,
-    'long': 0.38,
-    'global': 0.16
+    'medium': 0.35,
+    'long': 0.3,
+    'global': 0.15
 }
 
-indicators_params = {
-    'short': 40,
-    'medium': 120,
-    'long': 480,
-    'macd_signal': 210
+# Indicators windows for predcalculations (stable over time)
+indicators_windows = {
+    'short': 60,
+    'medium': 48,
+    'long': 48,
+    'global': 30,
+    'macd_signal': 20
+}
+
+rsi_weights = {
+    'rsi_level': 0.33,
+    'rsi_momentum': 0.33,
+    'rsi_divergence': 0.33
 }
 
 indicator_weights = {
-    'multi_timeframe': 0.165,
-    'momentum': 0.165,
-    'moving_averages': 0.165,
-    'macd': 0.165,
-    'rsi': 0.165,
-    'global_trend': 0.165
+    'slope_trend': 0.2,
+    'momentum': 0.2,
+    'moving_averages': 0.2,
+    'macd': 0.2,
+    'rsi': 0.2
 }
 
 volatility_score_weights = {
@@ -46,26 +67,76 @@ volatility_score_weights = {
     'price_volatility': 0.5
 }
 
+macd_weights = {
+    'macd_cross': 0.33,
+    'hist_trend': 0.33,
+    'macd_momentum': 0.33
+}
+
+prediction_fields = [
+    'timestamp',
+    'current_price',
+    'volatility_score_long',
+    'volatility_score_short',
+    'volatility_score_medium',
+    'volatility_score_global',
+    'trend_strength_long',
+    'trend_strength_short',
+    'trend_strength_medium',
+    'trend_strength_global',
+    'atr_long',
+    'atr_short',
+    'atr_medium',
+    'atr_global',
+    'resistance_short',
+    'resistance_medium',
+    'resistance_long',
+    'resistance_global',
+    'support_short',
+    'support_medium',
+    'support_long',
+    'support_global',
+    'bb_upper_short',
+    'bb_upper_medium',
+    'bb_upper_long',
+    'bb_upper_global',
+    'bb_lower_short',
+    'bb_lower_medium',
+    'bb_lower_long',
+    'bb_lower_global']
+    
 @dataclass
 class PredictionResult:
-    volatility_score: float  # 0-1, higher = more volatile
-    trend_strength: float    # -1 to 1, negative = bearish, positive = bullish
     timestamp: Optional[pd.Timestamp] = None  # When this prediction was made
-    resistance: Optional[float] = None
-    support: Optional[float] = None
-    bb_upper: Optional[float] = None
-    bb_lower: Optional[float] = None
-    atr_upper: Optional[float] = None
-    atr_lower: Optional[float] = None
-    bb_upper_long: Optional[float] = None
-    bb_lower_long: Optional[float] = None
+    current_price: Optional[float] = None
+    volatility_score_long: Optional[float] = None  # 0-1, higher = more volatile
+    volatility_score_short: Optional[float] = None
+    volatility_score_medium: Optional[float] = None
+    volatility_score_global: Optional[float] = None
+    trend_strength_long: Optional[float] = None    # -1 to 1, negative = bearish, positive = bullish
+    trend_strength_short: Optional[float] = None
+    trend_strength_medium: Optional[float] = None
+    trend_strength_global: Optional[float] = None
     atr_long: Optional[float] = None
-    extreme_high: Optional[float] = None
-    extreme_low: Optional[float] = None
+    atr_short: Optional[float] = None
+    atr_medium: Optional[float] = None
+    atr_global: Optional[float] = None
+    resistance_short: Optional[float] = None
+    resistance_medium: Optional[float] = None
+    resistance_long: Optional[float] = None
+    resistance_global: Optional[float] = None
+    support_short: Optional[float] = None
+    support_medium: Optional[float] = None
+    support_long: Optional[float] = None
+    support_global: Optional[float] = None
+    bb_upper_short: Optional[float] = None
+    bb_upper_medium: Optional[float] = None
     bb_upper_long: Optional[float] = None
+    bb_upper_global: Optional[float] = None
+    bb_lower_short: Optional[float] = None
+    bb_lower_medium: Optional[float] = None
     bb_lower_long: Optional[float] = None
-    atr_long: Optional[float] = None
-    start_price: Optional[float] = None
+    bb_lower_global: Optional[float] = None
 
 class OrderStatus:
     NEW = 'New'
@@ -88,9 +159,8 @@ class Candle:
         self.high = data[2]
         self.low = data[3]
         self.close = data[4]
-        self.volume = data[5]
-        self.volume_coin = data[6]
-        self.volume_usd = data[7]
+        self.volume_coin = data[5]
+        self.volume_usd = data[6]
 
 @dataclass
 class Order:

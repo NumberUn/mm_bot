@@ -3,8 +3,7 @@ import pandas as pd
 import numpy as np
 from clients.okx import OKXClient
 from prediction_module import PredictionModule
-from c_prediction.native import NativePredictionModule
-from core.enums import OrderType, Candle, Order, OrderStatus, PredictionResult
+from core.enums import OrderType, Candle, Order, OrderStatus, PredictionResult, indicators_windows
 from order_web_counter import OrderWebCounter
 import traceback
 
@@ -22,14 +21,12 @@ import os
 from core.telegram import Telegram, TG_Groups
 from database import Database
 from market_extremes_calculator import MarketExtremesCalculator
+from core.timeframe_candles import build_timeframe_ohlcv_dataframes_from_short_timeframe
 from math import isfinite
 from prediction_cache import PredictionCacheDB, PredictionCacheManager
 from trade_simulator import MarketMakingSimulator
 import fcntl
-from trade_simulator import get_minimal_indicators_windows
 import subprocess
-
-
 
 
 config = configparser.ConfigParser()
@@ -43,16 +40,11 @@ class MMBot:
         self.bid_orders = []
         self.ask_orders = []
         self.client = OKXClient(config['OKX'], settings, self)
-        # self.native_prediction_module = NativePredictionModule(
-        #     candles=self.client.candles,
-        #     extremes_calculator=extremes_calc
-        # )
         self.min_size = self.client.get_min_size()
         self.running = True
         self.take_profit = float(settings['TAKE_PROFIT'])
         self.slippage_treshold = float(settings['SLIPPAGE_TRESHOLD'])
         self.take_profit_enabled = True if settings['TAKE_PROFIT_ENABLED'] == "1" else False
-        self.stop_loss, self.cut_profit = self.get_stoploss_and_takeprofit()
         self.cut_profit = self.cut_profit * float(settings['LEVERAGE'])
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
             # Order web counter (shared logic with simulator
@@ -487,7 +479,7 @@ class MMBot:
             gap_seconds = (candle_ts - last_ts).total_seconds()
             if gap_seconds > 1.0:
                 if self.ready:
-                    self.prediction_module.native_module.candles_df = self.update_historical_csv_from_api(self.prediction_module.native_module.candles_df)
+                    self.prediction_module.compute_data_df['short'] = self.update_historical_csv_from_api(self.prediction_module.compute_data_df['short'])
                 else:
                     self.historical_df = self.update_historical_csv_from_api(self.historical_df)
                 self.print(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
@@ -581,7 +573,6 @@ class MMBot:
                                             'high': c.high,
                                             'low': c.low,
                                             'close': c.close,
-                                            'volume': c.volume,
                                             'volume_coin': c.volume_coin,
                                             'volume_usd': c.volume_usd
                                         })
@@ -701,7 +692,6 @@ class MMBot:
                 float(row['high']),
                 float(row['low']),
                 float(row['close']),
-                float(row.get('volume', 0)),
                 float(row.get('volume_coin', 0)),
                 float(row.get('volume_usd', 0))
             ]))
@@ -764,13 +754,24 @@ class MMBot:
         update with missed candles up to current moment.
         """
         # Calculate indicators
-        extremes_calc = MarketExtremesCalculator(self.client)
+        extremes_calc = MarketExtremesCalculator()
+        short_timeframe_minutes = int(settings['SHORT_TIMEFRAME'])
+        candles_by_timeframe_group = build_timeframe_ohlcv_dataframes_from_short_timeframe(
+            short_timeframe_ohlcv=self.historical_df,
+            short_timeframe_minutes=short_timeframe_minutes,
+            timeframe_minutes_by_group_name={
+                'short': short_timeframe_minutes,
+                'medium': int(settings['MEDIUM_TIMEFRAME']),
+                'long': int(settings['LONG_TIMEFRAME']),
+                'global': int(settings['GLOBAL_TIMEFRAME']),
+            },
+        )
         self.prediction_module = PredictionModule(
-            candles=self.historical_df,
+            compute_data_df=candles_by_timeframe_group,
             extremes_calculator=extremes_calc
         )
         # Update with missed candles - fetch from the last candle timestamp to now
-        last_candle_ts = self.prediction_module.native_module.candles_df.index[-1]
+        last_candle_ts = self.prediction_module.compute_data_df['short'].index[-1]
         self.update_missing_indicators_incrementally(last_candle_ts)
         self.ready = True
 
@@ -802,14 +803,9 @@ class MMBot:
             client=self.client
         )
         try:
-            self._check_time_gaps_df(self.prediction_module.native_module.candles_df, label="candles_df")
+            self._check_time_gaps_df(self.prediction_module.compute_data_df['short'], label="candles_df_short")
         except Exception as e:
             self.print(f"Gaps check failed: {e}")
-
-    def check_order_web(self):
-        lookback = 3 * 120 * 40
-        for i in self.client.candles[-lookback:]:
-            self.count_order_web(i)
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -952,9 +948,7 @@ class MMBot:
 
     @try_exc_regular
     def get_stoploss_and_takeprofit(self):
-        etreme_high = self.prediction_module.extremes_calculator.extremes['extreme_high']
-        etreme_low = self.prediction_module.extremes_calculator.extremes['extreme_low']
-        max_volatility = (etreme_high - etreme_low) / etreme_low
+
         stoploss = max_volatility * self.stop_loss
         takeprofit = max_volatility * self.take_profit
         return stoploss, takeprofit
@@ -967,13 +961,13 @@ class MMBot:
         # Try to fetch prediction from cache by timestamp
         # time_start = time.time()
         # self.prediction = self.cache_manager.get_prediction_for_candle(candle)
-        df = self.prediction_module.native_module.candles_df
-        last_candle_ts = df.index[-1]
+        df = self.prediction_module.compute_data_df
+        last_candle_ts = df['short'].index[-1]
         i = -1
         while pd.isna(last_candle_ts):
             i -= 1
-            last_candle_ts = df.index[i]
-            df = df.iloc[:i]
+            last_candle_ts = df['short'].index[i]
+            df = df['short'].iloc[:i]
             # message = f"Last candle timestamp is NaT"
             # self.print(message + "\n" + df.tail(3).to_string())
             # loop = asyncio.get_event_loop()
@@ -986,34 +980,11 @@ class MMBot:
             self.print(f"Candle time gap: {gap} seconds")
             self.update_missing_indicators_incrementally(last_candle_ts)
         self.prediction = self.prediction_module.predict(candle)
-        self.prediction.trend_strength = round(self.prediction.trend_strength, 4) if self.prediction.trend_strength is not None else None
-        self.prediction.volatility_score = round(self.prediction.volatility_score, 4) if self.prediction.volatility_score is not None else None
-        self.prediction.resistance = round(self.prediction.resistance, 2) if self.prediction.resistance is not None else None
-        self.prediction.support = round(self.prediction.support, 2) if self.prediction.support is not None else None
-        self.prediction.bb_upper = round(self.prediction.bb_upper, 2) if self.prediction.bb_upper is not None else None
-        self.prediction.bb_lower = round(self.prediction.bb_lower, 2) if self.prediction.bb_lower is not None else None
-        self.prediction.atr_upper = round(self.prediction.atr_upper, 2) if self.prediction.atr_upper is not None else None
-        self.prediction.atr_lower = round(self.prediction.atr_lower, 2) if self.prediction.atr_lower is not None else None
-        self.prediction.bb_upper_long = round(self.prediction.bb_upper_long, 2) if self.prediction.bb_upper_long is not None else None  
-        self.prediction.bb_lower_long = round(self.prediction.bb_lower_long, 2) if self.prediction.bb_lower_long is not None else None
-        df = self.prediction_module.native_module.candles_df
 
-        # self.print(f"Old prediction time: {time.time() - time_start}")
-        # # try:
+        df = self.prediction_module.compute_data_df
+
         # self.print(f"{self.unpack_prediction(self.prediction)}\n")
-        # time_start = time.time()
-        # self.prediction_native = self.native_prediction_module.predict(candle)
-        # self.print(f"Native prediction time: {time.time() - time_start}")
-        # self.print(self.unpack_prediction(self.prediction_native))
-        # print()
-        # except Exception as e:
-        #     self.print(f"Native prediction failed: {e}")
-        #     self.prediction_native = None
-
-        # return
         # prediction = self.prediction_module.predict(candle)
-        # self.print(f"Prediction time: {time.time() - time_start}")
-        # return
 
         if df is None or df.empty:
             self.print(f"No dataframe")
@@ -1021,32 +992,10 @@ class MMBot:
         candle_index = len(df) - 1
         # time_start = time.time()
         self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
-        # self.print(f"Update market indicators time: {time.time() - time_start}")
-        # return
-        # prediction = self.client.last_prediction
-        # CLOSE POSITION ON WEAK TRENDS
-        # if self.close_on_weak_trend:
-        #     if prediction.trend_strength < self.order_web_counter.trend_treshold:
-        #         await self.close_position(reason='Weak trend')
-        #     elif prediction.trend_strength < -self.order_web_counter.trend_treshold:
-        #         await self.close_position(reason='Weak trend')
-        # Use current orderbook mid
-        # ob = self.client.get_orderbook() # TODO: get orderbook from prediction module
-        # if not new_candle:
-        #     return
         position = float(self.client.get_position())
-        # pos_difference = 1 (pos = 100 pos_simulator = 99) (pos = -100 pos_simulator = -101)
-        # pos_difference = -1 (pos = 100 pos_simulator = 101) (pos = -100 pos_simulator = -99)
-        # if pos > 0:
-        #     await self.check_for_takeprofit(ob['bids'][0][0], self.client.position['entry_price'], pos)
-        # elif pos < 0:
-        #     await self.check_for_takeprofit(ob['asks'][0][0], self.client.position['entry_price'], pos)
         balance_usd = self.client.get_balance()
-        # current_price = self.client.get_current_price()
-        # time_start = time.time()
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
-        # self.print(f"Clean balance: {clean_balance}")
         bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
             current_price=float(candle.close),
             current_time=pd.Timestamp.now(),
@@ -1351,17 +1300,35 @@ class MMBot:
     
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
-        # message += f"Regime: {prediction.regime}\n"
-        message += f"Volatility score: {prediction.volatility_score}\n"
-        message += f"Trend strength: {prediction.trend_strength}\n"
-        # message += f"Confidence: {prediction.confidence}\n"
-        # message += f"Recommended action: {prediction.recommended_action}\n"
-        message += f"Resistance: {prediction.resistance}\n"
-        message += f"Support: {prediction.support}\n"
-        message += f"BB upper: {prediction.bb_upper}\n"
-        message += f"BB lower: {prediction.bb_lower}\n"
-        message += f"ATR upper: {prediction.atr_upper}\n"
-        message += f"ATR lower: {prediction.atr_lower}\n\n"
+        message += f"Current price: {prediction.current_price}\n"
+        message += f"Volatility score long: {prediction.volatility_score_long}\n"
+        message += f"Volatility score short: {prediction.volatility_score_short}\n"
+        message += f"Volatility score medium: {prediction.volatility_score_medium}\n"
+        message += f"Volatility score global: {prediction.volatility_score_global}\n"
+        message += f"Trend strength long: {prediction.trend_strength_long}\n"
+        message += f"Trend strength short: {prediction.trend_strength_short}\n"
+        message += f"Trend strength medium: {prediction.trend_strength_medium}\n"
+        message += f"Trend strength global: {prediction.trend_strength_global}\n"
+        message += f"Resistance long: {prediction.resistance_long}\n"
+        message += f"Resistance short: {prediction.resistance_short}\n"
+        message += f"Resistance medium: {prediction.resistance_medium}\n"
+        message += f"Resistance global: {prediction.resistance_global}\n"
+        message += f"Support long: {prediction.support_long}\n"
+        message += f"Support short: {prediction.support_short}\n"
+        message += f"Support medium: {prediction.support_medium}\n"
+        message += f"Support global: {prediction.support_global}\n"
+        message += f"BB upper long: {prediction.bb_upper_long}\n"
+        message += f"BB upper short: {prediction.bb_upper_short}\n"
+        message += f"BB upper medium: {prediction.bb_upper_medium}\n"
+        message += f"BB upper global: {prediction.bb_upper_global}\n"
+        message += f"BB lower long: {prediction.bb_lower_long}\n"
+        message += f"BB lower short: {prediction.bb_lower_short}\n"
+        message += f"BB lower medium: {prediction.bb_lower_medium}\n"
+        message += f"BB lower global: {prediction.bb_lower_global}\n"
+        message += f"ATR long: {prediction.atr_long}\n"
+        message += f"ATR short: {prediction.atr_short}\n"
+        message += f"ATR medium: {prediction.atr_medium}\n"
+        message += f"ATR global: {prediction.atr_global}\n\n"
         return message
 
     @try_exc_regular
@@ -1434,7 +1401,7 @@ class MMBot:
         # Rebuild/expand web from shared logic using latest state
         if self.trend_regime:
             return
-        df = self.prediction_module.native_module.candles_df
+        df = self.prediction_module.compute_data_df['short']
         if df is not None and not df.empty:
             self.order_web_counter.update_market_indicators(df=df, candle_index=len(df) - 1, prediction=self.prediction)
         position_btc = float(self.client.get_position())
