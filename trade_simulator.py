@@ -1889,7 +1889,7 @@ def build_dataframe_from_csv_source(compute_source_name: str) -> dict[str, pd.Da
 
 if __name__ == "__main__":
     # Load historical data
-    compute_source_name = 'historical_3m_BTC_1200d.csv'
+    compute_source_name = 'historical_3m_BTC_4y.csv'
     source_name = 'historical_1s_BTC_1158d.csv'
 
     # compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
@@ -1933,7 +1933,7 @@ if __name__ == "__main__":
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
                                     start_balance=100000, 
-                                    lite_mode=True,
+                                    lite_mode=False,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,
                                     last_executed_order=None) #last_executed_order)

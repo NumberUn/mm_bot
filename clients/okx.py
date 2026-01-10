@@ -1218,6 +1218,7 @@ class OKXClient:
                 return candles
             success = True
         for candle in reversed(data['data']):
+            candle.pop(5)
             # self.print(datetime.datetime.fromtimestamp(float(candle[0]) / 1000, datetime.timezone.utc))
             candles.append(Candle(candle))
         return candles
@@ -1685,7 +1686,7 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=1200, start_date='2022-07-08 07:00:00')
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=400, start_date='2021-07-08 07:00:00')
     while True:
         time.sleep(1)
         # print(client.get_position())
