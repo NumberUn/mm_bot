@@ -369,10 +369,10 @@ class MarketMakingSimulator:
         }
 
     def get_stoploss_and_takeprofit(self, prediction: PredictionResult):
-        long_atr = (prediction.resistance_long - prediction.support_long) / prediction.current_price # TODO: apply this ATR
-        # long_atr = prediction.atr_long / current_price
-        stoploss = long_atr * float(self.settings['STOP_LOSS_MULTIPLIER'])
-        takeprofit = long_atr * float(self.settings['TAKE_PROFIT_MULTIPLIER'])
+        atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
+        # atr = prediction.atr_long / current_price
+        stoploss = atr * float(self.settings['STOP_LOSS_MULTIPLIER'])
+        takeprofit = atr * float(self.settings['TAKE_PROFIT_MULTIPLIER']) * float(self.settings['LEVERAGE'])
         return stoploss, takeprofit
 
     def print(self, *args, **kwargs):
@@ -417,20 +417,14 @@ class MarketMakingSimulator:
         """Check if order should execute and return execution price"""
         if order.is_algo_order and order.trigger_price:
             if order.order_side == OrderType.BID:
-                # Trigger buy: execute when price hits trigger_price from below (breakout above resistance)
                 if order.trigger_price and current_price >= order.trigger_price:
                     if order.order_subtype == "trigger_open":
-                        # self.print(f"Reversing position at {order.price}")
-                        # self.print(f"Top PNL erased: cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
                         self.position.close_price = 0
                         self.position.top_pnl = 0
                     return True, order.price
             elif order.order_side == OrderType.ASK:
-                # Trigger sell: execute when price hits trigger_price from above (breakdown below support)
                 if order.trigger_price and current_price <= order.trigger_price:
                     if order.order_subtype == "trigger_open":
-                        # self.print(f"Reversing position at {order.price}")
-                        # self.print(f"Top PNL erased cl.px:{round(self.position.close_price, 3)} t.pnl:{round(self.position.top_pnl, 2)}")
                         self.position.close_price = 0
                         self.position.top_pnl = 0
                     return True, order.price

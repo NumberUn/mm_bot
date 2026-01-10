@@ -6,7 +6,7 @@ from typing import List, Dict
 import configparser
 import sys
 from core.enums import PredictionResult, indicators_windows, Candle, macd_weights, rsi_weights
-from core.enums import timeframes, timeframe_weights, volatility_score_weights, indicator_weights
+from core.enums import volatility_score_weights, indicator_weights
 import datetime
 import inspect
 import math
@@ -42,7 +42,6 @@ class PredictionModule:
         self.volatility_thresholds = None  # Will be calculated from real data
         self.last_index = None
         self.indicator_weights = indicator_weights
-        self.timeframe_weights = timeframe_weights
         self.volatility_score_weights = volatility_score_weights
         self.updates_num = 0
         # Volume should usually act as *confirmation* (strength), not direction.

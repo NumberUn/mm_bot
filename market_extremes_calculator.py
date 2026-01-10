@@ -1,16 +1,13 @@
 import numpy as np
 import pandas as pd
-from typing import Dict, List
+from typing import Dict
 import configparser
 import sys
-from core.enums import Candle, timeframes
+from core.enums import timeframes
 import inspect
-import traceback
-import json
-import os
-from datetime import datetime, timedelta
+from datetime import datetime
 
-from core.enums import timeframe_weights, indicators_windows, data_timespan
+from core.enums import indicators_windows, data_timespan
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -37,7 +34,12 @@ class MarketExtremesCalculator:
         # Indicator parameters (same as prediction module)
         self.indicators_windows = indicators_windows.copy()
         # Timeframe weights (same as prediction module)
-        self.timeframe_weights = timeframe_weights
+        self.timeframe_weights = {
+            'short': float(settings['SHORT_TIMEFRAME_WEIGHT']),
+            'medium': float(settings['MEDIUM_TIMEFRAME_WEIGHT']),
+            'long': float(settings['LONG_TIMEFRAME_WEIGHT']),
+            'global': float(settings['GLOBAL_TIMEFRAME_WEIGHT'])
+        }
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -185,13 +187,10 @@ class MarketExtremesCalculator:
         for timeframe in ['short', 'medium', 'long', 'global']:
             _df = df[timeframe]
             if price_vs:
-                # Special case for price vs SMA
                 values = (_df['close'] - _df[column]) / _df[column]
                 extremes[timeframe] = self._get_percentiles(values.fillna(0))
             else:
                 extremes[timeframe] = self._get_percentiles(_df[column].fillna(0))
-        
-        # Calculate weighted extremes if we have all timeframes
         if all(k in extremes for k in ('short', 'medium', 'long', 'global')):
             if price_vs:
                 weighted_values = (

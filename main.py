@@ -42,10 +42,8 @@ class MMBot:
         self.client = OKXClient(config['OKX'], settings, self)
         self.min_size = self.client.get_min_size()
         self.running = True
-        self.take_profit = float(settings['TAKE_PROFIT'])
-        self.slippage_treshold = float(settings['SLIPPAGE_TRESHOLD'])
-        self.take_profit_enabled = True if settings['TAKE_PROFIT_ENABLED'] == "1" else False
-        self.cut_profit = self.cut_profit * float(settings['LEVERAGE'])
+        self.take_profit_multiplier = float(settings['TAKE_PROFIT_MULTIPLIER'])
+        self.stop_loss_multiplier = float(settings['STOP_LOSS_MULTIPLIER'])
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
             # Order web counter (shared logic with simulator
         self.last_sent_order = None
@@ -62,7 +60,6 @@ class MMBot:
             self.print(f"Order subtype: {self.last_executed_order.order_subtype}")
 
         self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
-        self.stop_loss_price = None
         self.sent_orders_exp_px = {}
         self.trend_regime = False
         self.prediction = None
@@ -853,114 +850,17 @@ class MMBot:
         return dataframe
             
     @try_exc_regular
-    def get_prediction(self, candle: Candle = None):
-        return self.prediction_module.predict(candle)
-
-    # =========================
-    # Cached predictions compare (last 1 day)
-    # =========================
-    def _cache_db_path(self) -> str:
-        tf = int(settings['BASE_TIMEFRAME'])
-        sec_mult = int(settings['SEC_CANDLE_MULTIPLIER'])
-        tf_label = '1s' if tf == 0 else (f"{tf}m" if tf < 60 else f"{tf//60}H")
-        name = f"pred_cache_{settings['COIN']}_{tf_label}"
-        if tf == 0:
-            name += f"_secx{sec_mult}"
-        return f"{name}.db"
-
-    def _precompute_predictions_cache(self):
-        pass
-
-    def _compare_cached_predictions_last_day(self, log_limit: int = 10):
-        df = getattr(self.prediction_module, 'candles_df', None)
-        if df is None or df.empty:
-            return
-        cache_path = self._cache_db_path()
-        if not os.path.exists(cache_path):
-            self.print(f"Prediction cache not found: {cache_path}")
-            return
-        cutoff = df.index[-1] - pd.Timedelta(days=1)
-        # Find first index within last day
-        try:
-            start_idx = df.index.searchsorted(cutoff)
-        except Exception:
-            start_idx = max(0, len(df) - 86400)  # fallback ~ last day for 1s tf
-        # Ensure enough history for indicators
-        start_idx = max(start_idx, self.prediction_module.lookback_size)
-        total = 0
-        matched = 0
-        missing = 0
-        mismatches = 0
-        logs = []
-        with sqlite3.connect(cache_path) as conn:
-            for i in range(start_idx, len(df)):
-                try:
-                    pred = self.prediction_module._predict_single_candle(i)
-                except Exception:
-                    continue
-                ts = df.index[i]
-                ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
-                row = None
-                try:
-                    cur = conn.execute(
-                        "SELECT volatility_score, trend_strength, resistance, support, bb_upper, bb_lower, atr_upper, atr_lower FROM predictions WHERE ts=?",
-                        (ts_ms,)
-                    )
-                    row = cur.fetchone()
-                except Exception:
-                    row = None
-                total += 1
-                if not row:
-                    missing += 1
-                    if len(logs) < log_limit:
-                        logs.append(f"{ts} missing in cache")
-                    continue
-                vol, trend, res, sup, bb_u, bb_l, atr_u, atr_l = row
-                diffs = []
-                def _d(name, a, b, tol):
-                    try:
-                        af = float(a) if a is not None else None
-                        bf = float(b) if b is not None else None
-                    except Exception:
-                        af, bf = a, b
-                    if af is None or bf is None:
-                        return
-                    if abs(af - bf) > tol:
-                        self.print(f"{name}:{af:.4f}!={bf:.4f}")
-                _d('vol', pred.volatility_score, vol, 0.0001)
-                _d('trend', pred.trend_strength, trend, 0.001)
-                _d('res', getattr(pred, 'resistance', None), res, 0.1)
-                _d('sup', getattr(pred, 'support', None), sup, 0.1)
-                _d('bbu', getattr(pred, 'bb_upper', None), bb_u, 0.1)
-                _d('bbl', getattr(pred, 'bb_lower', None), bb_l, 0.1)
-                _d('atru', getattr(pred, 'atr_upper', None), atr_u, 0.1)
-                _d('atrl', getattr(pred, 'atr_lower', None), atr_l, 0.1)
-                if diffs:
-                    mismatches += 1
-                    if len(logs) < log_limit:
-                        logs.append(f"{ts}: " + ", ".join(diffs))
-                else:
-                    self.print(f"{ts} matched")
-                    matched += 1
-        self.print(f"Cache compare (last 1d): total={total} matched={matched} mismatches={mismatches} missing={missing}")
-        for line in logs:
-            self.print(f"  {line}")
-
-    @try_exc_regular
-    def get_stoploss_and_takeprofit(self):
-
-        stoploss = max_volatility * self.stop_loss
-        takeprofit = max_volatility * self.take_profit
+    def get_stoploss_and_takeprofit(self, prediction: PredictionResult):
+        atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
+        # atr = prediction.atr_long / current_price
+        stoploss = atr * self.stop_loss_multiplier
+        takeprofit = atr * self.take_profit_multiplier * settings['LEVERAGE']
         return stoploss, takeprofit
 
     @try_exc_async
     async def count_order_web(self, candle: Candle):
         if not self.ready or getattr(self, 'simulator', None) is None:
             return
-        # Indicator-driven web (simulator strategy)
-        # Try to fetch prediction from cache by timestamp
-        # time_start = time.time()
-        # self.prediction = self.cache_manager.get_prediction_for_candle(candle)
         df = self.prediction_module.compute_data_df
         last_candle_ts = df['short'].index[-1]
         i = -1
@@ -1121,23 +1021,22 @@ class MMBot:
         self.batch_orders_response = {}
         self.client.position['top_pnl'] = 0
         self.client.position['entry_price'] = 0
-        self.stop_loss_price = None
         
     @try_exc_async
-    async def check_stop_loss(self, orderbook, position):
+    async def check_stop_loss(self, orderbook, position, stop_loss):
         entry_price = position['entry_price']
         size = position['amount']
         # top_pnl = position['top_pnl']
         if size > 0:
             price = orderbook['bids'][0][0]
             # pnl = (price - entry_price) * size
-            stop_loss_price = (1 - self.stop_loss) * entry_price
+            stop_loss_price = (1 - stop_loss) * entry_price
             if price <= stop_loss_price:
                 await self.close_position(orderbook, reason='Stop loss reached')
                 return True
         elif size < 0:
             price = orderbook['asks'][0][0]
-            stop_loss_price = (1 + self.stop_loss) * entry_price
+            stop_loss_price = (1 + stop_loss) * entry_price
             if price >= stop_loss_price:
                 await self.close_position(orderbook, reason='Stop loss reached')
                 return True
@@ -1147,7 +1046,6 @@ class MMBot:
     async def check_take_profit(self, orderbook, position):
         size = position['amount']
         # self.print(f"check_take_profit {size=} {position=}")
-        # self.print(f"{self.take_profit_order=}")
         price = (orderbook['bids'][0][0] + orderbook['asks'][0][0]) / 2
         if size < 0:
             take_profit_price = position['entry_price'] * (1 - self.take_profit)
@@ -1216,20 +1114,10 @@ class MMBot:
 
     @try_exc_async
     async def check_for_triggers(self, orderbook, position):
-        # self.print(f"check_for_triggers {orderbook=} {position=}")
-        # POSITION FORMAT FROM EXCHANGE CLIENT
-        # {'side': 'NONE',
-        # 'amount_usd': 0,
-        # 'amount': 0,
-        # 'entry_price': 0,
-        # 'pnl': 0,
-        # 'timestamp': 0,
-        # 'last_entry_price': 0,
-        # 'last_timestamp': 0,
-        # 'top_pnl': 0}
         pos = position.get('amount', 0)
         entry_price = position.get('entry_price', 0)
         if entry_price != 0:
+            stop_loss, take_profit = self.get_stoploss_and_takeprofit(self.prediction)
             px = orderbook['bids'][0][0]
             if not self.bid_orders and not self.ask_orders and pos == 0:
                 return
@@ -1237,21 +1125,19 @@ class MMBot:
                 pnl = (px - entry_price) * pos
             else:
                 pnl = (entry_price - px) * abs(pos)
-            if pnl / self.client.balance['total'] >= self.cut_profit:
+            if pnl / self.client.balance['total'] >= take_profit:
                 await self.close_position(orderbook, reason='Cut profit')
                 message = f"Cut profit reached: \n{pos=} \n{entry_price=} \n{pnl=} \n{px=}"
                 self.telegram.send_message(message, TG_Groups.MainGroup)
                 self.print(message)
                 return
-        await self.check_stop_loss(orderbook, position)
+            await self.check_stop_loss(orderbook, position, stop_loss)
         if not self.trend_regime:
             return
         price = orderbook['asks'][0][0]
         for o in self.bid_orders:
             if o.trigger_price != None:
                 if o.trigger_price <= price and not o.placed:
-                    # self.last_sent_order = o
-                    # if price * (1 - self.slippage_treshold) < o.trigger_price:
                     o.placed = True
                     self.queue.put_nowait(('create_order', 
                                         {'price': 0, 
@@ -1259,15 +1145,10 @@ class MMBot:
                                         'side': OrderType.BID, 
                                         'client_id': o.client_id,
                                         'reduceOnly': False}))
-                    # ord_id = await self.client.create_order(o.trigger_price, o.size, 'buy', 'market')
                     self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
                     self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
                                         'reason': 'Trigger price reached',
                                         'timestamp': time.time()}
-                    # else:
-                    #     message = f"Trigger price missed for {o.order_side} {o.trigger_price} {price=}"
-                    #     self.telegram.send_message(message, TG_Groups.Alerts)
-                    #     self.print(message)
                     self.bid_orders.remove(o)
                     if o.order_subtype.startswith('trigger'):
                         self.client.position['top_pnl'] = 0
@@ -1275,8 +1156,6 @@ class MMBot:
         for o in self.ask_orders:
             if o.trigger_price != None:
                 if o.trigger_price >= price and not o.placed:
-                    # if price * (1 + self.slippage_treshold) > o.trigger_price and not o.placed:
-                    # self.last_sent_order = o
                     o.placed = True
                     self.queue.put_nowait(('create_order', 
                                             {'price': 0, 
@@ -1289,14 +1168,9 @@ class MMBot:
                     self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
                                         'reason': 'Trigger price reached',
                                         'timestamp': time.time()}
-                    # else:
-                    #     message = f"Trigger price missed for {o.order_side} {o.trigger_price} {price=}"
-                    #     self.telegram.send_message(message, TG_Groups.Alerts)
-                    #     self.print(message)
                     self.ask_orders.remove(o)
                     if o.order_subtype.startswith('trigger'):
                         self.client.position['top_pnl'] = 0
-        # await self.check_take_profit(orderbook, position)
     
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"

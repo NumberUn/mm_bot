@@ -1,16 +1,11 @@
-from numpy import True_
 from prediction_module import PredictionModule, PredictionResult
 import inspect
 import datetime
 from typing import Dict
 import pandas as pd
-from dataclasses import dataclass
-from typing import Optional
-from core.enums import OrderType, Order, timeframe_weights
+from core.enums import OrderType, Order
 from random import randint
-# from core.telegram import Telegram, TG_Groups
 
-# telegram_bot = Telegram()
 
 class OrderWebCounter:
     
@@ -33,16 +28,20 @@ class OrderWebCounter:
         self.open_web_depth = int(settings['OPEN_ORDER_WEB'])
         self.trend_limit_web_depth = int(settings['TREND_ORDER_WEB_DEPTH'])
         self.mm_web_depth = int(settings['MM_WEB_DEPTH'])
-        self.mode = 'mm_mode'
         self.first_bid_price = 0
         self.first_ask_price = 0
             # Market state tracking
-        self.current_atr = 0.0
         self.bb_upper = 0.0
         self.bb_lower = 0.0
         self.bb_middle = 0.0
         self.bb_position = 0.0
         self.trade_params = {}
+        self.timeframe_weights = {
+            'short': float(settings['SHORT_TIMEFRAME_WEIGHT']),
+            'medium': float(settings['MEDIUM_TIMEFRAME_WEIGHT']),
+            'long': float(settings['LONG_TIMEFRAME_WEIGHT']),
+            'global': float(settings['GLOBAL_TIMEFRAME_WEIGHT'])
+        }
             # Indicator-driven mode configuration
         self.trend_spread_influence = float(settings['TREND_SPREAD_INFLUENCE'])
         self.bb_spread_influence = float(settings['BB_SPREAD_INFLUENCE'])
@@ -51,7 +50,6 @@ class OrderWebCounter:
         self.trend_treshold = float(settings['TREND_TRESHOLD'])
         self.support_resistance_end = float(settings['SUP_RES_END'])
         self.support_resistance_start = float(settings['SUP_RES_START'])
-        self.volatility_boost = float(settings['VOLATILITY_BOOST'])
         self.vol_threshold = float(settings['VOL_THRESHOLD'])
         self.atr_treshold = float(settings['ATR_TRESHOLD'])
         self.volatile_gradient_factor = float(settings['VOLATILE_GRADIENT_FACTOR'])
@@ -117,7 +115,7 @@ class OrderWebCounter:
         return message
 
     def get_client_id(self) -> int:
-        return randint(1, 999999999999999999999)
+        return randint(1, 9999999999999)
 
     def _get_current_params(self) -> Dict[str, float]:
         """Get current trading parameters"""
@@ -126,6 +124,7 @@ class OrderWebCounter:
     def calculate_trading_parameters(self, 
             current_price: float, 
             prediction: PredictionResult,
+            trend_strength: float,
             position: float,
             balance: float) -> Dict[str, float]:
         """Calculate dynamic trading parameters.
@@ -133,19 +132,18 @@ class OrderWebCounter:
         Otherwise, derive spreads and sizes directly from indicators with risk management.
         """
         
-        atr_relative = prediction.atr_medium / current_price
+        atr_relative = prediction.atr_short / current_price
 
         # Indicator-driven mode (no regimes)
-        vol_boost = self.volatility_boost * min(4, prediction.volatility_score_medium)
-        base_spread = atr_relative * self.base_multiplier * vol_boost
-        profit_spread = atr_relative * self.profit_multiplier * vol_boost
+        base_spread = atr_relative * self.base_multiplier
+        profit_spread = atr_relative * self.profit_multiplier
         bid_spread = base_spread
         ask_spread = base_spread
 
         # Trend influence: widen side against the trend, tighten with trend
         # trend_strength in [-1, 1]
-        abs_trend = min(1, abs(prediction.trend_strength_medium))
-        if prediction.trend_strength_medium >= 0:
+        abs_trend = min(1, abs(trend_strength))
+        if trend_strength >= 0:
             # Uptrend: bids tighter, asks wider
             bid_spread *= 1.0 - min(self.trend_influence_tight_treshold, abs_trend * self.trend_spread_influence)
             ask_spread *= 1.0 + min(self.trend_influence_wide_treshold, abs_trend * self.trend_spread_influence)
@@ -187,7 +185,7 @@ class OrderWebCounter:
             'profit_spread': max(self.min_profit_spread * self.base_fee, profit_spread),
             'base_size': base_order_size,
             'web_depth': self.mm_web_depth,
-            'trend_strength': prediction.trend_strength_medium,
+            'trend_strength': trend_strength,
             'max_position': max_position_coin,
             'params_changed': True
         }
@@ -206,32 +204,14 @@ class OrderWebCounter:
         if current_price is None:
             current_price = df['short']['close'].iloc[candle_index]
         # Get Bollinger Bands
-        self.bb_upper = prediction.bb_upper_long
-        self.bb_lower = prediction.bb_lower_long
+        self.bb_upper = prediction.resistance_medium
+        self.bb_lower = prediction.support_medium
         self.bb_middle = (self.bb_upper + self.bb_lower) / 2
         # Get current price
         
         # Calculate BB position (0 = at lower band, 1 = at upper band)
         if (self.bb_upper - self.bb_lower) > 0:
             self.bb_position = (current_price - self.bb_lower) / (self.bb_upper - self.bb_lower)
-        else:
-            self.print(f"WTF: BB upper: {self.bb_upper}, BB lower: {self.bb_lower}")
-        # self.print(f"BB position: {self.bb_position}")
-
-    def calculate_dynamic_web_depth(self, volatility_score: float, trend_strength: float) -> int:
-        """Calculate dynamic web depth based on market conditions"""
-        # return self.mm_web_depth
-        # Increase depth for high volatility (more orders to capture moves)
-        volatility_multiplier = 1.0 + min(1.0, volatility_score) * 0.5  # 1.0 to 1.5x
-        
-        # Increase depth for strong trends (longer moves expected)
-        trend_multiplier = 1.0 + min(1.0, abs(trend_strength)) * 0.3  # 1.0 to 1.3x
-        
-        # Calculate final depth
-        dynamic_depth = int(self.mm_web_depth * volatility_multiplier * trend_multiplier)
-        
-        # Clamp to min/max
-        return max(self.mm_web_depth, dynamic_depth)
     
     def compare_params(self, last_params: Dict[str, float], new_params: Dict[str, float]) -> bool:
         """Compare trading parameters"""
@@ -246,32 +226,6 @@ class OrderWebCounter:
             return 1.0
         return sum([abs(last_params[k] - new_params[k]) / abs(last_params[k]) for k in last_params if last_params[k] != 0])
 
-    def calculate_orderbook_depth_multiplier(self, current_price: float, orderbook_data: dict) -> float:
-        """Calculate spread multiplier based on orderbook depth"""
-        if not orderbook_data:
-            return 1.0  # Default multiplier if no orderbook data
-        
-        try:
-            # Calculate depth within 0.1% of mid price
-            price_range = current_price * 0.001
-            bid_depth = sum(size for price, size in orderbook_data.get('bids', []) 
-                           if price >= current_price - price_range)
-            ask_depth = sum(size for price, size in orderbook_data.get('asks', []) 
-                           if price <= current_price + price_range)
-            
-            total_depth = bid_depth + ask_depth
-            
-            # Normalize depth (assuming typical depth of ~1.0 BTC)
-            normalized_depth = min(2.0, max(0.1, total_depth))
-            
-            # Inverse relationship: deeper book = tighter spreads
-            depth_multiplier = 2.0 / normalized_depth
-            
-            return max(0.5, min(3.0, depth_multiplier))  # Clamp between 0.5x and 3.0x
-            
-        except (KeyError, TypeError, ZeroDivisionError):
-            return 1.0  # Default on any error
-
     def calculate_gradient_order_size(self, base_size, gradient_step, i, web_depth, gradient_factor) -> float:
         if gradient_factor == 2:
             order_size = 2 * base_size - ((web_depth - i-1) * gradient_step)
@@ -283,7 +237,7 @@ class OrderWebCounter:
         return order_size
 
     def create_trend_regime_order(self, type, order_size, i, total_size, web_top_px, spread_abs, current_time):
-        if order_size >= self.min_size:
+        if order_size >= self.min_size and total_size > 0:
             size = self.client.fit_size(order_size)
             if size >= total_size or i+1 == self.trend_limit_web_depth:
                 size = total_size
@@ -306,7 +260,7 @@ class OrderWebCounter:
         return None, total_size
 
     def create_open_order(self, type, order_size, i, total_size, open_price, spread_abs, current_time):
-        if order_size >= self.min_size:
+        if order_size >= self.min_size and total_size > 0:
             size = self.client.fit_size(order_size)
             if size >= total_size or i+1 == self.open_web_depth:
                 size = total_size
@@ -467,17 +421,17 @@ class OrderWebCounter:
         return bids, asks, True
 
     def get_weighted_trend_strength(self, prediction: PredictionResult) -> float:
-        trend_strength = (prediction.trend_strength_short * timeframe_weights['short'] + 
-                          prediction.trend_strength_medium * timeframe_weights['medium'] + 
-                          prediction.trend_strength_long * timeframe_weights['long'] + 
-                          prediction.trend_strength_global * timeframe_weights['global'])
+        trend_strength = (prediction.trend_strength_short * self.timeframe_weights['short'] + 
+                          prediction.trend_strength_medium * self.timeframe_weights['medium'] + 
+                          prediction.trend_strength_long * self.timeframe_weights['long'] + 
+                          prediction.trend_strength_global * self.timeframe_weights['global'])
         return trend_strength
     
     def get_weighted_volatility_score(self, prediction: PredictionResult) -> float:
-        volatility_score = (prediction.volatility_score_short * timeframe_weights['short'] + 
-                            prediction.volatility_score_medium * timeframe_weights['medium'] + 
-                            prediction.volatility_score_long * timeframe_weights['long'] + 
-                            prediction.volatility_score_global * timeframe_weights['global'])
+        volatility_score = (prediction.volatility_score_short * self.timeframe_weights['short'] + 
+                            prediction.volatility_score_medium * self.timeframe_weights['medium'] + 
+                            prediction.volatility_score_long * self.timeframe_weights['long'] + 
+                            prediction.volatility_score_global * self.timeframe_weights['global'])
         return volatility_score
 
     def create_order_web(self, 
@@ -491,14 +445,15 @@ class OrderWebCounter:
                          ask_orders: list[Order],
                          trend_regime: bool):
         """Create a new order web around the current price"""
+        trend_strength = self.get_weighted_trend_strength(prediction)
+        volatility_score = self.get_weighted_volatility_score(prediction)
         self.calculate_trading_parameters(current_price,
                                           prediction,
+                                          trend_strength,
                                           position,
                                           balance)
         if last_executed_order != None:
             self.last_executed_client_id = int(last_executed_order.client_id)
-        trend_strength = self.get_weighted_trend_strength(prediction)
-        volatility_score = self.get_weighted_volatility_score(prediction)
         if abs(trend_strength) >= self.trend_treshold:
             if volatility_score >= self.vol_threshold:
                 if (prediction.resistance_long - prediction.support_long) / current_price > self.atr_treshold:

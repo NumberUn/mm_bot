@@ -31,14 +31,6 @@ data_timespan = {'1s': 5,
                 '12H': 60,
                 '1D': 150}
 
-# Timeframe weights which may vary depending on the strategy
-timeframe_weights = {
-    'short': 0.2,
-    'medium': 0.35,
-    'long': 0.3,
-    'global': 0.15
-}
-
 # Indicators windows for predcalculations (stable over time)
 indicators_windows = {
     'short': 60,
