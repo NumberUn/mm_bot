@@ -286,7 +286,7 @@ class OrderWebCounter:
         return None, total_size
 
     def get_takeprofit(self, prediction: PredictionResult, current_price: float):
-        takeprofit = prediction.atr_long * self.take_profit_multiplier / current_price
+        takeprofit = prediction.atr_global * self.take_profit_multiplier / current_price
         return takeprofit
 
     def create_trend_prevention_web(self, 
@@ -323,7 +323,7 @@ class OrderWebCounter:
                     size=abs(position) + self.min_size,
                     timestamp=current_time,
                     trigger_price=current_price,
-                    order_subtype="trigger",
+                    order_subtype="trigger_close",
                     is_algo_order=True
                 )
                 bids.append(close_order)
@@ -377,7 +377,7 @@ class OrderWebCounter:
                     size=abs(position) + self.min_size,
                     timestamp=current_time,
                     trigger_price=current_price,
-                    order_subtype="trigger",
+                    order_subtype="trigger_close",
                     is_algo_order=True
                 )
                 asks.append(close_order)

@@ -73,14 +73,14 @@ class MMBot:
     def _historical_csv_path(self) -> str:
         """Get path to historical candles CSV file."""
         coin = settings['COIN']
-        timeframe = settings['BASE_TIMEFRAME']
+        timeframe = settings['SHORT_TIMEFRAME']
         if timeframe == '0':
             sec_mult = settings.get('SEC_CANDLE_MULTIPLIER', '1')
             return f"historical_candles_{coin}_{timeframe}s_secx{sec_mult}.csv"
         else:
             return f"historical_candles_{coin}_{timeframe}m.csv"
     
-    def load_and_check_historical_csv(self) -> pd.DataFrame:
+    def load_and_check_historical_csv(self) -> dict[str, pd.DataFrame]:
         """
         Step 1: Check if historical CSV exists and get first/last candle timestamps.
         Returns: (first_ts, last_ts, num_candles) or (None, None, 0) if file doesn't exist.
@@ -88,39 +88,18 @@ class MMBot:
         csv_path = self._historical_csv_path()
         if not os.path.exists(csv_path):
             self.print(f"Historical CSV not found: {csv_path}")
-            return pd.DataFrame()
+            raise FileNotFoundError(f"Historical CSV not found: {csv_path}")
         df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
-        df.index = pd.to_datetime(df.index, errors='coerce')
-        df = df[df.index.notna()]
-        if df.empty:
-            self.print(f"Historical CSV is empty: {csv_path}")
-            return pd.DataFrame()
-        df = df.sort_index()
-        # Remove duplicate timestamps (keep the last occurrence)
-        duplicates_before = len(df)
-        df = df[~df.index.duplicated(keep='last')]
-        duplicates_removed = duplicates_before - len(df)
-        if duplicates_removed > 0:
-            self.print(f"Removed {duplicates_removed} duplicate timestamps from CSV")
-        
-        first_ts = df.index[0]
-        last_ts = df.index[-1]
-        num_candles = len(df)
-        df = self._check_time_gaps_df(df, "CSV", df)
-        self.print(f"Historical CSV: {num_candles} candles from {first_ts} to {last_ts}")
-        self.print("Last 3 rows DataFrame (oldest first):")
-        self.print(df.tail(3).to_string())
-        self.print("=" * 80)
-        max_rows = 24 * 60 * 60 * 14  # 14 days of 1-second candles
-        if len(df) > max_rows:
-            # Keep only the most recent rows (last 14 days)
-            df = df.iloc[-max_rows:]
-            # Rewrite the file with only the recent data
-            # df.to_csv(csv_path, index=True)
-            with open(csv_path, 'w') as file:
-                file.write(df.to_csv(index=True))
-            self.print(f"Reset CSV file: kept only last {len(df)} rows (14 days)")
-        return df
+        historical_df = build_timeframe_ohlcv_dataframes_from_short_timeframe(
+            short_timeframe_ohlcv=df,
+            short_timeframe_minutes=int(settings['SHORT_TIMEFRAME']),
+            timeframe_minutes_by_group_name={
+                'short': int(settings['SHORT_TIMEFRAME']),
+                'medium': int(settings['MEDIUM_TIMEFRAME']),
+                'long': int(settings['LONG_TIMEFRAME']),
+                'global': int(settings['GLOBAL_TIMEFRAME']),
+            })
+        return historical_df
     
     def _convert_candle_timestamp(self, candle: Candle) -> pd.Timestamp:
         ts_raw = candle.timestamp
@@ -192,17 +171,15 @@ class MMBot:
         """
         
         csv_path = self._historical_csv_path()
-        two_weeks_seconds = 14 * 24 * 60 * 60  # 14 days in seconds
-        timeframe_seconds = int(settings['BASE_TIMEFRAME']) if int(settings['BASE_TIMEFRAME']) > 0 else 1
-        max_candles = two_weeks_seconds // timeframe_seconds
-        
+        max_candles = self.prediction_module.lookback_size
         
         # Determine how much to fetch
         now = pd.Timestamp.now(tz='UTC').tz_localize(None)
-        timeframe = int(settings['BASE_TIMEFRAME'])
-        
+        timeframe = int(settings['SHORT_TIMEFRAME'])
+        from core.enums import data_timespan
+        lookback_days = data_timespan['global'] + 1
         # Always work with 14-day window from NOW
-        two_weeks_ago = now - pd.Timedelta(days=14)
+        two_weeks_ago = now - pd.Timedelta(days=lookback_days)
         target_start_ms = int(two_weeks_ago.timestamp() * 1000)
         now_ms = int(now.timestamp() * 1000)
         
@@ -261,16 +238,16 @@ class MMBot:
         elif first_ts is None or last_ts is None or pd.isna(first_ts) or pd.isna(last_ts):
             # No valid data or all data was too old, fetch fresh
             if first_ts is None:
-                self.print(f"No existing data - fetching 14 days fresh")
+                self.print(f"No existing data - fetching {lookback_days} days fresh")
             else:
                 self.print(f"Existing data invalid - fetching 14 days fresh")
-            combined_df = self._fetch_candles_incremental(timeframe, 14, csv_path, max_candles,
+            combined_df = self._fetch_candles_incremental(timeframe, lookback_days, csv_path, max_candles,
                                                           start_ms=target_start_ms, end_ms=now_ms,
                                                           dataframe=dataframe)
         else:
             # No existing data - fetch full 14 days
-            self.print(f"Creating new CSV: fetching 14 days")
-            combined_df = self._fetch_candles_incremental(timeframe, 14, csv_path, max_candles,
+            self.print(f"Creating new CSV: fetching {lookback_days} days")
+            combined_df = self._fetch_candles_incremental(timeframe, lookback_days, csv_path, max_candles,
                                                           start_ms=target_start_ms, end_ms=now_ms,
                                                           dataframe=dataframe)
         
@@ -393,7 +370,7 @@ class MMBot:
             return []
         
         try:
-            timeframe = int(settings['BASE_TIMEFRAME'])
+            timeframe = int(settings['SHORT_TIMEFRAME'])
             if timeframe >= 60:
                 candle_type = str(int(timeframe / 60)) + 'H'
             elif timeframe == 0:
@@ -535,7 +512,7 @@ class MMBot:
                             continue
                         
                         # Calculate exact number of candles needed
-                        timeframe_seconds = int(settings['BASE_TIMEFRAME']) if int(settings['BASE_TIMEFRAME']) > 0 else 1
+                        timeframe_seconds = int(settings['SHORT_TIMEFRAME']) if int(settings['SHORT_TIMEFRAME']) > 0 else 1
                         expected_candles = int(gap_seconds / timeframe_seconds)
                         
                         self.print(f"Filling gap: {gap_start} -> {gap_end} ({gap_seconds:.0f}s, ~{expected_candles} candles)")
@@ -822,7 +799,7 @@ class MMBot:
                 return dataframe
         # Ensure sorted ascending
         idx = idx.sort_values()
-        timeframe = int(settings.get('BASE_TIMEFRAME', 0))
+        timeframe = int(settings.get('SHORT_TIMEFRAME', 0))
         expected = pd.Timedelta(seconds=1 if timeframe == 0 else timeframe * 60)
         diffs = idx.to_series().diff().dropna()
         gaps = diffs[diffs > expected]
@@ -841,7 +818,7 @@ class MMBot:
                 end_ts = int(end_ts.timestamp() * 1000)
                 self.print(f"Fetching middle gap: {start_ts} → {end_ts}")
                 csv_path = self._historical_csv_path()
-                max_candles = 14 * 24 * 60 * 60
+                max_candles = self.prediction_module.lookback_size
                 dataframe = self._fetch_candles_incremental(
                     1, 0.01, csv_path, max_candles,
                     start_ms=start_ts, end_ms=end_ts,
@@ -1127,7 +1104,7 @@ class MMBot:
                 pnl = (entry_price - px) * abs(pos)
             if pnl / self.client.balance['total'] >= take_profit:
                 await self.close_position(orderbook, reason='Cut profit')
-                message = f"Cut profit reached: \n{pos=} \n{entry_price=} \n{pnl=} \n{px=}"
+                message = f"Take profit reached: \n{pos=} \n{entry_price=} \n{pnl=} \n{px=}"
                 self.telegram.send_message(message, TG_Groups.MainGroup)
                 self.print(message)
                 return

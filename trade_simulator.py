@@ -287,7 +287,9 @@ class MarketMakingSimulator:
         self.stop_losses = {'i': 0, 'volume': 0, 'pnl': 0}
         self.take_profits = {'i': 0, 'volume': 0, 'pnl': 0}
         self.limit_orders = {'i': 0, 'volume': 0, 'pnl': 0}
-        self.trend_regime_orders = {'i': 0, 'volume': 0, 'pnl': 0}
+        self.trend_limit = {'i': 0, 'volume': 0, 'pnl': 0}
+        self.trend_trigger_close = {'i': 0, 'volume': 0, 'pnl': 0}
+        self.trend_trigger_open = {'i': 0, 'volume': 0, 'pnl': 0}
         self.slippage = float(self.settings['SLIPPAGE'])
         if start_position != 0.0:
             if start_position > 0:
@@ -545,17 +547,17 @@ class MarketMakingSimulator:
         current_pnl = self.position.get_pnl(current_price)
         stoploss, takeprofit = self.get_stoploss_and_takeprofit(prediction)
         if current_pnl / self.balance >= takeprofit:
-            self._close_position(self.position, current_price, current_time, "cut profit", candle_index, live_mode)
+            self._close_position(self.position, current_price, current_time, "take_profit", candle_index, live_mode)
         if self.position.is_long():
             stop_loss_price = (1 - stoploss) * avg_entry_price
             if current_price <= stop_loss_price:
                 # self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
-                self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index, live_mode)
+                self._close_position(self.position, stop_loss_price, current_time, "stop_loss", candle_index, live_mode)
         else:  # SHORT
             stop_loss_price = (1 + stoploss) * avg_entry_price
             if current_price >= stop_loss_price:
                 # self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
-                self._close_position(self.position, stop_loss_price, current_time, "stop loss", candle_index, live_mode)
+                self._close_position(self.position, stop_loss_price, current_time, "stop_loss", candle_index, live_mode)
             
     def execute_order(self, order: Order, 
                             execution_price: float, 
@@ -601,10 +603,18 @@ class MarketMakingSimulator:
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
                 # if self.position.realized_pnl < 0:
                 #     self.print(f"Limit order realized P&L is negative: {self.position.realized_pnl}")
-            elif order.order_subtype in ['trigger_limit', 'trigger', 'trigger_open']:
-                self.trend_regime_orders['i'] += 1
-                self.trend_regime_orders['volume'] += execution_price * closed_size
-                self.trend_regime_orders['pnl'] += realized_from_close_ex_fee
+            elif order.order_subtype == 'trigger_limit':
+                self.trend_limit['i'] += 1
+                self.trend_limit['volume'] += execution_price * closed_size
+                self.trend_limit['pnl'] += realized_from_close_ex_fee
+            elif order.order_subtype == 'trigger_close':
+                self.trend_trigger_close['i'] += 1
+                self.trend_trigger_close['volume'] += execution_price * closed_size
+                self.trend_trigger_close['pnl'] += realized_from_close_ex_fee
+            elif order.order_subtype == 'trigger_open':
+                self.trend_trigger_open['i'] += 1
+                self.trend_trigger_open['volume'] += execution_price * closed_size
+                self.trend_trigger_open['pnl'] += realized_from_close_ex_fee
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change
             pnl = int(self.position.get_pnl(current_price))
@@ -656,10 +666,18 @@ class MarketMakingSimulator:
                 self.limit_orders['i'] += 1
                 self.limit_orders['volume'] += execution_price * closed_size
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
-            elif order.order_subtype in ['trigger_limit', 'trigger', 'trigger_open']:
-                self.trend_regime_orders['i'] += 1
-                self.trend_regime_orders['volume'] += execution_price * closed_size
-                self.trend_regime_orders['pnl'] += realized_from_close_ex_fee
+            elif order.order_subtype == 'trigger_limit':
+                self.trend_limit['i'] += 1
+                self.trend_limit['volume'] += execution_price * closed_size
+                self.trend_limit['pnl'] += realized_from_close_ex_fee
+            elif order.order_subtype == 'trigger_close':
+                self.trend_trigger_close['i'] += 1
+                self.trend_trigger_close['volume'] += execution_price * closed_size
+                self.trend_trigger_close['pnl'] += realized_from_close_ex_fee
+            elif order.order_subtype == 'trigger_open':
+                self.trend_trigger_open['i'] += 1
+                self.trend_trigger_open['volume'] += execution_price * closed_size
+                self.trend_trigger_open['pnl'] += realized_from_close_ex_fee
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change (do not add to balance yet)
             pnl = int(self.position.get_pnl(current_price))
@@ -757,11 +775,11 @@ class MarketMakingSimulator:
         else:
             fees = trade_value * self.exchange_fee_taker
         self.fees += fees
-        if reason == "stop loss":
+        if reason == "stop_loss":
             self.stop_losses['volume'] += trade_value
             self.stop_losses['pnl'] += pnl
             self.stop_losses['i'] += 1
-        elif reason in ["take profit", "cut profit"]:
+        elif reason == "take_profit":
             self.take_profits['volume'] += trade_value
             self.take_profits['pnl'] += pnl
             self.take_profits['i'] += 1
@@ -984,7 +1002,9 @@ class MarketMakingSimulator:
         
         Stop Losses: {self.stop_losses['i']}  | Vol: {int(self.stop_losses['volume'])}  | PnL: {int(self.stop_losses['pnl'])}
         Take Profits: {self.take_profits['i']}  | Vol: {int(self.take_profits['volume'])}  | PnL: {int(self.take_profits['pnl'])}
-        Trend Regime Orders: {self.trend_regime_orders['i']}  | Vol: {int(self.trend_regime_orders['volume'])}  | PnL: {int(self.trend_regime_orders['pnl'])}
+        Trend Limit: {self.trend_limit['i']}  | Vol: {int(self.trend_limit['volume'])}  | PnL: {int(self.trend_limit['pnl'])}
+        Trend Trigger Close: {self.trend_trigger_close['i']}  | Vol: {int(self.trend_trigger_close['volume'])}  | PnL: {int(self.trend_trigger_close['pnl'])}
+        Trend Trigger Open: {self.trend_trigger_open['i']}  | Vol: {int(self.trend_trigger_open['volume'])}  | PnL: {int(self.trend_trigger_open['pnl'])}
         Limit Orders: {self.limit_orders['i']}  | Vol: {int(self.limit_orders['volume'])}  | PnL: {int(self.limit_orders['pnl'])}
         Fees Paid: {int(self.fees)}
         Total Vol, $: {int(self.volume)}
@@ -1028,6 +1048,101 @@ class MarketMakingSimulator:
         
         print(f"Performance chart saved to: {save_path}")
         print(summary_text)
+    
+    def plot_monthly_returns(self, save_path: str = "monthly_returns.png", historical_data: pd.DataFrame = None):
+        """Plot monthly returns as a separate chart"""
+        
+        if historical_data is None or len(self.equity_curve_indices) <= 1:
+            print("No historical data available for monthly returns chart")
+            return
+        
+        # Build a mapping of candle index -> timestamp and collect monthly data
+        monthly_data = {}
+        
+        for eq_idx, candle_idx in enumerate(self.equity_curve_indices):
+            if 0 <= candle_idx < len(historical_data):
+                ts = historical_data.index[candle_idx]
+                if hasattr(ts, 'year'):
+                    month_key = (ts.year, ts.month)
+                    balance = self.equity_curve[eq_idx]
+                    
+                    if month_key not in monthly_data:
+                        monthly_data[month_key] = {'first_balance': balance, 'last_balance': balance}
+                    else:
+                        monthly_data[month_key]['last_balance'] = balance
+        
+        if len(monthly_data) < 2:
+            print("Not enough monthly data to display")
+            return
+        
+        # Calculate % returns for each month
+        sorted_months = sorted(monthly_data.keys())
+        month_labels = []
+        monthly_returns = []
+        
+        prev_month_end_balance = self.start_balance
+        
+        for month_key in sorted_months:
+            data = monthly_data[month_key]
+            month_end_balance = data['last_balance']
+            
+            if prev_month_end_balance > 0:
+                pct_return = ((month_end_balance - prev_month_end_balance) / prev_month_end_balance) * 100
+            else:
+                pct_return = 0.0
+            
+            month_labels.append(f"{month_key[0]}-{month_key[1]:02d}")
+            monthly_returns.append(pct_return)
+            prev_month_end_balance = month_end_balance
+        
+        # Create figure - width based on number of months
+        num_months = len(month_labels)
+        fig_width = max(12, num_months * 0.5)
+        fig, ax = plt.subplots(figsize=(fig_width, 6))
+        
+        # Create bar chart with colors based on positive/negative returns
+        colors = ['#2ecc71' if r >= 0 else '#e74c3c' for r in monthly_returns]
+        bars = ax.bar(range(num_months), monthly_returns, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
+        
+        # Add value labels on bars
+        for bar, val in zip(bars, monthly_returns):
+            height = bar.get_height()
+            ax.annotate(f'{val:.1f}%',
+                       xy=(bar.get_x() + bar.get_width() / 2, height),
+                       xytext=(0, 3 if height >= 0 else -12),
+                       textcoords="offset points",
+                       ha='center', va='bottom' if height >= 0 else 'top',
+                       fontsize=9, fontweight='bold')
+        
+        ax.set_xticks(range(num_months))
+        ax.set_xticklabels(month_labels, rotation=45, ha='right', fontsize=10)
+        ax.axhline(y=0, color='black', linestyle='-', linewidth=1)
+        ax.set_title('Monthly Returns (% profit from 1st to 1st of each month)', fontsize=16, fontweight='bold', pad=20)
+        ax.set_ylabel('Return (%)', fontsize=12)
+        ax.set_xlabel('Month', fontsize=12)
+        ax.grid(True, alpha=0.3, axis='y')
+        
+        # Add summary stats box
+        avg_monthly = np.mean(monthly_returns)
+        positive_months = len([r for r in monthly_returns if r > 0])
+        total_return = ((self.balance - self.start_balance) / self.start_balance) * 100
+        max_gain = max(monthly_returns)
+        max_loss = min(monthly_returns)
+        
+        stats_text = (f'Avg Monthly Return: {avg_monthly:.2f}%\n'
+                     f'Positive Months: {positive_months}/{num_months} ({positive_months/num_months*100:.1f}%)\n'
+                     f'Best Month: {max_gain:.2f}%\n'
+                     f'Worst Month: {max_loss:.2f}%\n'
+                     f'Total Return: {total_return:.2f}%')
+        
+        ax.text(0.02, 0.98, stats_text, transform=ax.transAxes, verticalalignment='top', fontsize=11,
+               bbox=dict(boxstyle="round,pad=0.5", facecolor="white", alpha=0.9, edgecolor='gray'))
+        
+        plt.tight_layout()
+        plt.savefig(save_path, dpi=300, bbox_inches='tight')
+        plt.close()
+        
+        print(f"Monthly returns chart saved to: {save_path}")
 
     def check_asks(self, price, timestamp, candle_index, live_mode: bool = False):
         # price = float(price) if isinstance(price, str) else price
@@ -1838,7 +1953,9 @@ def run_simulation(simulator: MarketMakingSimulator,
                 print(f"Progress: {percent}%")
                 print(f"Stop Losses: {simulator.stop_losses['i']} Volume: ${simulator.stop_losses['volume']:,.2f} PnL: ${simulator.stop_losses['pnl']:,.2f}")
                 print(f"Take Profits: {simulator.take_profits['i']} Volume: ${simulator.take_profits['volume']:,.2f} PnL: ${simulator.take_profits['pnl']:,.2f}")
-                print(f"Trend Regime Orders: {simulator.trend_regime_orders['i']} Volume: ${simulator.trend_regime_orders['volume']:,.2f} PnL: ${simulator.trend_regime_orders['pnl']:,.2f}")
+                print(f"Trend Limit Orders: {simulator.trend_limit['i']} Volume: ${simulator.trend_limit['volume']:,.2f} PnL: ${simulator.trend_limit['pnl']:,.2f}")
+                print(f"Trend Trigger Close: {simulator.trend_trigger_close['i']} Volume: ${simulator.trend_trigger_close['volume']:,.2f} PnL: ${simulator.trend_trigger_close['pnl']:,.2f}")
+                print(f"Trend Trigger Open: {simulator.trend_trigger_open['i']} Volume: ${simulator.trend_trigger_open['volume']:,.2f} PnL: ${simulator.trend_trigger_open['pnl']:,.2f}")
                 print(f"Limit Orders: {simulator.limit_orders['i']} Volume: ${simulator.limit_orders['volume']:,.2f} PnL: ${simulator.limit_orders['pnl']:,.2f}")
                 print(f"Fees: ${simulator.fees:,.2f}")
             if i < lookback_size:
@@ -1867,8 +1984,13 @@ def run_simulation(simulator: MarketMakingSimulator,
     # Finalize with last close from historical data
     pnl = simulator.position.get_pnl(float(historical_data['close'].iloc[-1]))
     simulator.balance = simulator.balance + pnl
-    filepath = f"trading_performance_{int(time.time() * 1000)}.png"
+    timestamp_suffix = int(time.time() * 1000)
+    filepath = f"trading_performance_{timestamp_suffix}.png"
     simulator.plot_performance(filepath, historical_data=historical_data)
+    
+    # Plot monthly returns as separate chart
+    monthly_filepath = f"monthly_returns_{timestamp_suffix}.png"
+    simulator.plot_monthly_returns(monthly_filepath, historical_data=historical_data)
     
     # Display breakout statistics
     # simulator.print_breakout_statistics()
@@ -1890,7 +2012,7 @@ def build_dataframe_from_csv_source(compute_source_name: str) -> dict[str, pd.Da
 if __name__ == "__main__":
     # Load historical data
     compute_source_name = 'historical_3m_BTC_4y.csv'
-    source_name = 'historical_1s_BTC_1158d.csv'
+    source_name = 'tests.csv'
 
     # compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
     # source_name = 'historical_1s_BTC_binance_2022-2023.csv'

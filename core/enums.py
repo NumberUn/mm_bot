@@ -96,7 +96,16 @@ prediction_fields = [
     'bb_lower_medium',
     'bb_lower_long',
     'bb_lower_global']
-    
+
+order_types = {
+    'trigger_open': 'placed after price passing support/resistance to ride the trend wave',
+    'trigger_limit': 'limit orders to take profit from trend wave riding. Placed instantly on trend regime entering',
+    'trigger_close': 'taker order to close existing position if its not alligned with current trend',
+    'limit':  'base market making order',
+    'stop_loss': 'stop loss order to close position if price breaks below stop loss price',
+    'take_profit': 'take profit order to close position if unrealized PNL is greater than threshold',
+}
+
 @dataclass
 class PredictionResult:
     timestamp: Optional[pd.Timestamp] = None  # When this prediction was made

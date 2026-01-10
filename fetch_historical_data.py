@@ -52,12 +52,7 @@ class DataFetcher:
             
             # Convert to DataFrame
             data = []
-            last_candle = None
             for candle in candles:
-                if candle == last_candle:
-                    print(f"Skipping duplicate {timeframe_name} candle: {candle}")
-                    continue
-                last_candle = candle
                 data.append({
                     'timestamp': pd.to_datetime(int(candle.timestamp), unit='ms'),
                     'open': float(candle.open),
@@ -74,6 +69,12 @@ class DataFetcher:
             
             # Sort by timestamp (oldest first)
             df.sort_index(inplace=True)
+            
+            # Remove duplicate timestamps (keep last occurrence)
+            duplicates = df.index.duplicated(keep='last').sum()
+            if duplicates > 0:
+                print(f"Removing {duplicates} duplicate timestamps")
+                df = df[~df.index.duplicated(keep='last')]
             
             # Save to CSV
             filename = f'historical_{timeframe_name}_{symbol.replace("-", "_")}_{days}d.csv'

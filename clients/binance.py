@@ -346,7 +346,7 @@ if __name__ == "__main__":
         interval='1s',
         start_date='2021-12-08 07:53:41',  # Will use 1 year ago
         end_date='2022-12-08 07:52:33',  # Your specified end date
-        output_file='historical_1s_BTC_binance_2021-2022.csv',
+        output_file='historical_1s_BTC_2021-2022.csv',
         batch_size=1000  # Max for 1s interval on Binance
     )
     

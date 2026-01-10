@@ -60,11 +60,29 @@ class OKXClient:
         self.orders = self._get_all_orders()
         self.restart_ws = False
         self.order_loop = uvloop.new_event_loop()
-        self.timeframe = int(settings['SHORT_TIMEFRAME'])
+        self.timeframes = {
+            'second': 0,
+            'short': int(settings['SHORT_TIMEFRAME']),
+            'medium': int(settings['MEDIUM_TIMEFRAME']),
+            'long': int(settings['LONG_TIMEFRAME']),
+            'global': int(settings['GLOBAL_TIMEFRAME'])
+        }
         self.request_ids = dict()
-        self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0, 0]
-        self.last_candle_ts = int(time.time())
-        self.last_candle = self.local_candle.copy()
+        self.local_candles = {'second': [0, 0, 0, 0, 0, 0, 0, 0, 0],
+                              'short': [0, 0, 0, 0, 0, 0, 0, 0, 0],
+                              'medium': [0, 0, 0, 0, 0, 0, 0, 0, 0],
+                              'long': [0, 0, 0, 0, 0, 0, 0, 0, 0],
+                              'global': [0, 0, 0, 0, 0, 0, 0, 0, 0]}
+        self.last_candles_ts = {'second': int(time.time()),
+                                'short': int(time.time()),
+                                'medium': int(time.time()),
+                                'long': int(time.time()),
+                                'global': int(time.time())}
+        self.last_candles = {'second': self.local_candles['second'].copy(),
+                             'short': self.local_candles['short'].copy(),
+                             'medium': self.local_candles['medium'].copy(),
+                             'long': self.local_candles['long'].copy(),
+                             'global': self.local_candles['global'].copy()}
         # self.last_trade_ping = 0
         self.pings = []
         # self.last_trade_ping_np = 0
@@ -380,11 +398,10 @@ class OKXClient:
                     await loop.create_task(self._subscribe_candles(ws))
                     # self.candles = self._candles_request([], '1s', int((time.time() - 200) * 1000))
                 elif connection_type == 'public_trades':
-                    await loop.create_task(self._subscribe_public_trades(ws))
+                    # await loop.create_task(self._subscribe_public_trades(ws))
                     loop.create_task(self._update_new_candle(loop))
                 elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
-                    # await loop.create_task(self._subscribe_public_trades(ws))
                 else:
                     await loop.create_task(self._login(ws))
                     await asyncio.sleep(0.3)
@@ -420,8 +437,8 @@ class OKXClient:
                 await self._update_orderbook(obj)
             elif channel == 'positions':
                 await self._update_positions(obj)
-            elif channel == 'trades':
-                await self._update_public_trades(obj)
+            # elif channel == 'trades':
+            #     await self._update_public_trades(obj)
     
     @try_exc_async
     async def _update_new_candle(self, loop):
@@ -611,6 +628,10 @@ class OKXClient:
         # alert_message += f"\nAvg ping: {self.avg_ping}"
         return alert_message
 
+    @staticmethod
+    def get_timeframe_from_channel(channel):
+        channel.split('candle')[1]
+
     @try_exc_async
     async def _update_candles(self, obj, loop):
         # last_ts = self.candles[0].timestamp
@@ -618,6 +639,7 @@ class OKXClient:
             # self.print(f"No data in update_candles {obj=}")
             return
         for candle in obj['data']:
+            timeframe = obj['channel'].split('candle')[1]
             candle_obj = Candle(candle)
             self.candles.append(candle_obj)
             if int(candle[0]) - self.last_candle_update > 1000:
@@ -741,12 +763,12 @@ class OKXClient:
 
     @try_exc_async
     async def _subscribe_candles(self, ws):
-        timeframe = timeframes[self.timeframe]
-        msg = {"id": self.id_generator(),
-                "op": "subscribe",
-                "args": [{"channel": "candle" + timeframe,
-                        "instId": self.instrument['instrument_id']}]}
-        await ws.send_json(msg)
+        for minutes in self.timeframes.values():
+            msg = {"id": self.id_generator(),
+                    "op": "subscribe",
+                    "args": [{"channel": "candle" + str(timeframes[int(minutes)]),
+                            "instId": self.instrument['instrument_id']}]}
+            await ws.send_json(msg)
 
     @try_exc_async
     async def _subscribe_public_trades(self, ws):
@@ -1182,9 +1204,29 @@ class OKXClient:
             # after = min(after, now)
             candles = self._candles_request(candles, candle_type, after, symbol)
             self.print(f"Got candles: {after=}")
-        self.print(f"candles first: {candles[0].timestamp}")
-        self.print(f"candles last: {candles[-1].timestamp}")
-        return candles
+        
+        # Deduplicate candles by timestamp (overlapping fetches can cause duplicates)
+        seen_timestamps = {}
+        unique_candles = []
+        duplicates_removed = 0
+        for candle in candles:
+            ts = int(candle.timestamp)
+            if ts not in seen_timestamps:
+                seen_timestamps[ts] = True
+                unique_candles.append(candle)
+            else:
+                duplicates_removed += 1
+        
+        if duplicates_removed > 0:
+            self.print(f"Removed {duplicates_removed} duplicate candles")
+        
+        # Sort by timestamp ascending
+        unique_candles.sort(key=lambda c: int(c.timestamp))
+        
+        self.print(f"candles first: {unique_candles[0].timestamp}")
+        self.print(f"candles last: {unique_candles[-1].timestamp}")
+        self.print(f"total unique candles: {len(unique_candles)}")
+        return unique_candles
 
     @try_exc_regular
     def _candles_request(self, 
@@ -1686,7 +1728,7 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=400, start_date='2021-07-08 07:00:00')
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=40, start_date='2025-12-08 07:00:00')
     while True:
         time.sleep(1)
         # print(client.get_position())
