@@ -848,9 +848,9 @@ class MarketMakingSimulator:
     def plot_performance(self, save_path: str = "trading_performance.png", historical_data: pd.DataFrame = None):
         """Plot trading performance visualization"""
         
-        # Create figure with structured subplots (Equity | Drawdown/Returns | Summaries)
-        fig = plt.figure(figsize=(16, 12), constrained_layout=True)
-        gs = GridSpec(3, 2, figure=fig, height_ratios=[1.2, 1.0, 1.0])
+        # Create figure with structured subplots (Equity | Summaries)
+        fig = plt.figure(figsize=(16, 10), constrained_layout=True)
+        gs = GridSpec(2, 2, figure=fig, height_ratios=[1.2, 1.0])
         
         # X-axis as actual candle indices where balance changed
         x_indices = np.array(self.equity_curve_indices)
@@ -893,8 +893,8 @@ class MarketMakingSimulator:
         else:
             # If no historical data, keep original legend
             ax_equity.legend()
-        # 2. Drawdown (middle-left)
-        ax_draw = fig.add_subplot(gs[1, 0])
+        
+        # Calculate drawdown series for summary stats
         drawdown_series = []
         peak = self.start_balance
         for balance in self.equity_curve:
@@ -903,43 +903,11 @@ class MarketMakingSimulator:
             drawdown = (peak - balance) / peak * 100
             drawdown_series.append(drawdown)
         
-        ax_draw.fill_between(x_indices, drawdown_series, 0, alpha=0.3, color='red')
-        ax_draw.plot(x_indices, drawdown_series, 'r-', linewidth=1)
-        ax_draw.set_title('Drawdown (%)', fontsize=14, fontweight='bold')
-        ax_draw.set_ylabel('Drawdown (%)', fontsize=12)
-        ax_draw.set_xlabel('Candle Index', fontsize=12)
-        ax_draw.grid(True, alpha=0.3)
-        if len(x_indices) > 0:
-            ax_draw.set_xlim(x_indices[0], x_indices[-1])
-        # 3. Returns Distribution (middle-right)
-        ax_ret = fig.add_subplot(gs[1, 1])
+        # Calculate returns for summary stats
         returns = np.diff(self.equity_curve)
-        # Filter out zero returns with a small threshold to avoid floating point issues
-        threshold = 0.01  # Consider changes less than $0.01 as zero
-        non_zero_returns = returns[np.abs(returns) > threshold]
         
-        if len(non_zero_returns) > 0:
-            # Use fewer bins to better show the distribution
-            bins = min(30, len(non_zero_returns) // 10) if len(non_zero_returns) > 50 else 10
-            ax_ret.hist(non_zero_returns, bins=bins, alpha=0.7, color='blue', edgecolor='black')
-            ax_ret.axvline(x=0, color='red', linestyle='--', alpha=0.7)
-            ax_ret.set_title(f'Returns Distribution (>{threshold:.2f}$)', fontsize=14, fontweight='bold')
-            ax_ret.set_xlabel('Return ($)', fontsize=12)
-            ax_ret.set_ylabel('Frequency', fontsize=12)
-            ax_ret.grid(True, alpha=0.3)
-            
-            # Add some statistics on the plot
-            mean_return = np.mean(non_zero_returns)
-            std_return = np.std(non_zero_returns)
-            ax_ret.text(0.02, 0.98, f'Mean: ${mean_return:.2f}\nStd: ${std_return:.2f}\nCount: {len(non_zero_returns)}', 
-                    transform=ax_ret.transAxes, verticalalignment='top', fontsize=10,
-                    bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=0.8))
-        else:
-            ax_ret.text(0.5, 0.5, 'No significant returns to display', ha='center', va='center', transform=ax_ret.transAxes)
-            ax_ret.set_title('Returns Distribution (Non-Zero)', fontsize=14, fontweight='bold')
-        
-        # 4a. Performance Metrics (bottom-left)
-        ax_summary = fig.add_subplot(gs[2, 0])
+        # 2a. Performance Metrics (bottom-left)
+        ax_summary = fig.add_subplot(gs[1, 0])
         ax_summary.axis('off')
         
         # Calculate metrics
@@ -1014,8 +982,8 @@ class MarketMakingSimulator:
                         verticalalignment='top', fontfamily='monospace',
                         bbox=dict(boxstyle="round,pad=0.5", facecolor="lightgray", alpha=0.8))
 
-        # 4b. Settings (two columns) (bottom-right)
-        ax_stats = fig.add_subplot(gs[2, 1])
+        # 2b. Settings (two columns) (bottom-right)
+        ax_stats = fig.add_subplot(gs[1, 1])
         ax_stats.axis('off')
         # Prepare two columns of settings inside a single text box to avoid overlap
         settings_items = list(config['SETTINGS'].items())
@@ -1050,7 +1018,7 @@ class MarketMakingSimulator:
         print(summary_text)
     
     def plot_monthly_returns(self, save_path: str = "monthly_returns.png", historical_data: pd.DataFrame = None):
-        """Plot monthly returns as a separate chart"""
+        """Plot monthly returns with drawdown and returns distribution"""
         
         if historical_data is None or len(self.equity_curve_indices) <= 1:
             print("No historical data available for monthly returns chart")
@@ -1095,32 +1063,34 @@ class MarketMakingSimulator:
             monthly_returns.append(pct_return)
             prev_month_end_balance = month_end_balance
         
-        # Create figure - width based on number of months
+        # Create figure with GridSpec for layout: Monthly returns (top), Drawdown + Returns Distribution (bottom)
         num_months = len(month_labels)
-        fig_width = max(12, num_months * 0.5)
-        fig, ax = plt.subplots(figsize=(fig_width, 6))
+        fig_width = max(14, num_months * 0.5)
+        fig = plt.figure(figsize=(fig_width, 12), constrained_layout=True)
+        gs = GridSpec(2, 2, figure=fig, height_ratios=[1.0, 1.0])
         
-        # Create bar chart with colors based on positive/negative returns
+        # 1. Monthly Returns Bar Chart (top, full width)
+        ax_monthly = fig.add_subplot(gs[0, :])
         colors = ['#2ecc71' if r >= 0 else '#e74c3c' for r in monthly_returns]
-        bars = ax.bar(range(num_months), monthly_returns, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
+        bars = ax_monthly.bar(range(num_months), monthly_returns, color=colors, alpha=0.8, edgecolor='black', linewidth=0.5)
         
         # Add value labels on bars
         for bar, val in zip(bars, monthly_returns):
             height = bar.get_height()
-            ax.annotate(f'{val:.1f}%',
+            ax_monthly.annotate(f'{val:.1f}%',
                        xy=(bar.get_x() + bar.get_width() / 2, height),
                        xytext=(0, 3 if height >= 0 else -12),
                        textcoords="offset points",
                        ha='center', va='bottom' if height >= 0 else 'top',
                        fontsize=9, fontweight='bold')
         
-        ax.set_xticks(range(num_months))
-        ax.set_xticklabels(month_labels, rotation=45, ha='right', fontsize=10)
-        ax.axhline(y=0, color='black', linestyle='-', linewidth=1)
-        ax.set_title('Monthly Returns (% profit from 1st to 1st of each month)', fontsize=16, fontweight='bold', pad=20)
-        ax.set_ylabel('Return (%)', fontsize=12)
-        ax.set_xlabel('Month', fontsize=12)
-        ax.grid(True, alpha=0.3, axis='y')
+        ax_monthly.set_xticks(range(num_months))
+        ax_monthly.set_xticklabels(month_labels, rotation=45, ha='right', fontsize=10)
+        ax_monthly.axhline(y=0, color='black', linestyle='-', linewidth=1)
+        ax_monthly.set_title('Monthly Returns (% profit from 1st to 1st of each month)', fontsize=16, fontweight='bold', pad=20)
+        ax_monthly.set_ylabel('Return (%)', fontsize=12)
+        ax_monthly.set_xlabel('Month', fontsize=12)
+        ax_monthly.grid(True, alpha=0.3, axis='y')
         
         # Add summary stats box
         avg_monthly = np.mean(monthly_returns)
@@ -1135,10 +1105,56 @@ class MarketMakingSimulator:
                      f'Worst Month: {max_loss:.2f}%\n'
                      f'Total Return: {total_return:.2f}%')
         
-        ax.text(0.02, 0.98, stats_text, transform=ax.transAxes, verticalalignment='top', fontsize=11,
+        ax_monthly.text(0.02, 0.98, stats_text, transform=ax_monthly.transAxes, verticalalignment='top', fontsize=11,
                bbox=dict(boxstyle="round,pad=0.5", facecolor="white", alpha=0.9, edgecolor='gray'))
         
-        plt.tight_layout()
+        # 2. Drawdown Chart (bottom-left)
+        ax_draw = fig.add_subplot(gs[1, 0])
+        x_indices = np.array(self.equity_curve_indices)
+        drawdown_series = []
+        peak = self.start_balance
+        for balance in self.equity_curve:
+            if balance > peak:
+                peak = balance
+            drawdown = (peak - balance) / peak * 100
+            drawdown_series.append(drawdown)
+        
+        ax_draw.fill_between(x_indices, drawdown_series, 0, alpha=0.3, color='red')
+        ax_draw.plot(x_indices, drawdown_series, 'r-', linewidth=1)
+        ax_draw.set_title('Drawdown (%)', fontsize=14, fontweight='bold')
+        ax_draw.set_ylabel('Drawdown (%)', fontsize=12)
+        ax_draw.set_xlabel('Candle Index', fontsize=12)
+        ax_draw.grid(True, alpha=0.3)
+        if len(x_indices) > 0:
+            ax_draw.set_xlim(x_indices[0], x_indices[-1])
+        
+        # 3. Returns Distribution (bottom-right)
+        ax_ret = fig.add_subplot(gs[1, 1])
+        returns = np.diff(self.equity_curve)
+        # Filter out zero returns with a small threshold to avoid floating point issues
+        threshold = 0.01  # Consider changes less than $0.01 as zero
+        non_zero_returns = returns[np.abs(returns) > threshold]
+        
+        if len(non_zero_returns) > 0:
+            # Use fewer bins to better show the distribution
+            bins = min(30, len(non_zero_returns) // 10) if len(non_zero_returns) > 50 else 10
+            ax_ret.hist(non_zero_returns, bins=bins, alpha=0.7, color='blue', edgecolor='black')
+            ax_ret.axvline(x=0, color='red', linestyle='--', alpha=0.7)
+            ax_ret.set_title(f'Returns Distribution (>{threshold:.2f}$)', fontsize=14, fontweight='bold')
+            ax_ret.set_xlabel('Return ($)', fontsize=12)
+            ax_ret.set_ylabel('Frequency', fontsize=12)
+            ax_ret.grid(True, alpha=0.3)
+            
+            # Add some statistics on the plot
+            mean_return = np.mean(non_zero_returns)
+            std_return = np.std(non_zero_returns)
+            ax_ret.text(0.02, 0.98, f'Mean: ${mean_return:.2f}\nStd: ${std_return:.2f}\nCount: {len(non_zero_returns)}', 
+                    transform=ax_ret.transAxes, verticalalignment='top', fontsize=10,
+                    bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=0.8))
+        else:
+            ax_ret.text(0.5, 0.5, 'No significant returns to display', ha='center', va='center', transform=ax_ret.transAxes)
+            ax_ret.set_title('Returns Distribution (Non-Zero)', fontsize=14, fontweight='bold')
+        
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
         plt.close()
         
@@ -1858,7 +1874,8 @@ def simulate_market_making(historical_data: pd.DataFrame,
                           lite_mode: bool = True,
                           start_position: float = 0.0,
                           start_pos_price: float = 0.0,
-                          last_executed_order: Order = None) -> TradingResult:
+                          last_executed_order: Order = None,
+                          source_name: str = None) -> TradingResult:
     """Run the complete market making simulation"""
     # ensure minimal memory usage for simulation dataframe
     # Ensure datetime index
@@ -1925,7 +1942,8 @@ def simulate_market_making(historical_data: pd.DataFrame,
                         total_rows, 
                         lookback, 
                         cache_db_path, 
-                        cache_db)
+                        cache_db,
+                        source_name=source_name)
 
 def run_simulation(simulator: MarketMakingSimulator, 
                    historical_data: pd.DataFrame, 
@@ -1933,7 +1951,7 @@ def run_simulation(simulator: MarketMakingSimulator,
                    lookback_size: int,
                    cache_db_path: str,
                    cache_db: PredictionCacheDB,
-                #    use_optimized: bool = True  # NEW: Enable optimized version by default
+                   source_name: str = None,
                    ) -> None:
     """
     Run market making simulation
@@ -1984,12 +2002,23 @@ def run_simulation(simulator: MarketMakingSimulator,
     # Finalize with last close from historical data
     pnl = simulator.position.get_pnl(float(historical_data['close'].iloc[-1]))
     simulator.balance = simulator.balance + pnl
-    timestamp_suffix = int(time.time() * 1000)
-    filepath = f"trading_performance_{timestamp_suffix}.png"
+    
+    # Create folder structure: ./trading_performances/{source_name_without_historical}/
+    if source_name:
+        # Remove 'historical_' prefix and '.csv' suffix to get clean name
+        clean_name = source_name.replace('historical_', '').replace('.csv', '')
+    else:
+        clean_name = 'unknown_source'
+    
+    output_dir = os.path.join('trading_performances', clean_name)
+    os.makedirs(output_dir, exist_ok=True)
+    
+    # Use source name for PNG filenames
+    filepath = os.path.join(output_dir, f"{clean_name}_performance.png")
     simulator.plot_performance(filepath, historical_data=historical_data)
     
-    # Plot monthly returns as separate chart
-    monthly_filepath = f"monthly_returns_{timestamp_suffix}.png"
+    # Plot monthly returns as separate chart (now includes drawdown and returns distribution)
+    monthly_filepath = os.path.join(output_dir, f"{clean_name}_monthly.png")
     simulator.plot_monthly_returns(monthly_filepath, historical_data=historical_data)
     
     # Display breakout statistics
@@ -2012,7 +2041,8 @@ def build_dataframe_from_csv_source(compute_source_name: str) -> dict[str, pd.Da
 if __name__ == "__main__":
     # Load historical data
     compute_source_name = 'historical_3m_BTC_4y.csv'
-    source_name = 'tests.csv'
+    source_name = 'historical_1s_BTC_2021-2023.csv'
+    # source_name = 'historical_1s_BTC_2023-2026.csv'
 
     # compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
     # source_name = 'historical_1s_BTC_binance_2022-2023.csv'
@@ -2055,10 +2085,11 @@ if __name__ == "__main__":
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
                                     start_balance=100000, 
-                                    lite_mode=False,
+                                    lite_mode=True,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,
-                                    last_executed_order=None) #last_executed_order)
+                                    last_executed_order=None, #last_executed_order,
+                                    source_name=source_name)
 
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")

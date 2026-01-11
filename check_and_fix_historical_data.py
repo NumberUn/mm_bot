@@ -264,7 +264,7 @@ def main():
     base_dir = os.path.dirname(os.path.abspath(__file__))
     
     files = [
-        os.path.join(base_dir, 'historical_1s_BTC_40d.csv')
+        os.path.join(base_dir, 'historical_1s_BTC_4y.csv')
     ]
     
     for file_path in files:

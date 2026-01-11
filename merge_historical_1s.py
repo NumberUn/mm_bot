@@ -84,7 +84,8 @@ def merge_historical_csvs(
     files = [f for f in files if os.path.isfile(f)]
     if not files:
         raise FileNotFoundError(f"No files found matching {pattern}")
-
+    print(f"Found {len(files)} files to merge")
+    print(f"Files: {files}")
     # Process larger-span files first to keep the dominant order and minimize writes
     files.sort(key=lambda p: extract_days_from_filename(p), reverse=True)
 
