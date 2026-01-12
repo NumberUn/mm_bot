@@ -64,6 +64,7 @@ class OrderWebCounter:
         self.max_pos_treshold = float(settings['MAX_POS_TRESHOLD'])
         self.trend_position_limit = float(settings['TREND_POSITION_LIMIT'])
         self.take_profit_multiplier = float(settings['TAKE_PROFIT_MULTIPLIER'])
+        self.threshold_distance = settings['TRESHOLD_DISTANCE']
             # Order management
         self.min_size = min_size
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
@@ -310,9 +311,12 @@ class OrderWebCounter:
         total_size = close_web_size = params['max_position'] * self.trend_position_limit
         pos_treshold = total_size * self.max_pos_treshold
         if trend_strength > 0:  # Strong uptrend
-            # Create bid orders above resistance to ride the trend
-            # Close any existing short position first
-            distance = prediction.resistance_long - current_price
+            if self.threshold_distance == 'MEDIUM':
+                distance = prediction.resistance_medium - current_price
+            elif self.threshold_distance == 'LONG':
+                distance = prediction.resistance_long - current_price
+            elif self.threshold_distance == 'SHORT':
+                distance = prediction.resistance_short - current_price
             start_price = current_price + distance * self.support_resistance_start
             finish_price = current_price + distance * self.support_resistance_end
             if position <= -self.min_size_treshold:
@@ -334,7 +338,6 @@ class OrderWebCounter:
                     total_size -= position
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
-                    # self.print(f"Open order size/total size: {order_size}/{total_size}")
                     if order_size > 0:
                         order, total_size = self.create_open_order(OrderType.BID, 
                                                                     order_size, 
@@ -343,7 +346,6 @@ class OrderWebCounter:
                                                                     start_price, 
                                                                     spread_open, 
                                                                     current_time)
-                        # self.print(f"Bid open order: {order.price}, {order.size}")
                         if order:
                             bids.append(order)
                 takeprofit = self.get_takeprofit(prediction, current_price)
@@ -351,7 +353,6 @@ class OrderWebCounter:
                 spread_abs = (web_top_px - start_price) / self.trend_limit_web_depth * self.close_start_treshold
                 for i in range(self.trend_limit_web_depth):
                     order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.trend_limit_web_depth, self.volatile_gradient_factor)
-                    # self.print(f"Take profit order size/total size: {order_size}/{total_size}")
                     if order_size > 0:
                         order, close_web_size = self.create_trend_regime_order(OrderType.ASK, 
                                                                         order_size, 
@@ -360,13 +361,17 @@ class OrderWebCounter:
                                                                         web_top_px, 
                                                                         spread_abs, 
                                                                         current_time)
-                        # self.print(f"Ask take profit order: {order.price}, {order.size}")
 
                         if order:
                             asks.append(order)
             return bids, asks, True
         elif trend_strength < 0:  # Strong downtrend
-            distance = current_price - prediction.support_long
+            if self.threshold_distance == 'MEDIUM':
+                distance = current_price - prediction.support_medium
+            elif self.threshold_distance == 'LONG':
+                distance = current_price - prediction.support_long
+            elif self.threshold_distance == 'SHORT':
+                distance = current_price - prediction.support_short
             start_price = current_price - distance * self.support_resistance_start
             finish_price = current_price - distance * self.support_resistance_end
             if position >= self.min_size_treshold:
@@ -388,7 +393,6 @@ class OrderWebCounter:
                 spread_open = max((start_price - finish_price) / self.open_web_depth, spread_treshold)
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
-                    # self.print(f"Open order size/total size: {order_size}/{total_size}")
                     if order_size > 0:
                         order, total_size = self.create_open_order(OrderType.ASK, 
                                                                     order_size, 
@@ -397,7 +401,6 @@ class OrderWebCounter:
                                                                     start_price, 
                                                                     spread_open, 
                                                                     current_time)
-                        # self.print(f"Ask open order: {order.price}, {order.size}")
                         if order:
                             asks.append(order)
                 takeprofit = self.get_takeprofit(prediction, current_price)
@@ -405,7 +408,6 @@ class OrderWebCounter:
                 spread_abs = (start_price - web_top_px) / self.trend_limit_web_depth * self.close_start_treshold
                 for i in range(self.trend_limit_web_depth):
                     order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.trend_limit_web_depth, self.volatile_gradient_factor)
-                    # self.print(f"Take profit order size/total size: {order_size}/{total_size}")
                     if order_size > 0:
                         order, close_web_size = self.create_trend_regime_order(OrderType.BID, 
                                                                         order_size, 
@@ -415,7 +417,6 @@ class OrderWebCounter:
                                                                         spread_abs, 
                                                                         current_time)
                         if order:
-                            # self.print(f"Bid take profit order: {order.price}, {order.size}")
                             bids.append(order)
             return bids, asks, True
         return bids, asks, True

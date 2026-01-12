@@ -2012,13 +2012,13 @@ def run_simulation(simulator: MarketMakingSimulator,
     
     output_dir = os.path.join('trading_performances', clean_name)
     os.makedirs(output_dir, exist_ok=True)
-    
+    timestamp_now = int(time.time())
     # Use source name for PNG filenames
-    filepath = os.path.join(output_dir, f"{clean_name}_performance.png")
+    filepath = os.path.join(output_dir, f"{clean_name}_performance_{timestamp_now}.png")
     simulator.plot_performance(filepath, historical_data=historical_data)
     
     # Plot monthly returns as separate chart (now includes drawdown and returns distribution)
-    monthly_filepath = os.path.join(output_dir, f"{clean_name}_monthly.png")
+    monthly_filepath = os.path.join(output_dir, f"{clean_name}_monthly_{timestamp_now}.png")
     simulator.plot_monthly_returns(monthly_filepath, historical_data=historical_data)
     
     # Display breakout statistics
@@ -2042,7 +2042,7 @@ if __name__ == "__main__":
     # Load historical data
     compute_source_name = 'historical_3m_BTC_4y.csv'
     source_name = 'historical_1s_BTC_2021-2023.csv'
-    # source_name = 'historical_1s_BTC_2023-2026.csv'
+    source_name = 'historical_1s_BTC_2023-2026.csv'
 
     # compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
     # source_name = 'historical_1s_BTC_binance_2022-2023.csv'
