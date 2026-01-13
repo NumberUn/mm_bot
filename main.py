@@ -46,6 +46,7 @@ class MMBot:
         self.take_profit_multiplier = float(settings['TAKE_PROFIT_MULTIPLIER'])
         self.stop_loss_multiplier = float(settings['STOP_LOSS_MULTIPLIER'])
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
+        self.leverage = float(settings['LEVERAGE'])
             # Order web counter (shared logic with simulator
         self.last_sent_order = None
             # Last executed order for web anchoring
@@ -898,7 +899,7 @@ class MMBot:
         atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
         # atr = prediction.atr_long / current_price
         stoploss = atr * self.stop_loss_multiplier
-        takeprofit = atr * self.take_profit_multiplier * float(settings['LEVERAGE'])
+        takeprofit = atr * self.take_profit_multiplier * float(self.leverage)
         return stoploss, takeprofit
 
     @try_exc_async
