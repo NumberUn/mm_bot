@@ -928,7 +928,7 @@ class MMBot:
         # self.print(f"{self.unpack_prediction(self.prediction)}\n")
         # prediction = self.prediction_module.predict(candle)
 
-        if df is None or df.empty:
+        if df is None or df['short'].empty:
             self.print(f"No dataframe")
             return [], []
         candle_index = len(df) - 1
