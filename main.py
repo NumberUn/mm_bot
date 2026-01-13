@@ -489,7 +489,11 @@ class MMBot:
         last_ts = self._get_last_candle_timestamp(csv_path)
         if last_ts is not None and pd.notna(last_ts):
             gap_seconds = (candle_ts - last_ts).total_seconds()
-            if gap_seconds > 1.0:
+            short_minutes = int(settings['SHORT_TIMEFRAME'])
+            expected_step = 1.0 if short_minutes == 0 else float(short_minutes * 60)
+            # Only treat as a "gap" if we missed at least one whole candle interval.
+            # Normal next candle for 3m is exactly 180s and should be appended.
+            if gap_seconds > expected_step * 1.5:
                 if self.ready:
                     self.prediction_module.compute_data_df['short'] = self.update_historical_csv_from_api(self.prediction_module.compute_data_df['short'])
                 else:
