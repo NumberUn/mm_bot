@@ -83,6 +83,12 @@ class OKXClient:
                              'medium': self.local_candles['medium'].copy(),
                              'long': self.local_candles['long'].copy(),
                              'global': self.local_candles['global'].copy()}
+        # Backward-compatible aliases used by older 1s local-candle logic
+        # (`_check_for_new_candle_end` expects these names).
+        self.local_candle = self.local_candles['second']
+        self.last_candle = self.last_candles['second']
+        # last_candle_ts is in seconds (float), not ms
+        self.last_candle_ts = time.time()
         # self.last_trade_ping = 0
         self.pings = []
         # self.last_trade_ping_np = 0
@@ -680,8 +686,12 @@ class OKXClient:
             state['volume_usd'] += float(getattr(c, 'volume_usd', 0.0))
             state['count'] += 1
 
-        for candle in obj['data']:
-            timeframe_str = obj['channel'].split('candle')[1]  # e.g. '1s', '3m'
+        arg = obj.get('arg') or {}
+        channel = arg.get('channel', '')
+        if not channel.startswith('candle'):
+            return
+        for candle in obj.get('data', []):
+            timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
             candle_obj = Candle(candle)
             self.candles.append(candle_obj)
 
