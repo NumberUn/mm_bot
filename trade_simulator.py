@@ -1385,6 +1385,22 @@ class MarketMakingSimulator:
             self.bid_orders = []
             self.ask_orders = []
 
+    def simulate_single_candle(self, candle: Candle, prediction: PredictionResult = None):
+        """
+        Live-mode helper: simulate one incoming 1s candle.
+        Keeps an internal monotonically increasing index for equity curve / stats.
+        """
+        if not hasattr(self, "_live_candle_index"):
+            self._live_candle_index = 0
+        self.simulate_candle(
+            candle=candle,
+            prediction=prediction,
+            candle_index=int(self._live_candle_index),
+            live_mode=True,
+            df=None,
+        )
+        self._live_candle_index += 1
+
     def get_results(self) -> TradingResult:
         """Calculate and return final trading results"""
         
@@ -2042,7 +2058,7 @@ if __name__ == "__main__":
     # Load historical data
     compute_source_name = 'historical_3m_BTC_4y.csv'
     source_name = 'historical_1s_BTC_2021-2023.csv'
-    source_name = 'historical_1s_BTC_2023-2026.csv'
+    # source_name = 'historical_1s_BTC_2023-2026.csv'
 
     # compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
     # source_name = 'historical_1s_BTC_binance_2022-2023.csv'

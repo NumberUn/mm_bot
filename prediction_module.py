@@ -40,7 +40,9 @@ class PredictionModule:
         self.prediction_history = []
         self.evaluation_history = []  # Store evaluation results
         self.volatility_thresholds = None  # Will be calculated from real data
-        self.last_index = None
+        # Track last candle timestamp per frame (short/medium/long/global) for incremental updates.
+        # Using a single shared last_index breaks multi-timeframe streaming updates.
+        self.last_index_by_frame: dict[str, pd.Timestamp | None] = {}
         self.indicator_weights = indicator_weights
         self.volatility_score_weights = volatility_score_weights
         self.updates_num = 0
@@ -362,29 +364,45 @@ class PredictionModule:
             return self.compute_data_df[frame]
         
         new_row.set_index('timestamp', inplace=True)
+
+        # Expected interval is based on the frame's timeframe (in minutes). For seconds-frame, use 1s.
+        def _expected_interval_seconds(frame_name: str) -> int:
+            if frame_name == 'second':
+                return 1
+            key = f"{frame_name.upper()}_TIMEFRAME"
+            try:
+                minutes = int(settings[key])
+            except Exception:
+                minutes = int(settings['SHORT_TIMEFRAME'])
+            return int(minutes * 60)
+
+        expected_seconds = _expected_interval_seconds(frame)
+        last_index = self.last_index_by_frame.get(frame)
         
         if self.compute_data_df[frame].empty:
             self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
         else:
             new_index = new_row.index[0]
-            if new_index == self.last_index:
+            if last_index is not None and new_index == last_index:
                 # Update existing candle with same timestamp
-                self.compute_data_df[frame].loc[self.last_index, new_row.columns] = new_row.iloc[0]
+                self.compute_data_df[frame].loc[last_index, new_row.columns] = new_row.iloc[0]
             else:
-                if self.last_index == None:
-                    self.last_index = self.compute_data_df[frame].index[-1]
-                if (new_index - self.last_index).total_seconds() != 1:
+                if last_index is None:
+                    last_index = self.compute_data_df[frame].index[-1]
+                if (new_index - last_index).total_seconds() != expected_seconds:
                     self.print(
-                        f"WARNING: Received non-monotonic candle timestamp {new_index} (last index {self.last_index}). Skipping."
+                        f"WARNING: Received non-monotonic candle timestamp {new_index} "
+                        f"(last index {last_index}, expected step {expected_seconds}s) for frame='{frame}'. Skipping."
                     )
                     return self.compute_data_df[frame]
                 
                 # Append new candle
                 self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
-            self.last_index = new_index
+            last_index = new_index
         self.compute_data_df[frame] = self.compute_data_df[frame][~self.compute_data_df[frame].index.duplicated(keep='last')]
         self.compute_data_df[frame] = self.compute_data_df[frame].sort_index()
-        self.last_index = self.compute_data_df[frame].index[-1]
+        last_index = self.compute_data_df[frame].index[-1]
+        self.last_index_by_frame[frame] = last_index
         self._update_indicators_for_last_row(frame)
         return self.compute_data_df[frame]
     

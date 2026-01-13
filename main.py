@@ -27,6 +27,7 @@ from prediction_cache import PredictionCacheDB, PredictionCacheManager
 from trade_simulator import MarketMakingSimulator
 import fcntl
 import subprocess
+from core.enums import timeframes, data_timespan
 
 
 config = configparser.ConfigParser()
@@ -65,6 +66,8 @@ class MMBot:
         self.prediction = None
         self.prediction_native = None
         self.ready = False
+        self.historical_short_df: pd.DataFrame | None = None
+        self.historical_df: dict[str, pd.DataFrame] | None = None
 
     # =========================================================================
     # HISTORICAL CANDLES CSV MANAGEMENT (2-week rolling window)
@@ -80,26 +83,56 @@ class MMBot:
         else:
             return f"historical_candles_{coin}_{timeframe}m.csv"
     
-    def load_and_check_historical_csv(self) -> dict[str, pd.DataFrame]:
+    def _required_short_candles(self) -> int:
+        # Mirror PredictionModule lookback size requirement (short candles count)
+        return int(PredictionModule.get_lookback_size_candles()) + 1
+
+    def _required_short_days(self) -> float:
+        short_minutes = int(settings['SHORT_TIMEFRAME'])
+        required = self._required_short_candles()
+        return (required * short_minutes) / 1440.0
+
+    def _prepare_short_df(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Ensure short timeframe dataframe is clean and compatible with downstream aggregation."""
+        df = df[df.index.notna()].sort_index()
+        # Ensure required columns exist
+        for col in ['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']:
+            if col not in df.columns:
+                self.print(f"Column {col} not found in dataframe")
+                raise ValueError(f"Column {col} not found in dataframe")
+        # `core.timeframe_candles` expects a `volume` column; we use coin volume as base volume.
+        df = df[['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']].copy()
+        df['volume'] = df['volume_coin']
+        return df
+
+    def load_and_check_historical_csv(self) -> pd.DataFrame:
         """
         Step 1: Check if historical CSV exists and get first/last candle timestamps.
         Returns: (first_ts, last_ts, num_candles) or (None, None, 0) if file doesn't exist.
         """
         csv_path = self._historical_csv_path()
-        if not os.path.exists(csv_path):
-            self.print(f"Historical CSV not found: {csv_path}")
-            raise FileNotFoundError(f"Historical CSV not found: {csv_path}")
-        df = pd.read_csv(csv_path, index_col=0, on_bad_lines='skip')
-        historical_df = build_timeframe_ohlcv_dataframes_from_short_timeframe(
-            short_timeframe_ohlcv=df,
-            short_timeframe_minutes=int(settings['SHORT_TIMEFRAME']),
-            timeframe_minutes_by_group_name={
-                'short': int(settings['SHORT_TIMEFRAME']),
-                'medium': int(settings['MEDIUM_TIMEFRAME']),
-                'long': int(settings['LONG_TIMEFRAME']),
-                'global': int(settings['GLOBAL_TIMEFRAME']),
-            })
-        return historical_df
+        if not os.path.exists(csv_path) or os.path.getsize(csv_path) == 0:
+            # No bootstrap from empty DF: fetch enough short candles immediately, then build DF from them.
+            self.print(f"Historical CSV missing/empty: {csv_path}. Bootstrapping from API...")
+            required_days = float(self._required_short_days()) + 2.0
+            timeframe = int(settings['SHORT_TIMEFRAME'])
+            max_candles = self._required_short_candles() + 500
+            df = self._fetch_candles_incremental(
+                timeframe=timeframe,
+                days=required_days,
+                csv_path=csv_path,
+                max_candles=max_candles,
+                dataframe=None,
+            )
+            if df is None or len(df) == 0:
+                raise ValueError(f"Failed to bootstrap historical data from API for {csv_path}")
+            return self._prepare_short_df(df)
+
+        df = pd.read_csv(csv_path, index_col=0, parse_dates=True, on_bad_lines='skip')
+        # Ensure index is datetime-like (required by downstream aggregation)
+        if not isinstance(df.index, pd.DatetimeIndex):
+            df.index = pd.to_datetime(df.index, errors='coerce')
+        return self._prepare_short_df(df)
     
     def _convert_candle_timestamp(self, candle: Candle) -> pd.Timestamp:
         ts_raw = candle.timestamp
@@ -127,7 +160,6 @@ class MMBot:
                 'high': float(c.high),
                 'low': float(c.low),
                 'close': float(c.close),
-                'volume': float(c.volume),
                 'volume_coin': float(c.volume_coin),
                 'volume_usd': float(c.volume_usd),
             })
@@ -171,13 +203,14 @@ class MMBot:
         """
         
         csv_path = self._historical_csv_path()
-        max_candles = self.prediction_module.lookback_size
+        max_candles = self._required_short_candles() + 500
         
         # Determine how much to fetch
         now = pd.Timestamp.now(tz='UTC').tz_localize(None)
         timeframe = int(settings['SHORT_TIMEFRAME'])
-        from core.enums import data_timespan
-        lookback_days = data_timespan['global'] + 1
+        global_tf = int(settings['GLOBAL_TIMEFRAME'])
+        global_sig = timeframes[global_tf]
+        lookback_days = max(float(data_timespan[global_sig]) + 1.0, float(self._required_short_days()) + 1.0)
         # Always work with 14-day window from NOW
         two_weeks_ago = now - pd.Timedelta(days=lookback_days)
         target_start_ms = int(two_weeks_ago.timestamp() * 1000)
@@ -291,6 +324,7 @@ class MMBot:
         
         pause = 2 / 20
         step_in_ms = 300000
+        candle_type = timeframes[timeframe]
         # Collect all candles in memory first
         all_candles = []
         batch_count = 0
@@ -303,7 +337,7 @@ class MMBot:
             batch_candles = []
             while not batch_candles:
                 try:
-                    batch_candles = self.client._candles_request([], '1s', after)
+                    batch_candles = self.client._candles_request([], candle_type, after)
                 except Exception as e:
                     time.sleep(pause)
                     continue
@@ -341,7 +375,6 @@ class MMBot:
                 'high': [float(c.high) for c in all_candles],
                 'low': [float(c.low) for c in all_candles],
                 'close': [float(c.close) for c in all_candles],
-                'volume': [float(c.volume) for c in all_candles],
                 'volume_coin': [float(c.volume_coin) for c in all_candles],
                 'volume_usd': [float(c.volume_usd) for c in all_candles]
             })
@@ -384,7 +417,8 @@ class MMBot:
             
             # Calculate how many candles we need
             gap_seconds = (gap_end - gap_start).total_seconds()
-            timeframe_seconds = timeframe if timeframe > 0 else 1
+            # timeframe is in minutes (or 0 for 1s mode)
+            timeframe_seconds = (timeframe * 60) if timeframe > 0 else 1
             expected_candles = int(gap_seconds / timeframe_seconds)
             
             if expected_candles > 1000:
@@ -467,7 +501,6 @@ class MMBot:
                 'high': [float(candle.high)],
                 'low': [float(candle.low)],
                 'close': [float(candle.close)],
-                'volume': [float(candle.volume)],
                 'volume_coin': [float(candle.volume_coin)],
                 'volume_usd': [float(candle.volume_usd)]
             }, index=[candle_ts])
@@ -577,7 +610,6 @@ class MMBot:
                                             'high': c.high,
                                             'low': c.low,
                                             'close': c.close,
-                                            'volume': c.volume,
                                             'volume_coin': c.volume_coin,
                                             'volume_usd': c.volume_usd
                                         })
@@ -680,14 +712,34 @@ class MMBot:
         self.print("=== Initializing Historical Data ===")
         
         # Step 1: Check existing CSV
-        self.historical_df = self.load_and_check_historical_csv()
+        short_df = self.load_and_check_historical_csv()
         
         # Step 2: Update from API
-        self.historical_df = self.update_historical_csv_from_api(self.historical_df)
+        short_df = self.update_historical_csv_from_api(short_df)
+        short_df = self._prepare_short_df(short_df)
+        # Ensure we have enough candles for PredictionModule lookback
+        required = self._required_short_candles()
+        if len(short_df) < required:
+            self.print(f"WARNING: short history still too small ({len(short_df)}<{required}). Fetching fresh window...")
+            days = float(self._required_short_days()) + 2.0
+            csv_path = self._historical_csv_path()
+            short_df = self._fetch_candles_incremental(int(settings['SHORT_TIMEFRAME']), days, csv_path, max(required + 500, 10_000), dataframe=short_df)
+            short_df = self._prepare_short_df(short_df)
+        self.historical_short_df = short_df
+        self.historical_df = build_timeframe_ohlcv_dataframes_from_short_timeframe(
+            short_timeframe_ohlcv=short_df,
+            short_timeframe_minutes=int(settings['SHORT_TIMEFRAME']),
+            timeframe_minutes_by_group_name={
+                'short': int(settings['SHORT_TIMEFRAME']),
+                'medium': int(settings['MEDIUM_TIMEFRAME']),
+                'long': int(settings['LONG_TIMEFRAME']),
+                'global': int(settings['GLOBAL_TIMEFRAME']),
+            },
+        )
         
-        if self.historical_df is None or self.historical_df.empty:
+        if self.historical_df is None or len(self.historical_df.get('short', [])) == 0:
             self.print("ERROR: Failed to load/create historical data!")
-            return pd.DataFrame()
+            raise ValueError("Failed to load/create historical data!")
         
         return self.historical_df
     
@@ -699,6 +751,8 @@ class MMBot:
             key=lambda c: int(c.timestamp) if float(c.timestamp) > 1e12 else int(float(c.timestamp) * 1000)
         )
         
+        short_minutes = int(settings['SHORT_TIMEFRAME'])
+        expected_gap_seconds = 1 if short_minutes == 0 else short_minutes * 60
         processed_count = 0
         for candle in sorted_candles:
             candle_ts = self._convert_candle_timestamp(candle)
@@ -709,8 +763,8 @@ class MMBot:
                 self.client.candles.remove(candle)
                 continue
             
-            # Now process the current candle (should be exactly 1 second after last_candle_ts)
-            if diff == 1:
+            # Now process the current candle (should be exactly one SHORT_TIMEFRAME step after last_candle_ts)
+            if diff == expected_gap_seconds:
                 self.prediction_module.predict(candle)
                 self.client.candles.remove(candle)
                 last_candle_ts = candle_ts
@@ -731,7 +785,7 @@ class MMBot:
         extremes_calc = MarketExtremesCalculator()
         short_timeframe_minutes = int(settings['SHORT_TIMEFRAME'])
         candles_by_timeframe_group = build_timeframe_ohlcv_dataframes_from_short_timeframe(
-            short_timeframe_ohlcv=self.historical_df,
+            short_timeframe_ohlcv=self.historical_short_df,
             short_timeframe_minutes=short_timeframe_minutes,
             timeframe_minutes_by_group_name={
                 'short': short_timeframe_minutes,
@@ -852,9 +906,11 @@ class MMBot:
             # loop.create_task(self.telegram.async_send_message('Bot is down. Please check the logs.', TG_Groups.Alerts))
             # self.cleanup(exit_reason="Last candle timestamp is NaT")
             # quit()
+        short_minutes = int(settings['SHORT_TIMEFRAME'])
+        expected_gap_seconds = 1 if short_minutes == 0 else short_minutes * 60
         gap = (int(candle.timestamp) - int(last_candle_ts.timestamp() * 1000)) // 1000
-        if gap > 1:
-            self.print(f"Candle time gap: {gap} seconds")
+        if gap > expected_gap_seconds:
+            self.print(f"Candle time gap: {gap} seconds (expected {expected_gap_seconds}s)")
             self.update_missing_indicators_incrementally(last_candle_ts)
         self.prediction = self.prediction_module.predict(candle)
 

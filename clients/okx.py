@@ -90,6 +90,10 @@ class OKXClient:
         self.candles = []
         self.last_candle_update = int(time.time() * 1000)
         self._last_ghost_check_mono = time.monotonic()
+        # --- Streaming aggregation state (SHORT -> MEDIUM/LONG/GLOBAL) ---
+        # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
+        # Each state tracks one in-progress aggregated candle bucket.
+        self._agg_states = {'medium': None, 'long': None, 'global': None}
         # if not lite_mode:
         #     if not candles:
         #         fetched = None
@@ -427,7 +431,7 @@ class OKXClient:
                 return
         elif obj.get('arg'):
             channel = obj['arg']['channel']
-            if channel == 'candle1s':
+            if channel.startswith('candle'):
                 await self._update_candles(obj, loop)
             elif channel == 'orders':
                 await self._update_orders(obj, loop)
@@ -638,46 +642,120 @@ class OKXClient:
         if not obj['data']:
             # self.print(f"No data in update_candles {obj=}")
             return
+        def _tf_to_minutes(tf: str) -> int | None:
+            try:
+                if tf.endswith('m'):
+                    return int(tf[:-1])
+                if tf.endswith('H'):
+                    return int(tf[:-1]) * 60
+                if tf.endswith('D'):
+                    return int(tf[:-1]) * 1440
+            except Exception:
+                return None
+            return None
+
+        def _floor_ms(ts_ms: int, minutes: int) -> int:
+            # Candle timestamps from OKX are ms epoch; we align buckets using pandas floor().
+            ts = pd.to_datetime(int(ts_ms), unit='ms')
+            floored = ts.floor(f"{int(minutes)}min")
+            return int(floored.value // 1_000_000)
+
+        def _seed_state(bucket_start_ms: int, c: Candle) -> dict:
+            return {
+                'bucket_start_ms': int(bucket_start_ms),
+                'open': float(c.open),
+                'high': float(c.high),
+                'low': float(c.low),
+                'close': float(c.close),
+                'volume_coin': float(getattr(c, 'volume_coin', 0.0)),
+                'volume_usd': float(getattr(c, 'volume_usd', 0.0)),
+                'count': 1,
+            }
+
+        def _accumulate(state: dict, c: Candle) -> None:
+            state['high'] = max(state['high'], float(c.high))
+            state['low'] = min(state['low'], float(c.low))
+            state['close'] = float(c.close)
+            state['volume_coin'] += float(getattr(c, 'volume_coin', 0.0))
+            state['volume_usd'] += float(getattr(c, 'volume_usd', 0.0))
+            state['count'] += 1
+
         for candle in obj['data']:
-            timeframe = obj['channel'].split('candle')[1]
+            timeframe_str = obj['channel'].split('candle')[1]  # e.g. '1s', '3m'
             candle_obj = Candle(candle)
             self.candles.append(candle_obj)
-            if int(candle[0]) - self.last_candle_update > 1000:
-                loop.create_task(self.telegram.async_send_message(f"Candles pause: {int(candle[0]) - self.last_candle_update / 1000} sec", TG_Groups.Alerts))
-            # self.print(f"update candles ping {time.time() - int(candle[0])/1000} sec\n")
-            not_match = False
-            if self.last_candle[0] != int(candle[0]):
-                not_match = True
-            elif int(self.last_candle[1]) != int(float(candle[1])):
-                not_match = True
-            elif int(self.last_candle[2]) != int(float(candle[2])):
-                not_match = True
-            elif int(self.last_candle[3]) != int(float(candle[3])):
-                not_match = True
-            elif int(self.last_candle[4]) != int(float(candle[4])):
-                not_match = True
-            if not_match:
-                # if self.candles:
-                #     self.candles[-1] = candle_to_count
-                # else:
-                if self.bot and self.local_candle[1] != 0:
+
+            # Basic liveness alert
+            ts_ms = self._to_ms(candle_obj.timestamp)
+            tf_minutes = _tf_to_minutes(timeframe_str)
+            expected_ms = 1000 if timeframe_str == '1s' else (int(tf_minutes) * 60_000 if tf_minutes else 60_000)
+            if ts_ms - self.last_candle_update > int(expected_ms * 1.5):
+                loop.create_task(
+                    self.telegram.async_send_message(
+                        f"Candles pause ({timeframe_str}): {(ts_ms - self.last_candle_update) / 1000:.1f} sec",
+                        TG_Groups.Alerts
+                    )
+                )
+
+            # 1) 1s candles => simulator only (fill model), no prediction recompute
+            if timeframe_str == '1s':
+                if self.bot and getattr(self.bot, 'simulator', None) and self.bot.ready:
+                    if self.bot.prediction is not None:
+                        self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
+                self.last_candle_update = ts_ms
+                continue
+
+            short_minutes = int(self.timeframes['short'])
+
+            # 2) SHORT_TIMEFRAME candle => build higher frames first, then update short + predict
+            if tf_minutes == short_minutes and self.bot and getattr(self.bot, 'prediction_module', None):
+                pm = self.bot.prediction_module
+
+                # Build/close medium/long/global from accumulated SHORT candles.
+                for frame_name in ('medium', 'long', 'global'):
+                    target_minutes = int(self.timeframes[frame_name])
+                    if target_minutes <= short_minutes or target_minutes % short_minutes != 0:
+                        continue
+                    expected = int(target_minutes // short_minutes)
+                    bucket_start_ms = _floor_ms(ts_ms, target_minutes)
+                    state = self._agg_states.get(frame_name)
+
+                    if state is None:
+                        self._agg_states[frame_name] = _seed_state(bucket_start_ms, candle_obj)
+                    else:
+                        if bucket_start_ms == state['bucket_start_ms']:
+                            _accumulate(state, candle_obj)
+                        elif bucket_start_ms > state['bucket_start_ms']:
+                            # Only emit if we have a complete aggregation (no missing SHORT candles).
+                            if int(state.get('count', 0)) == expected:
+                                agg_candle = Candle([
+                                    int(state['bucket_start_ms']),
+                                    float(state['open']),
+                                    float(state['high']),
+                                    float(state['low']),
+                                    float(state['close']),
+                                    float(state['volume_coin']),
+                                    float(state['volume_usd']),
+                                ])
+                                pm.extend_dataframe_with_candle(agg_candle, frame=frame_name)
+                            # Reset for the new bucket using this candle
+                            self._agg_states[frame_name] = _seed_state(bucket_start_ms, candle_obj)
+                        else:
+                            # Out-of-order candle; ignore for aggregation
+                            pass
+
+                # Now update SHORT frame and make prediction / update order web
+                pm.extend_dataframe_with_candle(candle_obj, frame='short')
+
+                # Only now run the trading logic that relies on the updated prediction module
+                if self.bot.ready:
                     await self.bot.count_order_web(candle_obj)
-                    loop.create_task(self.telegram.async_send_message(
-                        self.create_alert_message(candle, self.last_candle), TG_Groups.Alerts))
-            if self.bot:
-                if self.bot.prediction != None and self.bot.ready:
-                    if getattr(self.bot, 'simulator', False):
-                        df = self.bot.prediction_module.compute_data_df
-                        self.bot.simulator.simulate_candle(Candle(candle), 
-                                                            self.bot.prediction, 
-                                                            len(df['short']) - 1, 
-                                                            live_mode=True,
-                                                            df=df['short'])
-            # Step 5: Append candle to historical CSV and check for gaps
-                # time_start = time.time()
-                self.bot.append_candle_to_csv(candle_obj)
-                # self.print(f"append candle to csv and check gaps: {time.time() - time_start} sec")
-            self.last_candle_update = int(candle[0])
+
+                # Persist SHORT candles only (avoid exploding CSV with 1s data)
+                if hasattr(self.bot, 'append_candle_to_csv'):
+                    self.bot.append_candle_to_csv(candle_obj)
+
+            self.last_candle_update = ts_ms
   
     @try_exc_async
     async def _update_positions(self, obj):
@@ -763,12 +841,16 @@ class OKXClient:
 
     @try_exc_async
     async def _subscribe_candles(self, ws):
-        for minutes in self.timeframes.values():
-            msg = {"id": self.id_generator(),
-                    "op": "subscribe",
-                    "args": [{"channel": "candle" + str(timeframes[int(minutes)]),
-                            "instId": self.instrument['instrument_id']}]}
-            await ws.send_json(msg)
+        msg = {"id": self.id_generator(),
+                "op": "subscribe",
+                "args": [{"channel": "candle" + str(timeframes[int(self.timeframes['short'])]),
+                        "instId": self.instrument['instrument_id']}]}
+        await ws.send_json(msg)
+        msg = {"id": self.id_generator(),
+                "op": "subscribe",
+                "args": [{"channel": "candle1s",
+                        "instId": self.instrument['instrument_id']}]}
+        await ws.send_json(msg)
 
     @try_exc_async
     async def _subscribe_public_trades(self, ws):
