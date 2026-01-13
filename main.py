@@ -323,7 +323,10 @@ class MMBot:
             target_end = now + 60000
         
         pause = 2 / 20
-        step_in_ms = 300000
+        # OKX history-candles returns up to 300 candles per request (see OKXClient._candles_request limit=300).
+        # So we must advance `after` by exactly one "page" to avoid enormous overlap.
+        tf_ms = 1000 if timeframe == 0 else int(timeframe) * 60_000
+        step_in_ms = int(tf_ms * 300)
         candle_type = timeframes[timeframe]
         # Collect all candles in memory first
         all_candles = []
@@ -331,6 +334,7 @@ class MMBot:
         
         total_batches = int((target_end - after) / step_in_ms) + 1
         self.print(f"  Fetching from {pd.to_datetime(after, unit='ms')} to {pd.to_datetime(target_end, unit='ms')} (~{total_batches} batches)")
+        # Start from the first page boundary
         after += step_in_ms
         for i in range(total_batches):
             # Fetch one batch
