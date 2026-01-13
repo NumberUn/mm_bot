@@ -898,7 +898,7 @@ class MMBot:
         atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
         # atr = prediction.atr_long / current_price
         stoploss = atr * self.stop_loss_multiplier
-        takeprofit = atr * self.take_profit_multiplier * settings['LEVERAGE']
+        takeprofit = atr * self.take_profit_multiplier * float(settings['LEVERAGE'])
         return stoploss, takeprofit
 
     @try_exc_async
@@ -1163,7 +1163,6 @@ class MMBot:
         pos = position.get('amount', 0)
         entry_price = position.get('entry_price', 0)
         if self.prediction == None:
-            print("No prediction available")
             return
         if entry_price != 0:
             stop_loss, take_profit = self.get_stoploss_and_takeprofit(self.prediction)
