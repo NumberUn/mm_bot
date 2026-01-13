@@ -91,8 +91,8 @@ class OKXClient:
         self.last_candle_ts = time.time()
         # self.last_trade_ping = 0
         self.pings = []
-        # self.last_trade_ping_np = 0
-        # self.candles = self._candles_request([], '1s', int((time.time() + 100) * 1000))
+        # Candle queue:
+        # - `self.candles` is used by main.py as a SHORT-timeframe gap-fill queue (do NOT pollute with 1s)
         self.candles = []
         self.last_candle_update = int(time.time() * 1000)
         self._last_ghost_check_mono = time.monotonic()
@@ -407,9 +407,6 @@ class OKXClient:
                 if connection_type == 'candles':
                     await loop.create_task(self._subscribe_candles(ws))
                     # self.candles = self._candles_request([], '1s', int((time.time() - 200) * 1000))
-                elif connection_type == 'public_trades':
-                    # await loop.create_task(self._subscribe_public_trades(ws))
-                    loop.create_task(self._update_new_candle(loop))
                 elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
                 else:
@@ -693,7 +690,9 @@ class OKXClient:
         for candle in obj.get('data', []):
             timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
             candle_obj = Candle(candle)
-            self.candles.append(candle_obj)
+            # Keep 1s candles out of the SHORT-timeframe queue (we don't accumulate them)
+            if timeframe_str != '1s':
+                self.candles.append(candle_obj)
 
             # Basic liveness alert
             ts_ms = self._to_ms(candle_obj.timestamp)
@@ -1423,11 +1422,8 @@ class OKXClient:
                                                                   self.WS_CND])
         wst_candles.daemon = True
         wst_candles.start()
-        wst_public_trades = threading.Thread(target=self._run_ws, args=['public_trades', 
-                                                                  asyncio.new_event_loop(), 
-                                                                  self.WS_PBL])
-        wst_public_trades.daemon = True
-        wst_public_trades.start()
+        # Disabled: public_trades WS loop was only running a legacy 1s local-candle builder.
+        # We already subscribe to candle1s in the candles WS.
         wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
                                                                   uvloop.new_event_loop(), 
                                                                   self.WS_PBL])

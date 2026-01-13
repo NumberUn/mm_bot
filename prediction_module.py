@@ -175,10 +175,11 @@ class PredictionModule:
     
     def _update_indicators_for_last_row(self, dataframe_type: str = 'short'):
         """Update technical indicators only for the latest candle"""
-        if self.compute_data_df.empty:
-            return
-
+        # compute_data_df is a dict-of-dataframes in live/backtest mode.
         df = self.compute_data_df[dataframe_type]
+        if df is None or df.empty:
+            self.print(f"DataFrame {dataframe_type} is empty")
+            return
         last_idx = df.index[-1]
 
         window_size = self.indicators_windows[dataframe_type]
@@ -519,15 +520,13 @@ class PredictionModule:
     
     def get_latest_candle(self) -> pd.Series:
         """Get the most recent candle as a pandas Series"""
-        if self.compute_data_df.empty:
-            return pd.Series()
-        return self.compute_data_df.iloc[-1]  # For oldest-first data, last candle is the latest
+        short_df = self.compute_data_df['short']
+        return short_df.iloc[-1]  # For oldest-first data, last candle is the latest
     
     def get_recent_candles(self, num_candles: int = 100) -> pd.DataFrame:
         """Get the most recent N candles"""
-        if self.compute_data_df.empty:
-            return pd.DataFrame()
-        return self.compute_data_df.tail(num_candles)  # For oldest-first data, use tail() instead of head()
+        short_df = self.compute_data_df.get('short')
+        return short_df.tail(num_candles)  # For oldest-first data, use tail() instead of head()
     
     @staticmethod
     def _frame_index_at_or_before(frame_df: pd.DataFrame, timestamp: pd.Timestamp) -> int | None:
