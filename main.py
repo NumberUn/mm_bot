@@ -840,7 +840,6 @@ class MMBot:
             start_pos_price=self.client.position.get('entry_price', 0),
             lite_mode=False,
             live_mode=True,
-            simulate_fills_in_live=False,
             last_executed_order=self.last_executed_order,
             order_web_counter=self.order_web_counter,
             client=self.client
