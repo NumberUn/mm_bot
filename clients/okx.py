@@ -698,13 +698,14 @@ class OKXClient:
             ts_ms = self._to_ms(candle_obj.timestamp)
             tf_minutes = _tf_to_minutes(timeframe_str)
             expected_ms = 1000 if timeframe_str == '1s' else (int(tf_minutes) * 60_000 if tf_minutes else 60_000)
-            if ts_ms - self.last_candle_update > int(expected_ms * 1.5):
-                loop.create_task(
-                    self.telegram.async_send_message(
-                        f"Candles pause ({timeframe_str}): {(ts_ms - self.last_candle_update) / 1000:.1f} sec",
-                        TG_Groups.Alerts
+            if timeframe_str != '1s':
+                if ts_ms - self.last_candle_update > int(expected_ms * 1.5):
+                    loop.create_task(
+                        self.telegram.async_send_message(
+                            f"Candles pause ({timeframe_str}): {(ts_ms - self.last_candle_update) / 1000:.1f} sec",
+                            TG_Groups.Alerts
+                        )
                     )
-                )
 
             # 1) 1s candles => simulator only (fill model), no prediction recompute
             if timeframe_str == '1s':
@@ -746,6 +747,14 @@ class OKXClient:
                                     float(state['volume_coin']),
                                     float(state['volume_usd']),
                                 ])
+                                self.print(f"Aggregated candle: {agg_candle.timestamp}")
+                                self.print(f"{agg_candle.open}")
+                                self.print(f"{agg_candle.high}")
+                                self.print(f"{agg_candle.low}")
+                                self.print(f"{agg_candle.close}")
+                                self.print(f"{agg_candle.volume_coin}")
+                                self.print(f"{agg_candle.volume_usd}")
+                                self.print(f"Candle timeframe: {int(bucket_start_ms / 1000 / 60)}m")
                                 pm.extend_dataframe_with_candle(agg_candle, frame=frame_name)
                             # Reset for the new bucket using this candle
                             self._agg_states[frame_name] = _seed_state(bucket_start_ms, candle_obj)
