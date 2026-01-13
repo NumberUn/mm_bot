@@ -1162,6 +1162,9 @@ class MMBot:
     async def check_for_triggers(self, orderbook, position):
         pos = position.get('amount', 0)
         entry_price = position.get('entry_price', 0)
+        if self.prediction == None:
+            print("No prediction available")
+            return
         if entry_price != 0:
             stop_loss, take_profit = self.get_stoploss_and_takeprofit(self.prediction)
             px = orderbook['bids'][0][0]
