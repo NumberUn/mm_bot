@@ -693,7 +693,13 @@ class OKXClient:
             # Keep 1s candles out of the SHORT-timeframe queue (we don't accumulate them)
             if timeframe_str != '1s':
                 self.candles.append(candle_obj)
-
+                self.print(f"Candle appended to candles queue: {candle_obj.timestamp}")
+                self.print(f"Open: {candle_obj.open}")
+                self.print(f"High: {candle_obj.high}")
+                self.print(f"Low: {candle_obj.low}")
+                self.print(f"Close: {candle_obj.close}")
+                self.print(f"Volume coin: {candle_obj.volume_coin}")
+                self.print(f"Volume usd: {candle_obj.volume_usd}")
             # Basic liveness alert
             ts_ms = self._to_ms(candle_obj.timestamp)
             tf_minutes = _tf_to_minutes(timeframe_str)
@@ -748,12 +754,12 @@ class OKXClient:
                                     float(state['volume_usd']),
                                 ])
                                 self.print(f"Aggregated candle: {agg_candle.timestamp}")
-                                self.print(f"{agg_candle.open}")
-                                self.print(f"{agg_candle.high}")
-                                self.print(f"{agg_candle.low}")
-                                self.print(f"{agg_candle.close}")
-                                self.print(f"{agg_candle.volume_coin}")
-                                self.print(f"{agg_candle.volume_usd}")
+                                self.print(f"Open: {agg_candle.open}")
+                                self.print(f"High: {agg_candle.high}")
+                                self.print(f"Low: {agg_candle.low}")
+                                self.print(f"Close: {agg_candle.close}")
+                                self.print(f"Volume coin: {agg_candle.volume_coin}")
+                                self.print(f"Volume usd: {agg_candle.volume_usd}")
                                 self.print(f"Candle timeframe: {int(bucket_start_ms / 1000 / 60)}m")
                                 pm.extend_dataframe_with_candle(agg_candle, frame=frame_name)
                             # Reset for the new bucket using this candle
