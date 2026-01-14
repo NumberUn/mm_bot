@@ -929,10 +929,13 @@ class MMBot:
         self.prediction = self.prediction_module.predict(candle)
         self.print(f"{self.unpack_prediction(self.prediction)}\n")
         self.print(f"Last candles in dataframes:")
-        self.print(f"short: {self.prediction_module.compute_data_df['short'][-1].to_string()}\n")
-        self.print(f"medium: {self.prediction_module.compute_data_df['medium'][-1].to_string()}\n")
-        self.print(f"long: {self.prediction_module.compute_data_df['long'][-1].to_string()}\n")
-        self.print(f"global: {self.prediction_module.compute_data_df['global'][-1].to_string()}\n")
+        for tf_name in ("short", "medium", "long", "global"):
+            tf_df = self.prediction_module.compute_data_df.get(tf_name)
+            if tf_df is None or tf_df.empty:
+                self.print(f"{tf_name}: <empty>\n")
+            else:
+                # NOTE: df[-1] tries to access a column named -1; last row is df.iloc[-1]
+                self.print(f"{tf_name}: {tf_df.iloc[-1].to_string()}\n")
         df = self.prediction_module.compute_data_df
 
         # self.print(f"{self.unpack_prediction(self.prediction)}\n")
@@ -941,7 +944,7 @@ class MMBot:
         if df is None or df['short'].empty:
             self.print(f"No dataframe")
             return [], []
-        candle_index = len(df) - 1
+        candle_index = len(df['short']) - 1
         # time_start = time.time()
         self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
         position = float(self.client.get_position())
