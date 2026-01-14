@@ -269,6 +269,7 @@ class MarketMakingSimulator:
         self.exchange_fee_taker = exchange_fee_taker
         self.last_executed_order = last_executed_order
         self.prediction = None
+        self.last_prediction = None
 
         # Trading state
         self.bid_orders: List[Order] = []
@@ -1350,26 +1351,29 @@ class MarketMakingSimulator:
         #     # LAST MOVE FROM HIGH TO CLOSE (BIDS)
         #     # self.check_bids(candle.close, candle.timestamp)
         #     self.check_asks(candle.close, candle.timestamp, candle_index)
-        if df is not None:
-            self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=prediction)
-        else:
-            self.order_web_counter.update_market_indicators(candle_index=candle_index, current_price=candle.close, prediction=prediction)
         
         # Indicator-driven recalculation each candle (no regime) or on regime change
         # Indicator-only mode: recalc spreads/sizes and rebuild web EVERY candle
         # Skip order placement during BREAKOUT only in regime-mode
 
         # Create/refresh order web BEFORE simulating intrabar price path so triggers can fire
-        bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
-                                                            candle.close,
-                                                            candle.timestamp, 
-                                                            self.last_executed_order,
-                                                            self.position.total_size,
-                                                            self.balance,
-                                                            prediction,
-                                                            self.bid_orders,
-                                                            self.ask_orders,
-                                                            self.trend_regime)  # No orderbook data in simulation
+        if self.last_prediction != prediction:
+            if df is not None:
+                self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=prediction)
+            else:
+                self.order_web_counter.update_market_indicators(candle_index=candle_index, current_price=prediction.current_price, prediction=prediction)
+            bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
+                                                                prediction.current_price,
+                                                                candle.timestamp, 
+                                                                self.last_executed_order,
+                                                                self.position.total_size,
+                                                                self.balance,
+                                                                prediction,
+                                                                self.bid_orders,
+                                                                self.ask_orders,
+                                                                self.trend_regime)  # No orderbook data in simulation
+        self.last_prediction = prediction
+
         if trend_regime != self.trend_regime:
             self.trend_regime = trend_regime
             # self.print(f"Trend regime changed to {trend_regime} at {candle.timestamp} {prediction.trend_strength=} {prediction.volatility_score=}")
