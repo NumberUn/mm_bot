@@ -1024,7 +1024,17 @@ class MarketMakingSimulator:
         """Plot monthly returns with drawdown and returns distribution"""
         
         if historical_data is None or len(self.equity_curve_indices) <= 1:
-            print("No historical data available for monthly returns chart")
+            msg = "No historical data available for monthly returns chart"
+            print(msg)
+            fig = plt.figure(figsize=(12, 8))
+            fig.text(0.5, 0.5, msg, ha='center', va='center', fontsize=14)
+            fig.suptitle("Monthly Returns", fontsize=16, fontweight='bold')
+            if save_path:
+                plt.savefig(save_path, dpi=300, bbox_inches='tight')
+                print(f"Monthly returns chart saved to: {save_path}")
+            if return_fig:
+                return fig
+            plt.close(fig)
             return None
         
         # Build a mapping of candle index -> timestamp and collect monthly data
@@ -1042,8 +1052,18 @@ class MarketMakingSimulator:
                     else:
                         monthly_data[month_key]['last_balance'] = balance
         
-        if len(monthly_data) < 2:
-            print("Not enough monthly data to display")
+        if len(monthly_data) < 1:
+            msg = "Not enough monthly data to display"
+            print(msg)
+            fig = plt.figure(figsize=(12, 8))
+            fig.text(0.5, 0.5, msg, ha='center', va='center', fontsize=14)
+            fig.suptitle("Monthly Returns", fontsize=16, fontweight='bold')
+            if save_path:
+                plt.savefig(save_path, dpi=300, bbox_inches='tight')
+                print(f"Monthly returns chart saved to: {save_path}")
+            if return_fig:
+                return fig
+            plt.close(fig)
             return None
         
         # Calculate % returns for each month
@@ -2069,6 +2089,7 @@ if __name__ == "__main__":
     # Load historical data
     compute_source_name = 'historical_3m_BTC_4y.csv'
     source_name = 'historical_1s_BTC_2021-2023.csv'
+    source_name = 'tests.csv'
     # source_name = 'historical_1s_BTC_2023-2026.csv'
 
     # compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'

@@ -927,7 +927,12 @@ class MMBot:
             self.print(f"Candle time gap: {gap} seconds (expected {expected_gap_seconds}s)")
             self.update_missing_indicators_incrementally(last_candle_ts)
         self.prediction = self.prediction_module.predict(candle)
-
+        self.print(f"{self.unpack_prediction(self.prediction)}\n")
+        self.print(f"Last candles in dataframes:")
+        self.print(f"short: {self.prediction_module.compute_data_df['short'][-1].to_string()}\n")
+        self.print(f"medium: {self.prediction_module.compute_data_df['medium'][-1].to_string()}\n")
+        self.print(f"long: {self.prediction_module.compute_data_df['long'][-1].to_string()}\n")
+        self.print(f"global: {self.prediction_module.compute_data_df['global'][-1].to_string()}\n")
         df = self.prediction_module.compute_data_df
 
         # self.print(f"{self.unpack_prediction(self.prediction)}\n")
