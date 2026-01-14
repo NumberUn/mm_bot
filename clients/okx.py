@@ -700,13 +700,13 @@ class OKXClient:
             # Only append closed SHORT candles to this queue (main.py uses it for gap handling).
             if is_closed and tf_minutes == short_minutes:
                 self.candles.append(candle_obj)
-                self.print(f"Candle closed (appended): {candle_obj.timestamp} tf={timeframe_str}")
-                self.print(f"Open: {candle_obj.open}")
-                self.print(f"High: {candle_obj.high}")
-                self.print(f"Low: {candle_obj.low}")
-                self.print(f"Close: {candle_obj.close}")
-                self.print(f"Volume coin: {candle_obj.volume_coin}")
-                self.print(f"Volume usd: {candle_obj.volume_usd}")
+                # self.print(f"Candle closed (appended): {candle_obj.timestamp} tf={timeframe_str}")
+                # self.print(f"Open: {candle_obj.open}")
+                # self.print(f"High: {candle_obj.high}")
+                # self.print(f"Low: {candle_obj.low}")
+                # self.print(f"Close: {candle_obj.close}")
+                # self.print(f"Volume coin: {candle_obj.volume_coin}")
+                # self.print(f"Volume usd: {candle_obj.volume_usd}")
             # Basic liveness alert
             expected_ms = 1000 if timeframe_str == '1s' else (int(tf_minutes) * 60_000 if tf_minutes else 60_000)
             if is_closed:

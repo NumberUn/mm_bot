@@ -38,6 +38,7 @@ class MMBot:
     def __init__(self):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.telegram = Telegram()
+        self.debug = False
         self.bid_orders = []
         self.ask_orders = []
         self.client = OKXClient(config['OKX'], settings, self)
@@ -947,8 +948,8 @@ class MMBot:
             self.print(f"Candle time gap: {gap} seconds (expected {expected_gap_seconds}s)")
             self.update_missing_indicators_incrementally(last_candle_ts)
         self.prediction = self.prediction_module.predict(candle)
-        self.print(f"{self.unpack_prediction(self.prediction)}\n")
-        self.print(f"Last candles in dataframes:")
+        if self.debug:
+            self.print(f"{self.unpack_prediction(self.prediction)}\n")
 
         def _fmt_num(x: float) -> str:
             # Human-readable floats (no scientific notation)
@@ -961,17 +962,19 @@ class MMBot:
                 return f"{x:,.4f}"
             return f"{x:,.8f}"
 
-        for tf_name in ("short", "medium", "long", "global"):
-            tf_df = self.prediction_module.compute_data_df.get(tf_name)
-            if tf_df is None or tf_df.empty:
-                self.print(f"{tf_name}: <empty>\n")
-            else:
-                # NOTE: df[-1] tries to access a column named -1; last row is df.iloc[-1]
-                row = tf_df.iloc[-1]
-                index = tf_df.index[-1]
-                self.print(f"Index: {index}")
-                # Series.to_string(float_format=callable) keeps it compact and readable.
-                self.print(f"{tf_name}:\n{row.to_string(float_format=_fmt_num)}\n")
+        if self.debug:
+            self.print(f"Last candles in dataframes:")
+            for tf_name in ("short", "medium", "long", "global"):
+                tf_df = self.prediction_module.compute_data_df.get(tf_name)
+                if tf_df is None or tf_df.empty:
+                    self.print(f"{tf_name}: <empty>\n")
+                else:
+                    # NOTE: df[-1] tries to access a column named -1; last row is df.iloc[-1]
+                    row = tf_df.iloc[-1]
+                    index = tf_df.index[-1]
+                    self.print(f"Index: {index}")
+                    # Series.to_string(float_format=callable) keeps it compact and readable.
+                    self.print(f"{tf_name}:\n{row.to_string(float_format=_fmt_num)}\n")
         df = self.prediction_module.compute_data_df
 
         # self.print(f"{self.unpack_prediction(self.prediction)}\n")
