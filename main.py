@@ -844,11 +844,30 @@ class MMBot:
             order_web_counter=self.order_web_counter,
             client=self.client
         )
+        short_df = self.prediction_module.compute_data_df['short']
+        self._check_time_gaps_df(short_df, label="candles_df_short")
+        # Kick one initial order-web calculation using the last fully-built SHORT candle.
+        # NOTE: Candle expects a list-like payload [ts_ms, o, h, l, c, volume_coin, volume_usd].
+        ts = short_df.index[-1]
+        row = short_df.iloc[-1]
+        last_candle = Candle([
+            int(pd.Timestamp(ts).timestamp() * 1000),
+            float(row['open']),
+            float(row['high']),
+            float(row['low']),
+            float(row['close']),
+            float(row.get('volume_coin', row.get('volume', 0.0))),
+            float(row.get('volume_usd', 0.0)),
+        ])
+        # count_order_web is async; run it once here safely.
         try:
-            self._check_time_gaps_df(self.prediction_module.compute_data_df['short'], label="candles_df_short")
-        except Exception as e:
-            self.print(f"Gaps check failed: {e}")
-        self.count_order_web(self.client.candles[-1])
+            loop = asyncio.get_event_loop()
+            if loop.is_running():
+                loop.create_task(self.count_order_web(last_candle))
+            else:
+                loop.run_until_complete(self.count_order_web(last_candle))
+        except RuntimeError:
+            asyncio.run(self.count_order_web(last_candle))
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
