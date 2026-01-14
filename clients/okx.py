@@ -688,7 +688,7 @@ class OKXClient:
                                 float(candle[7])])
             # OKX candle arrays include a "confirm" flag at the end (1 => candle closed).
             # Since we may receive many updates for the *same* candle, only act on close.
-            confirm = getattr(candle_obj, 'confirm', None)
+            confirm = candle[-1]
             is_closed = str(confirm) == '1'
 
             ts_ms = self._to_ms(candle_obj.timestamp)
