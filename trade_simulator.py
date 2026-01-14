@@ -722,13 +722,23 @@ class MarketMakingSimulator:
         # Remove executed order from active orders
         # self.orders = [o for o in self.orders if not o.executed]
         if not self.trend_regime:
-            self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(order.order_side, 
-                                                                                    order.size,
-                                                                                    execution_price, 
-                                                                                    execution_time, 
-                                                                                    self.position.total_size,
-                                                                                    self.bid_orders,
-                                                                                    self.ask_orders)
+            # self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(order.order_side, 
+            #                                                                         order.size,
+            #                                                                         execution_price, 
+            #                                                                         execution_time, 
+            #                                                                         self.position.total_size,
+            #                                                                         self.bid_orders,
+            #                                                                         self.ask_orders)
+            self.bid_orders, self.ask_orders, trend_regime = self.order_web_counter.create_order_web(
+                current_price=execution_price, 
+                current_time=execution_time, 
+                last_executed_order=order,
+                position=self.position.total_size,
+                balance=self.balance,
+                prediction=self.prediction,
+                bid_orders=self.bid_orders,
+                ask_orders=self.ask_orders,
+                trend_regime=self.trend_regime)
         if abs(self.position.total_size) <= self.min_size:
             self.position.total_size = 0
             self.position.avg_entry_price = 0.0
@@ -2096,7 +2106,7 @@ if __name__ == "__main__":
     # Load historical data
     compute_source_name = 'historical_3m_BTC_4y.csv'
     source_name = 'historical_1s_BTC_2021-2023.csv'
-    # source_name = 'historical_1s_BTC_2023-2026.csv'
+    source_name = 'historical_1s_BTC_2023-2026.csv'
 
     # compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
     # source_name = 'historical_1s_BTC_binance_2022-2023.csv'

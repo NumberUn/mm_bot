@@ -985,13 +985,16 @@ class MMBot:
             return [], []
         candle_index = len(df['short']) - 1
         # time_start = time.time()
+        self.create_and_manage_order_web(df, candle_index, float(candle.close))
+
+    async def create_and_manage_order_web(self, df: pd.DataFrame, candle_index: int, current_price: float):
         self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
         position = float(self.client.get_position())
         balance_usd = self.client.get_balance()
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
         bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
-            current_price=float(candle.close),
+            current_price=current_price,
             current_time=pd.Timestamp.now(),
             last_executed_order=self.simulator.last_executed_order,
             position=position,
@@ -1369,39 +1372,42 @@ class MMBot:
         else:
             self.print(f"Order fully executed: {deal}")
         # Rebuild/expand web from shared logic using latest state
-        if self.trend_regime:
-            return
-        df = self.prediction_module.compute_data_df
-        self.order_web_counter.update_market_indicators(df=df, candle_index=len(df['short']) - 1, prediction=self.prediction)
-        position_btc = float(self.client.get_position())
-        self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(
-                        OrderType.BID if deal['side'] == 'buy' else OrderType.ASK, 
-                        deal['factual_amount_coin'],
-                        deal['factual_price'], 
-                        deal['timestamp'], 
-                        position_btc,
-                        self.bid_orders,
-                        self.ask_orders)
-        # self.print('\nEXPANDED ORDER WEB')
-        # for o in self.ask_orders[::-1]:
-        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        # self.print(f"----- CURRENT PRICE: {deal['factual_price']} -----")
-        # for o in self.bid_orders:
-        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        # self.print(f"Updated order web:")
-        orders_to_check = list()
-        if len(self.bid_orders) > 0:
-            orders_to_check.append(self.bid_orders[0])
-        if len(self.ask_orders) > 0:
-            orders_to_check.append(self.ask_orders[0])
-        for o in orders_to_check:
-            if not o.placed:
-                self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_side, 'client_id': o.client_id, 'reduceOnly': False}))
-                if o.order_side == OrderType.BID:
-                    self.bid_orders[0].placed = True
-                else:
-                    self.ask_orders[0].placed = True
-                self.print(f"Expanded web for: {o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
+        self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
+                                        len(self.prediction_module.compute_data_df['short']) - 1, 
+                                        deal['factual_price'])
+        # if self.trend_regime:
+        #     return
+        # df = self.prediction_module.compute_data_df
+        # self.order_web_counter.update_market_indicators(df=df, candle_index=len(df['short']) - 1, prediction=self.prediction)
+        # position_btc = float(self.client.get_position())
+        # self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(
+        #                 OrderType.BID if deal['side'] == 'buy' else OrderType.ASK, 
+        #                 deal['factual_amount_coin'],
+        #                 deal['factual_price'], 
+        #                 deal['timestamp'], 
+        #                 position_btc,
+        #                 self.bid_orders,
+        #                 self.ask_orders)
+        # # self.print('\nEXPANDED ORDER WEB')
+        # # for o in self.ask_orders[::-1]:
+        # #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        # # self.print(f"----- CURRENT PRICE: {deal['factual_price']} -----")
+        # # for o in self.bid_orders:
+        # #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        # # self.print(f"Updated order web:")
+        # orders_to_check = list()
+        # if len(self.bid_orders) > 0:
+        #     orders_to_check.append(self.bid_orders[0])
+        # if len(self.ask_orders) > 0:
+        #     orders_to_check.append(self.ask_orders[0])
+        # for o in orders_to_check:
+        #     if not o.placed:
+        #         self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_side, 'client_id': o.client_id, 'reduceOnly': False}))
+        #         if o.order_side == OrderType.BID:
+        #             self.bid_orders[0].placed = True
+        #         else:
+        #             self.ask_orders[0].placed = True
+        #         self.print(f"Expanded web for: {o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
         # loop = asyncio.get_event_loop()
         # loop.create_task(self.check_ghost_orders(self.queue, loop))
             # self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
