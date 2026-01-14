@@ -1372,7 +1372,7 @@ class MMBot:
         else:
             self.print(f"Order fully executed: {deal}")
         # Rebuild/expand web from shared logic using latest state
-        self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
+        await self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
                                         len(self.prediction_module.compute_data_df['short']) - 1, 
                                         deal['factual_price'])
         # if self.trend_regime:
