@@ -848,6 +848,7 @@ class MMBot:
             self._check_time_gaps_df(self.prediction_module.compute_data_df['short'], label="candles_df_short")
         except Exception as e:
             self.print(f"Gaps check failed: {e}")
+        self.count_order_web(self.client.candles[-1])
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
