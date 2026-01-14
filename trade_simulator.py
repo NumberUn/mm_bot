@@ -354,8 +354,9 @@ class MarketMakingSimulator:
             message += f"Unrealized P&L: {pnl}\n"
             message += f"Total balance: {start_balance}\n"
             message += f"Margin balance: {start_balance - pnl}\n"
-            message += f"Last executed price: {last_executed_order.price}\n"
-            message += f"Last executed order side: {last_executed_order.order_side}\n"
+            if last_executed_order:
+                message += f"Last executed price: {last_executed_order.price}\n"
+                message += f"Last executed order side: {last_executed_order.order_side}\n"
             telegram.send_message(message, TG_Groups.MainGroup)
         self.trade_params: Optional[Dict[str, float]] = None
         self.min_size = self.client.get_min_size()
@@ -2089,8 +2090,7 @@ if __name__ == "__main__":
     # Load historical data
     compute_source_name = 'historical_3m_BTC_4y.csv'
     source_name = 'historical_1s_BTC_2021-2023.csv'
-    source_name = 'tests.csv'
-    # source_name = 'historical_1s_BTC_2023-2026.csv'
+    source_name = 'historical_1s_BTC_2023-2026.csv'
 
     # compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
     # source_name = 'historical_1s_BTC_binance_2022-2023.csv'
