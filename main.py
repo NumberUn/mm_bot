@@ -948,6 +948,7 @@ class MMBot:
             else:
                 # NOTE: df[-1] tries to access a column named -1; last row is df.iloc[-1]
                 row = tf_df.iloc[-1]
+                self.print(f"Index: {row.index}")
                 # Series.to_string(float_format=callable) keeps it compact and readable.
                 self.print(f"{tf_name}:\n{row.to_string(float_format=_fmt_num)}\n")
         df = self.prediction_module.compute_data_df
@@ -1346,9 +1347,8 @@ class MMBot:
         # Rebuild/expand web from shared logic using latest state
         if self.trend_regime:
             return
-        df = self.prediction_module.compute_data_df['short']
-        if df is not None and not df.empty:
-            self.order_web_counter.update_market_indicators(df=df, candle_index=len(df) - 1, prediction=self.prediction)
+        df = self.prediction_module.compute_data_df
+        self.order_web_counter.update_market_indicators(df=df, candle_index=len(df['short']) - 1, prediction=self.prediction)
         position_btc = float(self.client.get_position())
         self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(
                         OrderType.BID if deal['side'] == 'buy' else OrderType.ASK, 
