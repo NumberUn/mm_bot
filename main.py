@@ -985,7 +985,7 @@ class MMBot:
             return [], []
         candle_index = len(df['short']) - 1
         # time_start = time.time()
-        self.create_and_manage_order_web(df, candle_index, float(candle.close))
+        await self.create_and_manage_order_web(df, candle_index, float(candle.close))
 
     async def create_and_manage_order_web(self, df: pd.DataFrame, candle_index: int, current_price: float):
         self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
