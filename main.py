@@ -929,13 +929,27 @@ class MMBot:
         self.prediction = self.prediction_module.predict(candle)
         self.print(f"{self.unpack_prediction(self.prediction)}\n")
         self.print(f"Last candles in dataframes:")
+
+        def _fmt_num(x: float) -> str:
+            # Human-readable floats (no scientific notation)
+            if pd.isna(x):
+                return "NaN"
+            ax = abs(float(x))
+            if ax >= 1000:
+                return f"{x:,.2f}"
+            if ax >= 1:
+                return f"{x:,.4f}"
+            return f"{x:,.8f}"
+
         for tf_name in ("short", "medium", "long", "global"):
             tf_df = self.prediction_module.compute_data_df.get(tf_name)
             if tf_df is None or tf_df.empty:
                 self.print(f"{tf_name}: <empty>\n")
             else:
                 # NOTE: df[-1] tries to access a column named -1; last row is df.iloc[-1]
-                self.print(f"{tf_name}: {tf_df.iloc[-1].to_string()}\n")
+                row = tf_df.iloc[-1]
+                # Series.to_string(float_format=callable) keeps it compact and readable.
+                self.print(f"{tf_name}:\n{row.to_string(float_format=_fmt_num)}\n")
         df = self.prediction_module.compute_data_df
 
         # self.print(f"{self.unpack_prediction(self.prediction)}\n")

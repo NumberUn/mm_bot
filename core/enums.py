@@ -160,8 +160,18 @@ class Candle:
         self.high = data[2]
         self.low = data[3]
         self.close = data[4]
-        self.volume_coin = data[5]
-        self.volume_usd = data[6]
+        # OKX candle payloads often come as:
+        # [ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm]
+        # but internally we sometimes pass:
+        # [ts, o, h, l, c, volume_coin, volume_usd]
+        if len(data) >= 8:
+            self.volume_coin = data[6]
+            self.volume_usd = data[7]
+            self.confirm = data[8] if len(data) > 8 else None
+        else:
+            self.volume_coin = data[5]
+            self.volume_usd = data[6]
+            self.confirm = None
 
 @dataclass
 class Order:

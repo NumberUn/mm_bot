@@ -453,42 +453,42 @@ class OKXClient:
             await asyncio.sleep(0.001)
             await self._check_for_new_candle_end(loop)
 
-    @try_exc_async
-    async def _check_for_new_candle_end(self, loop):
-        time_now_ms = time.time()
-        time_now = int(time_now_ms)
-        if time_now_ms > self.last_candle_ts + 1.003:
-            # self.print(f"\nLOCAL candle ts: {time_now}")
-            # self.print(f"Last candle ts: {self.last_candle_ts}")
-            self.last_candle_ts = time_now
-            # self.print(f"\nLOCAL candle {self.local_candle[0]}:")
-            # self.print(f"open: {self.local_candle[1]}")
-            # self.print(f"close: {self.local_candle[4]}")
-            # self.print(f"high: {self.local_candle[2]}")
-            # self.print(f"low: {self.local_candle[3]}")
-            # self.print(f"volume: {self.local_candle[5]}")
-            # self.print(f"volume_coin: {self.local_candle[6]}")
-            # self.print(f"volume_usd: {self.local_candle[7]}\n")
-            # self.print(f"new candle last update: {time_now_ms}")
-            # for key, value in self.local_candle.items():
-            #     self.print(f"{key}: {value}")
-            # self.print(f"\n")
-            # candle_to_count = Candle(new_candle)
-            self.last_candle = self.local_candle.copy()
-            candle_to_count = Candle(self.local_candle)
-            self.candles.append(candle_to_count)
-            self.local_candle = [time_now * 1000,
-                                self.local_candle[4],
-                                self.local_candle[4],
-                                self.local_candle[4],
-                                self.local_candle[4],
-                                0,
-                                0,
-                                0
-                                ]
-            if self.bot and self.local_candle[1] != 0:
-                await loop.create_task(self.bot.count_order_web(candle_to_count))
-                await asyncio.sleep(0)
+    # @try_exc_async
+    # async def _check_for_new_candle_end(self, loop):
+    #     time_now_ms = time.time()
+    #     time_now = int(time_now_ms)
+    #     if time_now_ms > self.last_candle_ts + 1.003:
+    #         # self.print(f"\nLOCAL candle ts: {time_now}")
+    #         # self.print(f"Last candle ts: {self.last_candle_ts}")
+    #         self.last_candle_ts = time_now
+    #         # self.print(f"\nLOCAL candle {self.local_candle[0]}:")
+    #         # self.print(f"open: {self.local_candle[1]}")
+    #         # self.print(f"close: {self.local_candle[4]}")
+    #         # self.print(f"high: {self.local_candle[2]}")
+    #         # self.print(f"low: {self.local_candle[3]}")
+    #         # self.print(f"volume: {self.local_candle[5]}")
+    #         # self.print(f"volume_coin: {self.local_candle[6]}")
+    #         # self.print(f"volume_usd: {self.local_candle[7]}\n")
+    #         # self.print(f"new candle last update: {time_now_ms}")
+    #         # for key, value in self.local_candle.items():
+    #         #     self.print(f"{key}: {value}")
+    #         # self.print(f"\n")
+    #         # candle_to_count = Candle(new_candle)
+    #         self.last_candle = self.local_candle.copy()
+    #         candle_to_count = Candle(self.local_candle)
+    #         self.candles.append(candle_to_count)
+    #         self.local_candle = [time_now * 1000,
+    #                             self.local_candle[4],
+    #                             self.local_candle[4],
+    #                             self.local_candle[4],
+    #                             self.local_candle[4],
+    #                             0,
+    #                             0,
+    #                             0
+    #                             ]
+    #         if self.bot and self.local_candle[1] != 0:
+    #             await loop.create_task(self.bot.count_order_web(candle_to_count))
+    #             await asyncio.sleep(0)
 
 
             # self.candles.insert(0, Candle(self.local_candle))
@@ -690,16 +690,22 @@ class OKXClient:
         for candle in obj.get('data', []):
             timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
             candle_obj = Candle(candle)
+            # OKX candle arrays include a "confirm" flag at the end (1 => candle closed).
+            # Since we may receive many updates for the *same* candle, only act on close.
+            confirm = getattr(candle_obj, 'confirm', None)
+            is_closed = str(confirm) == '1'
             # Keep 1s candles out of the SHORT-timeframe queue (we don't accumulate them)
             if timeframe_str != '1s':
-                self.candles.append(candle_obj)
-                self.print(f"Candle appended to candles queue: {candle_obj.timestamp}")
-                self.print(f"Open: {candle_obj.open}")
-                self.print(f"High: {candle_obj.high}")
-                self.print(f"Low: {candle_obj.low}")
-                self.print(f"Close: {candle_obj.close}")
-                self.print(f"Volume coin: {candle_obj.volume_coin}")
-                self.print(f"Volume usd: {candle_obj.volume_usd}")
+                # Only append/log closed candles to avoid spam from intra-candle updates.
+                if is_closed:
+                    self.candles.append(candle_obj)
+                    self.print(f"Candle closed (appended): {candle_obj.timestamp} tf={timeframe_str}")
+                    self.print(f"Open: {candle_obj.open}")
+                    self.print(f"High: {candle_obj.high}")
+                    self.print(f"Low: {candle_obj.low}")
+                    self.print(f"Close: {candle_obj.close}")
+                    self.print(f"Volume coin: {candle_obj.volume_coin}")
+                    self.print(f"Volume usd: {candle_obj.volume_usd}")
             # Basic liveness alert
             ts_ms = self._to_ms(candle_obj.timestamp)
             tf_minutes = _tf_to_minutes(timeframe_str)
@@ -726,6 +732,11 @@ class OKXClient:
             # 2) SHORT_TIMEFRAME candle => build higher frames first, then update short + predict
             if tf_minutes == short_minutes and self.bot and getattr(self.bot, 'prediction_module', None):
                 pm = self.bot.prediction_module
+                # Only process the SHORT timeframe candle when it is closed, otherwise we'll spam
+                # predictions/orders on every interim update from WS.
+                if not is_closed:
+                    self.last_candle_update = ts_ms
+                    continue
 
                 # Build/close medium/long/global from accumulated SHORT candles.
                 for frame_name in ('medium', 'long', 'global'):

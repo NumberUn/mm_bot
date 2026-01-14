@@ -354,12 +354,14 @@ class PredictionModule:
             'high': float(new_candle.high),
             'low': float(new_candle.low),
             'close': float(new_candle.close),
+            # Keep `volume` column populated for downstream consumers (we use coin volume as base volume)
+            'volume': float(new_candle.volume_coin),
             'volume_coin': float(new_candle.volume_coin),
             'volume_usd': float(new_candle.volume_usd)
         }])
         if pd.isna(new_row['timestamp'].iloc[0]):
             message = f"WARNING: Received candle with invalid/NaT timestamp: {new_candle.timestamp}. Skipping."
-            message  += f"High: {new_candle.high}, Low: {new_candle.low}, Close: {new_candle.close}, Volume: {new_candle.volume}, Volume Coin: {new_candle.volume_coin}, Volume USD: {new_candle.volume_usd}"
+            message  += f"High: {new_candle.high}, Low: {new_candle.low}, Close: {new_candle.close}, Volume Coin: {new_candle.volume_coin}, Volume USD: {new_candle.volume_usd}"
             self.print(message)
             telegram.send_message(message, TG_Groups.Alerts)
             return self.compute_data_df[frame]
