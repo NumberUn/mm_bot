@@ -1379,13 +1379,13 @@ class MMBot:
                         position_btc,
                         self.bid_orders,
                         self.ask_orders)
-        # self.print('\nEXPANDED ORDER WEB')
-        # for o in self.ask_orders[::-1]:
-        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        # self.print(f"----- CURRENT PRICE: {deal['factual_price']} -----")
-        # for o in self.bid_orders:
-        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        # self.print(f"Updated order web:")
+        self.print('\nEXPANDED ORDER WEB')
+        for o in self.ask_orders[::-1]:
+            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        self.print(f"----- CURRENT PRICE: {deal['factual_price']} -----")
+        for o in self.bid_orders:
+            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        self.print(f"Updated order web:")
         orders_to_check = list()
         if len(self.bid_orders) > 0:
             orders_to_check.append(self.bid_orders[0])
