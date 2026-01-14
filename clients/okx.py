@@ -674,7 +674,7 @@ class OKXClient:
 
         arg = obj.get('arg') or {}
         channel = arg.get('channel', '')
-        self.print(f"channel: {channel}")
+        # self.print(f"channel: {channel}")
         if not channel.startswith('candle'):
             return
         for candle in obj.get('data', []):
