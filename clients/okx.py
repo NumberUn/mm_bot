@@ -686,7 +686,7 @@ class OKXClient:
                 self.print(f"Volume usd: {candle_obj.volume_usd}")
             # Basic liveness alert
             expected_ms = 1000 if timeframe_str == '1s' else (int(tf_minutes) * 60_000 if tf_minutes else 60_000)
-            if timeframe_str != '1s':
+            if timeframe_str != '1s' and is_closed:
                 if ts_ms - self.last_candle_update > int(expected_ms * 1.5):
                     loop.create_task(
                         self.telegram.async_send_message(
