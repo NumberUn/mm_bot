@@ -94,7 +94,11 @@ class OKXClient:
         # Candle queue:
         # - `self.candles` is used by main.py as a SHORT-timeframe gap-fill queue (do NOT pollute with 1s)
         self.candles = []
-        self.last_candle_update = int(time.time() * 1000)
+        self.last_candle_update = {'second': int(time.time() * 1000),
+                                   'short': int(time.time() * 1000),
+                                   'medium': int(time.time() * 1000),
+                                   'long': int(time.time() * 1000),
+                                   'global': int(time.time() * 1000)}
         self._last_ghost_check_mono = time.monotonic()
         # --- Streaming aggregation state (SHORT -> MEDIUM/LONG/GLOBAL) ---
         # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
@@ -657,6 +661,17 @@ class OKXClient:
                 return None
             return None
 
+        def _get_timeframe_name(tf_minutes: int = None) -> str:
+            if tf_minutes == self.timeframes['global']:
+                return 'global'
+            if tf_minutes == self.timeframes['short']:
+                return 'short'
+            elif tf_minutes == self.timeframes['medium']:
+                return 'medium'
+            elif tf_minutes == self.timeframes['long']:
+                return 'long'
+            return 'second'
+
         arg = obj.get('arg') or {}
         channel = arg.get('channel', '')
         if not channel.startswith('candle'):
@@ -672,10 +687,10 @@ class OKXClient:
             ts_ms = self._to_ms(candle_obj.timestamp)
             tf_minutes = _tf_to_minutes(timeframe_str)
             short_minutes = int(self.timeframes['short'])
-
+            timeframe_name = _get_timeframe_name(tf_minutes)
             # Keep 1s candles out of the SHORT-timeframe queue (we don't accumulate them).
             # Only append closed SHORT candles to this queue (main.py uses it for gap handling).
-            if timeframe_str != '1s' and is_closed and tf_minutes == short_minutes:
+            if is_closed and tf_minutes == short_minutes:
                 self.candles.append(candle_obj)
                 self.print(f"Candle closed (appended): {candle_obj.timestamp} tf={timeframe_str}")
                 self.print(f"Open: {candle_obj.open}")
@@ -687,10 +702,10 @@ class OKXClient:
             # Basic liveness alert
             expected_ms = 1000 if timeframe_str == '1s' else (int(tf_minutes) * 60_000 if tf_minutes else 60_000)
             if timeframe_str != '1s' and is_closed:
-                if ts_ms - self.last_candle_update > int(expected_ms * 1.5):
+                if ts_ms - self.last_candle_update[timeframe_name] > int(expected_ms * 1.5):
                     loop.create_task(
                         self.telegram.async_send_message(
-                            f"Candles pause ({timeframe_str}): {(ts_ms - self.last_candle_update) / 1000:.1f} sec",
+                            f"Candles pause ({timeframe_str}): {(ts_ms - self.last_candle_update[timeframe_name]) / 1000:.1f} sec",
                             TG_Groups.Alerts
                         )
                     )
@@ -700,12 +715,12 @@ class OKXClient:
                 if is_closed and self.bot and getattr(self.bot, 'simulator', None) and self.bot.ready:
                     if self.bot.prediction is not None:
                         self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
-                self.last_candle_update = ts_ms
+                self.last_candle_update[timeframe_name] = ts_ms
                 continue
 
             # 2) Non-1s candles: update prediction module dataframes on close only
             if not is_closed:
-                self.last_candle_update = ts_ms
+                self.last_candle_update[timeframe_name] = ts_ms
                 continue
 
             if self.bot and getattr(self.bot, 'prediction_module', None):
@@ -720,6 +735,10 @@ class OKXClient:
                 if frame_name:
                     pm.extend_dataframe_with_candle(candle_obj, frame=frame_name)
 
+                    # Optional high-signal debug so you can confirm higher TF candles arrive.
+                    if frame_name != 'short':
+                        self.print(f"Candle closed received: tf={timeframe_str} -> frame={frame_name} ts={candle_obj.timestamp}")
+
                     # Only run trading/prediction loop when the SHORT candle closes
                     if frame_name == 'short':
                         if hasattr(self.bot, 'append_candle_to_csv'):
@@ -731,7 +750,7 @@ class OKXClient:
                         await self.bot.count_order_web(candle_obj)
 
 
-            self.last_candle_update = ts_ms
+            self.last_candle_update[timeframe_name] = ts_ms
   
     @try_exc_async
     async def _update_positions(self, obj):
