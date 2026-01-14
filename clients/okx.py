@@ -657,32 +657,6 @@ class OKXClient:
                 return None
             return None
 
-        def _floor_ms(ts_ms: int, minutes: int) -> int:
-            # Candle timestamps from OKX are ms epoch; we align buckets using pandas floor().
-            ts = pd.to_datetime(int(ts_ms), unit='ms')
-            floored = ts.floor(f"{int(minutes)}min")
-            return int(floored.value // 1_000_000)
-
-        def _seed_state(bucket_start_ms: int, c: Candle) -> dict:
-            return {
-                'bucket_start_ms': int(bucket_start_ms),
-                'open': float(c.open),
-                'high': float(c.high),
-                'low': float(c.low),
-                'close': float(c.close),
-                'volume_coin': float(getattr(c, 'volume_coin', 0.0)),
-                'volume_usd': float(getattr(c, 'volume_usd', 0.0)),
-                'count': 1,
-            }
-
-        def _accumulate(state: dict, c: Candle) -> None:
-            state['high'] = max(state['high'], float(c.high))
-            state['low'] = min(state['low'], float(c.low))
-            state['close'] = float(c.close)
-            state['volume_coin'] += float(getattr(c, 'volume_coin', 0.0))
-            state['volume_usd'] += float(getattr(c, 'volume_usd', 0.0))
-            state['count'] += 1
-
         arg = obj.get('arg') or {}
         channel = arg.get('channel', '')
         if not channel.startswith('candle'):
@@ -694,21 +668,23 @@ class OKXClient:
             # Since we may receive many updates for the *same* candle, only act on close.
             confirm = getattr(candle_obj, 'confirm', None)
             is_closed = str(confirm) == '1'
-            # Keep 1s candles out of the SHORT-timeframe queue (we don't accumulate them)
-            if timeframe_str != '1s':
-                # Only append/log closed candles to avoid spam from intra-candle updates.
-                if is_closed:
-                    self.candles.append(candle_obj)
-                    self.print(f"Candle closed (appended): {candle_obj.timestamp} tf={timeframe_str}")
-                    self.print(f"Open: {candle_obj.open}")
-                    self.print(f"High: {candle_obj.high}")
-                    self.print(f"Low: {candle_obj.low}")
-                    self.print(f"Close: {candle_obj.close}")
-                    self.print(f"Volume coin: {candle_obj.volume_coin}")
-                    self.print(f"Volume usd: {candle_obj.volume_usd}")
-            # Basic liveness alert
+
             ts_ms = self._to_ms(candle_obj.timestamp)
             tf_minutes = _tf_to_minutes(timeframe_str)
+            short_minutes = int(self.timeframes['short'])
+
+            # Keep 1s candles out of the SHORT-timeframe queue (we don't accumulate them).
+            # Only append closed SHORT candles to this queue (main.py uses it for gap handling).
+            if timeframe_str != '1s' and is_closed and tf_minutes == short_minutes:
+                self.candles.append(candle_obj)
+                self.print(f"Candle closed (appended): {candle_obj.timestamp} tf={timeframe_str}")
+                self.print(f"Open: {candle_obj.open}")
+                self.print(f"High: {candle_obj.high}")
+                self.print(f"Low: {candle_obj.low}")
+                self.print(f"Close: {candle_obj.close}")
+                self.print(f"Volume coin: {candle_obj.volume_coin}")
+                self.print(f"Volume usd: {candle_obj.volume_usd}")
+            # Basic liveness alert
             expected_ms = 1000 if timeframe_str == '1s' else (int(tf_minutes) * 60_000 if tf_minutes else 60_000)
             if timeframe_str != '1s':
                 if ts_ms - self.last_candle_update > int(expected_ms * 1.5):
@@ -721,74 +697,39 @@ class OKXClient:
 
             # 1) 1s candles => simulator only (fill model), no prediction recompute
             if timeframe_str == '1s':
-                if self.bot and getattr(self.bot, 'simulator', None) and self.bot.ready:
+                if is_closed and self.bot and getattr(self.bot, 'simulator', None) and self.bot.ready:
                     if self.bot.prediction is not None:
                         self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
                 self.last_candle_update = ts_ms
                 continue
 
-            short_minutes = int(self.timeframes['short'])
+            # 2) Non-1s candles: update prediction module dataframes on close only
+            if not is_closed:
+                self.last_candle_update = ts_ms
+                continue
 
-            # 2) SHORT_TIMEFRAME candle => build higher frames first, then update short + predict
-            if tf_minutes == short_minutes and self.bot and getattr(self.bot, 'prediction_module', None):
+            if self.bot and getattr(self.bot, 'prediction_module', None):
                 pm = self.bot.prediction_module
-                # Only process the SHORT timeframe candle when it is closed, otherwise we'll spam
-                # predictions/orders on every interim update from WS.
-                if not is_closed:
-                    self.last_candle_update = ts_ms
-                    continue
+                frame_map = {
+                    int(self.timeframes['short']): 'short',
+                    int(self.timeframes['medium']): 'medium',
+                    int(self.timeframes['long']): 'long',
+                    int(self.timeframes['global']): 'global',
+                }
+                frame_name = frame_map.get(int(tf_minutes)) if tf_minutes is not None else None
+                if frame_name:
+                    pm.extend_dataframe_with_candle(candle_obj, frame=frame_name)
 
-                # Build/close medium/long/global from accumulated SHORT candles.
-                for frame_name in ('medium', 'long', 'global'):
-                    target_minutes = int(self.timeframes[frame_name])
-                    if target_minutes <= short_minutes or target_minutes % short_minutes != 0:
-                        continue
-                    expected = int(target_minutes // short_minutes)
-                    bucket_start_ms = _floor_ms(ts_ms, target_minutes)
-                    state = self._agg_states.get(frame_name)
-
-                    if state is None:
-                        self._agg_states[frame_name] = _seed_state(bucket_start_ms, candle_obj)
+                    # Only run trading/prediction loop when the SHORT candle closes
+                    if frame_name == 'short':
+                        if hasattr(self.bot, 'append_candle_to_csv'):
+                            self.bot.append_candle_to_csv(candle_obj)
+                        if self.bot.ready:
+                            await self.bot.count_order_web(candle_obj)
                     else:
-                        if bucket_start_ms == state['bucket_start_ms']:
-                            _accumulate(state, candle_obj)
-                        elif bucket_start_ms > state['bucket_start_ms']:
-                            # Only emit if we have a complete aggregation (no missing SHORT candles).
-                            if int(state.get('count', 0)) == expected:
-                                agg_candle = Candle([
-                                    int(state['bucket_start_ms']),
-                                    float(state['open']),
-                                    float(state['high']),
-                                    float(state['low']),
-                                    float(state['close']),
-                                    float(state['volume_coin']),
-                                    float(state['volume_usd']),
-                                ])
-                                self.print(f"Aggregated candle: {agg_candle.timestamp}")
-                                self.print(f"Open: {agg_candle.open}")
-                                self.print(f"High: {agg_candle.high}")
-                                self.print(f"Low: {agg_candle.low}")
-                                self.print(f"Close: {agg_candle.close}")
-                                self.print(f"Volume coin: {agg_candle.volume_coin}")
-                                self.print(f"Volume usd: {agg_candle.volume_usd}")
-                                self.print(f"Candle timeframe: {int(bucket_start_ms / 1000 / 60)}m")
-                                pm.extend_dataframe_with_candle(agg_candle, frame=frame_name)
-                            # Reset for the new bucket using this candle
-                            self._agg_states[frame_name] = _seed_state(bucket_start_ms, candle_obj)
-                        else:
-                            # Out-of-order candle; ignore for aggregation
-                            pass
+                        candle_obj = self.candles[-1]
+                        await self.bot.count_order_web(candle_obj)
 
-                # Now update SHORT frame and make prediction / update order web
-                pm.extend_dataframe_with_candle(candle_obj, frame='short')
-
-                # Only now run the trading logic that relies on the updated prediction module
-                if self.bot.ready:
-                    await self.bot.count_order_web(candle_obj)
-
-                # Persist SHORT candles only (avoid exploding CSV with 1s data)
-                if hasattr(self.bot, 'append_candle_to_csv'):
-                    self.bot.append_candle_to_csv(candle_obj)
 
             self.last_candle_update = ts_ms
   
@@ -876,16 +817,29 @@ class OKXClient:
 
     @try_exc_async
     async def _subscribe_candles(self, ws):
-        msg = {"id": self.id_generator(),
-                "op": "subscribe",
-                "args": [{"channel": "candle" + str(timeframes[int(self.timeframes['short'])]),
-                        "instId": self.instrument['instrument_id']}]}
-        await ws.send_json(msg)
-        msg = {"id": self.id_generator(),
-                "op": "subscribe",
-                "args": [{"channel": "candle1s",
-                        "instId": self.instrument['instrument_id']}]}
-        await ws.send_json(msg)
+        # Subscribe to all candle streams we need directly (no streaming aggregation).
+        # OKX candle channels are like: candle1s, candle3m, candle15m, candle1H, candle1D.
+        inst_id = self.instrument['instrument_id']
+        wanted_minutes = {
+            int(self.timeframes['second']),
+            int(self.timeframes['short']),
+            int(self.timeframes['medium']),
+            int(self.timeframes['long']),
+            int(self.timeframes['global']),
+        }
+
+        channels: list[str] = []
+        for minutes in sorted(wanted_minutes):
+            tf_suffix = timeframes.get(int(minutes))
+            if not tf_suffix:
+                self.print(f"Unknown timeframe minutes={minutes}; not subscribing")
+                continue
+            channels.append(f"candle{tf_suffix}")
+
+        # De-dup channels (e.g. if short == medium by config mistake)
+        for ch in dict.fromkeys(channels).keys():
+            msg = {"id": self.id_generator(), "op": "subscribe", "args": [{"channel": ch, "instId": inst_id}]}
+            await ws.send_json(msg)
 
     @try_exc_async
     async def _subscribe_public_trades(self, ws):
