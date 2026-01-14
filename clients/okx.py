@@ -678,6 +678,10 @@ class OKXClient:
         if not channel.startswith('candle'):
             return
         for candle in obj.get('data', []):
+            confirm = candle[-1]
+            is_closed = str(confirm) == '1'
+            if not is_closed:
+                continue
             timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
             candle_obj = Candle([int(candle[0]), 
                                 float(candle[1]), 
@@ -688,9 +692,6 @@ class OKXClient:
                                 float(candle[7])])
             # OKX candle arrays include a "confirm" flag at the end (1 => candle closed).
             # Since we may receive many updates for the *same* candle, only act on close.
-            confirm = candle[-1]
-            is_closed = str(confirm) == '1'
-
             ts_ms = self._to_ms(candle_obj.timestamp)
             tf_minutes = _tf_to_minutes(timeframe_str)
             short_minutes = int(self.timeframes['short'])
@@ -709,26 +710,22 @@ class OKXClient:
             # Basic liveness alert
             expected_ms = 1000 if timeframe_str == '1s' else (int(tf_minutes) * 60_000 if tf_minutes else 60_000)
             if is_closed:
-                if ts_ms - self.last_candle_update[timeframe_name] > int(expected_ms * 1.5):
+                if ts_ms - self.last_candle_update[timeframe_name] > int(expected_ms):
                     loop.create_task(
                         self.telegram.async_send_message(
                             f"Candles pause ({timeframe_str}): {(ts_ms - self.last_candle_update[timeframe_name]) / 1000:.1f} sec",
                             TG_Groups.Alerts
                         )
                     )
-
+            self.last_candle_update[timeframe_name] = ts_ms
             # 1) 1s candles => simulator only (fill model), no prediction recompute
             if timeframe_str == '1s':
-                if is_closed and self.bot and getattr(self.bot, 'simulator', None) and self.bot.ready:
+                if self.bot and getattr(self.bot, 'simulator', None) and self.bot.ready:
                     if self.bot.prediction is not None:
                         self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
-                self.last_candle_update[timeframe_name] = ts_ms
                 continue
 
             # 2) Non-1s candles: update prediction module dataframes on close only
-            if not is_closed:
-                self.last_candle_update[timeframe_name] = ts_ms
-                continue
 
             if self.bot and getattr(self.bot, 'prediction_module', None):
                 pm = self.bot.prediction_module
@@ -748,16 +745,10 @@ class OKXClient:
 
                     # Only run trading/prediction loop when the SHORT candle closes
                     if frame_name == 'short':
-                        if hasattr(self.bot, 'append_candle_to_csv'):
-                            self.bot.append_candle_to_csv(candle_obj)
-                        if self.bot.ready:
-                            await self.bot.count_order_web(candle_obj)
-                    else:
+                        self.bot.append_candle_to_csv(candle_obj)
+                    if self.bot.ready:
                         candle_obj = self.candles[-1]
                         await self.bot.count_order_web(candle_obj)
-
-
-            self.last_candle_update[timeframe_name] = ts_ms
   
     @try_exc_async
     async def _update_positions(self, obj):
