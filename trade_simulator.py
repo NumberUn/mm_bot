@@ -1203,6 +1203,8 @@ class MarketMakingSimulator:
             should_execute, execution_price = self.should_order_execute(ask_order, price)
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, live_mode)
+                self.check_asks(price, timestamp, candle_index, live_mode)
+                break
             # else:
             #     return
         # self.check_top_pnl(price, timestamp, candle_index)
@@ -1213,6 +1215,8 @@ class MarketMakingSimulator:
             should_execute, execution_price = self.should_order_execute(bid_order, price)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, live_mode)
+                self.check_bids(price, timestamp, candle_index, live_mode)
+                break
             # else:
             #     return
         # self.check_top_pnl(price, timestamp, candle_index)
