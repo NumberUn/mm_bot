@@ -679,7 +679,13 @@ class OKXClient:
             return
         for candle in obj.get('data', []):
             timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
-            candle_obj = Candle(candle)
+            candle_obj = Candle([int(candle[0]), 
+                                float(candle[1]), 
+                                float(candle[2]), 
+                                float(candle[3]), 
+                                float(candle[4]), 
+                                float(candle[6]), 
+                                float(candle[7])])
             # OKX candle arrays include a "confirm" flag at the end (1 => candle closed).
             # Since we may receive many updates for the *same* candle, only act on close.
             confirm = getattr(candle_obj, 'confirm', None)
@@ -1351,9 +1357,16 @@ class OKXClient:
                 return candles
             success = True
         for candle in reversed(data['data']):
-            candle.pop(5)
+            # Do NOT drop fields. OKX returns (ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm)
+            # and our Candle parser expects the full layout to map volumes correctly.
             # self.print(datetime.datetime.fromtimestamp(float(candle[0]) / 1000, datetime.timezone.utc))
-            candles.append(Candle(candle))
+            candles.append(Candle([int(candle[0]), 
+                                    float(candle[1]), 
+                                    float(candle[2]), 
+                                    float(candle[3]), 
+                                    float(candle[4]), 
+                                    float(candle[6]), 
+                                    float(candle[7])]))
         return candles
 
     # @try_exc_regular

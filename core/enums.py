@@ -155,61 +155,13 @@ class OrderType(Enum):
 
 class Candle:
     def __init__(self, data):
-        # We accept:
-        # - OKX WS arrays, typically:
-        #   [ts, o, h, l, c, vol, volCcy, confirm]  (8 items)
-        #   [ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm] (9 items)
-        # - internal arrays:
-        #   [ts, o, h, l, c, volume_coin, volume_usd]
-        if isinstance(data, dict):
-            # Prefer explicit mapping if someone accidentally passes a dict
-            # (we keep it permissive to avoid crashing on debug code).
-            data = [
-                data.get('timestamp'),
-                data.get('open'),
-                data.get('high'),
-                data.get('low'),
-                data.get('close'),
-                data.get('volume_coin', data.get('volume')),
-                data.get('volume_usd'),
-            ]
-
         self.timestamp = data[0]
         self.open = data[1]
         self.high = data[2]
         self.low = data[3]
         self.close = data[4]
-
-        self.confirm = None
-
-        # Detect OKX "confirm" flag if present as the last field.
-        last = data[-1] if len(data) else None
-        looks_like_confirm = str(last) in ('0', '1')
-
-        if looks_like_confirm and len(data) >= 8:
-            # 8-field OKX candle: [ts, o, h, l, c, vol, volCcy, confirm]
-            # 9-field OKX candle: [ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm]
-            self.confirm = last
-            if len(data) >= 9:
-                self.volume_coin = data[6]
-                self.volume_usd = data[7]
-            else:
-                # No quote volume provided; derive approximately from close * coin volume.
-                self.volume_coin = data[6]
-                try:
-                    self.volume_usd = float(self.volume_coin) * float(self.close)
-                except Exception:
-                    self.volume_usd = 0.0
-        else:
-            # Internal representation: [ts, o, h, l, c, volume_coin, volume_usd]
-            self.volume_coin = data[5] if len(data) > 5 else 0.0
-            if len(data) > 6 and data[6] is not None:
-                self.volume_usd = data[6]
-            else:
-                try:
-                    self.volume_usd = float(self.volume_coin) * float(self.close)
-                except Exception:
-                    self.volume_usd = 0.0
+        self.volume_coin = data[5]
+        self.volume_usd = data[6]
 
 @dataclass
 class Order:
