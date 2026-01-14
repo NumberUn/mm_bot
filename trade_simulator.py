@@ -16,6 +16,7 @@ import datetime
 import inspect
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
+from matplotlib.backends.backend_pdf import PdfPages
 import sys
 from market_extremes_calculator import MarketExtremesCalculator
 from prediction_cache import PredictionCacheManager, PredictionCacheDB
@@ -845,7 +846,7 @@ class MarketMakingSimulator:
             self.current_drawdown = (self.peak_balance - balance) / self.peak_balance
         # Drawdown-based risk adaptation
     
-    def plot_performance(self, save_path: str = "trading_performance.png", historical_data: pd.DataFrame = None):
+    def plot_performance(self, save_path: str | None = "trading_performance.png", historical_data: pd.DataFrame = None, *, return_fig: bool = False):
         """Plot trading performance visualization"""
         
         # Create figure with structured subplots (Equity | Summaries)
@@ -1011,18 +1012,20 @@ class MarketMakingSimulator:
         ax_stats.text(0.5, 0.98, 'SETTINGS', transform=ax_stats.transAxes, fontsize=12,
                       fontweight='bold', ha='center', va='top', zorder=10)
         
-        plt.savefig(save_path, dpi=300, bbox_inches='tight')
-        # plt.show()
-        
-        print(f"Performance chart saved to: {save_path}")
+        if save_path:
+            plt.savefig(save_path, dpi=300, bbox_inches='tight')
+            print(f"Performance chart saved to: {save_path}")
         print(summary_text)
+        if return_fig:
+            return fig
+        plt.close(fig)
     
-    def plot_monthly_returns(self, save_path: str = "monthly_returns.png", historical_data: pd.DataFrame = None):
+    def plot_monthly_returns(self, save_path: str | None = "monthly_returns.png", historical_data: pd.DataFrame = None, *, return_fig: bool = False):
         """Plot monthly returns with drawdown and returns distribution"""
         
         if historical_data is None or len(self.equity_curve_indices) <= 1:
             print("No historical data available for monthly returns chart")
-            return
+            return None
         
         # Build a mapping of candle index -> timestamp and collect monthly data
         monthly_data = {}
@@ -1041,7 +1044,7 @@ class MarketMakingSimulator:
         
         if len(monthly_data) < 2:
             print("Not enough monthly data to display")
-            return
+            return None
         
         # Calculate % returns for each month
         sorted_months = sorted(monthly_data.keys())
@@ -1155,10 +1158,12 @@ class MarketMakingSimulator:
             ax_ret.text(0.5, 0.5, 'No significant returns to display', ha='center', va='center', transform=ax_ret.transAxes)
             ax_ret.set_title('Returns Distribution (Non-Zero)', fontsize=14, fontweight='bold')
         
-        plt.savefig(save_path, dpi=300, bbox_inches='tight')
-        plt.close()
-        
-        print(f"Monthly returns chart saved to: {save_path}")
+        if save_path:
+            plt.savefig(save_path, dpi=300, bbox_inches='tight')
+            print(f"Monthly returns chart saved to: {save_path}")
+        if return_fig:
+            return fig
+        plt.close(fig)
 
     def check_asks(self, price, timestamp, candle_index, live_mode: bool = False):
         # price = float(price) if isinstance(price, str) else price
@@ -2030,12 +2035,18 @@ def run_simulation(simulator: MarketMakingSimulator,
     os.makedirs(output_dir, exist_ok=True)
     timestamp_now = int(time.time())
     # Use source name for PNG filenames
-    filepath = os.path.join(output_dir, f"{clean_name}_performance_{timestamp_now}.png")
-    simulator.plot_performance(filepath, historical_data=historical_data)
-    
-    # Plot monthly returns as separate chart (now includes drawdown and returns distribution)
-    monthly_filepath = os.path.join(output_dir, f"{clean_name}_monthly_{timestamp_now}.png")
-    simulator.plot_monthly_returns(monthly_filepath, historical_data=historical_data)
+    # One report file with two pages (PDF): performance + monthly returns
+    report_path = os.path.join(output_dir, f"{clean_name}_report_{timestamp_now}.pdf")
+    with PdfPages(report_path) as pdf:
+        fig1 = simulator.plot_performance(save_path=None, historical_data=historical_data, return_fig=True)
+        if fig1 is not None:
+            pdf.savefig(fig1)
+            plt.close(fig1)
+        fig2 = simulator.plot_monthly_returns(save_path=None, historical_data=historical_data, return_fig=True)
+        if fig2 is not None:
+            pdf.savefig(fig2)
+            plt.close(fig2)
+    print(f"Report saved to: {report_path}")
     
     # Display breakout statistics
     # simulator.print_breakout_statistics()
