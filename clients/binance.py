@@ -343,10 +343,10 @@ if __name__ == "__main__":
     # From 1 year ago to specified end date
     total = client.fetch_and_save_historical_candles(
         pair='BTCUSDT',
-        interval='1s',
-        start_date='2021-12-08 07:53:41',  # Will use 1 year ago
-        end_date='2022-12-08 07:52:33',  # Your specified end date
-        output_file='historical_1s_BTC_2021-2022.csv',
+        interval='3m',
+        start_date='2021-06-08 07:53:41',  # Will use 1 year ago
+        end_date='2022-05-08 07:52:33',  # Your specified end date
+        output_file='historical_3m_BTC_2021.csv',
         batch_size=1000  # Max for 1s interval on Binance
     )
     

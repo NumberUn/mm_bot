@@ -26,7 +26,7 @@ def delete_last_rows_from_cache(db_path: str, num_rows: int = 86400):
     
     # Tables to process (excluding meta table)
     # Note: All three tables (predictions, indicators, indicators_all) will have their last N rows deleted
-    tables = ['predictions', 'indicators']
+    tables = ['predictions']
     
     results = {}
     
@@ -123,7 +123,7 @@ def main():
                 print(f"{table}: ERROR - {result['error']}")
             else:
                 print(f"{table}: Deleted {result['deleted']} rows "
-                      f"(before: {result['total_before']}, after: {result['total_after']})")
+                    f"(before: {result['total_before']}, after: {result['total_after']})")
         
     except Exception as e:
         print(f"Fatal error: {str(e)}", file=sys.stderr)

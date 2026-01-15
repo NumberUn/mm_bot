@@ -59,9 +59,8 @@ class DataFetcher:
                     'high': float(candle.high),
                     'low': float(candle.low),
                     'close': float(candle.close),
-                    'volume': float(candle.volume) if hasattr(candle, 'volume') else 0,
-                    'volume_coin': float(candle.volume_coin) if hasattr(candle, 'volume_coin') else 0,
-                    'volume_usd': float(candle.volume_usd) if hasattr(candle, 'volume_usd') else 0
+                    'volume_coin': float(candle.volume_coin),
+                    'volume_usd': float(candle.volume_usd)
                 })
             
             df = pd.DataFrame(data)
