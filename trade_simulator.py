@@ -2153,7 +2153,7 @@ if __name__ == "__main__":
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
                                     start_balance=100000, 
-                                    lite_mode=False,
+                                    lite_mode=True,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,
                                     last_executed_order=None, #last_executed_order,
