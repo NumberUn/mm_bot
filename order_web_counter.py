@@ -65,6 +65,7 @@ class OrderWebCounter:
         self.trend_position_limit = float(settings['TREND_POSITION_LIMIT'])
         self.take_profit_multiplier = float(settings['TAKE_PROFIT_MULTIPLIER'])
         self.threshold_distance = settings['TRESHOLD_DISTANCE']
+        self.profit_order_web_multiplier = float(settings['PROFIT_ORDER_WEB_MULTIPLIER'])
             # Order management
         self.min_size = min_size
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
@@ -287,7 +288,7 @@ class OrderWebCounter:
         return None, total_size
 
     def get_takeprofit(self, prediction: PredictionResult, current_price: float):
-        takeprofit = prediction.atr_global * self.take_profit_multiplier / current_price
+        takeprofit = prediction.atr_global * self.take_profit_multiplier / current_price * self.profit_order_web_multiplier
         return takeprofit
 
     def create_trend_prevention_web(self, 
@@ -348,22 +349,24 @@ class OrderWebCounter:
                                                                     current_time)
                         if order:
                             bids.append(order)
-                takeprofit = self.get_takeprofit(prediction, current_price)
-                web_top_px = start_price * (1 + takeprofit)
-                spread_abs = (web_top_px - start_price) / self.trend_limit_web_depth * self.close_start_treshold
-                for i in range(self.trend_limit_web_depth):
-                    order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.trend_limit_web_depth, self.volatile_gradient_factor)
-                    if order_size > 0:
-                        order, close_web_size = self.create_trend_regime_order(OrderType.ASK, 
-                                                                        order_size, 
-                                                                        i, 
-                                                                        close_web_size, 
-                                                                        web_top_px, 
-                                                                        spread_abs, 
-                                                                        current_time)
+            else:
+                close_web_size = abs(position)
+            takeprofit = self.get_takeprofit(prediction, current_price)
+            web_top_px = start_price * (1 + takeprofit)
+            spread_abs = (web_top_px - start_price) / self.trend_limit_web_depth * self.close_start_treshold
+            for i in range(self.trend_limit_web_depth):
+                order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.trend_limit_web_depth, self.volatile_gradient_factor)
+                if order_size > 0:
+                    order, close_web_size = self.create_trend_regime_order(OrderType.ASK, 
+                                                                    order_size, 
+                                                                    i, 
+                                                                    close_web_size, 
+                                                                    web_top_px, 
+                                                                    spread_abs, 
+                                                                    current_time)
 
-                        if order:
-                            asks.append(order)
+                    if order:
+                        asks.append(order)
             return bids, asks, True
         elif trend_strength < 0:  # Strong downtrend
             if self.threshold_distance == 'MEDIUM':
@@ -403,21 +406,23 @@ class OrderWebCounter:
                                                                     current_time)
                         if order:
                             asks.append(order)
-                takeprofit = self.get_takeprofit(prediction, current_price)
-                web_top_px = start_price * (1 - takeprofit)
-                spread_abs = (start_price - web_top_px) / self.trend_limit_web_depth * self.close_start_treshold
-                for i in range(self.trend_limit_web_depth):
-                    order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.trend_limit_web_depth, self.volatile_gradient_factor)
-                    if order_size > 0:
-                        order, close_web_size = self.create_trend_regime_order(OrderType.BID, 
-                                                                        order_size, 
-                                                                        i, 
-                                                                        close_web_size, 
-                                                                        web_top_px, 
-                                                                        spread_abs, 
-                                                                        current_time)
-                        if order:
-                            bids.append(order)
+            else:
+                close_web_size = abs(position)
+            takeprofit = self.get_takeprofit(prediction, current_price)
+            web_top_px = start_price * (1 - takeprofit)
+            spread_abs = (start_price - web_top_px) / self.trend_limit_web_depth * self.close_start_treshold
+            for i in range(self.trend_limit_web_depth):
+                order_size = self.calculate_gradient_order_size(close_base_size, close_gradient_step, i, self.trend_limit_web_depth, self.volatile_gradient_factor)
+                if order_size > 0:
+                    order, close_web_size = self.create_trend_regime_order(OrderType.BID, 
+                                                                    order_size, 
+                                                                    i, 
+                                                                    close_web_size, 
+                                                                    web_top_px, 
+                                                                    spread_abs, 
+                                                                    current_time)
+                    if order:
+                        bids.append(order)
             return bids, asks, True
         return bids, asks, True
 

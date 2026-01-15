@@ -2109,8 +2109,8 @@ def build_dataframe_from_csv_source(compute_source_name: str) -> dict[str, pd.Da
 if __name__ == "__main__":
     # Load historical data
     compute_source_name = 'historical_3m_BTC_4y_composed.csv'
-    # source_name = 'historical_1s_BTC_2021-2023.csv'
-    source_name = 'historical_1s_BTC_2023-2026.csv'
+    source_name = 'historical_1s_BTC_2021-2023.csv'
+    # source_name = 'historical_1s_BTC_2023-2026.csv'
 
     # compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
     # source_name = 'historical_1s_BTC_binance_2022-2023.csv'
