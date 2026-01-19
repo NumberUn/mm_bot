@@ -65,6 +65,7 @@ class OrderWebCounter:
         self.trend_position_limit = float(settings['TREND_POSITION_LIMIT'])
         self.take_profit_multiplier = float(settings['TAKE_PROFIT_MULTIPLIER'])
         self.threshold_distance = settings['TRESHOLD_DISTANCE']
+        self.bb_distance = settings['BB_DISTANCE']
         self.profit_order_web_multiplier = float(settings['PROFIT_ORDER_WEB_MULTIPLIER'])
             # Order management
         self.min_size = min_size
@@ -206,8 +207,15 @@ class OrderWebCounter:
         if current_price is None:
             current_price = df['short']['close'].iloc[candle_index]
         # Get Bollinger Bands
-        self.bb_upper = prediction.resistance_medium
-        self.bb_lower = prediction.support_medium
+        if self.bb_distance == 'MEDIUM':
+            self.bb_upper = prediction.resistance_medium
+            self.bb_lower = prediction.support_medium
+        elif self.bb_distance == 'LONG':
+            self.bb_upper = prediction.resistance_long
+            self.bb_lower = prediction.support_long
+        elif self.bb_distance == 'SHORT':
+            self.bb_upper = prediction.resistance_short
+            self.bb_lower = prediction.support_short
         self.bb_middle = (self.bb_upper + self.bb_lower) / 2
         # Get current price
         

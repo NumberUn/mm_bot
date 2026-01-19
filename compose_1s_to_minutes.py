@@ -63,16 +63,15 @@ class _Agg:
             "high": self.high,
             "low": self.low,
             "close": self.close,
-            "volume": self.volume,
             "volume_coin": self.volume_coin,
             "volume_usd": self.volume_usd,
         }
 
 
-def compose_1s_to_3m(
+def compose_1s_to_minutes(
     in_path: Path,
     out_path: Path,
-    timeframe_minutes: int = 3,
+    timeframe_minutes: int = 1,
     flush_every: int = 50_000,
 ) -> None:
     bucket_seconds = int(timeframe_minutes) * 60
@@ -150,12 +149,12 @@ def compose_1s_to_3m(
 def main() -> None:
     p = argparse.ArgumentParser(description="Compose 1s candles CSV into 3m candles CSV (streaming, low RAM).")
     p.add_argument("--input", required=True, help="Path to 1s CSV (e.g. historical_1s_BTC_4y.csv)")
-    p.add_argument("--output", required=True, help="Path to output 3m CSV (e.g. historical_3m_BTC_4y_composed.csv)")
+    p.add_argument("--output", required=True, help="Path to output 3m CSV (e.g. historical_1m_BTC_4y_composed.csv)")
     p.add_argument("--minutes", type=int, default=3, help="Target timeframe minutes (default: 3)")
     p.add_argument("--flush-every", type=int, default=50_000, help="Flush output every N candles (default: 50000)")
     args = p.parse_args()
 
-    compose_1s_to_3m(
+    compose_1s_to_minutes(
         in_path=Path(args.input),
         out_path=Path(args.output),
         timeframe_minutes=args.minutes,

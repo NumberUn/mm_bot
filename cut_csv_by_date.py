@@ -36,7 +36,7 @@ def cut_csv_by_date(input_file: str, output_file: str, cutoff_timestamp: str):
     print(f"Input file: {input_file}")
     print(f"Output file: {output_file}")
     print(f"Cutoff timestamp: {cutoff_timestamp} ({cutoff_dt})")
-    print(f"Filtering rows with timestamp < {cutoff_timestamp}")
+    print(f"Filtering rows with timestamp > {cutoff_timestamp}")
     print("-" * 80)
     
     # Process file in chunks to handle large files
@@ -56,7 +56,7 @@ def cut_csv_by_date(input_file: str, output_file: str, cutoff_timestamp: str):
             chunk['timestamp'] = pd.to_datetime(chunk['timestamp'])
             
             # Filter rows before cutoff timestamp
-            filtered_chunk = chunk[chunk['timestamp'] < cutoff_dt]
+            filtered_chunk = chunk[chunk['timestamp'] > cutoff_dt]
             
             if len(filtered_chunk) > 0:
                 # Write to output file (append mode after first write)
@@ -94,7 +94,7 @@ def cut_csv_by_date(input_file: str, output_file: str, cutoff_timestamp: str):
 def main():
     if len(sys.argv) != 4:
         print("Usage: python cut_csv_by_date.py <input_file> <output_file> <cutoff_timestamp>")
-        print("Example: python cut_csv_by_date.py historical_1s_BTC_366d.csv precomputed_candles.csv '2025-04-22 22:03:52'")
+        print("Example: python3 cut_csv_by_date.py 1s_BTC_4y.csv test_candles.csv '2025-10-22 22:03:52'")
         sys.exit(1)
     
     input_file = sys.argv[1]

@@ -278,6 +278,14 @@ class MarketMakingSimulator:
         self.equity_curve: List[float] = [start_balance]
         # Track the candle index for each balance point for accurate plotting
         self.equity_curve_indices: List[int] = [0]
+        
+        # Track (candle_index, realized_pnl) for each order type to plot cumulative performance
+        self.stop_loss_pnl_curve: List[tuple[int, float]] = []
+        self.take_profit_pnl_curve: List[tuple[int, float]] = []
+        self.limit_orders_pnl_curve: List[tuple[int, float]] = []
+        self.trend_limit_pnl_curve: List[tuple[int, float]] = []
+        self.trend_trigger_close_pnl_curve: List[tuple[int, float]] = []
+        
         self.trend_regime = False
         
         # Performance tracking
@@ -293,6 +301,9 @@ class MarketMakingSimulator:
         self.trend_trigger_close = {'i': 0, 'volume': 0, 'pnl': 0}
         self.trend_trigger_open = {'i': 0, 'volume': 0, 'pnl': 0}
         self.slippage = float(self.settings['SLIPPAGE'])
+        self.stop_loss_min_pos = float(self.settings['STOP_LOSS_MIN_POS'])
+        self.take_profit_min_pos = float(self.settings['TAKE_PROFIT_MIN_POS'])
+        self.leverage = float(self.settings['LEVERAGE'])
         if start_position != 0.0:
             if start_position > 0:
                 self.position.add_long(start_position, start_pos_price, pd.Timestamp.now())
@@ -377,7 +388,7 @@ class MarketMakingSimulator:
         atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
         # atr = prediction.atr_long / current_price
         stoploss = atr * float(self.settings['STOP_LOSS_MULTIPLIER'])
-        takeprofit = atr * float(self.settings['TAKE_PROFIT_MULTIPLIER']) * float(self.settings['LEVERAGE'])
+        takeprofit = atr * float(self.settings['TAKE_PROFIT_MULTIPLIER'])
         return stoploss, takeprofit
 
     def print(self, *args, **kwargs):
@@ -540,27 +551,39 @@ class MarketMakingSimulator:
         """Set the prediction module for regime-based parameter calculation"""
         self.prediction_module = prediction_module
 
+    def get_max_pos(self):
+        return self.balance * self.leverage
+
     def check_triggers(self, current_price: float, current_time: pd.Timestamp, candle_index: int, prediction: PredictionResult, live_mode: bool = False, df: pd.DataFrame = None):
         """Check and execute stop losses for open positions"""
         # current_price = float(current_price)
         # Only check if there's an open position
         if self.position.is_flat():
             return
-        avg_entry_price = self.position.avg_entry_price
-        current_pnl = self.position.get_pnl(current_price)
-        stoploss, takeprofit = self.get_stoploss_and_takeprofit(prediction)
-        if current_pnl / self.balance >= takeprofit:
-            self._close_position(self.position, current_price, current_time, "take_profit", candle_index, live_mode)
-        if self.position.is_long():
-            stop_loss_price = (1 - stoploss) * avg_entry_price
-            if current_price <= stop_loss_price:
-                # self.print(f"Closing LONG position at stop loss: {current_price} <= {stop_loss_price}")
-                self._close_position(self.position, stop_loss_price, current_time, "stop_loss", candle_index, live_mode)
-        else:  # SHORT
-            stop_loss_price = (1 + stoploss) * avg_entry_price
-            if current_price >= stop_loss_price:
-                # self.print(f"Closing SHORT position at stop loss: {current_price} >= {stop_loss_price}")
-                self._close_position(self.position, stop_loss_price, current_time, "stop_loss", candle_index, live_mode)
+        max_pos = self.get_max_pos()
+        stoploss_treshold = abs(self.position.total_size * current_price) > max_pos * self.stop_loss_min_pos
+        takeprofit_treshold = abs(self.position.total_size * current_price) > max_pos * self.take_profit_min_pos
+        if stoploss_treshold or takeprofit_treshold:
+            avg_entry_price = self.position.avg_entry_price
+            stoploss, takeprofit = self.get_stoploss_and_takeprofit(prediction)
+            if stoploss_treshold:
+                if self.position.is_long():
+                    stop_loss_price = (1 - stoploss) * avg_entry_price
+                    if current_price <= stop_loss_price:
+                        self._close_position(self.position, stop_loss_price, current_time, "stop_loss", candle_index, live_mode)
+                else:  # SHORT
+                    stop_loss_price = (1 + stoploss) * avg_entry_price
+                    if current_price >= stop_loss_price:
+                        self._close_position(self.position, stop_loss_price, current_time, "stop_loss", candle_index, live_mode)
+            if takeprofit_treshold:
+                if self.position.is_long():
+                    take_profit_price = (1 + takeprofit) * avg_entry_price
+                    if current_price >= take_profit_price:
+                        self._close_position(self.position, take_profit_price, current_time, "take_profit", candle_index, live_mode)
+                else:  # SHORT
+                    take_profit_price = (1 - takeprofit) * avg_entry_price
+                    if current_price <= take_profit_price:
+                        self._close_position(self.position, take_profit_price, current_time, "take_profit", candle_index, live_mode)
             
     def execute_order(self, order: Order, 
                             execution_price: float, 
@@ -604,16 +627,20 @@ class MarketMakingSimulator:
                 self.limit_orders['i'] += 1
                 self.limit_orders['volume'] += execution_price * closed_size
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
-                # if self.position.realized_pnl < 0:
-                #     self.print(f"Limit order realized P&L is negative: {self.position.realized_pnl}")
+                if closed_size > 0:
+                    self.limit_orders_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_limit':
                 self.trend_limit['i'] += 1
                 self.trend_limit['volume'] += execution_price * closed_size
                 self.trend_limit['pnl'] += realized_from_close_ex_fee
+                if closed_size > 0:
+                    self.trend_limit_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_close':
                 self.trend_trigger_close['i'] += 1
                 self.trend_trigger_close['volume'] += execution_price * closed_size
                 self.trend_trigger_close['pnl'] += realized_from_close_ex_fee
+                if closed_size > 0:
+                    self.trend_trigger_close_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_open':
                 self.trend_trigger_open['i'] += 1
                 self.trend_trigger_open['volume'] += execution_price * closed_size
@@ -669,14 +696,20 @@ class MarketMakingSimulator:
                 self.limit_orders['i'] += 1
                 self.limit_orders['volume'] += execution_price * closed_size
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
+                if closed_size > 0:
+                    self.limit_orders_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_limit':
                 self.trend_limit['i'] += 1
                 self.trend_limit['volume'] += execution_price * closed_size
                 self.trend_limit['pnl'] += realized_from_close_ex_fee
+                if closed_size > 0:
+                    self.trend_limit_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_close':
                 self.trend_trigger_close['i'] += 1
                 self.trend_trigger_close['volume'] += execution_price * closed_size
                 self.trend_trigger_close['pnl'] += realized_from_close_ex_fee
+                if closed_size > 0:
+                    self.trend_trigger_close_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_open':
                 self.trend_trigger_open['i'] += 1
                 self.trend_trigger_open['volume'] += execution_price * closed_size
@@ -792,10 +825,12 @@ class MarketMakingSimulator:
             self.stop_losses['volume'] += trade_value
             self.stop_losses['pnl'] += pnl
             self.stop_losses['i'] += 1
+            self.stop_loss_pnl_curve.append((candle_index, pnl))
         elif reason == "take_profit":
             self.take_profits['volume'] += trade_value
             self.take_profits['pnl'] += pnl
             self.take_profits['i'] += 1
+            self.take_profit_pnl_curve.append((candle_index, pnl))
 
         # Update balance
         self.balance += pnl - fees
@@ -1196,6 +1231,126 @@ class MarketMakingSimulator:
         if return_fig:
             return fig
         plt.close(fig)
+
+    def plot_order_type_performance(self, save_path: str | None = "order_type_performance.png", 
+                                     historical_data: pd.DataFrame = None, *, return_fig: bool = False):
+        """Plot cumulative realized PnL for each order type with BTC price on secondary y-axis"""
+        
+        # Collect all order type data
+        order_types_data = [
+            ('Stop Losses', self.stop_loss_pnl_curve, '#e74c3c', self.stop_losses),
+            ('Take Profits', self.take_profit_pnl_curve, '#2ecc71', self.take_profits),
+            ('Limit Orders', self.limit_orders_pnl_curve, '#3498db', self.limit_orders),
+            ('Trend Limits', self.trend_limit_pnl_curve, '#9b59b6', self.trend_limit),
+            ('Trend Trigger Close', self.trend_trigger_close_pnl_curve, '#f39c12', self.trend_trigger_close),
+        ]
+        
+        # Check if we have any data to plot
+        has_data = any(len(data[1]) > 0 for data in order_types_data)
+        if not has_data:
+            msg = "No order type performance data available"
+            print(msg)
+            fig = plt.figure(figsize=(16, 20))
+            fig.text(0.5, 0.5, msg, ha='center', va='center', fontsize=14)
+            fig.suptitle("Order Type Performance", fontsize=16, fontweight='bold')
+            if save_path:
+                plt.savefig(save_path, dpi=300, bbox_inches='tight')
+                print(f"Order type performance chart saved to: {save_path}")
+            if return_fig:
+                return fig
+            plt.close(fig)
+            return None
+        
+        # Create figure with 5 subplots (one for each order type)
+        fig, axes = plt.subplots(5, 1, figsize=(16, 20), constrained_layout=True)
+        fig.suptitle('Order Type Performance - Cumulative Realized PnL', fontsize=16, fontweight='bold')
+        
+        for ax_idx, (name, pnl_curve, color, stats) in enumerate(order_types_data):
+            ax = axes[ax_idx]
+            
+            if len(pnl_curve) == 0:
+                ax.text(0.5, 0.5, f'No {name} data available', ha='center', va='center', 
+                       transform=ax.transAxes, fontsize=12)
+                ax.set_title(f'{name} - Cumulative Realized PnL', fontsize=12, fontweight='bold')
+                ax.set_ylabel('Cumulative PnL ($)', fontsize=10, color=color)
+                continue
+            
+            # Sort by candle index and compute cumulative PnL
+            sorted_data = sorted(pnl_curve, key=lambda x: x[0])
+            indices = [d[0] for d in sorted_data]
+            pnls = [d[1] for d in sorted_data]
+            cumulative_pnl = np.cumsum(pnls)
+            
+            # Plot cumulative PnL
+            ax.plot(indices, cumulative_pnl, color=color, linewidth=1.5, label=f'{name} Cumulative PnL')
+            ax.axhline(y=0, color='gray', linestyle='--', alpha=0.5)
+            ax.fill_between(indices, cumulative_pnl, 0, alpha=0.2, color=color)
+            
+            ax.set_title(f'{name} - Cumulative Realized PnL', fontsize=12, fontweight='bold')
+            ax.set_ylabel('Cumulative PnL ($)', fontsize=10, color=color)
+            ax.tick_params(axis='y', labelcolor=color)
+            ax.grid(True, alpha=0.3)
+            
+            # Set x-axis limits
+            if len(indices) > 0:
+                ax.set_xlim(min(indices), max(indices))
+            
+            # Add BTC price on secondary y-axis if historical_data is provided
+            ax_price = None
+            if historical_data is not None and 'close' in historical_data.columns:
+                ax_price = ax.twinx()
+                
+                # Get price values for the range of indices
+                min_idx = min(indices) if indices else 0
+                max_idx = max(indices) if indices else len(historical_data) - 1
+                
+                # Sample prices at regular intervals to avoid too many points
+                price_indices = list(range(min_idx, min(max_idx + 1, len(historical_data)), 
+                                          max(1, (max_idx - min_idx) // 500)))
+                price_values = []
+                valid_price_indices = []
+                
+                for idx in price_indices:
+                    if 0 <= idx < len(historical_data):
+                        price_values.append(historical_data['close'].iloc[idx])
+                        valid_price_indices.append(idx)
+                
+                if len(price_values) > 0:
+                    ax_price.plot(valid_price_indices, price_values, 'gray', linewidth=0.8, 
+                                 alpha=0.5, label='BTC Price')
+                    ax_price.set_ylabel('BTC Price ($)', fontsize=10, color='gray')
+                    ax_price.tick_params(axis='y', labelcolor='gray')
+            
+            # Add statistics box
+            total_deals = stats['i']
+            total_pnl = stats['pnl']
+            avg_pnl = total_pnl / total_deals if total_deals > 0 else 0
+            
+            stats_text = (f"Deals: {total_deals}\n"
+                         f"Total PnL: ${total_pnl:,.2f}\n"
+                         f"Avg PnL: ${avg_pnl:,.2f}")
+            
+            ax.text(0.02, 0.98, stats_text, transform=ax.transAxes, verticalalignment='top', 
+                   fontsize=9, bbox=dict(boxstyle="round,pad=0.3", facecolor="white", alpha=0.9))
+            
+            # Add legend
+            lines1, labels1 = ax.get_legend_handles_labels()
+            if ax_price is not None:
+                lines2, labels2 = ax_price.get_legend_handles_labels()
+                ax.legend(lines1 + lines2, labels1 + labels2, loc='upper right', fontsize=8)
+            else:
+                ax.legend(loc='upper right', fontsize=8)
+        
+        # Set common x-label for the last subplot
+        axes[-1].set_xlabel('Candle Index', fontsize=12)
+        
+        if save_path:
+            plt.savefig(save_path, dpi=300, bbox_inches='tight')
+            print(f"Order type performance chart saved to: {save_path}")
+        if return_fig:
+            return fig
+        plt.close(fig)
+        return None
 
     def check_asks(self, price, timestamp, candle_index, live_mode: bool = False):
         # price = float(price) if isinstance(price, str) else price
@@ -2087,6 +2242,10 @@ def run_simulation(simulator: MarketMakingSimulator,
         if fig2 is not None:
             pdf.savefig(fig2)
             plt.close(fig2)
+        fig3 = simulator.plot_order_type_performance(save_path=None, historical_data=historical_data, return_fig=True)
+        if fig3 is not None:
+            pdf.savefig(fig3)
+            plt.close(fig3)
     print(f"Report saved to: {report_path}")
     
     # Display breakout statistics
@@ -2108,8 +2267,8 @@ def build_dataframe_from_csv_source(compute_source_name: str) -> dict[str, pd.Da
 
 if __name__ == "__main__":
     # Load historical data
-    compute_source_name = 'historical_3m_BTC_4y_composed.csv'
-    source_name = 'historical_1s_BTC_2021-2023.csv'
+    # compute_source_name = 'historical_3m_BTC_4y_composed.csv'
+    # source_name = 'historical_1s_BTC_2021-2023.csv'
     # source_name = 'historical_1s_BTC_2023-2026.csv'
 
     # compute_source_name = 'historical_1m_BTC_binance_2022-2023.csv'
@@ -2117,10 +2276,10 @@ if __name__ == "__main__":
     # compute_source_name = 'historical_1m_BTC_420d.csv'
     # source_name = 'historical_1s_BTC_binance_2023-2024.csv'
     # 
-    historical_data = build_dataframe_from_csv_source(source_name)
+    historical_data = build_dataframe_from_csv_source(config['SETTINGS']['SEC_CANDLES'])
     
     short_timeframe_minutes = int(config['SETTINGS']['SHORT_TIMEFRAME'])
-    compute_data = build_dataframe_from_csv_source(compute_source_name)
+    compute_data = build_dataframe_from_csv_source(config['SETTINGS']['COMPUTE_CANDLES'])
     compute_data = build_timeframe_ohlcv_dataframes_from_short_timeframe(
         short_timeframe_ohlcv=compute_data,
         short_timeframe_minutes=short_timeframe_minutes,
@@ -2157,7 +2316,7 @@ if __name__ == "__main__":
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,
                                     last_executed_order=None, #last_executed_order,
-                                    source_name=source_name)
+                                    source_name=config['SETTINGS']['SEC_CANDLES'])
 
     # Print results
     print("=== ENHANCED MARKET MAKING SIMULATION RESULTS ===")
