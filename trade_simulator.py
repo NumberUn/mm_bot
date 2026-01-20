@@ -876,6 +876,8 @@ class MarketMakingSimulator:
         self.order_web_counter.first_bid_price = 0
         self.order_web_counter.first_ask_price = 0
         self.last_executed_order = None
+        # Reset last_prediction to force order web recreation on next candle
+        self.last_prediction = None
         
         # Reset regime tracking to allow fresh parameter calculation
         
