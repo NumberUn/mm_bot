@@ -471,11 +471,14 @@ class OrderWebCounter:
         if abs(trend_strength) >= self.trend_treshold:
             if volatility_score >= self.vol_threshold:
                 if (prediction.resistance_long - prediction.support_long) / current_price > self.atr_treshold:
-                    if trend_regime:
+                    # Only return existing orders if we already have orders in trend regime
+                    if trend_regime and (len(bid_orders) > 0 or len(ask_orders) > 0):
                         return bid_orders, ask_orders, True
                     else:
                         return self.create_trend_prevention_web(current_price, current_time, prediction, trend_strength, position)
-        if not self.trade_params['params_changed']:
+        # Only skip order creation if params unchanged AND we already have orders
+        # When orders are empty (e.g., after position close), we must create new orders
+        if not self.trade_params['params_changed'] and len(bid_orders) > 0 and len(ask_orders) > 0:
             if trend_regime:
                 return bid_orders, ask_orders, True
             else:

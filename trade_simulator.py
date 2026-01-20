@@ -878,8 +878,8 @@ class MarketMakingSimulator:
         self.last_executed_order = None
         # Reset last_prediction to force order web recreation on next candle
         self.last_prediction = None
-        
-        # Reset regime tracking to allow fresh parameter calculation
+        # Reset trend regime to start fresh with market making
+        self.trend_regime = False
         
         # Update equity curve
         self.update_equity_curve(self.balance, candle_index)
