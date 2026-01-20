@@ -1083,8 +1083,8 @@ class MMBot:
         self.order_web_counter.first_ask_price = 0
         self.last_executed_order = None
         client_id = self.order_web_counter.get_client_id()
+        exp_price = orderbook['bids'][0][0]
         if self.client.get_position() > 0:
-            exp_price = orderbook['bids'][0][0]
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': self.client.get_position(), 
                                                     'side': OrderType.ASK, 
@@ -1120,6 +1120,9 @@ class MMBot:
         self.batch_orders_response = {}
         self.client.position['top_pnl'] = 0
         self.client.position['entry_price'] = 0
+        await self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
+                                               len(self.prediction_module.compute_data_df['short']) - 1, 
+                                               exp_price)
         
     @try_exc_async
     async def check_stop_loss(self, orderbook, position, stop_loss):
