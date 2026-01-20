@@ -1120,6 +1120,7 @@ class MMBot:
         self.batch_orders_response = {}
         self.client.position['top_pnl'] = 0
         self.client.position['entry_price'] = 0
+        self.trend_regime = False
         await self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
                                                len(self.prediction_module.compute_data_df['short']) - 1, 
                                                exp_price)
