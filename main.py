@@ -1104,7 +1104,7 @@ class MMBot:
         #     self.ask_orders = []
         #     return
         if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
-            # self.print(f"No changes in order web")
+            self.print(f"No changes in order web")
             # self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
             return
         if bid_orders or ask_orders:
@@ -1517,7 +1517,7 @@ class MMBot:
             request_id = self.client.id_generator(size=4)
             chunk = orders_to_place[:20]
             orders_to_place = orders_to_place[20:]
-            # self.print(f"Sent request {request_id}")
+            self.print(f"Sent request {request_id}")
             # time_start = time.time()
             self.queue.put_nowait(('batch_orders', [request_id, chunk]))
             # data = None
@@ -1530,6 +1530,7 @@ class MMBot:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
                 # await asyncio.sleep(0.0001)
+            self.print(f"Got response {request_id}")
             # self.print(f"Time: {time.time() - time_start}")
             response_place.extend(data)
             # self.print(f"Response place: {data}")
@@ -1542,7 +1543,7 @@ class MMBot:
             request_id = self.client.id_generator(size=4)
             chunk = orders_to_change[:20]
             orders_to_change = orders_to_change[20:]
-            # self.print(f"Sent request {request_id}")
+            self.print(f"Sent request {request_id}")
             self.queue.put_nowait(('batch_orders_modify', [request_id, chunk]))
             # time_start = time.time()
             while self.batch_orders_response.get(request_id, None) is None:
@@ -1553,7 +1554,7 @@ class MMBot:
                 except:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
-            # self.print(f"Got response {request_id}")
+            self.print(f"Got response {request_id}")
             response_change.extend(data)
         # print()
             # self.print(f"Response change: {data}")
