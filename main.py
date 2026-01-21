@@ -1006,10 +1006,9 @@ class MMBot:
             ask_orders=self.ask_orders,
             trend_regime=self.trend_regime
         )
-        if trend_regime != self.trend_regime:
-            loop = asyncio.get_event_loop()
-            loop.create_task(self.telegram.async_send_message(f"Trend regime changed to {trend_regime}. Trend: {self.prediction.trend_strength} Volatility: {self.prediction.volatility_score}", TG_Groups.MainGroup))
-        self.trend_regime = trend_regime
+        # if trend_regime != self.trend_regime:
+        #     loop = asyncio.get_event_loop()
+        #     loop.create_task(self.telegram.async_send_message(f"Trend regime changed to {trend_regime}. Trend: {self.prediction.trend_strength} Volatility: {self.prediction.volatility_score}", TG_Groups.MainGroup))
             # ask_orders[0].size = min(self.client.fit_size(ask_orders[0].size + pos_difference), self.min_size)
         # self.print(f"Create order web time: {time.time() - time_start}")
         # self.print('\n\nNEW ORDER WEB')
@@ -1043,7 +1042,7 @@ class MMBot:
             # self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
             return
         if bid_orders or ask_orders:
-            if self.trend_regime:
+            if trend_regime:
                 if abs(position) < self.min_size_treshold:
                     if len(self.bid_orders + self.ask_orders) > 0:
                         self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
@@ -1064,12 +1063,14 @@ class MMBot:
             self.ask_orders = ask_orders
             await self.manage_orders()
         elif not bid_orders and not ask_orders:
-            if self.min_size_treshold > abs(self.client.get_position()):
+            if self.min_size_treshold > abs(position):
                 if len(self.bid_orders + self.ask_orders) > 0:
                     self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                 self.bid_orders = []
                 self.ask_orders = []
                 self.batch_orders_response = {}
+        self.trend_regime = trend_regime
+        
         # time_start = time.time()
         # self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
         # self.print(f"Simulator time: {time.time() - time_start}")
@@ -1120,6 +1121,8 @@ class MMBot:
         self.batch_orders_response = {}
         self.client.position['top_pnl'] = 0
         self.client.position['entry_price'] = 0
+        self.client.position['amount'] = 0
+        self.client.position['amount_usd'] = 0
         self.trend_regime = False
         await self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
                                                len(self.prediction_module.compute_data_df['short']) - 1, 

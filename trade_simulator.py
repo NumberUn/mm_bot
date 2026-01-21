@@ -1267,6 +1267,31 @@ class MarketMakingSimulator:
         fig, axes = plt.subplots(5, 1, figsize=(16, 20), constrained_layout=True)
         fig.suptitle('Order Type Performance - Cumulative Realized PnL', fontsize=16, fontweight='bold')
         
+        # Calculate global min/max indices across ALL order types for consistent x-axis
+        all_indices = []
+        for _, pnl_curve, _, _ in order_types_data:
+            if len(pnl_curve) > 0:
+                all_indices.extend([d[0] for d in pnl_curve])
+        
+        if all_indices:
+            global_min_idx = min(all_indices)
+            global_max_idx = max(all_indices)
+        else:
+            global_min_idx = 0
+            global_max_idx = len(historical_data) - 1 if historical_data is not None else 0
+        
+        # Pre-compute global price curve once (for consistent display across all subplots)
+        global_price_indices = []
+        global_price_values = []
+        if historical_data is not None and 'close' in historical_data.columns:
+            global_price_indices = list(range(global_min_idx, min(global_max_idx + 1, len(historical_data)), 
+                                              max(1, (global_max_idx - global_min_idx) // 500)))
+            for idx in global_price_indices:
+                if 0 <= idx < len(historical_data):
+                    global_price_values.append(historical_data['close'].iloc[idx])
+                else:
+                    global_price_indices.remove(idx)
+        
         for ax_idx, (name, pnl_curve, color, stats) in enumerate(order_types_data):
             ax = axes[ax_idx]
             
@@ -1275,6 +1300,14 @@ class MarketMakingSimulator:
                        transform=ax.transAxes, fontsize=12)
                 ax.set_title(f'{name} - Cumulative Realized PnL', fontsize=12, fontweight='bold')
                 ax.set_ylabel('Cumulative PnL ($)', fontsize=10, color=color)
+                # Still show price curve for empty order types
+                if len(global_price_values) > 0:
+                    ax.set_xlim(global_min_idx, global_max_idx)
+                    ax_price = ax.twinx()
+                    ax_price.plot(global_price_indices, global_price_values, 'gray', linewidth=0.8, 
+                                 alpha=0.5, label='BTC Price')
+                    ax_price.set_ylabel('BTC Price ($)', fontsize=10, color='gray')
+                    ax_price.tick_params(axis='y', labelcolor='gray')
                 continue
             
             # Sort by candle index and compute cumulative PnL
@@ -1293,35 +1326,17 @@ class MarketMakingSimulator:
             ax.tick_params(axis='y', labelcolor=color)
             ax.grid(True, alpha=0.3)
             
-            # Set x-axis limits
-            if len(indices) > 0:
-                ax.set_xlim(min(indices), max(indices))
+            # Set x-axis limits to global range for consistent comparison
+            ax.set_xlim(global_min_idx, global_max_idx)
             
-            # Add BTC price on secondary y-axis if historical_data is provided
+            # Add BTC price on secondary y-axis using global price curve
             ax_price = None
-            if historical_data is not None and 'close' in historical_data.columns:
+            if len(global_price_values) > 0:
                 ax_price = ax.twinx()
-                
-                # Get price values for the range of indices
-                min_idx = min(indices) if indices else 0
-                max_idx = max(indices) if indices else len(historical_data) - 1
-                
-                # Sample prices at regular intervals to avoid too many points
-                price_indices = list(range(min_idx, min(max_idx + 1, len(historical_data)), 
-                                          max(1, (max_idx - min_idx) // 500)))
-                price_values = []
-                valid_price_indices = []
-                
-                for idx in price_indices:
-                    if 0 <= idx < len(historical_data):
-                        price_values.append(historical_data['close'].iloc[idx])
-                        valid_price_indices.append(idx)
-                
-                if len(price_values) > 0:
-                    ax_price.plot(valid_price_indices, price_values, 'gray', linewidth=0.8, 
-                                 alpha=0.5, label='BTC Price')
-                    ax_price.set_ylabel('BTC Price ($)', fontsize=10, color='gray')
-                    ax_price.tick_params(axis='y', labelcolor='gray')
+                ax_price.plot(global_price_indices, global_price_values, 'gray', linewidth=0.8, 
+                             alpha=0.5, label='BTC Price')
+                ax_price.set_ylabel('BTC Price ($)', fontsize=10, color='gray')
+                ax_price.tick_params(axis='y', labelcolor='gray')
             
             # Add statistics box
             total_deals = stats['i']
