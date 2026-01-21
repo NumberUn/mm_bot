@@ -74,7 +74,7 @@ class Telegram:
         message = 'MMBot started\n'
         message += f"Datetime: {str(datetime.datetime.now()).split('.')[0]}\n"
         message += f"   SETTINGS:\n"
-        message += ''.join([f'{str(key)}: {str(value)}\n' for key, value in settings.items()])
+        message += ''.join([f'{str(key)}: {str(value)}\n' for key, value in settings.items() if 'CANDLES' not in key])
         message += f"   POSITION: {round(client.get_position(), 4)} {settings['COIN']}\n"
         message += f"   POSITION ENTRY PRICE: {round(client.position.get('entry_price', 0), 2)}\n"
         message += f"   BALANCE: {round(client.get_balance(), 2)} USD\n"
