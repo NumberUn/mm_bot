@@ -746,7 +746,7 @@ class OKXClient:
                     # Only run trading/prediction loop when the SHORT candle closes
                     if frame_name == 'short':
                         self.bot.append_candle_to_csv(candle_obj)
-                    if self.bot.ready:
+                    if self.bot.ready and len(self.candles) > 0:
                         candle_obj = self.candles[-1]
                         await self.bot.count_order_web(candle_obj)
   

@@ -772,7 +772,7 @@ class MMBot:
             
             # Skip candles that are older than or equal to last_candle_ts
             if diff <= 0:
-                self.client.candles.remove(candle)
+                # self.client.candles.remove(candle)
                 continue
             # If we have sub-interval candles (e.g. 1s) in the queue, drop them.
             # Only SHORT_TIMEFRAME candles should be processed here.
@@ -783,7 +783,7 @@ class MMBot:
             # Now process the current candle (should be exactly one SHORT_TIMEFRAME step after last_candle_ts)
             if diff == expected_gap_seconds:
                 self.prediction_module.predict(candle)
-                self.client.candles.remove(candle)
+                # self.client.candles.remove(candle)
                 last_candle_ts = candle_ts
                 processed_count += 1
             else:
