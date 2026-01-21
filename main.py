@@ -197,6 +197,54 @@ class MMBot:
             if len(parts) >= 2:
                 return pd.to_datetime(parts[0], errors='coerce')
         return None
+    
+    def _check_gaps_in_dataframe(self, df: pd.DataFrame, timeframe: int) -> list[tuple[pd.Timestamp, pd.Timestamp]]:
+        """
+        Check for gaps (missing candles) in the middle of a dataframe.
+        Returns list of (gap_start, gap_end) tuples for gaps that need filling.
+        Only returns gaps smaller than 12 hours to avoid massive fetches.
+        """
+        if df is None or df.empty or len(df) < 2:
+            return []
+        
+        idx = df.index
+        if not isinstance(idx, pd.DatetimeIndex):
+            try:
+                idx = pd.to_datetime(idx)
+            except Exception:
+                return []
+        
+        # Ensure sorted ascending
+        idx = idx.sort_values()
+        
+        # Expected step between candles
+        expected_seconds = 1 if timeframe == 0 else timeframe * 60
+        expected_step = pd.Timedelta(seconds=expected_seconds)
+        
+        # Find gaps larger than expected step
+        diffs = idx.to_series().diff().dropna()
+        # Use 1.5x threshold to account for minor variations
+        gaps = diffs[diffs > expected_step * 1.5]
+        
+        if gaps.empty:
+            return []
+        
+        # Collect gaps as (start, end) tuples
+        # Max gap to fill: 12 hours (to avoid huge fetches)
+        MAX_GAP_SECONDS = 12 * 3600
+        result = []
+        for end_ts, delta in gaps.items():
+            gap_seconds = delta.total_seconds()
+            if gap_seconds <= MAX_GAP_SECONDS:
+                start_ts = end_ts - delta
+                # Add a small buffer to avoid boundary issues
+                start_ts = start_ts + pd.Timedelta(seconds=expected_seconds)
+                result.append((start_ts, end_ts))
+                self.print(f"[GAP] Found middle gap: {start_ts} -> {end_ts} ({gap_seconds:.0f}s)")
+            else:
+                self.print(f"[GAP] Skipping large gap: {end_ts - delta} -> {end_ts} ({gap_seconds/3600:.1f}h > 12h)")
+        
+        return result
         
     def update_historical_csv_from_api(self, dataframe: pd.DataFrame) -> pd.DataFrame:
         """
@@ -247,6 +295,16 @@ class MMBot:
             
             self.print(f"CSV has ~{len(dataframe)} candles. Gaps: {start_gap_seconds/3600:.1f}h at start, {end_gap_seconds/3600:.1f}h at end")
             
+            # If start_gap_seconds < 0, we have excess old data - trim it
+            if start_gap_seconds < 0:
+                excess_hours = abs(start_gap_seconds) / 3600
+                self.print(f"Trimming {excess_hours:.1f}h of excess old data from start")
+                dataframe = dataframe[dataframe.index >= two_weeks_ago]
+                self.print(f"After trim: {len(dataframe)} candles")
+                # Save trimmed dataframe back to CSV
+                dataframe.to_csv(csv_path, index=True)
+                self.print(f"Saved trimmed CSV: {len(dataframe)} candles")
+            
             # Fetch only the gaps, not the whole 14 days
             if start_gap_seconds > 0:
                 # Fetch gap at start: from 14 days ago to first candle
@@ -270,8 +328,24 @@ class MMBot:
                     dataframe=dataframe
                 )
             
-            # Don't reload entire file - just return None and let caller handle it
-            # The file is already updated with gaps filled
+            # Check for and fill middle gaps
+            df_to_check = combined_df if combined_df is not None else dataframe
+            if df_to_check is not None and len(df_to_check) > 0:
+                middle_gaps = self._check_gaps_in_dataframe(df_to_check, timeframe)
+                if middle_gaps:
+                    self.print(f"Found {len(middle_gaps)} middle gaps during initialization, filling...")
+                    for gap_start, gap_end in middle_gaps:
+                        gap_start_ms = int(gap_start.timestamp() * 1000)
+                        gap_end_ms = int(gap_end.timestamp() * 1000)
+                        gap_seconds = (gap_end - gap_start).total_seconds()
+                        days_to_fetch = gap_seconds / (24 * 60 * 60) + 0.01
+                        self.print(f"Filling middle gap: {gap_start} -> {gap_end} ({gap_seconds:.0f}s)")
+                        df_to_check = self._fetch_candles_incremental(
+                            timeframe, days_to_fetch, csv_path, max_candles,
+                            start_ms=gap_start_ms, end_ms=gap_end_ms,
+                            dataframe=df_to_check
+                        )
+                    combined_df = df_to_check
         elif first_ts is None or last_ts is None or pd.isna(first_ts) or pd.isna(last_ts):
             # No valid data or all data was too old, fetch fresh
             if first_ts is None:
@@ -288,14 +362,6 @@ class MMBot:
                                                           start_ms=target_start_ms, end_ms=now_ms,
                                                           dataframe=dataframe)
         
-        # gaps = self._check_gaps_in_dataframe(combined_df)
-        # if gaps:
-        #     self.print(f"Found {len(gaps)} gaps during initialization, filling...")
-        #     # Fill gaps using the same logic as live updates
-        #     success, _ = self.fill_csv_gaps(gaps)
-        #     if success:
-        #         # Don't reload - too expensive. File is updated, that's enough.
-        #         self.print(f"Gaps filled in CSV (skipping reload for performance)")
         if combined_df is not None:
             self.print(f"Total: {len(combined_df)} candles in {csv_path}")
             return combined_df
