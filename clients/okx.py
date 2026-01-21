@@ -67,6 +67,12 @@ class OKXClient:
             'long': int(settings['LONG_TIMEFRAME']),
             'global': int(settings['GLOBAL_TIMEFRAME'])
         }
+        self.frame_map = {
+            int(self.timeframes['short']): 'short',
+            int(self.timeframes['medium']): 'medium',
+            int(self.timeframes['long']): 'long',
+            int(self.timeframes['global']): 'global',
+        }
         self.request_ids = dict()
         self.local_candles = {'second': [0, 0, 0, 0, 0, 0, 0, 0, 0],
                               'short': [0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -729,26 +735,12 @@ class OKXClient:
 
             if self.bot and getattr(self.bot, 'prediction_module', None):
                 pm = self.bot.prediction_module
-                frame_map = {
-                    int(self.timeframes['short']): 'short',
-                    int(self.timeframes['medium']): 'medium',
-                    int(self.timeframes['long']): 'long',
-                    int(self.timeframes['global']): 'global',
-                }
-                frame_name = frame_map.get(int(tf_minutes)) if tf_minutes is not None else None
-                if frame_name:
-                    pm.extend_dataframe_with_candle(candle_obj, frame=frame_name)
-
-                    # Optional high-signal debug so you can confirm higher TF candles arrive.
-                    if frame_name != 'short':
-                        self.print(f"Candle closed received: tf={timeframe_str} -> frame={frame_name} ts={candle_obj.timestamp}")
-
-                    # Only run trading/prediction loop when the SHORT candle closes
-                    if frame_name == 'short':
-                        self.bot.append_candle_to_csv(candle_obj)
-                    if self.bot.ready and len(self.candles) > 0:
-                        candle_obj = self.candles[-1]
-                        await self.bot.count_order_web(candle_obj)
+                frame_name = self.frame_map[int(tf_minutes)]
+                pm.extend_dataframe_with_candle(candle_obj, frame=frame_name)
+                if self.bot.ready:
+                    await self.bot.count_order_web(candle_obj.close)
+                if frame_name == 'short':
+                    self.bot.append_candle_to_csv(candle_obj)
   
     @try_exc_async
     async def _update_positions(self, obj):

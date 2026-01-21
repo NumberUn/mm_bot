@@ -354,8 +354,6 @@ class PredictionModule:
             'high': float(new_candle.high),
             'low': float(new_candle.low),
             'close': float(new_candle.close),
-            # Keep `volume` column populated for downstream consumers (we use coin volume as base volume)
-            'volume': float(new_candle.volume_coin),
             'volume_coin': float(new_candle.volume_coin),
             'volume_usd': float(new_candle.volume_usd)
         }])

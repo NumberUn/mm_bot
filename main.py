@@ -917,26 +917,26 @@ class MMBot:
         self._check_time_gaps_df(short_df, label="candles_df_short")
         # Kick one initial order-web calculation using the last fully-built SHORT candle.
         # NOTE: Candle expects a list-like payload [ts_ms, o, h, l, c, volume_coin, volume_usd].
-        ts = short_df.index[-1]
+        # ts = short_df.index[-1]
         row = short_df.iloc[-1]
-        last_candle = Candle([
-            int(pd.Timestamp(ts).timestamp() * 1000),
-            float(row['open']),
-            float(row['high']),
-            float(row['low']),
-            float(row['close']),
-            float(row.get('volume_coin', row.get('volume', 0.0))),
-            float(row.get('volume_usd', 0.0)),
-        ])
+        # last_candle = Candle([
+        #     int(pd.Timestamp(ts).timestamp() * 1000),
+        #     float(row['open']),
+        #     float(row['high']),
+        #     float(row['low']),
+        #     float(row['close']),
+        #     float(row.get('volume_coin', row.get('volume', 0.0))),
+        #     float(row.get('volume_usd', 0.0)),
+        # ])
         # count_order_web is async; run it once here safely.
         try:
             loop = asyncio.get_event_loop()
             if loop.is_running():
-                loop.create_task(self.count_order_web(last_candle))
+                loop.create_task(self.count_order_web(float(row['close'])))
             else:
-                loop.run_until_complete(self.count_order_web(last_candle))
+                loop.run_until_complete(self.count_order_web(float(row['close'])))
         except RuntimeError:
-            asyncio.run(self.count_order_web(last_candle))
+            asyncio.run(self.count_order_web(float(row['close'])))
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -992,30 +992,30 @@ class MMBot:
         return stoploss, takeprofit
 
     @try_exc_async
-    async def count_order_web(self, candle: Candle):
+    async def count_order_web(self, current_price: float):
         if not self.ready or getattr(self, 'simulator', None) is None:
             return
         df = self.prediction_module.compute_data_df
-        last_candle_ts = df['short'].index[-1]
-        i = -1
-        while pd.isna(last_candle_ts):
-            i -= 1
-            last_candle_ts = df['short'].index[i]
-            df = df['short'].iloc[:i]
-            # message = f"Last candle timestamp is NaT"
-            # self.print(message + "\n" + df.tail(3).to_string())
-            # loop = asyncio.get_event_loop()
-            # loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
-            # loop.create_task(self.telegram.async_send_message('Bot is down. Please check the logs.', TG_Groups.Alerts))
-            # self.cleanup(exit_reason="Last candle timestamp is NaT")
-            # quit()
-        short_minutes = int(settings['SHORT_TIMEFRAME'])
-        expected_gap_seconds = 1 if short_minutes == 0 else short_minutes * 60
-        gap = (int(candle.timestamp) - int(last_candle_ts.timestamp() * 1000)) // 1000
-        if gap > expected_gap_seconds:
-            self.print(f"Candle time gap: {gap} seconds (expected {expected_gap_seconds}s)")
-            self.update_missing_indicators_incrementally(last_candle_ts)
-        self.prediction = self.prediction_module.predict(candle)
+        # last_candle_ts = df['short'].index[-1]
+        # i = -1
+        # while pd.isna(last_candle_ts):
+        #     i -= 1
+        #     last_candle_ts = df['short'].index[i]
+        #     df = df['short'].iloc[:i]
+        #     # message = f"Last candle timestamp is NaT"
+        #     # self.print(message + "\n" + df.tail(3).to_string())
+        #     # loop = asyncio.get_event_loop()
+        #     # loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
+        #     # loop.create_task(self.telegram.async_send_message('Bot is down. Please check the logs.', TG_Groups.Alerts))
+        #     # self.cleanup(exit_reason="Last candle timestamp is NaT")
+        #     # quit()
+        # short_minutes = int(settings['SHORT_TIMEFRAME'])
+        # expected_gap_seconds = 1 if short_minutes == 0 else short_minutes * 60
+        # gap = (int(candle.timestamp) - int(last_candle_ts.timestamp() * 1000)) // 1000
+        # if gap > expected_gap_seconds:
+        #     self.print(f"Candle time gap: {gap} seconds (expected {expected_gap_seconds}s)")
+        #     self.update_missing_indicators_incrementally(last_candle_ts)
+        self.prediction = self.prediction_module.predict(len(df['short']) - 1)
         if self.debug:
             self.print(f"{self.unpack_prediction(self.prediction)}\n")
 
@@ -1053,7 +1053,7 @@ class MMBot:
             return [], []
         candle_index = len(df['short']) - 1
         # time_start = time.time()
-        await self.create_and_manage_order_web(df, candle_index, float(candle.close))
+        await self.create_and_manage_order_web(df, candle_index, current_price)
 
     async def create_and_manage_order_web(self, df: pd.DataFrame, candle_index: int, current_price: float):
         self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
