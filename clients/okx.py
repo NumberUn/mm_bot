@@ -615,9 +615,9 @@ class OKXClient:
         # self.print(f"ask: {self.orderbook['asks'][0][0]}")
         # self.print(f"bid: {self.orderbook['bids'][0][0]}")
         # self.print(f"ping: {ts_ms - ts_ob}\n")
-        if self.bot:
+        if self.bot and self.bot.trend_regime:
             # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
-            await self.bot.check_for_triggers(orderbook, self.position)
+            await self.bot.check_for_triggers(orderbook)
         self.orderbook = orderbook
         
 
@@ -726,6 +726,7 @@ class OKXClient:
             self.last_candle_update[timeframe_name] = ts_ms
             # 1) 1s candles => simulator only (fill model), no prediction recompute
             if timeframe_str == '1s':
+                await self.bot.check_stop_loss_and_takeprofit(candle_obj.close)
                 if self.bot and getattr(self.bot, 'simulator', None) and self.bot.ready:
                     if self.bot.prediction is not None:
                         self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)

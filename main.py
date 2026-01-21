@@ -1195,21 +1195,21 @@ class MMBot:
                                                exp_price)
         
     @try_exc_async
-    async def check_stop_loss(self, orderbook, position, stop_loss):
+    async def check_stop_loss(self, current_price, position, stop_loss):
         entry_price = position['entry_price']
         size = position['amount']
         # top_pnl = position['top_pnl']
         if size > 0:
-            price = orderbook['bids'][0][0]
             # pnl = (price - entry_price) * size
             stop_loss_price = (1 - stop_loss) * entry_price
-            if price <= stop_loss_price:
+            if current_price <= stop_loss_price:
+                orderbook = self.client.get_orderbook()
                 await self.close_position(orderbook, reason='Stop loss reached')
                 return True
         elif size < 0:
-            price = orderbook['asks'][0][0]
             stop_loss_price = (1 + stop_loss) * entry_price
-            if price >= stop_loss_price:
+            if current_price >= stop_loss_price:
+                orderbook = self.client.get_orderbook()
                 await self.close_position(orderbook, reason='Stop loss reached')
                 return True
         return False
@@ -1270,21 +1270,21 @@ class MMBot:
     #     return None
 
     @try_exc_async
-    async def check_takeprofit(self, orderbook, entry_price, size, take_profit):
+    async def check_takeprofit(self, current_price, entry_price, size, take_profit):
         if size > 0:
-            price = orderbook['bids'][0][0]
             take_profit_price = entry_price * (1 + take_profit)
-            if price >= take_profit_price:
+            if current_price >= take_profit_price:
+                orderbook = self.client.get_orderbook()
                 await self.close_position(orderbook, reason='Take profit')
-                message = f"Take profit reached for {size} {entry_price} {price}"
+                message = f"Take profit reached for {size} {entry_price} {current_price}"
                 self.telegram.send_message(message, TG_Groups.MainGroup)
                 self.print(message)
         elif size < 0:
-            price = orderbook['asks'][0][0]
             take_profit_price = entry_price * (1 - take_profit)
-            if price <= take_profit_price:
+            if current_price <= take_profit_price:
+                orderbook = self.client.get_orderbook()
                 await self.close_position(orderbook, reason='Take profit')
-                message = f"Take profit reached for {size} {entry_price} {price}"
+                message = f"Take profit reached for {size} {entry_price} {current_price}"
                 self.telegram.send_message(message, TG_Groups.MainGroup)
                 self.print(message)
 
@@ -1293,7 +1293,8 @@ class MMBot:
         return self.client.get_balance() * self.leverage
 
     @try_exc_async
-    async def check_for_triggers(self, orderbook, position):
+    async def check_stop_loss_and_takeprofit(self, current_price):
+        position = self.client.position
         max_pos = self.get_max_pos()
         stoploss_treshold = abs(position['amount_usd']) > max_pos * self.stop_loss_min_pos
         takeprofit_treshold = abs(position['amount_usd']) > max_pos * self.take_profit_min_pos
@@ -1307,11 +1308,12 @@ class MMBot:
                 if not self.bid_orders and not self.ask_orders and pos == 0:
                     return
                 if stoploss_treshold:
-                    await self.check_stop_loss(orderbook, position, stop_loss)
+                    await self.check_stop_loss(current_price, position, stop_loss)
                 if takeprofit_treshold:
-                    await self.check_takeprofit(orderbook, entry_price, pos, take_profit)
-        if not self.trend_regime:
-            return
+                    await self.check_takeprofit(current_price, entry_price, pos, take_profit)
+
+    @try_exc_async
+    async def check_for_triggers(self, orderbook):
         price = orderbook['asks'][0][0]
         for o in self.bid_orders:
             if o.trigger_price != None:
