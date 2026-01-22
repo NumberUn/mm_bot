@@ -48,6 +48,8 @@ class MMBot:
         self.stop_loss_multiplier = float(settings['STOP_LOSS_MULTIPLIER'])
         self.stop_loss_min_pos = float(settings['STOP_LOSS_MIN_POS'])
         self.take_profit_min_pos = float(settings['TAKE_PROFIT_MIN_POS'])
+        # Position no-change timeout in minutes (0 = disabled)
+        self.position_no_change_timeout = float(settings.get('POSITION_NO_CHANGE_TIMEOUT', 0))
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
         self.leverage = float(settings['LEVERAGE'])
             # Order web counter (shared logic with simulator
@@ -1390,6 +1392,19 @@ class MMBot:
                     await self.check_stop_loss(current_price, position, stop_loss)
                 if takeprofit_treshold:
                     await self.check_takeprofit(current_price, entry_price, pos, take_profit)
+        
+        # Check position no-change timeout (close if position hasn't changed for too long)
+        if self.position_no_change_timeout > 0 and position['amount'] != 0:
+            last_change_time_ms = position.get('last_change_time', 0)
+            if last_change_time_ms > 0:
+                current_time_ms = int(time.time() * 1000)
+                time_since_change_minutes = (current_time_ms - last_change_time_ms) / 60000.0
+                if time_since_change_minutes >= self.position_no_change_timeout:
+                    orderbook = self.client.get_orderbook()
+                    await self.close_position(orderbook, reason=f'Position timeout ({int(time_since_change_minutes)} min)')
+                    message = f"Position closed due to no change timeout: {time_since_change_minutes:.1f} min >= {self.position_no_change_timeout} min"
+                    self.print(message)
+                    await self.telegram.async_send_message(message, TG_Groups.AlertGroup)
 
     @try_exc_async
     async def check_for_triggers(self, orderbook):

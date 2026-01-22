@@ -338,7 +338,8 @@ class OKXClient:
                                 'timestamp': int(time.time() * 1000),
                                 'last_entry_price': 0,
                                 'last_timestamp': 0,
-                                'top_pnl': 0}
+                                'top_pnl': 0,
+                                'last_change_time': int(pos['uTime'])} #MILLISECONDS
                     return position
             return {'side': 'NONE',
                     'amount_usd': 0,
@@ -348,7 +349,8 @@ class OKXClient:
                     'timestamp': 0,
                     'last_entry_price': 0,
                     'last_timestamp': 0,
-                    'top_pnl': 0}
+                    'top_pnl': 0,
+                    'last_change_time': 0} #MILLISECONDS
         else:
             self.print(f"get_http_position error: {resp}")
             return {}
@@ -762,7 +764,8 @@ class OKXClient:
                         'timestamp': int(time.time() * 1000),
                         'last_entry_price': 0,
                         'last_timestamp': 0,
-                        'pnl': 0}
+                        'pnl': 0,
+                        'last_change_time': 0} #MILLISECONDS
                     continue
                 if float(position['pos']) > 0:
                     amount_usd = float(position['notionalUsd'])  
@@ -784,7 +787,8 @@ class OKXClient:
                                 'pnl': real_pnl,
                                 'timestamp': int(time.time() * 1000),
                                 'last_entry_price': last_position.get('entry_price', 0),
-                                'last_timestamp': last_position.get('timestamp', 0)}
+                                'last_timestamp': last_position.get('timestamp', 0),
+                                'last_change_time': int(position['uTime'])} #MILLISECONDS
 
     @try_exc_async
     async def _update_account(self, obj):
