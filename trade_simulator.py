@@ -286,6 +286,20 @@ class MarketMakingSimulator:
         self.trend_limit_pnl_curve: List[tuple[int, float]] = []
         self.trend_trigger_close_pnl_curve: List[tuple[int, float]] = []
         
+        # Position holding time statistics
+        # Each list contains tuples of (hold_time_seconds, pnl)
+        self.hold_time_over_50_pct: List[tuple[float, float]] = []  # Position > 50% of max
+        self.hold_time_under_50_pct: List[tuple[float, float]] = []  # Position < 50% of max
+        self.hold_time_no_change: List[tuple[float, float]] = []    # Time without position change
+        self.hold_time_all: List[tuple[float, float]] = []          # All position closures
+        
+        # Position tracking state
+        self._position_entry_time: Optional[pd.Timestamp] = None    # When position was first opened
+        self._position_last_change_time: Optional[pd.Timestamp] = None  # Last time position size changed
+        self._position_peak_size: float = 0.0                       # Peak position size during this hold
+        self._position_entry_price: float = 0.0                     # Entry price at start
+        self._position_accumulated_pnl: float = 0.0                 # Accumulated PnL tracking
+        
         self.trend_regime = False
         
         # Performance tracking
@@ -443,6 +457,64 @@ class MarketMakingSimulator:
         self.cooldown_base_atr = None
         self.print(f"[COOLDOWN] Ended at {current_time}")
         return False
+
+    def _track_position_opened(self, entry_time: pd.Timestamp, entry_price: float, size: float):
+        """Track when a new position is opened from flat."""
+        self._position_entry_time = entry_time
+        self._position_last_change_time = entry_time
+        self._position_peak_size = abs(size)
+        self._position_entry_price = entry_price
+        self._position_accumulated_pnl = 0.0
+
+    def _track_position_changed(self, change_time: pd.Timestamp, current_size: float, realized_pnl: float):
+        """Track when position size changes (partial close or add)."""
+        if self._position_last_change_time is not None and self._position_entry_time is not None:
+            # Record time without change and PnL
+            hold_time = (change_time - self._position_last_change_time).total_seconds()
+            if hold_time > 0 and realized_pnl != 0:
+                self.hold_time_no_change.append((hold_time, realized_pnl))
+        
+        self._position_last_change_time = change_time
+        self._position_accumulated_pnl += realized_pnl
+        
+        # Update peak size
+        if abs(current_size) > self._position_peak_size:
+            self._position_peak_size = abs(current_size)
+
+    def _track_position_closed(self, close_time: pd.Timestamp, final_pnl: float):
+        """Track when a position is fully closed.
+        
+        Args:
+            close_time: When the position was closed
+            final_pnl: Total PnL for this position (already includes accumulated)
+        """
+        if self._position_entry_time is None:
+            return
+        
+        # Calculate total hold time
+        total_hold_time = (close_time - self._position_entry_time).total_seconds()
+        total_pnl = final_pnl  # Already includes accumulated from partial closes
+        
+        if total_hold_time > 0:
+            # Record in all positions
+            self.hold_time_all.append((total_hold_time, total_pnl))
+            
+            # Categorize by position size relative to max
+            # Use peak size to determine if this was a "large" or "small" position hold
+            max_pos = self.get_max_pos()
+            if max_pos > 0:
+                peak_pct = (self._position_peak_size * self._position_entry_price) / max_pos
+                if peak_pct >= 0.5:
+                    self.hold_time_over_50_pct.append((total_hold_time, total_pnl))
+                else:
+                    self.hold_time_under_50_pct.append((total_hold_time, total_pnl))
+        
+        # Reset tracking state
+        self._position_entry_time = None
+        self._position_last_change_time = None
+        self._position_peak_size = 0.0
+        self._position_entry_price = 0.0
+        self._position_accumulated_pnl = 0.0
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -657,7 +729,9 @@ class MarketMakingSimulator:
         current_price = execution_price
         # Snapshot position and realized before execution to extract implicit close PnL
         pos_size_before = self.position.total_size
+        was_flat_before = self.position.is_flat()
         realized_before = self.position.realized_pnl
+        order_close_pnl = 0.0  # Will store realized PnL from closing portion of this order
         # Calculate fees
         trade_value = execution_price * order.size
         self.volume += trade_value
@@ -676,6 +750,7 @@ class MarketMakingSimulator:
             closed_size = min(order.size, abs(pos_size_before)) if pos_size_before < 0 else 0.0
             delta_realized = self.position.realized_pnl - realized_before  # includes -fees
             realized_from_close_ex_fee = delta_realized + fees
+            order_close_pnl = realized_from_close_ex_fee  # Capture for hold time tracking
             if order.order_subtype.startswith('limit'):
                 self.limit_orders['i'] += 1
                 self.limit_orders['volume'] += execution_price * closed_size
@@ -745,6 +820,7 @@ class MarketMakingSimulator:
             closed_size = min(order.size, pos_size_before) if pos_size_before > 0 else 0.0
             delta_realized = self.position.realized_pnl - realized_before  # includes -fees
             realized_from_close_ex_fee = delta_realized + fees
+            order_close_pnl = realized_from_close_ex_fee  # Capture for hold time tracking
             if order.order_subtype == 'limit':
                 self.limit_orders['i'] += 1
                 self.limit_orders['volume'] += execution_price * closed_size
@@ -830,6 +906,23 @@ class MarketMakingSimulator:
             self.position.avg_entry_price = 0.0
             self.position.total_cost = 0.0
             self.position.last_update_time = execution_time
+        
+        # Track position holding time statistics
+        is_flat_now = self.position.is_flat()
+        
+        if was_flat_before and not is_flat_now:
+            # Position opened from flat
+            self._track_position_opened(execution_time, execution_price, self.position.total_size)
+        elif not was_flat_before and is_flat_now:
+            # Position closed to flat through regular orders (not stop loss/take profit)
+            # Add the final order's PnL to accumulated, then track closure
+            final_pnl = self._position_accumulated_pnl + order_close_pnl
+            self._track_position_closed(execution_time, final_pnl)
+        elif not was_flat_before and not is_flat_now:
+            # Position size changed but not closed
+            # Track partial close with its realized PnL (for "hold time without change" stat)
+            self._track_position_changed(execution_time, self.position.total_size, order_close_pnl)
+        
         # for o in self.bid_orders:
         #     if o.to_delete:
         #         self.bid_orders.remove(o)
@@ -918,6 +1011,11 @@ class MarketMakingSimulator:
             self.balance = 0
             self.print(f"Balance is now 0. Trading ended")
             quit()
+        
+        # Track position holding time before closing
+        # Include accumulated PnL from partial closes plus this final close PnL
+        total_position_pnl = self._position_accumulated_pnl + (pnl - fees)
+        self._track_position_closed(exit_time, total_position_pnl)
         
         # Close the position (set to flat)
         position.total_size = 0.0
@@ -1419,6 +1517,100 @@ class MarketMakingSimulator:
         if save_path:
             plt.savefig(save_path, dpi=300, bbox_inches='tight')
             print(f"Order type performance chart saved to: {save_path}")
+        if return_fig:
+            return fig
+        plt.close(fig)
+        return None
+
+    def plot_hold_time_statistics(self, save_path: str | None = "hold_time_statistics.png", *, return_fig: bool = False):
+        """
+        Plot position holding time statistics with 4 scatter plots:
+        1. Position hold time (over 50% of max position) vs PnL
+        2. Position hold time without change vs PnL
+        3. Position hold time (under 50% of max position) vs PnL
+        4. Position hold time (all sizes) vs PnL
+        """
+        
+        fig = plt.figure(figsize=(16, 12), constrained_layout=True)
+        gs = GridSpec(2, 2, figure=fig)
+        fig.suptitle('Position Holding Time Statistics', fontsize=16, fontweight='bold')
+        
+        def plot_scatter(ax, data: List[tuple], title: str, color: str):
+            """Helper to plot a scatter chart with regression line."""
+            if not data:
+                ax.text(0.5, 0.5, 'No data available', ha='center', va='center', 
+                       transform=ax.transAxes, fontsize=12)
+                ax.set_title(title, fontsize=12, fontweight='bold')
+                return
+            
+            hold_times = np.array([d[0] for d in data])
+            pnls = np.array([d[1] for d in data])
+            
+            # Convert hold times to minutes for better readability
+            hold_times_min = hold_times / 60.0
+            
+            # Scatter plot
+            scatter = ax.scatter(hold_times_min, pnls, c=color, alpha=0.6, s=30, edgecolors='black', linewidths=0.5)
+            
+            # Add horizontal line at y=0
+            ax.axhline(y=0, color='black', linestyle='--', alpha=0.5, linewidth=1)
+            
+            # Add regression line if enough data points
+            if len(data) >= 3:
+                try:
+                    z = np.polyfit(hold_times_min, pnls, 1)
+                    p = np.poly1d(z)
+                    x_line = np.linspace(hold_times_min.min(), hold_times_min.max(), 100)
+                    ax.plot(x_line, p(x_line), 'r--', linewidth=2, alpha=0.8, label=f'Trend: {z[0]:.2f}$/min')
+                    ax.legend(loc='upper right', fontsize=9)
+                except Exception:
+                    pass
+            
+            # Calculate statistics
+            avg_hold = np.mean(hold_times_min)
+            avg_pnl = np.mean(pnls)
+            total_pnl = np.sum(pnls)
+            win_count = np.sum(pnls > 0)
+            loss_count = np.sum(pnls < 0)
+            
+            # Add statistics text
+            stats_text = f'Count: {len(data)}\n'
+            stats_text += f'Avg Hold: {avg_hold:.1f} min\n'
+            stats_text += f'Avg PnL: ${avg_pnl:.2f}\n'
+            stats_text += f'Total PnL: ${total_pnl:.2f}\n'
+            stats_text += f'Win/Loss: {win_count}/{loss_count}'
+            ax.text(0.02, 0.98, stats_text, transform=ax.transAxes, fontsize=9,
+                   verticalalignment='top', fontfamily='monospace',
+                   bbox=dict(boxstyle='round,pad=0.3', facecolor='white', alpha=0.8))
+            
+            ax.set_xlabel('Hold Time (minutes)', fontsize=10)
+            ax.set_ylabel('PnL ($)', fontsize=10)
+            ax.set_title(title, fontsize=12, fontweight='bold')
+            ax.grid(True, alpha=0.3)
+        
+        # 1. Position hold time (over 50% of max position) vs PnL
+        ax1 = fig.add_subplot(gs[0, 0])
+        plot_scatter(ax1, self.hold_time_over_50_pct, 
+                    'Hold Time vs PnL (Position >50% Max)', '#e74c3c')
+        
+        # 2. Position hold time without change vs PnL
+        ax2 = fig.add_subplot(gs[0, 1])
+        plot_scatter(ax2, self.hold_time_no_change, 
+                    'Hold Time Without Change vs PnL', '#3498db')
+        
+        # 3. Position hold time (under 50% of max position) vs PnL
+        ax3 = fig.add_subplot(gs[1, 0])
+        plot_scatter(ax3, self.hold_time_under_50_pct, 
+                    'Hold Time vs PnL (Position <50% Max)', '#2ecc71')
+        
+        # 4. Position hold time (all sizes) vs PnL
+        ax4 = fig.add_subplot(gs[1, 1])
+        plot_scatter(ax4, self.hold_time_all, 
+                    'Hold Time vs PnL (All Positions)', '#9b59b6')
+        
+        if save_path:
+            plt.savefig(save_path, dpi=300, bbox_inches='tight')
+            print(f"Hold time statistics chart saved to: {save_path}")
         if return_fig:
             return fig
         plt.close(fig)
@@ -2327,6 +2519,10 @@ def run_simulation(simulator: MarketMakingSimulator,
         if fig3 is not None:
             pdf.savefig(fig3)
             plt.close(fig3)
+        fig4 = simulator.plot_hold_time_statistics(save_path=None, return_fig=True)
+        if fig4 is not None:
+            pdf.savefig(fig4)
+            plt.close(fig4)
     print(f"Report saved to: {report_path}")
     
     # Display breakout statistics
