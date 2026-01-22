@@ -204,3 +204,4 @@ class TradingResult:
     equity_curve: List[float]
     stop_losses: Dict[str, float]
     take_profits: Dict[str, float]
+    timeout_closes: Dict[str, float] = None

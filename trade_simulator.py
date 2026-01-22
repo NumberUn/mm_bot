@@ -285,6 +285,7 @@ class MarketMakingSimulator:
         self.limit_orders_pnl_curve: List[tuple[int, float]] = []
         self.trend_limit_pnl_curve: List[tuple[int, float]] = []
         self.trend_trigger_close_pnl_curve: List[tuple[int, float]] = []
+        self.timeout_close_pnl_curve: List[tuple[int, float]] = []
         
         # Position holding time statistics
         # Each list contains tuples of (hold_time_seconds, pnl)
@@ -314,10 +315,13 @@ class MarketMakingSimulator:
         self.trend_limit = {'i': 0, 'volume': 0, 'pnl': 0}
         self.trend_trigger_close = {'i': 0, 'volume': 0, 'pnl': 0}
         self.trend_trigger_open = {'i': 0, 'volume': 0, 'pnl': 0}
+        self.timeout_closes = {'i': 0, 'volume': 0, 'pnl': 0}
         self.slippage = float(self.settings['SLIPPAGE'])
         self.stop_loss_min_pos = float(self.settings['STOP_LOSS_MIN_POS'])
         self.take_profit_min_pos = float(self.settings['TAKE_PROFIT_MIN_POS'])
         self.leverage = float(self.settings['LEVERAGE'])
+        # Position no-change timeout in minutes (0 = disabled)
+        self.position_no_change_timeout = float(self.settings.get('POSITION_NO_CHANGE_TIMEOUT', 0))
         if start_position != 0.0:
             if start_position > 0:
                 self.position.add_long(start_position, start_pos_price, pd.Timestamp.now())
@@ -709,6 +713,13 @@ class MarketMakingSimulator:
                     take_profit_price = (1 - takeprofit) * avg_entry_price
                     if current_price <= take_profit_price:
                         self._close_position(self.position, take_profit_price, current_time, "take_profit", candle_index, live_mode)
+        
+        # Check position no-change timeout (close if position hasn't changed for too long)
+        if self.position_no_change_timeout > 0 and self._position_last_change_time is not None:
+            if not self.position.is_flat():
+                time_since_change = (current_time - self._position_last_change_time).total_seconds() / 60.0  # in minutes
+                if time_since_change >= self.position_no_change_timeout:
+                    self._close_position(self.position, current_price, current_time, "timeout", candle_index, live_mode)
             
     def execute_order(self, order: Order, 
                             execution_price: float, 
@@ -979,6 +990,11 @@ class MarketMakingSimulator:
             self.take_profits['pnl'] += pnl
             self.take_profits['i'] += 1
             self.take_profit_pnl_curve.append((candle_index, pnl))
+        elif reason == "timeout":
+            self.timeout_closes['volume'] += trade_value
+            self.timeout_closes['pnl'] += pnl
+            self.timeout_closes['i'] += 1
+            self.timeout_close_pnl_curve.append((candle_index, pnl))
 
         # Update balance
         self.balance += pnl - fees
@@ -1173,6 +1189,7 @@ class MarketMakingSimulator:
         
         Stop Losses: {self.stop_losses['i']}  | Vol: {int(self.stop_losses['volume'])}  | PnL: {int(self.stop_losses['pnl'])}
         Take Profits: {self.take_profits['i']}  | Vol: {int(self.take_profits['volume'])}  | PnL: {int(self.take_profits['pnl'])}
+        Timeout Closes: {self.timeout_closes['i']}  | Vol: {int(self.timeout_closes['volume'])}  | PnL: {int(self.timeout_closes['pnl'])}
         Trend Limit: {self.trend_limit['i']}  | Vol: {int(self.trend_limit['volume'])}  | PnL: {int(self.trend_limit['pnl'])}
         Trend Trigger Close: {self.trend_trigger_close['i']}  | Vol: {int(self.trend_trigger_close['volume'])}  | PnL: {int(self.trend_trigger_close['pnl'])}
         Trend Trigger Open: {self.trend_trigger_open['i']}  | Vol: {int(self.trend_trigger_open['volume'])}  | PnL: {int(self.trend_trigger_open['pnl'])}
@@ -1930,6 +1947,7 @@ class MarketMakingSimulator:
             equity_curve=self.equity_curve,
             stop_losses=self.stop_losses,
             take_profits=self.take_profits,
+            timeout_closes=self.timeout_closes,
         )
 
 
@@ -2461,6 +2479,7 @@ def run_simulation(simulator: MarketMakingSimulator,
                 print(f"Progress: {percent}%")
                 print(f"Stop Losses: {simulator.stop_losses['i']} Volume: ${simulator.stop_losses['volume']:,.2f} PnL: ${simulator.stop_losses['pnl']:,.2f}")
                 print(f"Take Profits: {simulator.take_profits['i']} Volume: ${simulator.take_profits['volume']:,.2f} PnL: ${simulator.take_profits['pnl']:,.2f}")
+                print(f"Timeout Closes: {simulator.timeout_closes['i']} Volume: ${simulator.timeout_closes['volume']:,.2f} PnL: ${simulator.timeout_closes['pnl']:,.2f}")
                 print(f"Trend Limit Orders: {simulator.trend_limit['i']} Volume: ${simulator.trend_limit['volume']:,.2f} PnL: ${simulator.trend_limit['pnl']:,.2f}")
                 print(f"Trend Trigger Close: {simulator.trend_trigger_close['i']} Volume: ${simulator.trend_trigger_close['volume']:,.2f} PnL: ${simulator.trend_trigger_close['pnl']:,.2f}")
                 print(f"Trend Trigger Open: {simulator.trend_trigger_open['i']} Volume: ${simulator.trend_trigger_open['volume']:,.2f} PnL: ${simulator.trend_trigger_open['pnl']:,.2f}")
@@ -2608,3 +2627,4 @@ if __name__ == "__main__":
     print(f"Sharpe Ratio: {results.sharpe_ratio:.3f}") 
     print(f"Stop Losses: {results.stop_losses['i']} Volume: ${results.stop_losses['volume']:,.2f} PnL: ${results.stop_losses['pnl']:,.2f}")
     print(f"Take Profits: {results.take_profits['i']} Volume: ${results.take_profits['volume']:,.2f} PnL: ${results.take_profits['pnl']:,.2f}")
+    print(f"Timeout Closes: {results.timeout_closes['i']} Volume: ${results.timeout_closes['volume']:,.2f} PnL: ${results.timeout_closes['pnl']:,.2f}")
