@@ -373,6 +373,15 @@ class MarketMakingSimulator:
         self.trade_params: Optional[Dict[str, float]] = None
         self.min_size = self.client.get_min_size()
         self.min_size_treshold = self.min_size * float(self.settings['MIN_SIZE_TRESHOLD'])
+        
+        # Stop loss cooldown settings (prevents cascading stop losses during flash crashes)
+        self.cooldown_min_seconds = 180  # 3 minutes minimum cooldown
+        self.cooldown_max_seconds = 600  # 10 minutes maximum cooldown
+        self.cooldown_volatility_threshold = 2.0  # Wait until ATR < 2x normal
+        self.cooldown_until: Optional[pd.Timestamp] = None  # Timestamp when cooldown ends
+        self.cooldown_base_atr: Optional[float] = None  # ATR at time of stop loss for comparison
+        self.in_cooldown = False
+        
         # Breakout statistics tracking
         self.trend_thresholds = [0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0]
         self.breakout_stats = {
@@ -390,6 +399,50 @@ class MarketMakingSimulator:
         stoploss = atr * float(self.settings['STOP_LOSS_MULTIPLIER'])
         takeprofit = atr * float(self.settings['TAKE_PROFIT_MULTIPLIER'])
         return stoploss, takeprofit
+
+    def _activate_cooldown(self, current_time: pd.Timestamp):
+        """Activate cooldown after stop loss to prevent cascading losses during flash crashes."""
+        self.in_cooldown = True
+        self.cooldown_until = current_time + pd.Timedelta(seconds=self.cooldown_min_seconds)
+        # Store current ATR for volatility-based cooldown extension
+        if self.prediction is not None:
+            self.cooldown_base_atr = self.prediction.atr_short
+        self.print(f"[COOLDOWN] Activated until {self.cooldown_until} (min {self.cooldown_min_seconds}s)")
+
+    def _check_cooldown(self, current_time: pd.Timestamp, prediction: Optional[PredictionResult] = None) -> bool:
+        """
+        Check if we're still in cooldown period.
+        Returns True if in cooldown (should NOT trade), False if cooldown ended.
+        
+        Cooldown ends when BOTH conditions are met:
+        1. Minimum time has passed (cooldown_min_seconds)
+        2. Volatility has dropped below threshold OR max time reached
+        """
+        if not self.in_cooldown:
+            return False
+        
+        # Check if minimum time has passed
+        if current_time < self.cooldown_until:
+            return True  # Still in minimum cooldown
+        
+        # Minimum time passed - check volatility
+        if prediction is not None and self.cooldown_base_atr is not None:
+            current_atr = prediction.atr_short
+            # If current ATR is still elevated, extend cooldown
+            if current_atr > self.cooldown_base_atr * self.cooldown_volatility_threshold:
+                # But don't exceed max cooldown
+                max_cooldown_end = self.cooldown_until + pd.Timedelta(
+                    seconds=self.cooldown_max_seconds - self.cooldown_min_seconds
+                )
+                if current_time < max_cooldown_end:
+                    return True  # Extended cooldown due to high volatility
+        
+        # Cooldown ended
+        self.in_cooldown = False
+        self.cooldown_until = None
+        self.cooldown_base_atr = None
+        self.print(f"[COOLDOWN] Ended at {current_time}")
+        return False
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -826,6 +879,8 @@ class MarketMakingSimulator:
             self.stop_losses['pnl'] += pnl
             self.stop_losses['i'] += 1
             self.stop_loss_pnl_curve.append((candle_index, pnl))
+            # Activate cooldown after stop loss to prevent cascading losses
+            self._activate_cooldown(exit_time)
         elif reason == "take_profit":
             self.take_profits['volume'] += trade_value
             self.take_profits['pnl'] += pnl
@@ -1543,6 +1598,15 @@ class MarketMakingSimulator:
         # Skip order placement during BREAKOUT only in regime-mode
 
         # Create/refresh order web BEFORE simulating intrabar price path so triggers can fire
+        # Check cooldown before creating new orders (prevents cascading stop losses)
+        current_time = pd.to_datetime(candle.timestamp, unit='ms') if isinstance(candle.timestamp, (int, float)) else candle.timestamp
+        if self._check_cooldown(current_time, prediction):
+            # In cooldown - don't create new orders, keep position flat
+            self.bid_orders = []
+            self.ask_orders = []
+            self.last_prediction = prediction
+            return  # Skip order creation during cooldown
+            
         if self.last_prediction != prediction:
             if df is not None:
                 self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=prediction)

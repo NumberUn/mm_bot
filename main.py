@@ -72,6 +72,14 @@ class MMBot:
         self.ready = False
         self.historical_short_df: pd.DataFrame | None = None
         self.historical_df: dict[str, pd.DataFrame] | None = None
+        
+        # Stop loss cooldown settings (prevents cascading stop losses during flash crashes)
+        self.cooldown_min_seconds = 180  # 3 minutes minimum cooldown
+        self.cooldown_max_seconds = 600  # 10 minutes maximum cooldown
+        self.cooldown_volatility_threshold = 2.0  # Wait until ATR < 2x normal
+        self.cooldown_until: pd.Timestamp | None = None  # Timestamp when cooldown ends
+        self.cooldown_base_atr: float | None = None  # ATR at time of stop loss for comparison
+        self.in_cooldown = False
 
     # =========================================================================
     # HISTORICAL CANDLES CSV MANAGEMENT (2-week rolling window)
@@ -991,10 +999,75 @@ class MMBot:
         takeprofit = atr * self.take_profit_multiplier
         return stoploss, takeprofit
 
+    def _activate_cooldown(self):
+        """Activate cooldown after stop loss to prevent cascading losses during flash crashes."""
+        self.in_cooldown = True
+        self.cooldown_until = pd.Timestamp.now() + pd.Timedelta(seconds=self.cooldown_min_seconds)
+        # Store current ATR for volatility-based cooldown extension
+        if self.prediction is not None:
+            self.cooldown_base_atr = self.prediction.atr_short
+        self.print(f"[COOLDOWN] Activated until {self.cooldown_until} (min {self.cooldown_min_seconds}s)")
+        # Send notification
+        loop = asyncio.get_event_loop()
+        loop.create_task(self.telegram.async_send_message(
+            f"[COOLDOWN] Stop loss triggered - cooldown activated for {self.cooldown_min_seconds}s", 
+            TG_Groups.MainGroup
+        ))
+
+    def _check_cooldown(self) -> bool:
+        """
+        Check if we're still in cooldown period.
+        Returns True if in cooldown (should NOT trade), False if cooldown ended.
+        
+        Cooldown ends when BOTH conditions are met:
+        1. Minimum time has passed (cooldown_min_seconds)
+        2. Volatility has dropped below threshold OR max time reached
+        """
+        if not self.in_cooldown:
+            return False
+        
+        current_time = pd.Timestamp.now()
+        
+        # Check if minimum time has passed
+        if current_time < self.cooldown_until:
+            return True  # Still in minimum cooldown
+        
+        # Minimum time passed - check volatility
+        if self.prediction is not None and self.cooldown_base_atr is not None:
+            current_atr = self.prediction.atr_short
+            # If current ATR is still elevated, extend cooldown
+            if current_atr > self.cooldown_base_atr * self.cooldown_volatility_threshold:
+                # But don't exceed max cooldown
+                max_cooldown_end = self.cooldown_until + pd.Timedelta(
+                    seconds=self.cooldown_max_seconds - self.cooldown_min_seconds
+                )
+                if current_time < max_cooldown_end:
+                    return True  # Extended cooldown due to high volatility
+        
+        # Cooldown ended
+        self.in_cooldown = False
+        self.cooldown_until = None
+        self.cooldown_base_atr = None
+        self.print(f"[COOLDOWN] Ended at {current_time}")
+        loop = asyncio.get_event_loop()
+        loop.create_task(self.telegram.async_send_message(
+            f"[COOLDOWN] Ended - trading resumed", 
+            TG_Groups.MainGroup
+        ))
+        return False
+
     @try_exc_async
     async def count_order_web(self, current_price: float):
         if not self.ready or getattr(self, 'simulator', None) is None:
             return
+        
+        # Check cooldown - skip order creation during cooldown period
+        if self._check_cooldown():
+            # Still update prediction for monitoring, but don't create orders
+            df = self.prediction_module.compute_data_df
+            self.prediction = self.prediction_module.predict(len(df['short']) - 1)
+            return
+            
         df = self.prediction_module.compute_data_df
         # last_candle_ts = df['short'].index[-1]
         # i = -1
@@ -1190,9 +1263,11 @@ class MMBot:
         self.client.position['amount'] = 0
         self.client.position['amount_usd'] = 0
         self.trend_regime = False
-        await self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
-                                               len(self.prediction_module.compute_data_df['short']) - 1, 
-                                               exp_price)
+        # Don't create new order web if in cooldown (will be created after cooldown ends)
+        if not self._check_cooldown():
+            await self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
+                                                   len(self.prediction_module.compute_data_df['short']) - 1, 
+                                                   exp_price)
         
     @try_exc_async
     async def check_stop_loss(self, current_price, position, stop_loss):
@@ -1205,12 +1280,16 @@ class MMBot:
             if current_price <= stop_loss_price:
                 orderbook = self.client.get_orderbook()
                 await self.close_position(orderbook, reason='Stop loss reached')
+                # Activate cooldown after stop loss
+                self._activate_cooldown()
                 return True
         elif size < 0:
             stop_loss_price = (1 + stop_loss) * entry_price
             if current_price >= stop_loss_price:
                 orderbook = self.client.get_orderbook()
                 await self.close_position(orderbook, reason='Stop loss reached')
+                # Activate cooldown after stop loss
+                self._activate_cooldown()
                 return True
         return False
 
