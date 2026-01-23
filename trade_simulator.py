@@ -809,6 +809,20 @@ class MarketMakingSimulator:
                 message += f"Position AvPx, USD: {round(self.position.avg_entry_price, 2)}\n"
                 asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
                 self.print(message)
+                # Insert simulator deal into database for comparison with real deals
+                if hasattr(self.client, 'database') and self.client.database:
+                    self.client.database.insert_simulator_deal(
+                        timestamp_ms=int(execution_time.timestamp() * 1000),
+                        price=execution_price,
+                        size=order.size,
+                        side='buy',
+                        order_type=order.order_subtype,
+                        position_after=self.position.total_size,
+                        avg_entry_price=self.position.avg_entry_price,
+                        realized_pnl=self.position.realized_pnl,
+                        balance=balance,
+                        fees=fees
+                    )
             else:
                 to_print = f"Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')} "
                 to_print += f"CurPx {int(current_price)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
@@ -880,6 +894,20 @@ class MarketMakingSimulator:
                 message += f"Position AvPx, USD: {round(self.position.avg_entry_price, 2)}\n"
                 asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
                 self.print(message)
+                # Insert simulator deal into database for comparison with real deals
+                if hasattr(self.client, 'database') and self.client.database:
+                    self.client.database.insert_simulator_deal(
+                        timestamp_ms=int(execution_time.timestamp() * 1000),
+                        price=execution_price,
+                        size=order.size,
+                        side='sell',
+                        order_type=order.order_subtype,
+                        position_after=self.position.total_size,
+                        avg_entry_price=self.position.avg_entry_price,
+                        realized_pnl=self.position.realized_pnl,
+                        balance=balance,
+                        fees=fees
+                    )
             else:
                 to_print = f"Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')} "
                 to_print += f"CurPx {int(current_price)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
@@ -1011,6 +1039,22 @@ class MarketMakingSimulator:
             message += f"Position AvPx, USD: {round(position.avg_entry_price, 2)}\n"
             asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
             self.print(message)
+            # Insert simulator deal into database for comparison with real deals
+            # If position was long, closing = sell; if short, closing = buy
+            close_side = 'sell' if position.total_size > 0 else 'buy'
+            if hasattr(self.client, 'database') and self.client.database:
+                self.client.database.insert_simulator_deal(
+                    timestamp_ms=int(exit_time.timestamp() * 1000),
+                    price=exit_price,
+                    size=abs(position.total_size),
+                    side=close_side,
+                    order_type=reason,
+                    position_after=0.0,  # Position is closed
+                    avg_entry_price=position.avg_entry_price,
+                    realized_pnl=pnl - fees,
+                    balance=self.balance,
+                    fees=fees
+                )
         else:
             message = f"{reason} \n{datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} \n sz {round(position.total_size, 5)} \n pnl {round(pnl, 2)} \n fee {round(fees, 2)} \n bal {int(self.balance)} \n px {round(exit_price, 2)} \n avpx {round(position.avg_entry_price, 2)} \n vol {int(self.volume)}"
             self.print(message)

@@ -51,6 +51,22 @@ class Database:
                 profit = 0
         return profit
 
+    @try_exc_regular
+    def insert_simulator_deal(self, timestamp_ms: int, price: float, size: float, side: str,
+                              order_type: str, position_after: float, avg_entry_price: float,
+                              realized_pnl: float, balance: float, fees: float):
+        """Insert a simulator deal for later comparison with real deals."""
+        columns = 'timestamp, price, size, side, order_type, position_after, avg_entry_price, realized_pnl, balance, fees'
+        values = f"{timestamp_ms}, {price}, {size}, '{side}', '{order_type}', {position_after}, {avg_entry_price}, {realized_pnl}, {balance}, {fees}"
+        self.cursor.execute(f"INSERT INTO simulator_deals ({columns}) VALUES ({values})")
+        self.conn.commit()
+        
+    @try_exc_regular
+    def get_simulator_deals(self, limit: int = 100) -> list:
+        """Get recent simulator deals for comparison."""
+        self.cursor.execute(f"SELECT * FROM simulator_deals ORDER BY timestamp DESC LIMIT {limit}")
+        return self.cursor.fetchall()
+
     @try_exc_async
     async def insert_deal(self, order_result, position, balance, target_price, ping, reason='Unknown'):
         timestamp = int(time.time() * 1000)
@@ -192,6 +208,20 @@ class Database:
                         # 'market TEXT']     # 7
         self.create_table("buy_deals", ", ".join(deal_columns))
         self.create_table("sell_deals", ", ".join(deal_columns))
+        
+        # Simulator deals table for comparing with real deals
+        sim_deal_columns = ['timestamp INTEGER',      # 0 - execution timestamp in ms
+                           'price REAL',              # 1 - execution price
+                           'size REAL',               # 2 - size in coin
+                           'side TEXT',               # 3 - 'buy' or 'sell'
+                           'order_type TEXT',         # 4 - order subtype (limit, trigger_limit, etc.)
+                           'position_after REAL',     # 5 - position size after execution
+                           'avg_entry_price REAL',    # 6 - average entry price after execution
+                           'realized_pnl REAL',       # 7 - realized PnL from this order
+                           'balance REAL',            # 8 - balance after execution
+                           'fees REAL'                # 9 - fees paid
+                           ]
+        self.create_table("simulator_deals", ", ".join(sim_deal_columns))
 
     @try_exc_regular
     def get_total_orders_value_usdt(self):
