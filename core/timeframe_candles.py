@@ -3,7 +3,7 @@ from typing import Dict
 import pandas as pd
 
 
-REQUIRED_OHLCV_COLUMNS = ("open", "high", "low", "close", "volume")
+REQUIRED_OHLCV_COLUMNS = ("open", "high", "low", "close", "volume_coin")
 OPTIONAL_VOLUME_USD_COLUMN = "volume_usd"
 
 
@@ -46,7 +46,7 @@ def build_timeframe_ohlcv_dataframes_from_short_timeframe(
     if OPTIONAL_VOLUME_USD_COLUMN not in short_timeframe_ohlcv.columns:
         short_timeframe_ohlcv = short_timeframe_ohlcv.copy()
         short_timeframe_ohlcv[OPTIONAL_VOLUME_USD_COLUMN] = (
-            short_timeframe_ohlcv["close"] * short_timeframe_ohlcv["volume"]
+            short_timeframe_ohlcv["close"] * short_timeframe_ohlcv["volume_coin"]
         )
 
     short_timeframe_ohlcv = short_timeframe_ohlcv.loc[:, list(REQUIRED_OHLCV_COLUMNS) + [OPTIONAL_VOLUME_USD_COLUMN]]
@@ -77,7 +77,7 @@ def build_timeframe_ohlcv_dataframes_from_short_timeframe(
                 "high": "max",
                 "low": "min",
                 "close": "last",
-                "volume": "sum",
+                "volume_coin": "sum",
                 OPTIONAL_VOLUME_USD_COLUMN: "sum",
             }
         )

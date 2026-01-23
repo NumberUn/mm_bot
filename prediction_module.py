@@ -266,17 +266,19 @@ class PredictionModule:
         if len(df) > 1:
             prev_row = df.iloc[-2]
             prev_ema = prev_row.get('ema', np.nan)
+            prev_ema_short = prev_row.get('ema_short', np.nan)
             prev_macd_signal = prev_row.get('macd_signal', np.nan)
         else:
             # Fallback for very first candle or if data is missing
             prev_ema = np.nan
+            prev_ema_short = np.nan
             prev_macd_signal = np.nan
 
         current_price = close_series.iloc[-1]
 
-        def calculate_recursive_ema(current_val, prev_ema, span):
+        def calculate_recursive_ema(current_val, prev_ema_val, span):
             alpha = 2.0 / (span + 1.0)
-            if pd.isna(prev_ema):
+            if pd.isna(prev_ema_val):
                 # If no previous history, use current value (standard EMA initialization)
                 # Or try to use ewm() on the limited window if available, but manual init is cleaner for consistency
                 # Check if we can get a better seed from ewm on the current window?
@@ -284,9 +286,9 @@ class PredictionModule:
                 # Using ewm() on the full available series is safer for initialization.
                 return close_series.ewm(span=span, adjust=False).mean().iloc[-1]
             else:
-                return (current_val * alpha) + (prev_ema * (1.0 - alpha))
+                return (current_val * alpha) + (prev_ema_val * (1.0 - alpha))
 
-        indicators['ema_short'] = calculate_recursive_ema(current_price, prev_ema, short_window)
+        indicators['ema_short'] = calculate_recursive_ema(current_price, prev_ema_short, short_window)
         indicators['ema'] = calculate_recursive_ema(current_price, prev_ema, window_size)
         # MACD and signal
         macd_value = indicators['ema_short'] - indicators['ema']
