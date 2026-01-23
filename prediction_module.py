@@ -123,13 +123,13 @@ class PredictionModule:
         
         # Simple moving averages
         df['sma'] = df['close'].rolling(window=window_size).mean()
-        # Exponential moving averages
-        df['ema'] = df['close'].ewm(span=window_size).mean()
-        df['ema_short'] = df['close'].ewm(span=window_short).mean()
+        # Exponential moving averages (use adjust=False for consistency with incremental updates)
+        df['ema'] = df['close'].ewm(span=window_size, adjust=False).mean()
+        df['ema_short'] = df['close'].ewm(span=window_short, adjust=False).mean()
         
         # MACD (using short/long EMAs) (Moving Average Convergence Divergence)
         df['macd'] = df['ema_short'] - df['ema']
-        df['macd_signal'] = df['macd'].ewm(span=macd_signal_window).mean()
+        df['macd_signal'] = df['macd'].ewm(span=macd_signal_window, adjust=False).mean()
         df['macd_histogram'] = df['macd'] - df['macd_signal']
         
         # RSI (try both 10 and 20) - with better error handling
