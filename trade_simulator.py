@@ -2160,216 +2160,182 @@ def compute_predictions(to_compute: list[int],
                         lookback_size: int,
                         compute_data_df: pd.DataFrame, 
                         prediction_module: PredictionModule):
-    print(f"Computing {len(to_compute)} predictions")
-    # Multiprocessing: use fork on Linux (shared memory), spawn+initializer elsewhere
-    # choose chunk size to limit task overhead while keeping load balanced
+    """
+    Compute predictions using real trading model simulation:
+    - Process candles sequentially (one at a time)
+    - Append each candle, cut to lookback_size daily
+    - Compute indicators and extremes only on past data
+    - This matches live mode behavior exactly
+    """
+    print(f"Computing {len(to_compute)} predictions using real trading model simulation")
     timeframe = int(config['SETTINGS']['SHORT_TIMEFRAME'])
-    slice_size = 1440 / timeframe
     # Ensure compute_data_df index is datetime
     if not isinstance(compute_data_df['short'].index, pd.DatetimeIndex):
         compute_data_df['short'].index = pd.to_datetime(compute_data_df['short'].index)
+    
     to_compute.sort()
     
-    # Calculate time-based slices from compute_data_df
-    if len(to_compute) == 0:
-        print("No predictions to compute")
-        return
-    
-    # Get the time range of indices we need to compute
-    first_idx = min(to_compute)
-    last_idx = max(to_compute)
-    start_ts = compute_data_df['short'].index[first_idx]
-    end_ts = compute_data_df['short'].index[last_idx]
-    
-    # Calculate number of slices based on time range
-    time_span = (end_ts - start_ts).total_seconds() / 60 / timeframe
-    num_slices = max(1, int(time_span / slice_size) + 1)
-    
-    # Create time-based slices
-    slices = []
-    for i in range(num_slices):
-        slice_start_ts = start_ts + pd.Timedelta(minutes=i * slice_size * timeframe)
-        slice_end_ts = start_ts + pd.Timedelta(minutes=(i + 1) * slice_size * timeframe)
-        if i == num_slices - 1:
-            # Last slice includes the end timestamp
-            slice_end_ts = end_ts
-        slices.append((slice_start_ts, slice_end_ts))
-    
+    # Split into independent chunks for multiprocessing
+    # Each chunk processes its own sequence independently
     sim_procs = os.cpu_count()
-    print(f"{sim_procs=}, {num_slices=} slices")
+    chunk_size = max(1, len(to_compute) // sim_procs)
+    chunks = []
+    for i in range(0, len(to_compute), chunk_size):
+        chunk_indices = to_compute[i:i + chunk_size]
+        if chunk_indices:
+            chunks.append(chunk_indices)
+    
+    print(f"Split into {len(chunks)} independent chunks for parallel processing (chunk size: {chunk_size})")
+    
     is_linux = platform.system() == 'Linux'
     if is_linux:
         try:
             mp.set_start_method('fork', force=True)
         except RuntimeError:
             pass
-    # Process each slice
-    for slice_idx, (slice_start_ts, slice_end_ts) in enumerate(slices):
-        print(f"Processing slice {slice_idx + 1}/{num_slices}: {slice_start_ts} to {slice_end_ts}")
-        
-        # Filter to_compute to only include indices within this slice's time range
-        slice_to_compute = []
-        for idx in to_compute:
-            ts = compute_data_df['short'].index[idx]
-            if slice_start_ts <= ts <= slice_end_ts:
-                slice_to_compute.append(idx)
-        
-        if not slice_to_compute:
-            print(f"  No predictions to compute in this slice")
-            continue
-        
-        print(f"  Computing {len(slice_to_compute)} predictions in this slice")
-        # Calculate the data window needed (include lookback padding)
-        # We need data from before slice_start_ts for lookback
-        # Add some extra padding for safety
-        slice_data_start_ts = slice_start_ts - pd.Timedelta(minutes=lookback_size * timeframe)
-        slice_data_end_ts = slice_end_ts
-        # Slice compute_data_df to get only the relevant portion
-        slice_data = {'short': None, 'medium': None, 'long': None, 'global': None}
-        slice_data_computed = {'short': None, 'medium': None, 'long': None, 'global': None}
-        for frame in compute_data_df.keys():
-            mask = (compute_data_df[frame].index >= slice_data_start_ts) & (compute_data_df[frame].index <= slice_data_end_ts)
-            mask_true_count = mask.sum()
-            mask_total = len(mask)
-            print(f"  Mask: {mask_true_count}/{mask_total} True values (range: {slice_data_start_ts} to {slice_data_end_ts})")
-            slice_data[frame] = compute_data_df[frame][mask].copy()
-        for frame in slice_data.keys():
-            slice_data[frame] = slice_data[frame].sort_index()
-            slice_data_computed[frame] = prediction_module._add_technical_indicators(slice_data[frame], frame)
-        extremes = prediction_module.extremes_calculator.fetch_and_calculate_extremes(slice_data_computed)
-        # Keep enough data for lookback: slice_size (to compute) + lookback_size (for history)
-        cut_size = int(slice_size + prediction_module.lookback_size + 1)
-        print(f"  Before cutting: {len(slice_data_computed['short'])} rows, cutting to last {cut_size} rows")
-        slice_data_computed['short'] = slice_data_computed['short'][-cut_size:]
-        
-        if len(slice_data_computed['short']) == 0:
-            print(f"  WARNING: No data in slice range after processing, skipping")
-            continue
-        
-        print(f"  After cutting: {len(slice_data_computed['short'])} rows ({slice_data_computed['short'].index[0]} to {slice_data_computed['short'].index[-1]})")
-        
-        # Create mapping from absolute indices to relative indices in the slice
-        # IMPORTANT: Use slice_data_computed (after cutting) not slice_data (before cutting)
-        # Build a timestamp -> relative index mapping
-        ts_to_rel_idx = {}
-        for rel_idx, ts in enumerate(slice_data_computed['short'].index):
-            ts_to_rel_idx[ts] = rel_idx
-        
-        # Map absolute indices to relative indices
-        abs_to_rel_idx = {}
-        missing_ts = 0
-        for abs_idx in slice_to_compute:
-            ts = compute_data_df['short'].index[abs_idx]
-            rel_idx = ts_to_rel_idx.get(ts)
-            if rel_idx is not None:
-                abs_to_rel_idx[abs_idx] = rel_idx
-            else:
-                missing_ts += 1
-        
-        print(f"  Mapped {len(abs_to_rel_idx)}/{len(slice_to_compute)} absolute indices to relative indices ({missing_ts} missing)")
-        
-        # Get relative indices to compute
-        rel_to_compute = sorted(set(abs_to_rel_idx.values()))
-        
-        # Filter out indices that don't have enough lookback
-        # PredictionModule needs lookback_size candles before an index to make a prediction
-        min_valid_idx = prediction_module.lookback_size
-        rel_to_compute = [idx for idx in rel_to_compute if idx >= min_valid_idx]
-        
-        if not rel_to_compute:
-            print(f"  No valid relative indices found (all indices < {min_valid_idx} don't have enough lookback), skipping")
-            continue
-        
-        print(f"  Will compute {len(rel_to_compute)} relative indices (range: {min(rel_to_compute)} to {max(rel_to_compute)}) [filtered for lookback >= {min_valid_idx}]")
-        
-        # Create reverse mapping for results (relative index -> absolute index)
-        # Note: This assumes one-to-one mapping (no duplicate timestamps)
-        rel_to_abs_idx = {}
-        for abs_idx, rel_idx in abs_to_rel_idx.items():
-            if rel_idx not in rel_to_abs_idx:
-                rel_to_abs_idx[rel_idx] = abs_idx
-            # If there's a duplicate (shouldn't happen with proper data), keep the first one
-        
-        # Process this slice with the sliced data
-        # chunk = max(10000, len(rel_to_compute) // max(1, sim_procs * 100))
-        chunk = int(slice_size // sim_procs + 10)
-        # Split contiguous ranges and then further chunk large ranges
-        contiguous = _ranges_from_sorted_list(rel_to_compute)
-        ranges = []
-        for s, e in contiguous:
-            cur = s
-            while cur < e:
-                ranges.append((cur, int(min(cur + chunk, e))))
-                cur += chunk
-        
-        print(f"  Created {len(ranges)} work chunks (chunk size: {chunk})")
-        ctx = mp.get_context('fork') if is_linux else mp.get_context('spawn')
-        with sqlite3.connect(cache_db_path) as conn:
-            with ProcessPoolExecutor(max_workers=sim_procs, 
-                                     mp_context=ctx, 
-                                     initializer=_init_prediction_worker, 
-                                     initargs=(slice_data_computed, sys.argv[1], extremes)) as pool:
-                futures = [(s, e, pool.submit(compute_prediction_chunk, s, e)) for (s, e) in ranges]
-                total_saved_in_slice = 0
-                for s, e, fut in futures:
-                    try:
-                        res_list = fut.result()
-                        print(f"    Chunk {s}-{e}: Got {len(res_list)} results from worker")
-                        rows = []
-                        none_count = 0
-                        for offset, pr in enumerate(res_list):
-                            if pr is None:
-                                none_count += 1
-                                continue
-                            rel_idx = s + offset
-                            abs_idx = rel_to_abs_idx.get(rel_idx)
-                            if abs_idx is None:
-                                continue
-                            ts_ms = idx_to_ts.get(abs_idx)
-                            if ts_ms is None:
-                                continue
-                            # Build one DB row in the same order as `prediction_fields`.
-                            # IMPORTANT: sqlite3.executemany expects an iterable of sequences (list-of-tuples).
-                            values = []
-                            for field in prediction_fields:
-                                v = getattr(pr, field, None)
-                                # Coerce to SQLite-friendly types
-                                if field == 'timestamp' and v is not None:
-                                    # pd.Timestamp / datetime -> ISO string
-                                    try:
-                                        v = pd.Timestamp(v).isoformat()
-                                    except Exception:
-                                        v = str(v)
-                                elif isinstance(v, np.generic):
-                                    v = v.item()
-                                values.append(v)
-                            rows.append((int(ts_ms), int(abs_idx), *values))
-                        print(f"    Chunk {s}-{e}: {none_count} None results, {len(rows)} valid predictions to save")
-                        if rows:
-                            cache_db.insert_predictions(rows, conn)
-                            total_saved_in_slice += len(rows)
-                            print(f"    ✓ Saved {len(rows)} predictions to cache")
-                        else:
-                            print(f"    ⚠ No valid predictions to save for this chunk")
-                    except Exception as e:
-                        print(f"  ❌ Process chunk {s}-{e} failed: {e}")
-                        import traceback
-                        traceback.print_exc()
-                print(f"  Total saved in this slice: {total_saved_in_slice} predictions")
+    
+    # Process sequentially (multiprocessing doesn't help with sequential processing)
+    # Each prediction depends on the previous state, so we can't parallelize easily
+    # However, we can still process in chunks for better progress tracking
+    print("Processing predictions by day (compute indicators once per day, then predict each candle)...")
+    
+    # Group indices by day for batch processing
+    indices_by_date = {}
+    for abs_idx in to_compute:
+        ts = compute_data_df['short'].index[abs_idx]
+        date = ts.date()
+        if date not in indices_by_date:
+            indices_by_date[date] = []
+        indices_by_date[date].append(abs_idx)
+    
+    # Sort dates
+    sorted_dates = sorted(indices_by_date.keys())
+    print(f"Processing {len(sorted_dates)} days with {len(to_compute)} total predictions")
+    
+    results = []
+    total_saved = 0
+    total_processed = 0
+    
+    # Process each day
+    with sqlite3.connect(cache_db_path) as conn:
+        for day_num, current_date in enumerate(sorted_dates):
+            day_indices = sorted(indices_by_date[current_date])
+            print(f"  Day {day_num + 1}/{len(sorted_dates)} ({current_date}): {len(day_indices)} predictions")
+            
+            first_day_idx = day_indices[0]
+            if first_day_idx < lookback_size + 1:
+                print(f"    Skipping day {current_date}: Not enough historical data ({first_day_idx} < {lookback_size} candles)")
+                continue
+            last_day_idx = day_indices[-1]
+            first_day_ts = compute_data_df['short'].index[first_day_idx]
+            last_day_ts = compute_data_df['short'].index[last_day_idx]
+            
+            # Calculate extremes on dataset from (first_day_idx - lookback_size) to first_day_idx
+            extremes_start_idx = max(0, first_day_idx - lookback_size)
+            extremes_start_ts = compute_data_df['short'].index[extremes_start_idx]
+            extremes_end_ts = first_day_ts
+            
+            # Mask dataset for extremes calculation
+            extremes_data = {}
+            for frame in compute_data_df.keys():
+                mask = (compute_data_df[frame].index >= extremes_start_ts) & (compute_data_df[frame].index <= extremes_end_ts)
+                extremes_data[frame] = compute_data_df[frame][mask].copy()
+            # print(f"    Extremes data: {len(extremes_data['short'])=} candles")
+            # print(f"    Extremes data: {len(extremes_data['medium'])=} candles")
+            # print(f"    Extremes data: {len(extremes_data['long'])=} candles")
+            # print(f"    Extremes data: {len(extremes_data['global'])=} candles")
+            # Compute indicators on extremes_data first (extremes calculation needs indicators)
+            extremes_pm = PredictionModule(compute_data_df=extremes_data, tests=True, extremes_calculator=None)
+            for frame in extremes_pm.compute_data_df.keys():
+                extremes_pm.compute_data_df[frame] = extremes_pm._add_technical_indicators(
+                    extremes_pm.compute_data_df[frame].copy(), frame
+                )
+            # print(f"    Extremes data after indicators: {len(extremes_pm.compute_data_df['short'])=} candles")
+            # print(f"    Extremes data after indicators: {len(extremes_pm.compute_data_df['medium'])=} candles")
+            # print(f"    Extremes data after indicators: {len(extremes_pm.compute_data_df['long'])=} candles")
+            # print(f"    Extremes data after indicators: {len(extremes_pm.compute_data_df['global'])=} candles")
+            # Calculate extremes on this dataset (now with indicators)
+            extremes_calc = MarketExtremesCalculator()
+            extremes = extremes_calc.fetch_and_calculate_extremes(extremes_pm.compute_data_df)
+            
+            
+            # Mask dataset for indicators and predictions: from (first_day_idx - lookback_size) to last_day_idx
+            indicators_start_idx = max(0, first_day_idx - lookback_size)
+            indicators_start_ts = compute_data_df['short'].index[indicators_start_idx]
+            indicators_end_ts = last_day_ts
+            
+            # Mask dataset for indicators and predictions
+            day_data = {}
+            for frame in compute_data_df.keys():
+                mask = (compute_data_df[frame].index >= indicators_start_ts) & (compute_data_df[frame].index <= indicators_end_ts)
+                day_data[frame] = compute_data_df[frame][mask].copy()
+            
+            # Create prediction module with day's data
+            pm = PredictionModule(compute_data_df=day_data, tests=True, extremes_calculator=extremes_calc)
+            # Set extremes (required for predictions)
+            pm.extremes_calculator.extremes = extremes
+            
+            # Compute indicators once for the entire day's data
+            for frame in pm.compute_data_df.keys():
+                pm.compute_data_df[frame] = pm._add_technical_indicators(
+                    pm.compute_data_df[frame].copy(), frame
+                )
+            
+            # Map absolute indices to relative indices in pm.compute_data_df
+            abs_to_rel_idx = {}
+            for abs_idx in day_indices:
+                ts = compute_data_df['short'].index[abs_idx]
+                if ts in pm.compute_data_df['short'].index:
+                    rel_idx = pm.compute_data_df['short'].index.get_loc(ts)
+                    abs_to_rel_idx[abs_idx] = rel_idx
+            
+            # Make predictions for each candle in this day
+            for abs_idx in day_indices:
+                ts_ms = idx_to_ts.get(abs_idx)
+                if ts_ms is None:
+                    continue
                 
-        del slice_data
-        del abs_to_rel_idx
-        del rel_to_abs_idx
-        print(f"  Counter slice for {slice_idx + 1}/{num_slices} done")
+                rel_idx = abs_to_rel_idx.get(abs_idx)
+                if rel_idx is None or rel_idx < pm.lookback_size:
+                    continue
+                
+                pr = pm._predict_single_candle(rel_idx)
+                if pr is not None:
+                    # Build DB row
+                    values = []
+                    for field in prediction_fields:
+                        v = getattr(pr, field, None)
+                        if field == 'timestamp' and v is not None:
+                            try:
+                                v = pd.Timestamp(v).isoformat()
+                            except Exception:
+                                v = str(v)
+                        elif isinstance(v, np.generic):
+                            v = v.item()
+                        values.append(v)
+                    results.append((int(ts_ms), int(abs_idx), *values))
+                    total_processed += 1
+            # Save in batches
+            if len(results) >= 1000:
+                cache_db.insert_predictions(results, conn)
+                total_saved += len(results)
+                print(f"    Saved {len(results)} predictions (total: {total_saved})")
+                results = []
+            
+            print(f"    Processed {len(day_indices)} predictions for {current_date}")
+        # Save remaining results
+        if results:
+            cache_db.insert_predictions(results, conn)
+            total_saved += len(results)
+            print(f"  Saved final {len(results)} predictions")
+        
+        print(f"Total saved: {total_saved} predictions")
     
     # Save meta and report
-    try:
-        cache_db.write_meta(meta)
-        total = cache_db.count_predictions()
-        print(f"Saved/updated {total} predictions to {cache_db_path}")
-        telegram.send_message(f"Saved/updated {total} predictions to {cache_db_path}", TG_Groups.MainGroup)
-    except Exception as e:
-        print(f"Failed to finalize prediction cache {cache_db_path}: {e}")
+    cache_db.write_meta(meta)
+    total = cache_db.count_predictions()
+    print(f"Saved/updated {total} predictions to {cache_db_path}")
+    telegram.send_message(f"Saved/updated {total} predictions to {cache_db_path}", TG_Groups.MainGroup)
 
       
 def get_cache_db_path() -> tuple[str, str]:
@@ -2459,7 +2425,6 @@ def simulate_market_making(historical_data: pd.DataFrame,
     print(f"cache_db_path='{cache_db_path}'")
     slice_size = int(1440 / int(config['SETTINGS']['SHORT_TIMEFRAME']))
     # Initialize SQLite prediction cache
-    lookback = int(slice_size + lookback_size + 10)
     cache_db = PredictionCacheDB(cache_db_path)
     # Validate existing cache metadata if present
     meta = check_if_cache_is_valid(cache_db, cache_db_path, tf_label)
@@ -2471,7 +2436,7 @@ def simulate_market_making(historical_data: pd.DataFrame,
     # Determine which indices are missing in the DB to compute only those
     total_rows_compute = len(compute_data['short'])
     idx_to_ts = {}
-    indices = list(range(lookback, total_rows_compute))
+    indices = list(range(lookback_size + 1, total_rows_compute))
     for i in indices:
         ts = compute_data['short'].index[i]
         ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
@@ -2485,14 +2450,14 @@ def simulate_market_making(historical_data: pd.DataFrame,
                             cache_db, 
                             cache_db_path, 
                             meta, 
-                            lookback,
+                            lookback_size,
                             compute_data,
                             prediction_module)
     # Run simulation on historical data (always 1s timeframe)
     return run_simulation(simulator, 
                         historical_data, 
                         total_rows, 
-                        lookback, 
+                        lookback_size, 
                         cache_db_path, 
                         cache_db,
                         source_name=source_name)

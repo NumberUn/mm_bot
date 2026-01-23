@@ -169,7 +169,7 @@ class PredictionModule:
         # Support and Resistance levels (use 20 for short-term context)
         df['support'] = df['low'].rolling(window=window_size).min()
         df['resistance'] = df['high'].rolling(window=window_size).max()
-        df = df.dropna()
+        # df = df.dropna()
         self.print(f"All indicators added to dataframe")
         return df
     
