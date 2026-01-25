@@ -1817,7 +1817,7 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=1, start_date='2026-01-22 23:00:00')
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=2, start_date='2026-01-22 23:00:00')
     while True:
         time.sleep(1)
         # print(client.get_position())
