@@ -1092,7 +1092,7 @@ class MMBot:
         #     self.update_missing_indicators_incrementally(last_candle_ts)
         self.prediction = self.prediction_module.predict(len(df['short']) - 1)
         # if self.debug:
-        self.print(f"{self.unpack_prediction(self.prediction)}\n")
+        # self.print(f"{self.unpack_prediction(self.prediction)}\n")
 
         def _fmt_num(x: float) -> str:
             # Human-readable floats (no scientific notation)
