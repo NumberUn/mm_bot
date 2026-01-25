@@ -2,6 +2,7 @@ import sqlite3
 import time
 import inspect
 import datetime
+import threading
 from core.wrappers import try_exc_regular, try_exc_async
 from core.telegram import Telegram, TG_Groups
 import asyncio
@@ -10,10 +11,33 @@ class Database:
 
     def __init__(self):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
-        self.conn = sqlite3.connect('orders.db')
-        self.cursor = self.conn.cursor()
-        self.create_main_tables()
+        self.db_path = 'orders.db'
+        # Use thread-local storage for SQLite connections (SQLite is not thread-safe)
+        self._local = threading.local()
         self.telegram = Telegram()
+        # Initialize connection in the main thread
+        self._get_connection()
+        self.create_main_tables()
+    
+    def _get_connection(self):
+        """Get thread-local SQLite connection."""
+        if not hasattr(self._local, 'conn'):
+            # Each thread gets its own connection (SQLite connections are not thread-safe)
+            self._local.conn = sqlite3.connect(self.db_path)
+            self._local.cursor = self._local.conn.cursor()
+        return self._local.conn
+    
+    @property
+    def conn(self):
+        """Thread-safe connection property."""
+        return self._get_connection()
+    
+    @property
+    def cursor(self):
+        """Thread-safe cursor property."""
+        if not hasattr(self._local, 'cursor'):
+            self._get_connection()
+        return self._local.cursor
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -162,7 +186,12 @@ class Database:
 
     @try_exc_regular
     def close(self):
-        self.conn.close()
+        """Close all thread-local connections."""
+        if hasattr(self._local, 'conn'):
+            self._local.conn.close()
+            delattr(self._local, 'conn')
+            if hasattr(self._local, 'cursor'):
+                delattr(self._local, 'cursor')
 
     @try_exc_regular
     def get_last_deal(self):
