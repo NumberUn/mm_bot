@@ -513,7 +513,7 @@ class OrderWebCounter:
         new_bid_orders = []
         new_ask_orders = []
         tot_size = abs(position)
-        self.print(f"Gradient step: {gradient_step}\nBase size: {params['base_size']}")
+        self.print(f"{gradient_step=}\n{params['base_size']=}\n")
         if position < -self.min_size_treshold:
             #CLOSE SHORT POSITION
             sizes = []
@@ -522,6 +522,7 @@ class OrderWebCounter:
                 size = min(bid_size, tot_size, 2 * params['base_size'])
                 if size >= tot_size and sizes and sizes[0] > 1.5 * size:
                     sizes[0] += size
+                    break
                 else:
                     sizes.insert(0, size)
                 tot_size -= size
@@ -533,11 +534,9 @@ class OrderWebCounter:
                 order = self.prepare_order(bid_price, sizes[i], bid_orders, params, i, OrderType.BID)
                 new_bid_orders.append(order)
             # OPEN REGULAR BID WEB FOR FULL SIZE
-            # Continue gradient from where position-closing orders left off
-            for i in range(params['web_depth']):
+            for i in range(len(sizes), web_depth + len(sizes)):
                 bid_price = bid_price * (1 - params['bid_spread'])
-                # Use i (not i - len(sizes)) to continue the gradient properly
-                bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, params['web_depth'], self.mm_gradient_factor)
+                bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i - len(sizes), params['web_depth'], self.mm_gradient_factor)
                 order = self.prepare_order(bid_price, bid_size, bid_orders, params, i, OrderType.BID)
                 new_bid_orders.append(order)
             # OPEN REGULAR ASK WEB FOR LAST PLACES
@@ -556,6 +555,7 @@ class OrderWebCounter:
                 size = min(ask_size, tot_size, 2 * params['base_size'])
                 if size >= tot_size and sizes and sizes[0] > 1.5 * size:
                     sizes[0] += size
+                    break
                 else:
                     sizes.insert(0, size)
                 tot_size -= size
@@ -567,11 +567,9 @@ class OrderWebCounter:
                 order = self.prepare_order(ask_price, sizes[i], ask_orders, params, i, OrderType.ASK)
                 new_ask_orders.append(order)
             # OPEN REGULAR ASK WEB FOR FULL SIZE
-            # Continue gradient from where position-closing orders left off
-            for i in range(params['web_depth']):
+            for i in range(len(sizes), web_depth + len(sizes)):
                 ask_price = ask_price * (1 + params['ask_spread'])
-                # Use i (not i - len(sizes)) to continue the gradient properly
-                ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, params['web_depth'], self.mm_gradient_factor)
+                ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i - len(sizes), web_depth, self.mm_gradient_factor)
                 order = self.prepare_order(ask_price, ask_size, ask_orders, params, i, OrderType.ASK)
                 new_ask_orders.append(order)
             # OPEN REGULAR BID WEB FOR LAST PLACES
