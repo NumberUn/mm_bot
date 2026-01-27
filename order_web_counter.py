@@ -513,6 +513,7 @@ class OrderWebCounter:
         new_bid_orders = []
         new_ask_orders = []
         tot_size = abs(position)
+        self.print(f"Gradient step: {gradient_step}\nBase size: {params['base_size']}")
         if position < -self.min_size_treshold:
             #CLOSE SHORT POSITION
             sizes = []
