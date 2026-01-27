@@ -1281,17 +1281,17 @@ class MMBot:
             stop_loss_price = (1 - stop_loss) * entry_price
             if current_price <= stop_loss_price:
                 orderbook = self.client.get_orderbook()
+                self._activate_cooldown()
                 await self.close_position(orderbook, reason='Stop loss reached')
                 # Activate cooldown after stop loss
-                self._activate_cooldown()
                 return True
         elif size < 0:
             stop_loss_price = (1 + stop_loss) * entry_price
             if current_price >= stop_loss_price:
                 orderbook = self.client.get_orderbook()
+                self._activate_cooldown()
                 await self.close_position(orderbook, reason='Stop loss reached')
                 # Activate cooldown after stop loss
-                self._activate_cooldown()
                 return True
         return False
 
