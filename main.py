@@ -1152,12 +1152,12 @@ class MMBot:
         #     loop.create_task(self.telegram.async_send_message(f"Trend regime changed to {trend_regime}. Trend: {self.prediction.trend_strength} Volatility: {self.prediction.volatility_score}", TG_Groups.MainGroup))
             # ask_orders[0].size = min(self.client.fit_size(ask_orders[0].size + pos_difference), self.min_size)
         # self.print(f"Create order web time: {time.time() - time_start}")
-        self.print('\n\nNEW ORDER WEB')
-        for o in ask_orders[::-1]:
-            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        self.print(f"----- CURRENT PRICE: {current_price} -----")
-        for o in bid_orders:
-            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        # self.print('\n\nNEW ORDER WEB')
+        # for o in ask_orders[::-1]:
+        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        # self.print(f"----- CURRENT PRICE: {current_price} -----")
+        # for o in bid_orders:
+        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
         # self.print(f"New order web for candle:")
         # self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
         # self.print(f"{candle.open=}")
