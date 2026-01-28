@@ -825,13 +825,8 @@ class MarketMakingSimulator:
                     )
             else:
                 to_print = f"Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')} "
-<<<<<<< Updated upstream
-                to_print += f"CurPx {round(current_price, 2)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
-                to_print += f"AvPx {round(self.position.avg_entry_price, 2)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
-=======
                 to_print += f"CurPx {round(current_price, 3)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
-                to_print += f"AvPx {int(self.position.avg_entry_price)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
->>>>>>> Stashed changes
+                to_print += f"AvPx {round(self.position.avg_entry_price, 3)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
                 to_print += f" i {candle_index} vol {int(self.volume)}"
                 self.print(to_print)
             self.position.realized_pnl = 0.0
@@ -915,13 +910,8 @@ class MarketMakingSimulator:
                     )
             else:
                 to_print = f"Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')} "
-<<<<<<< Updated upstream
-                to_print += f"CurPx {round(current_price, 2)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
-                to_print += f"AvPx {round(self.position.avg_entry_price, 2)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
-=======
                 to_print += f"CurPx {round(current_price, 3)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
-                to_print += f"AvPx {int(self.position.avg_entry_price)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
->>>>>>> Stashed changes
+                to_print += f"AvPx {round(self.position.avg_entry_price, 3)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
                 to_print += f" i {candle_index} vol {int(self.volume)}"
                 self.print(to_print)
             self.position.realized_pnl = 0.0

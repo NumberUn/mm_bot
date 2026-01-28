@@ -344,15 +344,9 @@ if __name__ == "__main__":
     total = client.fetch_and_save_historical_candles(
         pair='ETHUSDT',
         interval='1s',
-<<<<<<< Updated upstream
-        start_date='2024-01-27 07:53:41',  # Will use 1 year ago
-        end_date='2026-01-27 12:52:33',  # Your specified end date
-        output_file='historical_1s_SOL_2024-2026.csv',
-=======
         start_date='2022-01-27 07:53:41',  # Will use 1 year ago
         end_date='2024-01-27 12:52:33',  # Your specified end date
         output_file='historical_1s_ETH_2022-2024.csv',
->>>>>>> Stashed changes
         batch_size=1000  # Max for 1s interval on Binance
     )
     
