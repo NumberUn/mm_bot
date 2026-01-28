@@ -101,11 +101,11 @@ class BinanceClient:
 
     def fetch_and_save_historical_candles(
         self, 
-        pair: str = 'BTCUSDT',
-        interval: str = '1s',
-        start_date: str = None,
-        end_date: str = '2025-06-08 17:42:33',
-        output_file: str = 'historical_1s_BTC_binance.csv',
+        pair: str,
+        interval: str,
+        start_date: str,
+        end_date: str,
+        output_file: str,
         batch_size: int = 1000
     ):
         """
@@ -342,11 +342,17 @@ if __name__ == "__main__":
     # Fetch and save 1-second candles
     # From 1 year ago to specified end date
     total = client.fetch_and_save_historical_candles(
-        pair='SOLUSDT',
+        pair='ETHUSDT',
         interval='1s',
+<<<<<<< Updated upstream
         start_date='2024-01-27 07:53:41',  # Will use 1 year ago
         end_date='2026-01-27 12:52:33',  # Your specified end date
         output_file='historical_1s_SOL_2024-2026.csv',
+=======
+        start_date='2022-01-27 07:53:41',  # Will use 1 year ago
+        end_date='2024-01-27 12:52:33',  # Your specified end date
+        output_file='historical_1s_ETH_2022-2024.csv',
+>>>>>>> Stashed changes
         batch_size=1000  # Max for 1s interval on Binance
     )
     
