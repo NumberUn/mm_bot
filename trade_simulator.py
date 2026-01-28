@@ -825,8 +825,8 @@ class MarketMakingSimulator:
                     )
             else:
                 to_print = f"Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')} "
-                to_print += f"CurPx {int(current_price)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
-                to_print += f"AvPx {int(self.position.avg_entry_price)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
+                to_print += f"CurPx {round(current_price, 2)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
+                to_print += f"AvPx {round(self.position.avg_entry_price, 2)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
                 to_print += f" i {candle_index} vol {int(self.volume)}"
                 self.print(to_print)
             self.position.realized_pnl = 0.0
@@ -910,8 +910,8 @@ class MarketMakingSimulator:
                     )
             else:
                 to_print = f"Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')} "
-                to_print += f"CurPx {int(current_price)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
-                to_print += f"AvPx {int(self.position.avg_entry_price)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
+                to_print += f"CurPx {round(current_price, 2)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
+                to_print += f"AvPx {round(self.position.avg_entry_price, 2)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
                 to_print += f" i {candle_index} vol {int(self.volume)}"
                 self.print(to_print)
             self.position.realized_pnl = 0.0
@@ -2568,6 +2568,9 @@ def build_dataframe_from_csv_source(compute_source_name: str) -> dict[str, pd.Da
         print(f"WARNING: Found {duplicates} duplicate timestamps in compute_data, removing (keeping last)")
         compute_data = compute_data[~compute_data.index.duplicated(keep='last')]
         compute_data = compute_data.sort_index()
+        # Rewrite the file with fixed data
+        compute_data.to_csv(compute_source_name, index=True)
+        print(f"Fixed data saved back to: {compute_source_name}")
     return compute_data
 
 if __name__ == "__main__":
