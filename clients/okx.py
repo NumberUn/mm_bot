@@ -1075,6 +1075,7 @@ class OKXClient:
         all_orders = await self._get_all_orders_async()
         ghost_orders = []
         for order_id, order in all_orders.items():
+            self.print(f"{order=}")
             if order.get('client_id') not in valid_orders:
                 ghost_orders.append(Order(order_id=order_id))
                 # if len(ghost_orders) == 20:
