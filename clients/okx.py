@@ -1075,15 +1075,15 @@ class OKXClient:
         all_orders = await self._get_all_orders_async()
         ghost_orders = []
         for order_id, order in all_orders.items():
-            self.print(f"{order=}")
-            if order.get('client_id') not in valid_orders:
-                ghost_orders.append(Order(order_id=order_id))
-                # if len(ghost_orders) == 20:
-                #     message = f"cancelled {len(ghost_orders)} ghost orders"
-                #     queue.put_nowait(('batch_orders_cancel', ghost_orders))
-                #     self.print(message)
-                #     loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
-                #     ghost_orders = []
+            if order['market'].startswith(self.symbol):
+                if order.get('client_id') not in valid_orders:
+                    ghost_orders.append(Order(order_id=order_id))
+                    # if len(ghost_orders) == 20:
+                    #     message = f"cancelled {len(ghost_orders)} ghost orders"
+                    #     queue.put_nowait(('batch_orders_cancel', ghost_orders))
+                    #     self.print(message)
+                    #     loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
+                    #     ghost_orders = []
         if not self.bot.trend_regime:
             for o in self.bot.bid_orders[10:]:
                 if o.placed:
