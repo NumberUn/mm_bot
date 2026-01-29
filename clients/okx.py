@@ -424,7 +424,7 @@ class OKXClient:
                 else:
                     await loop.create_task(self._login(ws))
                     await asyncio.sleep(0.3)
-                    self.database = Database()
+                    self.database = Database(self.symbol)
                     self._ws_private = ws
                     await loop.create_task(self._subscribe_account(ws))
                     await loop.create_task(self._subscribe_positions(ws))

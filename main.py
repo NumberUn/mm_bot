@@ -1481,7 +1481,7 @@ class MMBot:
 
     @try_exc_regular
     def get_last_order(self):
-        db = Database()
+        db = Database(settings['COIN'])
         last_deal = db.get_last_deal()
         db.close()
         if last_deal is None:

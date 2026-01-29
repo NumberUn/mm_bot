@@ -9,9 +9,9 @@ import asyncio
 
 class Database:
 
-    def __init__(self):
+    def __init__(self, coin: str):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
-        self.db_path = 'orders.db'
+        self.db_path = f'orders_{coin}.db'
         # Use thread-local storage for SQLite connections (SQLite is not thread-safe)
         self._local = threading.local()
         self.telegram = Telegram()
@@ -308,7 +308,7 @@ class Database:
         return float(row[0]) if row and row[0] is not None else 0.0
     
 if __name__ == "__main__":
-    database = Database()
+    database = Database('BTC')
     print(database.get_total_orders_value_usdt())
     print(database.get_average_slippage())
     print(database.get_average_slippage(weighted=False))
