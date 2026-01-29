@@ -1388,8 +1388,10 @@ class OKXClient:
             to_delete = []
             for order_id, order in orders.items():
                 if not order['market'].startswith(self.symbol):
+                    to_delete.append(order_id)
                     continue
                 if order_id in take_profit_exceptions:
+                    to_delete.append(order_id)
                     continue
                 if limit == 20:
                     break
