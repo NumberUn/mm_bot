@@ -1084,17 +1084,16 @@ class OKXClient:
                     #     self.print(message)
                     #     loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
                     #     ghost_orders = []
-        if not self.bot.trend_regime:
-            for o in self.bot.bid_orders[10:]:
-                if o.placed:
-                    o.placed = False
-                    ghost_orders.append(Order(client_id=o.client_id))
-                    o.client_id = self.get_client_id()
-            for o in self.bot.ask_orders[10:]:
-                if o.placed:
-                    o.placed = False
-                    ghost_orders.append(Order(client_id=o.client_id))
-                    o.client_id = self.get_client_id()
+        for o in self.bot.bid_orders[10:]:
+            if o.placed and not o.order_subtype.startswith('trigger'):
+                o.placed = False
+                ghost_orders.append(Order(client_id=o.client_id))
+                o.client_id = self.get_client_id()
+        for o in self.bot.ask_orders[10:]:
+            if o.placed and not o.order_subtype.startswith('trigger'):
+                o.placed = False
+                ghost_orders.append(Order(client_id=o.client_id))
+                o.client_id = self.get_client_id()
         if len(ghost_orders) > 0:
             message = f"cancelled {len(ghost_orders)} ghost orders"
             queue.put_nowait(('batch_orders_cancel', ghost_orders))
@@ -1233,6 +1232,12 @@ class OKXClient:
                     expect_price = sent_data['price']
                     reason = sent_data['reason']
                     ping = result['timestamp_ms'] - sent_data['timestamp']
+                    if result['side'] == 'buy':
+                        self.position['amount'] = self.position['amount'] + result['factual_amount_coin']
+                        self.position['amount_usd'] = self.position['amount_usd'] + result['factual_amount_usd']
+                    else:
+                        self.position['amount'] = self.position['amount'] - result['factual_amount_coin']
+                        self.position['amount_usd'] = self.position['amount_usd'] - result['factual_amount_usd']
                     if expect_price == 0 or expect_price is None:
                         self.print(f"expect price is 0 for order {result['client_id']}")
                         # self.print(f"{self.bot.sent_orders_exp_px=}")

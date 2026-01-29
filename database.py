@@ -121,7 +121,6 @@ class Database:
             elif profit == 0:
                 reason = 'limit order'
         size_usdt = round(size * price, 2)
-        pos = position['amount'] + size if side == 'buy' else position['amount'] - size
         deal = {
             'order_type': order_type,
             'deal_number': total_deals,
@@ -136,7 +135,7 @@ class Database:
             'order_id': order_id,
             'profit, relative': profit,
             'profit, usdt': round(profit * size_usdt, 2),
-            'position': pos,
+            'position': position['amount'],
             'pos_entry_price': entry_price,
             'balance': balance,
             'fee rate': factual_fee,

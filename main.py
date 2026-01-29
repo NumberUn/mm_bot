@@ -1130,7 +1130,7 @@ class MMBot:
         # time_start = time.time()
         await self.create_and_manage_order_web(df, candle_index, current_price)
 
-    async def create_and_manage_order_web(self, df: pd.DataFrame, candle_index: int, current_price: float):
+    async def create_and_manage_order_web(self, df: pd.DataFrame, candle_index: int, current_price: float, last_executed_order: Order = None):
         self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
         position = float(self.client.get_position())
         balance_usd = self.client.get_balance()
@@ -1139,7 +1139,7 @@ class MMBot:
         bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
             current_price=current_price,
             current_time=pd.Timestamp.now(),
-            last_executed_order=self.simulator.last_executed_order,
+            last_executed_order=self.simulator.last_executed_order if last_executed_order is None else last_executed_order,
             position=position,
             balance=clean_balance,
             prediction=self.prediction,
@@ -1549,7 +1549,8 @@ class MMBot:
         # Rebuild/expand web from shared logic using latest state
         await self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
                                         len(self.prediction_module.compute_data_df['short']) - 1, 
-                                        deal['factual_price'])
+                                        deal['factual_price'],
+                                        self.last_executed_order)
         # if self.trend_regime:
         #     return
         # df = self.prediction_module.compute_data_df
