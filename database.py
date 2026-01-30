@@ -421,7 +421,7 @@ class Database:
         else:
             title += " " + datetime.datetime.utcnow().date().isoformat()
         message = title + "\n\n" + report
-        self.telegram.send_message(message, TG_Groups.MainGroup)
+        self.telegram.send_message(message, TG_Groups.Reports)
 
 if __name__ == "__main__":
     database = Database('BTC')

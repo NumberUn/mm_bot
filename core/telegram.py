@@ -15,9 +15,11 @@ class TG_Groups:
     _main_token = config['TELEGRAM']['TOKEN']
     _main_id = int(config['TELEGRAM']['CHAT_ID'])
     _alert_id = int(config['TELEGRAM']['ALERT_CHAT_ID'])
+    _report_id = int(config['TELEGRAM']['DAILY_REPORT_CHAT_ID'])
 
     MainGroup = {'chat_id': _main_id, 'bot_token': _main_token}
     Alerts = {'chat_id': _alert_id, 'bot_token': _main_token}
+    Reports = {'chat_id': _report_id, 'bot_token': _main_token}
 
 
 class Telegram:
