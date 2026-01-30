@@ -11,6 +11,7 @@ class Database:
 
     def __init__(self, coin: str):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
+        self.coin = coin
         self.db_path = f'orders_{coin}.db'
         # Use thread-local storage for SQLite connections (SQLite is not thread-safe)
         self._local = threading.local()
@@ -305,7 +306,122 @@ class Database:
             )
         row = self.cursor.execute(query).fetchone()
         return float(row[0]) if row and row[0] is not None else 0.0
-    
+
+    @try_exc_regular
+    def get_daily_report(self, date=None):
+        """Build daily report string for REAL vs SIMULATOR (deal counts, volume, PnL, buy/sell breakdown).
+        If date is None, uses today UTC. date can be datetime.date or datetime.datetime.
+        """
+        if date is None:
+            date = datetime.datetime.utcnow().date()
+        if isinstance(date, datetime.datetime):
+            date = date.date()
+        start_dt = datetime.datetime.combine(date, datetime.time.min)
+        end_dt = start_dt + datetime.timedelta(days=1)
+        start_ts = int(start_dt.timestamp() * 1000)
+        end_ts = int(end_dt.timestamp() * 1000)
+
+        def _row0(q):
+            r = self.cursor.execute(q).fetchone()
+            return float(r[0]) if r and r[0] is not None else 0.0
+
+        # Real totals (buy + sell)
+        self.cursor.execute(
+            "SELECT COUNT(*), COALESCE(SUM(price * size), 0), COALESCE(SUM(profit * price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ?",
+            (start_ts, end_ts),
+        )
+        r_buy = self.cursor.fetchone()
+        self.cursor.execute(
+            "SELECT COUNT(*), COALESCE(SUM(price * size), 0), COALESCE(SUM(profit * price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ?",
+            (start_ts, end_ts),
+        )
+        r_sell = self.cursor.fetchone()
+        real_count = (r_buy[0] or 0) + (r_sell[0] or 0)
+        real_volume = (r_buy[1] or 0) + (r_sell[1] or 0)
+        real_pnl = (r_buy[2] or 0) + (r_sell[2] or 0)
+
+        # Simulator totals
+        self.cursor.execute(
+            "SELECT COUNT(*), COALESCE(SUM(price * size), 0), COALESCE(SUM(realized_pnl), 0) FROM simulator_deals WHERE timestamp >= ? AND timestamp < ?",
+            (start_ts, end_ts),
+        )
+        sim = self.cursor.fetchone()
+        sim_count = sim[0] or 0
+        sim_volume = sim[1] or 0
+        sim_pnl = sim[2] or 0
+
+        # Buy deals: real
+        buy_real_n = r_buy[0] or 0
+        buy_real_vol = r_buy[1] or 0
+        buy_real_size = _row0("SELECT COALESCE(SUM(size), 0) FROM buy_deals WHERE timestamp >= %d AND timestamp < %d" % (start_ts, end_ts))
+        buy_real_avg_px = (buy_real_vol / buy_real_size) if buy_real_size else 0
+
+        self.cursor.execute(
+            "SELECT COUNT(*), COALESCE(SUM(price * size), 0), COALESCE(SUM(size), 0) FROM simulator_deals WHERE timestamp >= ? AND timestamp < ? AND side = 'buy'",
+            (start_ts, end_ts),
+        )
+        row = self.cursor.fetchone()
+        buy_sim_n = row[0] or 0
+        buy_sim_vol = float(row[1]) if row and row[1] is not None else 0.0
+        buy_sim_size = float(row[2]) if row and row[2] is not None else 0.0
+        buy_sim_avg_px = (buy_sim_vol / buy_sim_size) if buy_sim_size else 0
+
+        # Sell deals: real
+        sell_real_n = r_sell[0] or 0
+        sell_real_vol = r_sell[1] or 0
+        sell_real_size = _row0("SELECT COALESCE(SUM(size), 0) FROM sell_deals WHERE timestamp >= %d AND timestamp < %d" % (start_ts, end_ts))
+        sell_real_avg_px = (sell_real_vol / sell_real_size) if sell_real_size else 0
+
+        self.cursor.execute(
+            "SELECT COUNT(*), COALESCE(SUM(price * size), 0), COALESCE(SUM(size), 0) FROM simulator_deals WHERE timestamp >= ? AND timestamp < ? AND side = 'sell'",
+            (start_ts, end_ts),
+        )
+        row = self.cursor.fetchone()
+        sell_sim_n = row[0] or 0
+        sell_sim_vol = float(row[1]) if row and row[1] is not None else 0.0
+        sell_sim_size = float(row[2]) if row and row[2] is not None else 0.0
+        sell_sim_avg_px = (sell_sim_vol / sell_sim_size) if sell_sim_size else 0
+
+        lines = [
+            str(self.coin),
+            "NUMBER OF DEALS REAL %s" % real_count,
+            "NUMBER OF DEALS SIMULATOR %s" % sim_count,
+            "VOLUME REAL %.2f" % real_volume,
+            "VOLUME SIMULATOR %.2f" % sim_volume,
+            "TOTAL PNL REAL %.2f" % real_pnl,
+            "TOTAL PNL SIMULATOR %.2f" % sim_pnl,
+            "",
+            "BUY DEALS:",
+            "NUMBER REAL %s" % buy_real_n,
+            "NUMBER SIMULATOR %s" % buy_sim_n,
+            "VOLUME REAL %.2f" % buy_real_vol,
+            "VOLUME SIMULATOR %.2f" % buy_sim_vol,
+            "AVG PX REAL %.4f" % buy_real_avg_px,
+            "AVG PX SIMULATOR %.4f" % buy_sim_avg_px,
+            "",
+            "SELL DEALS:",
+            "NUMBER REAL %s" % sell_real_n,
+            "NUMBER SIMULATOR %s" % sell_sim_n,
+            "VOLUME REAL %.2f" % sell_real_vol,
+            "VOLUME SIMULATOR %.2f" % sell_sim_vol,
+            "AVG PX REAL %.4f" % sell_real_avg_px,
+            "AVG PX SIMULATOR %.4f" % sell_sim_avg_px,
+        ]
+        return "\n".join(lines)
+
+    @try_exc_regular
+    def send_daily_report_to_telegram(self, date=None):
+        """Build daily report and send it to Telegram (MainGroup). Called on bot initialization."""
+        report = self.get_daily_report(date=date)
+        title = "Daily report"
+        if date is not None:
+            d = date if isinstance(date, datetime.date) and not isinstance(date, datetime.datetime) else date.date()
+            title += " " + d.isoformat()
+        else:
+            title += " " + datetime.datetime.utcnow().date().isoformat()
+        message = title + "\n\n" + report
+        self.telegram.send_message(message, TG_Groups.MainGroup)
+
 if __name__ == "__main__":
     database = Database('BTC')
     print(database.get_total_orders_value_usdt())
