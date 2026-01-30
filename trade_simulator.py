@@ -930,12 +930,18 @@ class MarketMakingSimulator:
             #                                                                         self.position.total_size,
             #                                                                         self.bid_orders,
             #                                                                         self.ask_orders)
+            if live_mode:
+                balance_usd = self.client.get_balance()
+                pnl = self.client.position['pnl']
+                balance = balance_usd - pnl
+            else:
+                balance = self.balance
             self.bid_orders, self.ask_orders, trend_regime = self.order_web_counter.create_order_web(
                 current_price=execution_price, 
                 current_time=execution_time, 
                 last_executed_order=order,
                 position=self.position.total_size,
-                balance=self.balance,
+                balance=balance,
                 prediction=self.prediction,
                 bid_orders=self.bid_orders,
                 ask_orders=self.ask_orders,
@@ -1865,12 +1871,18 @@ class MarketMakingSimulator:
                 self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=prediction)
             else:
                 self.order_web_counter.update_market_indicators(candle_index=candle_index, current_price=prediction.current_price, prediction=prediction)
+            if live_mode:
+                balance_usd = self.client.get_balance()
+                pnl = self.client.position['pnl']
+                balance = balance_usd - pnl
+            else:
+                balance = self.balance
             bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
                                                                 prediction.current_price,
                                                                 candle.timestamp, 
                                                                 self.last_executed_order,
                                                                 self.position.total_size,
-                                                                self.balance,
+                                                                balance,
                                                                 prediction,
                                                                 self.bid_orders,
                                                                 self.ask_orders,
