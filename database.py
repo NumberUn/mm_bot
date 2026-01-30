@@ -413,6 +413,7 @@ class Database:
     def send_daily_report_to_telegram(self, date=None):
         """Build daily report and send it to Telegram (MainGroup). Called on bot initialization."""
         report = self.get_daily_report(date=date)
+        print(report)
         title = "Daily report"
         if date is not None:
             d = date if isinstance(date, datetime.date) and not isinstance(date, datetime.datetime) else date.date()
