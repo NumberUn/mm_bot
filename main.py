@@ -1506,6 +1506,8 @@ class MMBot:
         # Anchor last executed order for shared web logic
         fully_executed = deal['status'] == OrderStatus.FULLY_EXECUTED
         if deal['order_type'] != 'limit':
+            # Trigger/market fills: clear anchor so next web build doesn't use stale last_executed_order
+            self.last_executed_order = None
             return
         if deal['client_id'] == '':
             client_id = 0

@@ -310,16 +310,21 @@ class Database:
     @try_exc_regular
     def get_daily_report(self, date=None):
         """Build daily report string for REAL vs SIMULATOR (deal counts, volume, PnL, buy/sell breakdown).
-        If date is None, uses today UTC. date can be datetime.date or datetime.datetime.
+        If date is None, uses the last 24 hours from now (UTC). Otherwise date can be datetime.date or datetime.datetime for that calendar day.
         """
         if date is None:
-            date = datetime.datetime.utcnow().date()
-        if isinstance(date, datetime.datetime):
-            date = date.date()
-        start_dt = datetime.datetime.combine(date, datetime.time.min)
-        end_dt = start_dt + datetime.timedelta(days=1)
-        start_ts = int(start_dt.timestamp() * 1000)
-        end_ts = int(end_dt.timestamp() * 1000)
+            # Last 24 hours from now (UTC)
+            end_dt = datetime.datetime.utcnow()
+            start_dt = end_dt - datetime.timedelta(hours=24)
+            start_ts = int(start_dt.timestamp() * 1000)
+            end_ts = int(end_dt.timestamp() * 1000)
+        else:
+            if isinstance(date, datetime.datetime):
+                date = date.date()
+            start_dt = datetime.datetime.combine(date, datetime.time.min)
+            end_dt = start_dt + datetime.timedelta(days=1)
+            start_ts = int(start_dt.timestamp() * 1000)
+            end_ts = int(end_dt.timestamp() * 1000)
 
         def _row0(q):
             r = self.cursor.execute(q).fetchone()
