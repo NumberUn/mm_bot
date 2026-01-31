@@ -1147,7 +1147,13 @@ class MMBot:
             ask_orders=self.ask_orders,
             trend_regime=self.trend_regime
         )
-        # if trend_regime != self.trend_regime:
+        if trend_regime != self.trend_regime:
+            cancel_orders = self.bid_orders + self.ask_orders
+            if len(cancel_orders) > 0:
+                self.queue.put_nowait(('batch_orders_cancel', cancel_orders))
+                self.bid_orders = []
+                self.ask_orders = []
+                self.batch_orders_response = {}
         #     loop = asyncio.get_event_loop()
         #     loop.create_task(self.telegram.async_send_message(f"Trend regime changed to {trend_regime}. Trend: {self.prediction.trend_strength} Volatility: {self.prediction.volatility_score}", TG_Groups.MainGroup))
             # ask_orders[0].size = min(self.client.fit_size(ask_orders[0].size + pos_difference), self.min_size)
