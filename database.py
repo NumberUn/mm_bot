@@ -375,15 +375,16 @@ class Database:
             for r in real_deals
         )
         self.cursor.execute(
-            "SELECT COUNT(*), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ?",
+            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ?",
             (start_ts, end_ts),
         )
         r_buy = self.cursor.fetchone()
         self.cursor.execute(
-            "SELECT COUNT(*), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ?",
+            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ?",
             (start_ts, end_ts),
         )
         r_sell = self.cursor.fetchone()
+        # Count unique orders (partial fills of same order_id = one deal)
         real_count = (r_buy[0] or 0) + (r_sell[0] or 0)
         real_volume = (r_buy[1] or 0) + (r_sell[1] or 0)
         real_pnl = _realized_pnl_from_deals(real_deals_replay) - real_fees
@@ -404,7 +405,7 @@ class Database:
         sim_total_fees = sim[2] or 0
         sim_pnl = _realized_pnl_from_deals(sim_deals) - sim_total_fees
 
-        # Buy deals: real
+        # Buy deals: real (unique order_id per side)
         buy_real_n = r_buy[0] or 0
         buy_real_vol = r_buy[1] or 0
         buy_real_size = _row0("SELECT COALESCE(SUM(size), 0) FROM buy_deals WHERE timestamp >= %d AND timestamp < %d" % (start_ts, end_ts))
@@ -420,7 +421,7 @@ class Database:
         buy_sim_size = float(row[2]) if row and row[2] is not None else 0.0
         buy_sim_avg_px = (buy_sim_vol / buy_sim_size) if buy_sim_size else 0
 
-        # Sell deals: real
+        # Sell deals: real (unique order_id per side)
         sell_real_n = r_sell[0] or 0
         sell_real_vol = r_sell[1] or 0
         sell_real_size = _row0("SELECT COALESCE(SUM(size), 0) FROM sell_deals WHERE timestamp >= %d AND timestamp < %d" % (start_ts, end_ts))
