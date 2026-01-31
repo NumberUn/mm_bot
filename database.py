@@ -330,30 +330,74 @@ class Database:
             r = self.cursor.execute(q).fetchone()
             return float(r[0]) if r and r[0] is not None else 0.0
 
-        # Real totals (buy + sell)
+        def _realized_pnl_from_deals(deals):
+            """Compute realized USD PnL by replaying deals in time order. deals = [(timestamp, side, price, size), ...]."""
+            position = 0.0
+            entry = 0.0
+            pnl = 0.0
+            for _ts, side, price, size in deals:
+                price, size = float(price), float(size)
+                if side == 'buy':
+                    if position >= 0:
+                        position += size
+                        entry = (entry * (position - size) + price * size) / position if position else price
+                    else:
+                        close_size = min(size, -position)
+                        pnl += (entry - price) * close_size
+                        position += size
+                        if position >= 0:
+                            entry = price
+                        # else entry unchanged (still short)
+                else:  # sell
+                    if position <= 0:
+                        prev_abs = abs(position)
+                        position -= size
+                        new_abs = abs(position)
+                        entry = (entry * prev_abs + price * size) / new_abs if new_abs else price
+                    else:
+                        close_size = min(size, position)
+                        pnl += (price - entry) * close_size
+                        position -= size
+                        if position <= 0:
+                            entry = price
+            return pnl
+
+        # Real: fetch deals in period, sort by timestamp, compute PnL by replay
         self.cursor.execute(
-            "SELECT COUNT(*), COALESCE(SUM(price * size), 0), COALESCE(SUM(profit * price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ?",
+            "SELECT timestamp, 'buy', price, size FROM buy_deals WHERE timestamp >= ? AND timestamp < ? "
+            "UNION ALL SELECT timestamp, 'sell', price, size FROM sell_deals WHERE timestamp >= ? AND timestamp < ? "
+            "ORDER BY 1",
+            (start_ts, end_ts, start_ts, end_ts),
+        )
+        real_deals = self.cursor.fetchall()
+        self.cursor.execute(
+            "SELECT COUNT(*), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ?",
             (start_ts, end_ts),
         )
         r_buy = self.cursor.fetchone()
         self.cursor.execute(
-            "SELECT COUNT(*), COALESCE(SUM(price * size), 0), COALESCE(SUM(profit * price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ?",
+            "SELECT COUNT(*), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ?",
             (start_ts, end_ts),
         )
         r_sell = self.cursor.fetchone()
         real_count = (r_buy[0] or 0) + (r_sell[0] or 0)
         real_volume = (r_buy[1] or 0) + (r_sell[1] or 0)
-        real_pnl = (r_buy[2] or 0) + (r_sell[2] or 0)
+        real_pnl = _realized_pnl_from_deals(real_deals)
 
-        # Simulator totals
+        # Simulator: same – fetch deals in period, replay to get PnL
         self.cursor.execute(
-            "SELECT COUNT(*), COALESCE(SUM(price * size), 0), COALESCE(SUM(realized_pnl), 0) FROM simulator_deals WHERE timestamp >= ? AND timestamp < ?",
+            "SELECT timestamp, side, price, size FROM simulator_deals WHERE timestamp >= ? AND timestamp < ? ORDER BY timestamp",
+            (start_ts, end_ts),
+        )
+        sim_deals = self.cursor.fetchall()
+        self.cursor.execute(
+            "SELECT COUNT(*), COALESCE(SUM(price * size), 0) FROM simulator_deals WHERE timestamp >= ? AND timestamp < ?",
             (start_ts, end_ts),
         )
         sim = self.cursor.fetchone()
         sim_count = sim[0] or 0
         sim_volume = sim[1] or 0
-        sim_pnl = sim[2] or 0
+        sim_pnl = _realized_pnl_from_deals(sim_deals)
 
         # Buy deals: real
         buy_real_n = r_buy[0] or 0
