@@ -1601,22 +1601,23 @@ class MMBot:
     async def manage_orders(self):
         orders_to_place: list[Order] = []
         orders_to_change: list[Order] = []
-        for o in self.bid_orders[:10] + self.ask_orders[:10]:
-            if not o.is_algo_order:
-                if not o.placed:
-                    orders_to_place.append(o)
-                elif o.placed and o.to_change:
-                    orders_to_change.append(o)
         if self.trend_regime:
-            for o in self.bid_orders[10:] + self.ask_orders[10:]:
+            for o in self.bid_orders + self.ask_orders:
                 if not o.is_algo_order:
                     if not o.placed:
                         orders_to_place.append(o)
                     elif o.placed and o.to_change:
                         orders_to_change.append(o)
+        else:
+            for o in self.bid_orders[:10] + self.ask_orders[:10]:
+                if not o.is_algo_order:
+                    if not o.placed:
+                        orders_to_place.append(o)
+                    elif o.placed and o.to_change:
+                        orders_to_change.append(o)
+
         response_place = []
         response_change = []
-        
         # Place regular orders in batches
         while orders_to_place:
             request_id = self.client.id_generator(size=4)
