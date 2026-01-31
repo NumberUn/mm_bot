@@ -1185,7 +1185,7 @@ class MMBot:
         #     self.ask_orders = []
         #     return
         if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
-            self.print(f"No changes in order web")
+            self.print(f"No changes in order web {self.trend_regime=}")
             # self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
             return
         if bid_orders or ask_orders:
@@ -1636,7 +1636,7 @@ class MMBot:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
                 # await asyncio.sleep(0.0001)
-            self.print(f"Got response {request_id}")
+            self.print(f"Got response {request_id} {self.trend_regime=}")
             # self.print(f"Time: {time.time() - time_start}")
             response_place.extend(data)
             # self.print(f"Response place: {data}")
@@ -1660,7 +1660,7 @@ class MMBot:
                 except:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
-            self.print(f"Got response {request_id}")
+            self.print(f"Got response {request_id} {self.trend_regime=}")
             response_change.extend(data)
         # print()
             # self.print(f"Response change: {data}")
