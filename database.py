@@ -308,7 +308,7 @@ class Database:
         return float(row[0]) if row and row[0] is not None else 0.0
 
     @try_exc_regular
-    def get_daily_report(self, date=None):
+    def get_daily_report(self, date=None, fee_maker=0.0002, fee_taker=0.0005):
         """Build daily report string for REAL vs SIMULATOR (deal counts, volume, PnL, buy/sell breakdown).
         If date is None, uses the last 24 hours from now (UTC). Otherwise date can be datetime.date or datetime.datetime for that calendar day.
         """
@@ -335,8 +335,8 @@ class Database:
             position = 0.0
             entry = 0.0
             pnl = 0.0
-            for _ts, side, price, size in deals:
-                price, size = float(price), float(size)
+            for row in deals:
+                _ts, side, price, size = row[0], row[1], float(row[2]), float(row[3])
                 if side == 'buy':
                     if position >= 0:
                         position += size
@@ -347,7 +347,6 @@ class Database:
                         position += size
                         if position >= 0:
                             entry = price
-                        # else entry unchanged (still short)
                 else:  # sell
                     if position <= 0:
                         prev_abs = abs(position)
@@ -362,14 +361,19 @@ class Database:
                             entry = price
             return pnl
 
-        # Real: fetch deals in period, sort by timestamp, compute PnL by replay
+        # Real: fetch deals in period (with order_type for fee), sort by timestamp, compute PnL by replay then subtract fees
         self.cursor.execute(
-            "SELECT timestamp, 'buy', price, size FROM buy_deals WHERE timestamp >= ? AND timestamp < ? "
-            "UNION ALL SELECT timestamp, 'sell', price, size FROM sell_deals WHERE timestamp >= ? AND timestamp < ? "
+            "SELECT timestamp, 'buy', price, size, order_type FROM buy_deals WHERE timestamp >= ? AND timestamp < ? "
+            "UNION ALL SELECT timestamp, 'sell', price, size, order_type FROM sell_deals WHERE timestamp >= ? AND timestamp < ? "
             "ORDER BY 1",
             (start_ts, end_ts, start_ts, end_ts),
         )
         real_deals = self.cursor.fetchall()
+        real_deals_replay = [(r[0], r[1], r[2], r[3]) for r in real_deals]
+        real_fees = sum(
+            float(r[2]) * float(r[3]) * (fee_maker if (r[4] or '').lower() == 'limit' else fee_taker)
+            for r in real_deals
+        )
         self.cursor.execute(
             "SELECT COUNT(*), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ?",
             (start_ts, end_ts),
@@ -382,22 +386,23 @@ class Database:
         r_sell = self.cursor.fetchone()
         real_count = (r_buy[0] or 0) + (r_sell[0] or 0)
         real_volume = (r_buy[1] or 0) + (r_sell[1] or 0)
-        real_pnl = _realized_pnl_from_deals(real_deals)
+        real_pnl = _realized_pnl_from_deals(real_deals_replay) - real_fees
 
-        # Simulator: same – fetch deals in period, replay to get PnL
+        # Simulator: fetch deals, replay to get PnL, then subtract total fees (stored per deal)
         self.cursor.execute(
             "SELECT timestamp, side, price, size FROM simulator_deals WHERE timestamp >= ? AND timestamp < ? ORDER BY timestamp",
             (start_ts, end_ts),
         )
         sim_deals = self.cursor.fetchall()
         self.cursor.execute(
-            "SELECT COUNT(*), COALESCE(SUM(price * size), 0) FROM simulator_deals WHERE timestamp >= ? AND timestamp < ?",
+            "SELECT COUNT(*), COALESCE(SUM(price * size), 0), COALESCE(SUM(fees), 0) FROM simulator_deals WHERE timestamp >= ? AND timestamp < ?",
             (start_ts, end_ts),
         )
         sim = self.cursor.fetchone()
         sim_count = sim[0] or 0
         sim_volume = sim[1] or 0
-        sim_pnl = _realized_pnl_from_deals(sim_deals)
+        sim_total_fees = sim[2] or 0
+        sim_pnl = _realized_pnl_from_deals(sim_deals) - sim_total_fees
 
         # Buy deals: real
         buy_real_n = r_buy[0] or 0
@@ -459,9 +464,9 @@ class Database:
         return "\n".join(lines)
 
     @try_exc_regular
-    def send_daily_report_to_telegram(self, date=None):
+    def send_daily_report_to_telegram(self, fee_maker, fee_taker, date=None):
         """Build daily report and send it to Telegram (MainGroup). Called on bot initialization."""
-        report = self.get_daily_report(date=date)
+        report = self.get_daily_report(date=date, fee_maker=fee_maker, fee_taker=fee_taker)
         print(report)
         title = "Daily report"
         if date is not None:
