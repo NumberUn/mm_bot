@@ -1137,7 +1137,7 @@ class MMBot:
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
         bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
-            current_price=current_price,
+            current_price=self.prediction.current_price,
             current_time=pd.Timestamp.now(),
             last_executed_order=self.simulator.last_executed_order if last_executed_order is None else last_executed_order,
             position=position,
@@ -1155,51 +1155,17 @@ class MMBot:
                 self.ask_orders = []
                 self.batch_orders_response = {}
         self.trend_regime = trend_regime
-        #     loop = asyncio.get_event_loop()
-        #     loop.create_task(self.telegram.async_send_message(f"Trend regime changed to {trend_regime}. Trend: {self.prediction.trend_strength} Volatility: {self.prediction.volatility_score}", TG_Groups.MainGroup))
-            # ask_orders[0].size = min(self.client.fit_size(ask_orders[0].size + pos_difference), self.min_size)
-        # self.print(f"Create order web time: {time.time() - time_start}")
-        # self.print('\n\nNEW ORDER WEB')
-        # for o in ask_orders[::-1]:
-        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        # self.print(f"----- CURRENT PRICE: {current_price} -----")
-        # for o in bid_orders:
-        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        # self.print(f"New order web for candle:")
-        # self.print(f"candle.timestamp={pd.to_datetime(int(candle.timestamp), unit='ms')}")
-        # self.print(f"{candle.open=}")
-        # self.print(f"{candle.high=}")
-        # self.print(f"{candle.low=}")
-        # self.print(f"{candle.close=}")
-        # self.print(f"{candle.volume=}")
-        # self.print(f"{candle.volume_coin=}")
-        # self.print(f"{candle.volume_usd=}\n")
-        # self.print(f"{self.unpack_prediction(prediction)}")
-        # for o in bid_orders:
-        #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} placed:{o.placed} client_id:{o.client_id} order_id:{o.order_id}")
-        # for o in ask_orders:
-        #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change} placed:{o.placed} client_id:{o.client_id} order_id:{o.order_id}")
-        # print('\n\n')
-        # if to_delete:
-        #     self.client.cancel_all_orders()
-        #     self.bid_orders = []
-        #     self.ask_orders = []
-        #     return
+        self.print('\n\nNEW ORDER WEB')
+        for o in ask_orders[::-1]:
+            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        self.print(f"----- CURRENT PRICE: {self.prediction.current_price} -----")
+        for o in bid_orders:
+            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        self.print(f"{self.unpack_prediction(self.prediction)}")
         if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
             self.print(f"No changes in order web {self.trend_regime=}")
-            # self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
             return
         if bid_orders or ask_orders:
-            # if trend_regime:
-            #     if abs(position) < self.min_size_treshold:
-            #         if len(self.bid_orders + self.ask_orders) > 0:
-            #             self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
-            #         self.bid_orders = []
-            #         self.ask_orders = []
-            #         self.batch_orders_response = {}
-            # # self.print(f"New candle web {candle.timestamp}")
-            # # self.client.cancel_all_orders()
-            # else:
             pos_simulator = self.simulator.position.total_size
             pos_difference = position - pos_simulator
             if pos_difference > 0 and len(ask_orders) > 0: # TODO: check if this is needed
@@ -1210,20 +1176,13 @@ class MMBot:
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
             await self.manage_orders()
-        elif not bid_orders and not ask_orders:
+        else:
             if self.min_size_treshold > abs(position):
                 if len(self.bid_orders + self.ask_orders) > 0:
                     self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
                 self.bid_orders = []
                 self.ask_orders = []
                 self.batch_orders_response = {}
-        
-        # time_start = time.time()
-        # self.simulator.simulate_candle(candle, prediction, df, candle_index, live_mode=True)
-        # self.print(f"Simulator time: {time.time() - time_start}")
-        # self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
-        # quit()
-            # self.client.cancel_all_orders()
 
     @try_exc_async
     async def close_position(self, orderbook, reason: str = 'Unknown'):

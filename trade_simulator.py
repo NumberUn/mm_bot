@@ -936,7 +936,7 @@ class MarketMakingSimulator:
                 balance = balance_usd - pnl
             else:
                 balance = self.balance
-            self.bid_orders, self.ask_orders, trend_regime = self.order_web_counter.create_order_web(
+            self.bid_orders, self.ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
                 current_price=execution_price, 
                 current_time=execution_time, 
                 last_executed_order=order,
@@ -1877,7 +1877,7 @@ class MarketMakingSimulator:
                 balance = balance_usd - pnl
             else:
                 balance = self.balance
-            bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
+            bid_orders, ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
                                                                 prediction.current_price,
                                                                 candle.timestamp, 
                                                                 self.last_executed_order,
@@ -1887,43 +1887,14 @@ class MarketMakingSimulator:
                                                                 self.bid_orders,
                                                                 self.ask_orders,
                                                                 self.trend_regime)  # No orderbook data in simulation
-            if trend_regime != self.trend_regime:
-                self.trend_regime = trend_regime
-
-
-                # self.print(f"Trend regime changed to {trend_regime} at {candle.timestamp} {prediction.trend_strength=} {prediction.volatility_score=}")
-            # self.print(f"{candle.timestamp=}")
-            # self.print(f"{candle.open=}")
-            # self.print(f"{candle.high=}")
-            # self.print(f"{candle.low=}")
-            # self.print(f"{candle.close=}")
-            # self.print(f"{candle.volume=}")
-            # self.print(f"{candle.volume_coin=}")
-            # self.print(f"{candle.volume_usd=}\n")
-            # if not live_mode:
-            #     self.print(f"{self.unpack_prediction(prediction)}\n")
-            # self.print(f"{self.unpack_prediction(prediction)}\n")
+            self.print('\n\nNEW ORDER WEB')
+            for o in ask_orders[::-1]:
+                self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+            self.print(f"----- CURRENT PRICE: {prediction.current_price} -----")
+            for o in bid_orders:
+                self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+            self.print(f"{self.unpack_prediction(self.prediction)}")
             if bid_orders or ask_orders:
-                # if abs(self.position.total_size) > 1.5:
-                #     if bid_orders != self.bid_orders and ask_orders != self.ask_orders:
-                #         self.print(f"New order web for candle")
-                #         self.print(f"{self.order_web_counter.trade_params['web_depth']=}")
-                #         self.print(f"pos: {self.position.total_size}")
-                #         self.print(f"Cur px: {candle.close}")
-                # self.print('NEW ORDER WEB')
-                # for o in ask_orders[::-1]:
-                #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
-                # self.print(f"----- CURRENT PRICE: {candle.close} -----")
-                # for o in bid_orders:
-                #     self.print(f"{o.order_side} px:{o.price} sz:{o.size} type:{o.order_subtype} #{o.index} to_change:{o.to_change}")
-
-                #         print('\n\n')
-                # if abs(self.position.total_size) > self.min_size:
-                    # self.print('ALARM')
-                    # self.print(f"Position size: {self.position.total_size}")
-                    # self.print(f"Position close price: {self.position.close_price}")
-                    # self.print(f"Position top PNL: {self.position.top_pnl}")
-                    # self.print(f"Position avg entry price: {self.position.avg_entry_price}")
                 self.bid_orders = bid_orders
                 self.ask_orders = ask_orders
             elif abs(self.position.total_size) < self.min_size_treshold:
