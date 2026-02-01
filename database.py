@@ -361,7 +361,7 @@ class Database:
                             entry = price
             return pnl
 
-        # Real: fetch deals in period (with order_type for fee), sort by timestamp, compute PnL by replay then subtract fees
+        # Real: fetch ALL rows in period (each row = one fill, possibly partial); replay and fees use all rows
         self.cursor.execute(
             "SELECT timestamp, 'buy', price, size, order_type FROM buy_deals WHERE timestamp >= ? AND timestamp < ? "
             "UNION ALL SELECT timestamp, 'sell', price, size, order_type FROM sell_deals WHERE timestamp >= ? AND timestamp < ? "
@@ -370,10 +370,12 @@ class Database:
         )
         real_deals = self.cursor.fetchall()
         real_deals_replay = [(r[0], r[1], r[2], r[3]) for r in real_deals]
+        # Fees: sum over every fill (partial fills included)
         real_fees = sum(
             float(r[2]) * float(r[3]) * (fee_maker if (r[4] or '').lower() == 'limit' else fee_taker)
             for r in real_deals
         )
+        # Count = unique order_id only. Volume = sum(price*size) over ALL rows (partial fills included)
         self.cursor.execute(
             "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ?",
             (start_ts, end_ts),
@@ -384,9 +386,8 @@ class Database:
             (start_ts, end_ts),
         )
         r_sell = self.cursor.fetchone()
-        # Count unique orders (partial fills of same order_id = one deal)
-        real_count = (r_buy[0] or 0) + (r_sell[0] or 0)
-        real_volume = (r_buy[1] or 0) + (r_sell[1] or 0)
+        real_count = (r_buy[0] or 0) + (r_sell[0] or 0)   # unique orders
+        real_volume = (r_buy[1] or 0) + (r_sell[1] or 0)   # all volume (all fills)
         real_pnl = _realized_pnl_from_deals(real_deals_replay) - real_fees
 
         # Simulator: fetch deals, replay to get PnL, then subtract total fees (stored per deal)
@@ -405,7 +406,7 @@ class Database:
         sim_total_fees = sim[2] or 0
         sim_pnl = _realized_pnl_from_deals(sim_deals) - sim_total_fees
 
-        # Buy deals: real (unique order_id per side)
+        # Buy deals: real — n = unique order_id, vol/size/avg = all rows (partial fills included)
         buy_real_n = r_buy[0] or 0
         buy_real_vol = r_buy[1] or 0
         buy_real_size = _row0("SELECT COALESCE(SUM(size), 0) FROM buy_deals WHERE timestamp >= %d AND timestamp < %d" % (start_ts, end_ts))
@@ -421,7 +422,7 @@ class Database:
         buy_sim_size = float(row[2]) if row and row[2] is not None else 0.0
         buy_sim_avg_px = (buy_sim_vol / buy_sim_size) if buy_sim_size else 0
 
-        # Sell deals: real (unique order_id per side)
+        # Sell deals: real — n = unique order_id, vol/size/avg = all rows (partial fills included)
         sell_real_n = r_sell[0] or 0
         sell_real_vol = r_sell[1] or 0
         sell_real_size = _row0("SELECT COALESCE(SUM(size), 0) FROM sell_deals WHERE timestamp >= %d AND timestamp < %d" % (start_ts, end_ts))

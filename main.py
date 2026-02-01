@@ -929,16 +929,6 @@ class MMBot:
         # NOTE: Candle expects a list-like payload [ts_ms, o, h, l, c, volume_coin, volume_usd].
         # ts = short_df.index[-1]
         row = short_df.iloc[-1]
-        # last_candle = Candle([
-        #     int(pd.Timestamp(ts).timestamp() * 1000),
-        #     float(row['open']),
-        #     float(row['high']),
-        #     float(row['low']),
-        #     float(row['close']),
-        #     float(row.get('volume_coin', row.get('volume', 0.0))),
-        #     float(row.get('volume_usd', 0.0)),
-        # ])
-        # count_order_web is async; run it once here safely.
         try:
             loop = asyncio.get_event_loop()
             if loop.is_running():
@@ -1071,28 +1061,7 @@ class MMBot:
             return
             
         df = self.prediction_module.compute_data_df
-        # last_candle_ts = df['short'].index[-1]
-        # i = -1
-        # while pd.isna(last_candle_ts):
-        #     i -= 1
-        #     last_candle_ts = df['short'].index[i]
-        #     df = df['short'].iloc[:i]
-        #     # message = f"Last candle timestamp is NaT"
-        #     # self.print(message + "\n" + df.tail(3).to_string())
-        #     # loop = asyncio.get_event_loop()
-        #     # loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
-        #     # loop.create_task(self.telegram.async_send_message('Bot is down. Please check the logs.', TG_Groups.Alerts))
-        #     # self.cleanup(exit_reason="Last candle timestamp is NaT")
-        #     # quit()
-        # short_minutes = int(settings['SHORT_TIMEFRAME'])
-        # expected_gap_seconds = 1 if short_minutes == 0 else short_minutes * 60
-        # gap = (int(candle.timestamp) - int(last_candle_ts.timestamp() * 1000)) // 1000
-        # if gap > expected_gap_seconds:
-        #     self.print(f"Candle time gap: {gap} seconds (expected {expected_gap_seconds}s)")
-        #     self.update_missing_indicators_incrementally(last_candle_ts)
         self.prediction = self.prediction_module.predict(len(df['short']) - 1)
-        # if self.debug:
-        # self.print(f"{self.unpack_prediction(self.prediction)}\n")
 
         def _fmt_num(x: float) -> str:
             # Human-readable floats (no scientific notation)
@@ -1119,16 +1088,11 @@ class MMBot:
                     # Series.to_string(float_format=callable) keeps it compact and readable.
                     self.print(f"{tf_name}:\n{row.to_string(float_format=_fmt_num)}\n")
         df = self.prediction_module.compute_data_df
-
-        # self.print(f"{self.unpack_prediction(self.prediction)}\n")
-        # prediction = self.prediction_module.predict(candle)
-
         if df is None or df['short'].empty:
             self.print(f"No dataframe")
             return [], []
         candle_index = len(df['short']) - 1
-        # time_start = time.time()
-        await self.create_and_manage_order_web(df, candle_index, current_price)
+        await self.create_and_manage_order_web(df=df, candle_index=candle_index, current_price=self.prediction.current_price)
 
     async def create_and_manage_order_web(self, df: pd.DataFrame, candle_index: int, current_price: float, last_executed_order: Order = None):
         self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
@@ -1137,7 +1101,7 @@ class MMBot:
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
         bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
-            current_price=self.prediction.current_price,
+            current_price=current_price,
             current_time=pd.Timestamp.now(),
             last_executed_order=self.simulator.last_executed_order if last_executed_order is None else last_executed_order,
             position=position,
@@ -1231,10 +1195,10 @@ class MMBot:
         self.client.position['amount_usd'] = 0
         self.trend_regime = False
         # Don't create new order web if in cooldown (will be created after cooldown ends)
-        if not self._check_cooldown():
-            await self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
-                                                   len(self.prediction_module.compute_data_df['short']) - 1, 
-                                                   exp_price)
+        # if not self._check_cooldown():
+        #     await self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
+        #                                            len(self.prediction_module.compute_data_df['short']) - 1, 
+        #                                            exp_price)
         
     @try_exc_async
     async def check_stop_loss(self, current_price, position, stop_loss):
@@ -1514,47 +1478,10 @@ class MMBot:
         else:
             self.print(f"Order fully executed: {deal}")
         # Rebuild/expand web from shared logic using latest state
-        await self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
-                                        len(self.prediction_module.compute_data_df['short']) - 1, 
-                                        deal['factual_price'],
-                                        self.last_executed_order)
-        # if self.trend_regime:
-        #     return
-        # df = self.prediction_module.compute_data_df
-        # self.order_web_counter.update_market_indicators(df=df, candle_index=len(df['short']) - 1, prediction=self.prediction)
-        # position_btc = float(self.client.get_position())
-        # self.bid_orders, self.ask_orders = self.order_web_counter.expand_web_side(
-        #                 OrderType.BID if deal['side'] == 'buy' else OrderType.ASK, 
-        #                 deal['factual_amount_coin'],
-        #                 deal['factual_price'], 
-        #                 deal['timestamp'], 
-        #                 position_btc,
-        #                 self.bid_orders,
-        #                 self.ask_orders)
-        # # self.print('\nEXPANDED ORDER WEB')
-        # # for o in self.ask_orders[::-1]:
-        # #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        # # self.print(f"----- CURRENT PRICE: {deal['factual_price']} -----")
-        # # for o in self.bid_orders:
-        # #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        # # self.print(f"Updated order web:")
-        # orders_to_check = list()
-        # if len(self.bid_orders) > 0:
-        #     orders_to_check.append(self.bid_orders[0])
-        # if len(self.ask_orders) > 0:
-        #     orders_to_check.append(self.ask_orders[0])
-        # for o in orders_to_check:
-        #     if not o.placed:
-        #         self.queue.put_nowait(('create_order', {'price': o.price, 'size': o.size, 'side': o.order_side, 'client_id': o.client_id, 'reduceOnly': False}))
-        #         if o.order_side == OrderType.BID:
-        #             self.bid_orders[0].placed = True
-        #         else:
-        #             self.ask_orders[0].placed = True
-        #         self.print(f"Expanded web for: {o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)}")
-        # loop = asyncio.get_event_loop()
-        # loop.create_task(self.check_ghost_orders(self.queue, loop))
-            # self.print(f"{o.order_side} px:{round(o.price, 2)} sz:{round(o.size, 5)} tg.px:{round(o.trigger_price, 2)}")
-        # print('\n\n')s
+        await self.create_and_manage_order_web(df=self.prediction_module.compute_data_df, 
+                                                candle_index=len(self.prediction_module.compute_data_df['short']) - 1, 
+                                                current_price=deal['factual_price'],
+                                                last_executed_order=self.last_executed_order)
 
     @try_exc_async
     async def manage_orders(self):

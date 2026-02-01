@@ -946,6 +946,14 @@ class MarketMakingSimulator:
                 bid_orders=self.bid_orders,
                 ask_orders=self.ask_orders,
                 trend_regime=self.trend_regime)
+            if live_mode:
+                self.print('\n\nNEW ORDER WEB')
+                for o in self.ask_orders[::-1]:
+                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+                self.print(f"----- CURRENT PRICE: {self.prediction.current_price} -----")
+                for o in self.bid_orders:
+                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+                self.print(f"{self.unpack_prediction(self.prediction)}")
         if abs(self.position.total_size) <= self.min_size:
             self.position.total_size = 0
             self.position.avg_entry_price = 0.0
@@ -1887,13 +1895,14 @@ class MarketMakingSimulator:
                                                                 self.bid_orders,
                                                                 self.ask_orders,
                                                                 self.trend_regime)  # No orderbook data in simulation
-            self.print('\n\nNEW ORDER WEB')
-            for o in ask_orders[::-1]:
-                self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-            self.print(f"----- CURRENT PRICE: {prediction.current_price} -----")
-            for o in bid_orders:
-                self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-            self.print(f"{self.unpack_prediction(self.prediction)}")
+            if live_mode:
+                self.print('\n\nNEW ORDER WEB')
+                for o in ask_orders[::-1]:
+                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+                self.print(f"----- CURRENT PRICE: {prediction.current_price} -----")
+                for o in bid_orders:
+                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+                self.print(f"{self.unpack_prediction(self.prediction)}")
             if bid_orders or ask_orders:
                 self.bid_orders = bid_orders
                 self.ask_orders = ask_orders
