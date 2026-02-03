@@ -62,7 +62,7 @@ class OrderWebCounter:
         self.bb_bias_wide_treshold = float(settings['BB_BIAS_WIDE_TRESHOLD'])
         self.bb_bias_tight_treshold = float(settings['BB_BIAS_TIGHT_TRESHOLD'])
         self.max_pos_treshold = float(settings['MAX_POS_TRESHOLD'])
-        self.trend_position_limit = float(settings['TREND_POSITION_LIMIT'])
+        self.trend_regime_gain = float(settings['TREND_REGIME_GAIN'])
         self.take_profit_multiplier = float(settings['TAKE_PROFIT_MULTIPLIER'])
         self.threshold_distance = settings['TRESHOLD_DISTANCE']
         self.bb_distance = settings['BB_DISTANCE']
@@ -317,7 +317,7 @@ class OrderWebCounter:
         open_gradient_step = max(self.min_size, 2 * open_base_size / self.open_web_depth)
         
         spread_treshold = current_price * self.base_fee
-        total_size = close_web_size = params['max_position'] * self.trend_position_limit
+        total_size = close_web_size = params['max_position'] * self.trend_regime_gain
         pos_treshold = total_size * self.max_pos_treshold
         if trend_strength > 0:  # Strong uptrend
             if self.threshold_distance == 'MEDIUM':
