@@ -800,13 +800,13 @@ class MarketMakingSimulator:
                 message = f"SIMULATOR:\n"
                 message += f"Executed order: {order.order_subtype}\n"
                 message += f"Datetime: {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')}\n"
-                message += f"Price {round(current_price, 2)}\n" 
+                message += f"Price {round(current_price, 6)}\n" 
                 message += f"Size, coin: {round(change, 5)}\n"
                 message += f"Size, USD: {round(trade_value, 2)}\n"
                 message += f"Deals P&L, USD: {round(self.position.realized_pnl, 2)}\n"
                 message += f"Balance, USD: {round(balance, 2)}\n"
                 message += f"Position, coin: {round(self.position.total_size, 5)}\n"
-                message += f"Position AvPx, USD: {round(self.position.avg_entry_price, 2)}\n"
+                message += f"Position AvPx, USD: {round(self.position.avg_entry_price, 6)}\n"
                 asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
                 self.print(message)
                 # Insert simulator deal into database for comparison with real deals
@@ -885,13 +885,13 @@ class MarketMakingSimulator:
                 message = f"SIMULATOR:\n"
                 message += f"Executed order: {order.order_subtype}\n"
                 message += f"Datetime: {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')}\n"
-                message += f"Price, USD: {round(current_price, 2)}\n" 
+                message += f"Price, USD: {round(current_price, 6)}\n" 
                 message += f"Size, coin: {round(change, 5)}\n"
                 message += f"Size, USD: {round(trade_value, 2)}\n"
                 message += f"Deals P&L, USD: {round(self.position.realized_pnl, 2)}\n"
                 message += f"Balance, USD: {round(balance, 2)}\n"
                 message += f"Position, coin: {round(self.position.total_size, 5)}\n"
-                message += f"Position AvPx, USD: {round(self.position.avg_entry_price, 2)}\n"
+                message += f"Position AvPx, USD: {round(self.position.avg_entry_price, 6)}\n"
                 asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
                 self.print(message)
                 # Insert simulator deal into database for comparison with real deals
@@ -1049,8 +1049,8 @@ class MarketMakingSimulator:
             message += f"Pnl, USD: {round(pnl, 2)}\n"
             message += f"Fees, USD: {round(fees, 2)}\n"
             message += f"Balance, USD: {int(self.balance)}\n"
-            message += f"Price, USD: {round(exit_price, 2)}\n"
-            message += f"Position AvPx, USD: {round(position.avg_entry_price, 2)}\n"
+            message += f"Price, USD: {round(exit_price, 6)}\n"
+            message += f"Position AvPx, USD: {round(position.avg_entry_price, 6)}\n"
             asyncio.create_task(telegram.async_send_message(message, TG_Groups.MainGroup))
             self.print(message)
             # Insert simulator deal into database for comparison with real deals
