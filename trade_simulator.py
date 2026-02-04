@@ -948,10 +948,10 @@ class MarketMakingSimulator:
                 trend_regime=self.trend_regime)
             if live_mode:
                 self.print('\n\nNEW ORDER WEB')
-                for o in self.ask_orders[::-1]:
+                for o in self.ask_orders[::-1][:3]:
                     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
                 self.print(f"----- CURRENT PRICE: {self.prediction.current_price} -----")
-                for o in self.bid_orders:
+                for o in self.bid_orders[:3]:
                     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
                 self.print(f"{self.unpack_prediction(self.prediction)}")
         if abs(self.position.total_size) <= self.min_size:
