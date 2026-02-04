@@ -946,8 +946,7 @@ class MarketMakingSimulator:
                 prediction=self.prediction,
                 bid_orders=self.bid_orders,
                 ask_orders=self.ask_orders,
-                trend_regime=self.trend_regime,
-                live_mode=live_mode)
+                trend_regime=self.trend_regime)
             if live_mode:
                 self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
                 self.print(f"{self.order_web_counter.similar_counts=} {self.order_web_counter.first_bid_price=} {self.order_web_counter.first_ask_price=}")
@@ -1901,8 +1900,7 @@ class MarketMakingSimulator:
                                                                 prediction,
                                                                 self.bid_orders,
                                                                 self.ask_orders,
-                                                                self.trend_regime,
-                                                                live_mode)  # No orderbook data in simulation
+                                                                self.trend_regime)  # No orderbook data in simulation
             if live_mode:
                 self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
                 self.print(f"{self.order_web_counter.similar_counts=} {self.order_web_counter.first_bid_price=} {self.order_web_counter.first_ask_price=}")

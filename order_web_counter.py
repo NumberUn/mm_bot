@@ -1,3 +1,4 @@
+from pandas.core.generic import bool_t
 from prediction_module import PredictionModule, PredictionResult
 import inspect
 import datetime
@@ -78,6 +79,7 @@ class OrderWebCounter:
         self.bias_open_multiplier = float(settings['BIAS_OPEN_MULTIPLIER'])
         self.last_executed_client_id = None
         self.similar_counts = 0
+        self.last_counted_prediction = None
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -457,8 +459,7 @@ class OrderWebCounter:
                          prediction: PredictionResult,
                          bid_orders: list[Order],
                          ask_orders: list[Order],
-                         trend_regime: bool,
-                         live_mode: bool = False):
+                         trend_regime: bool):
         """Create a new order web around the current price"""
         trend_strength = self.get_weighted_trend_strength(prediction)
         volatility_score = self.get_weighted_volatility_score(prediction)
@@ -498,15 +499,13 @@ class OrderWebCounter:
                         self.first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
                         self.first_ask_price = last_executed_order.price * (1 + params['ask_spread'])
                     self.similar_counts = 0
-        if live_mode:
-            similar_counts_treshold = self.similar_counts_treshold * 2
-        else:
-            similar_counts_treshold = self.similar_counts_treshold
-        if self.first_bid_price == 0 and self.first_ask_price == 0 or self.similar_counts > similar_counts_treshold:
+        if self.first_bid_price == 0 and self.first_ask_price == 0 or self.similar_counts > self.similar_counts_treshold:
             self.first_bid_price = current_price * (1 - params['bid_spread'] / 2)
             self.first_ask_price = current_price * (1 + params['ask_spread'] / 2)
             self.similar_counts = 0
-        self.similar_counts += 1
+        if self.last_counted_prediction != prediction.timestamp:
+            self.similar_counts += 1
+        self.last_counted_prediction = prediction.timestamp
         if self.first_bid_price >= current_price * (1 - self.base_fee):
             if len(bid_orders) > 0 and len(ask_orders) > 0:
                 return bid_orders, ask_orders, False

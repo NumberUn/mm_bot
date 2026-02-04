@@ -1117,8 +1117,7 @@ class MMBot:
             prediction=self.prediction,
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders,
-            trend_regime=self.trend_regime,
-            live_mode=True
+            trend_regime=self.trend_regime
         )
         if trend_regime != self.trend_regime:
             cancel_orders = self.bid_orders + self.ask_orders
