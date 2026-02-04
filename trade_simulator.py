@@ -947,6 +947,7 @@ class MarketMakingSimulator:
                 ask_orders=self.ask_orders,
                 trend_regime=self.trend_regime)
             if live_mode:
+                self.print(f"self.last_executed_order: {order}")
                 self.print('\n\nNEW ORDER WEB')
                 for o in self.ask_orders[::-1][:3]:
                     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
@@ -1896,11 +1897,12 @@ class MarketMakingSimulator:
                                                                 self.ask_orders,
                                                                 self.trend_regime)  # No orderbook data in simulation
             if live_mode:
+                self.print(f"self.last_executed_order: {self.last_executed_order}")
                 self.print('\n\nNEW ORDER WEB')
-                for o in ask_orders[::-1]:
+                for o in ask_orders[::-1][:3]:
                     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
                 self.print(f"----- CURRENT PRICE: {prediction.current_price} -----")
-                for o in bid_orders:
+                for o in bid_orders[:3]:
                     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
                 self.print(f"{self.unpack_prediction(self.prediction)}")
             if bid_orders or ask_orders:
