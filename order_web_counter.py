@@ -192,9 +192,9 @@ class OrderWebCounter:
             'max_position': max_position_coin,
             'params_changed': True
         }
-        if self.trade_params:
-            if not self.compare_params(self.trade_params, new_params):
-                return
+        # if self.trade_params:
+        #     if not self.compare_params(self.trade_params, new_params):
+        #         return
         self.trade_params = new_params
     
     def update_market_indicators(self, df: dict[str, pd.DataFrame] = None, candle_index: int = None, current_price: float = None, prediction: PredictionResult = None):

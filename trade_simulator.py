@@ -929,7 +929,8 @@ class MarketMakingSimulator:
             #                                                                         execution_time, 
             #                                                                         self.position.total_size,
             #                                                                         self.bid_orders,
-            #                                                                         self.ask_orders)
+            #      
+            self.order_web_counter.update_market_indicators(candle_index=candle_index, current_price=self.prediction.current_price, prediction=self.prediction)
             if live_mode:
                 balance_usd = self.client.get_balance()
                 pnl = self.client.position['pnl']
@@ -947,7 +948,7 @@ class MarketMakingSimulator:
                 ask_orders=self.ask_orders,
                 trend_regime=self.trend_regime)
             if live_mode:
-                self.print(f"{balance=}")
+                self.print(f"{balance=} {self.position.total_size=}")
                 self.print(f"{order.price=}, {order.size=} {order.order_side=}")
                 self.print('\n\nNEW ORDER WEB')
                 for o in self.ask_orders[:3][::-1]:
@@ -1898,7 +1899,7 @@ class MarketMakingSimulator:
                                                                 self.ask_orders,
                                                                 self.trend_regime)  # No orderbook data in simulation
             if live_mode:
-                self.print(f"{balance=}")
+                self.print(f"{balance=} {self.position.total_size=}")
                 self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
                 self.print('\n\nNEW ORDER WEB')
                 for o in ask_orders[:3][::-1]:

@@ -1101,7 +1101,7 @@ class MMBot:
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
         last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
-        self.print(f"{clean_balance=}")
+        self.print(f"{clean_balance=} {position=}")
         self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
         self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
         self.print(f"{self.simulator.last_executed_order.price=}, {self.simulator.last_executed_order.size=} {self.simulator.last_executed_order.order_side=}")

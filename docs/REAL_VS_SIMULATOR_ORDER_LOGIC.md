@@ -101,3 +101,19 @@ So both paths rely on fitting at order **creation**; real does not re-fit when s
 5. **Batch orders (real):** `reduceOnly` is not in the batch body; OKX defaults to false, which matches “open only” for MM. No change needed unless you later add reduce-only batch orders.
 
 If you want, the next step can be a small patch for (1) in `main.py` (set `last_executed_order = None` and optionally call `create_and_manage_order_web` for non-limit deals).
+
+---
+
+## 8. Live mode: main vs simulator order web divergence (FIXED)
+
+| Aspect | Real (main) | Simulator |
+|--------|-------------|-----------|
+| **Trigger** | 3m (or non-1s) candle close → `count_order_web` | 1s candle close → `simulate_single_candle` |
+| **Order lists passed to create_order_web** | `main.bid_orders`, `main.ask_orders` | Was: `simulator.bid_orders`, `simulator.ask_orders` |
+| **Shared state** | Both use same `order_web_counter` | Mutates `trade_params`, `first_bid_price`, `similar_counts` |
+
+**Problem:** Main runs first on 3m candle and creates the order web. Simulator runs shortly after on 1s candle. The shared `order_web_counter` has `params_changed = False` after main's run. When simulator calls `create_order_web` with its own (stale) `simulator.bid_orders`/`ask_orders`, it hits the early return at line 481 and returns those stale orders without rebuilding. Result: main has fresh prices (e.g. ASK #0 at 1.6063) while simulator keeps old prices (1.6108). Real order fills, simulator does not.
+
+**Fix:** In live mode, the simulator passes `main.bid_orders` and `main.ask_orders` (and real `position`) to `create_order_web`. This ensures:
+1. When the early return fires, it returns main's orders (correct, in sync).
+2. When a full rebuild runs, it reuses main's client_ids and produces the same web.
