@@ -1101,6 +1101,7 @@ class MMBot:
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
         last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
+        self.print(f"{clean_balance=}")
         self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
         self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
         self.print(f"{self.simulator.last_executed_order.price=}, {self.simulator.last_executed_order.size=} {self.simulator.last_executed_order.order_side=}")
@@ -1124,11 +1125,7 @@ class MMBot:
                 self.batch_orders_response = {}
         self.trend_regime = trend_regime
         self.print('\n\nNEW ORDER WEB')
-        num = 0
-        for o in ask_orders[::-1]:
-            if num >= 3:
-                break
-            num += 1
+        for o in ask_orders[:3][::-1]:
             self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
         self.print(f"----- CURRENT PRICE: {self.prediction.current_price} -----")
         for o in bid_orders[:3]:

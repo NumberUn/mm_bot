@@ -947,17 +947,14 @@ class MarketMakingSimulator:
                 ask_orders=self.ask_orders,
                 trend_regime=self.trend_regime)
             if live_mode:
+                self.print(f"{balance=}")
                 self.print(f"{order.price=}, {order.size=} {order.order_side=}")
                 self.print('\n\nNEW ORDER WEB')
-                num = 0
-                for o in self.ask_orders[::-1]:
-                    if num >= 3:
-                        break
-                    num += 1
-                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+                for o in self.ask_orders[:3][::-1]:
+                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
                 self.print(f"----- CURRENT PRICE: {self.prediction.current_price} -----")
                 for o in self.bid_orders[:3]:
-                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
                 self.print(f"{self.unpack_prediction(self.prediction)}")
         if abs(self.position.total_size) <= self.min_size:
             self.position.total_size = 0
@@ -1901,17 +1898,14 @@ class MarketMakingSimulator:
                                                                 self.ask_orders,
                                                                 self.trend_regime)  # No orderbook data in simulation
             if live_mode:
+                self.print(f"{balance=}")
                 self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
                 self.print('\n\nNEW ORDER WEB')
-                num = 0
-                for o in ask_orders[::-1]:
-                    if num >= 3:
-                        break
-                    num += 1
-                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+                for o in ask_orders[:3][::-1]:
+                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
                 self.print(f"----- CURRENT PRICE: {prediction.current_price} -----")
                 for o in bid_orders[:3]:
-                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
                 self.print(f"{self.unpack_prediction(self.prediction)}")
             if bid_orders or ask_orders:
                 self.bid_orders = bid_orders
