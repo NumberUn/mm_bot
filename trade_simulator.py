@@ -947,7 +947,7 @@ class MarketMakingSimulator:
                 ask_orders=self.ask_orders,
                 trend_regime=self.trend_regime)
             if live_mode:
-                self.print(f"self.last_executed_order: {order}")
+                self.print(f"{order.price=}, {order.size=} {order.order_side=}")
                 self.print('\n\nNEW ORDER WEB')
                 num = 0
                 for o in self.ask_orders[::-1]:
@@ -1901,7 +1901,7 @@ class MarketMakingSimulator:
                                                                 self.ask_orders,
                                                                 self.trend_regime)  # No orderbook data in simulation
             if live_mode:
-                self.print(f"self.last_executed_order: {self.last_executed_order}")
+                self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
                 self.print('\n\nNEW ORDER WEB')
                 num = 0
                 for o in ask_orders[::-1]:
