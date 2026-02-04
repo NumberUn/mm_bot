@@ -1101,6 +1101,9 @@ class MMBot:
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
         last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
+        self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
+        self.print(f"{self.order_web_counter.similar_counts=} {self.order_web_counter.first_bid_price=} {self.order_web_counter.first_ask_price=}")
+        self.print(f"{self.order_web_counter.trade_params=}")
         self.print(f"{clean_balance=} {position=}")
         self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
         self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
@@ -1114,7 +1117,8 @@ class MMBot:
             prediction=self.prediction,
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders,
-            trend_regime=self.trend_regime
+            trend_regime=self.trend_regime,
+            live_mode=True
         )
         if trend_regime != self.trend_regime:
             cancel_orders = self.bid_orders + self.ask_orders
