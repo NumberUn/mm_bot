@@ -949,7 +949,11 @@ class MarketMakingSimulator:
             if live_mode:
                 self.print(f"self.last_executed_order: {order}")
                 self.print('\n\nNEW ORDER WEB')
-                for o in self.ask_orders[::-1][:3]:
+                num = 0
+                for o in self.ask_orders[::-1]:
+                    if num >= 3:
+                        break
+                    num += 1
                     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
                 self.print(f"----- CURRENT PRICE: {self.prediction.current_price} -----")
                 for o in self.bid_orders[:3]:
@@ -1899,7 +1903,11 @@ class MarketMakingSimulator:
             if live_mode:
                 self.print(f"self.last_executed_order: {self.last_executed_order}")
                 self.print('\n\nNEW ORDER WEB')
-                for o in ask_orders[::-1][:3]:
+                num = 0
+                for o in ask_orders[::-1]:
+                    if num >= 3:
+                        break
+                    num += 1
                     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
                 self.print(f"----- CURRENT PRICE: {prediction.current_price} -----")
                 for o in bid_orders[:3]:

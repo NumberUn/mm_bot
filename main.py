@@ -1124,7 +1124,11 @@ class MMBot:
                 self.batch_orders_response = {}
         self.trend_regime = trend_regime
         self.print('\n\nNEW ORDER WEB')
-        for o in ask_orders[::-1][:3]:
+        num = 0
+        for o in ask_orders[::-1]:
+            if num >= 3:
+                break
+            num += 1
             self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
         self.print(f"----- CURRENT PRICE: {self.prediction.current_price} -----")
         for o in bid_orders[:3]:
