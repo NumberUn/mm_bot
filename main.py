@@ -1100,10 +1100,14 @@ class MMBot:
         balance_usd = self.client.get_balance()
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
+        last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
+        self.print(f"last_deal: {last_deal}")
+        self.print(f"self.last_executed_order: {self.last_executed_order}")
+        self.print(f"self.simulator.last_executed_order: {self.simulator.last_executed_order}")
         bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
             current_price=current_price,
             current_time=pd.Timestamp.now(),
-            last_executed_order=self.simulator.last_executed_order if last_executed_order is None else last_executed_order,
+            last_executed_order=last_deal,
             position=position,
             balance=clean_balance,
             prediction=self.prediction,
@@ -1126,9 +1130,9 @@ class MMBot:
         for o in bid_orders:
             self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
         self.print(f"{self.unpack_prediction(self.prediction)}")
-        if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
-            self.print(f"No changes in order web {self.trend_regime=}")
-            return
+        # if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
+        #     self.print(f"No changes in order web {self.trend_regime=}")
+        #     return
         if bid_orders or ask_orders:
             pos_simulator = self.simulator.position.total_size
             pos_difference = position - pos_simulator
