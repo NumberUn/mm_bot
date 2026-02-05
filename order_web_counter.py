@@ -505,7 +505,7 @@ class OrderWebCounter:
             self.similar_counts = 0
         if self.last_counted_prediction != prediction.timestamp:
             self.similar_counts += 1
-        self.last_counted_prediction = prediction.timestamp
+            self.last_counted_prediction = prediction.timestamp
         if self.first_bid_price >= current_price * (1 - self.base_fee):
             if len(bid_orders) > 0 and len(ask_orders) > 0:
                 return bid_orders, ask_orders, False
