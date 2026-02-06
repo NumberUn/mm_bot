@@ -16,3 +16,4 @@ line-profiler>=3.5.0  # Line-by-line profiling
 # For Cython compilation (optional, for maximum speed)
 cython>=0.29.0  # C extension compilation
 setuptools>=60.0.0  # Build tools
+PyMuPDF>=1.23.0  # PDF parsing for combine_performances

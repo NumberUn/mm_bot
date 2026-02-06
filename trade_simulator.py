@@ -1303,6 +1303,42 @@ class MarketMakingSimulator:
             return fig
         plt.close(fig)
     
+    def get_monthly_returns_data(self, historical_data: pd.DataFrame = None) -> Optional[Dict]:
+        """Return monthly returns data for export/combine. Returns None if insufficient data."""
+        if historical_data is None or len(self.equity_curve_indices) <= 1:
+            return None
+        monthly_data = {}
+        for eq_idx, candle_idx in enumerate(self.equity_curve_indices):
+            if 0 <= candle_idx < len(historical_data):
+                ts = historical_data.index[candle_idx]
+                if hasattr(ts, 'year'):
+                    month_key = (ts.year, ts.month)
+                    balance = self.equity_curve[eq_idx]
+                    if month_key not in monthly_data:
+                        monthly_data[month_key] = {'first_balance': balance, 'last_balance': balance}
+                    else:
+                        monthly_data[month_key]['last_balance'] = balance
+        if len(monthly_data) < 1:
+            return None
+        sorted_months = sorted(monthly_data.keys())
+        month_labels = []
+        monthly_returns = []
+        prev_balance = self.start_balance
+        for month_key in sorted_months:
+            month_end = monthly_data[month_key]['last_balance']
+            pct = ((month_end - prev_balance) / prev_balance * 100) if prev_balance > 0 else 0.0
+            month_labels.append(f"{month_key[0]}-{month_key[1]:02d}")
+            monthly_returns.append(round(pct, 4))
+            prev_balance = month_end
+        return {
+            'months': month_labels,
+            'returns': monthly_returns,
+            'start_balance': self.start_balance,
+            'final_balance': self.balance,
+            'equity_curve': self.equity_curve,
+            'equity_curve_indices': self.equity_curve_indices,
+        }
+
     def plot_monthly_returns(self, save_path: str | None = "monthly_returns.png", historical_data: pd.DataFrame = None, *, return_fig: bool = False):
         """Plot monthly returns with drawdown and returns distribution"""
         
@@ -1349,7 +1385,7 @@ class MarketMakingSimulator:
             plt.close(fig)
             return None
         
-        # Calculate % returns for each month
+        # Calculate % returns for each month (shared logic for plot and get_monthly_returns_data)
         sorted_months = sorted(monthly_data.keys())
         month_labels = []
         monthly_returns = []
@@ -2558,6 +2594,14 @@ def run_simulation(simulator: MarketMakingSimulator,
             pdf.savefig(fig4)
             plt.close(fig4)
     print(f"Report saved to: {report_path}")
+    
+    # Export monthly returns JSON for combine_performances.py
+    monthly_data = simulator.get_monthly_returns_data(historical_data)
+    if monthly_data:
+        json_path = os.path.join(output_dir, "monthly_returns.json")
+        with open(json_path, "w") as f:
+            json.dump(monthly_data, f, indent=2)
+        print(f"Monthly returns exported to: {json_path}")
     
     # Display breakout statistics
     # simulator.print_breakout_statistics()
