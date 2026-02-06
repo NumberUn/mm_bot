@@ -1105,9 +1105,18 @@ class MMBot:
         self.print(f"{self.order_web_counter.similar_counts=} {self.order_web_counter.first_bid_price=} {self.order_web_counter.first_ask_price=}")
         self.print(f"{self.order_web_counter.trade_params=}")
         self.print(f"{clean_balance=} {position=}")
-        self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
-        self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
-        self.print(f"{self.simulator.last_executed_order.price=}, {self.simulator.last_executed_order.size=} {self.simulator.last_executed_order.order_side=}")
+        if last_deal:
+            self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
+        else:
+            self.print(f"No last executed order in main")
+        if self.last_executed_order:
+            self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
+        else:
+            self.print(f"No last executed order in main")
+        if self.simulator.last_executed_order:
+            self.print(f"{self.simulator.last_executed_order.price=}, {self.simulator.last_executed_order.size=} {self.simulator.last_executed_order.order_side=}")
+        else:
+            self.print(f"No last executed order in simulator")
         bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
             current_price=current_price,
             current_time=pd.Timestamp.now(),

@@ -1906,7 +1906,10 @@ class MarketMakingSimulator:
                 self.print(f"{self.order_web_counter.similar_counts=} {self.order_web_counter.first_bid_price=} {self.order_web_counter.first_ask_price=}")
                 self.print(f"{self.order_web_counter.trade_params=}")
                 self.print(f"{balance=} {self.position.total_size=}")
-                self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
+                if self.last_executed_order:
+                    self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
+                else:
+                    self.print(f"No last executed order")
                 self.print('\n\nNEW ORDER WEB')
                 for o in ask_orders[:3][::-1]:
                     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
