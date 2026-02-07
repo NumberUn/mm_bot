@@ -89,17 +89,11 @@ class OKXClient:
                              'medium': self.local_candles['medium'].copy(),
                              'long': self.local_candles['long'].copy(),
                              'global': self.local_candles['global'].copy()}
-        # Backward-compatible aliases used by older 1s local-candle logic
-        # (`_check_for_new_candle_end` expects these names).
         self.local_candle = self.local_candles['second']
         self.last_candle = self.last_candles['second']
-        self.first_cound_done = False
-        # last_candle_ts is in seconds (float), not ms
+        self.first_count_done = False
         self.last_candle_ts = time.time()
-        # self.last_trade_ping = 0
         self.pings = []
-        # Candle queue:
-        # - `self.candles` is used by main.py as a SHORT-timeframe gap-fill queue (do NOT pollute with 1s)
         self.candles = []
         self.last_candle_update = {'second': int(time.time() * 1000),
                                    'short': int(time.time() * 1000),
@@ -111,21 +105,6 @@ class OKXClient:
         # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
         # Each state tracks one in-progress aggregated candle bucket.
         self._agg_states = {'medium': None, 'long': None, 'global': None}
-
-        # if not lite_mode:
-        #     if not candles:
-        #         fetched = None
-        #         while not fetched:
-        #             try:
-        #                 fetched = self.get_candles(self.timeframe, 3)
-        #             except Exception as e:
-        #                 self.print(f"Error getting candles: {e}")
-        #                 time.sleep(1)
-        #         self.candles = fetched
-        #     else:
-        #         self.candles = candles
-        #     self.print(f"Candles: {len(self.candles)}")
-
         self.data_fetcher = DataFetcher(self, self.symbol, 0)
         self.rate_limit = 0
         self.print(f"OKXClient initialization completed")
@@ -747,8 +726,6 @@ class OKXClient:
                             self.first_count_done = True
                         self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
                 continue
-
-
   
     @try_exc_async
     async def _update_positions(self, obj):
