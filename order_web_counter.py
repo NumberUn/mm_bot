@@ -480,12 +480,12 @@ class OrderWebCounter:
                         return self.create_trend_prevention_web(current_price, current_time, prediction, trend_strength, position)
         # Only skip order creation if params unchanged AND we already have orders
         # When orders are empty (e.g., after position close), we must create new orders
-        if not self.trade_params['params_changed'] and len(bid_orders) > 0 and len(ask_orders) > 0:
-            if trend_regime:
-                return bid_orders, ask_orders, True
-            else:
-                return bid_orders, ask_orders, False
-        self.trade_params['params_changed'] = False
+        # if not self.trade_params['params_changed'] and len(bid_orders) > 0 and len(ask_orders) > 0:
+        #     if trend_regime:
+        #         return bid_orders, ask_orders, True
+        #     else:
+        #         return bid_orders, ask_orders, False
+        # self.trade_params['params_changed'] = False
         params = self.trade_params
         web_depth = self.trade_params['web_depth']
         gradient_step = max(self.min_size, 2 * params['base_size'] / params['web_depth'])
@@ -499,7 +499,7 @@ class OrderWebCounter:
                     self.first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
                     self.first_ask_price = last_executed_order.price * (1 + params['ask_spread'])
                 self.similar_counts = 0
-        if self.first_bid_price == 0 and self.first_ask_price == 0 or self.similar_counts > self.similar_counts_treshold:
+        if self.first_bid_price == 0 and self.first_ask_price == 0 or self.similar_counts >= self.similar_counts_treshold:
             self.first_bid_price = current_price * (1 - params['bid_spread'] / 2)
             self.first_ask_price = current_price * (1 + params['ask_spread'] / 2)
             self.similar_counts = 0
