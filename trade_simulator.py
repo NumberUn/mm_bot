@@ -930,7 +930,7 @@ class MarketMakingSimulator:
             #                                                                         self.position.total_size,
             #                                                                         self.bid_orders,
             #      
-            self.order_web_counter.update_market_indicators(candle_index=candle_index, current_price=self.prediction.current_price, prediction=self.prediction)
+            # self.order_web_counter.update_market_indicators(candle_index=candle_index, current_price=self.prediction.current_price, prediction=self.prediction)
             if live_mode:
                 balance_usd = self.client.get_balance()
                 pnl = self.client.position['pnl']
@@ -938,6 +938,7 @@ class MarketMakingSimulator:
             else:
                 balance = self.balance
             self.bid_orders, self.ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
+                candle_index=candle_index,
                 current_price=execution_price, 
                 current_time=execution_time, 
                 last_executed_order=order,
@@ -948,18 +949,18 @@ class MarketMakingSimulator:
                 ask_orders=self.ask_orders,
                 trend_regime=self.trend_regime)
             if live_mode:
-                self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
+                # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
                 self.print(f"{self.order_web_counter.similar_counts=} {self.order_web_counter.first_bid_price=} {self.order_web_counter.first_ask_price=}")
                 self.print(f"{self.order_web_counter.trade_params=}")
                 self.print(f"{balance=} {self.position.total_size=}")
-                self.print(f"{order.price=}, {order.size=} {order.order_side=}")
-                self.print('\n\nNEW ORDER WEB')
-                for o in self.ask_orders[:3][::-1]:
-                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
-                self.print(f"----- CURRENT PRICE: {self.prediction.current_price} -----")
-                for o in self.bid_orders[:3]:
-                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
-                self.print(f"{self.unpack_prediction(self.prediction)}")
+                # self.print(f"{order.price=}, {order.size=} {order.order_side=}")
+                # self.print('\n\nNEW ORDER WEB')
+                # for o in self.ask_orders[:3][::-1]:
+                #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
+                # self.print(f"----- CURRENT PRICE: {self.prediction.current_price} -----")
+                # for o in self.bid_orders[:3]:
+                #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
+                # self.print(f"{self.unpack_prediction(self.prediction)}")
         if abs(self.position.total_size) <= self.min_size:
             self.position.total_size = 0
             self.position.avg_entry_price = 0.0
@@ -1917,10 +1918,10 @@ class MarketMakingSimulator:
             return  # Skip order creation during cooldown
             
         if self.last_prediction != prediction:
-            if df is not None:
-                self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=prediction)
-            else:
-                self.order_web_counter.update_market_indicators(candle_index=candle_index, current_price=prediction.current_price, prediction=prediction)
+            # if df is not None:
+            #     self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=prediction)
+            # else:
+            #     self.order_web_counter.update_market_indicators(candle_index=candle_index, current_price=prediction.current_price, prediction=prediction)
             if live_mode:
                 balance_usd = self.client.get_balance()
                 pnl = self.client.position['pnl']
@@ -1928,31 +1929,32 @@ class MarketMakingSimulator:
             else:
                 balance = self.balance
             bid_orders, ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
-                                                                prediction.current_price,
-                                                                candle.timestamp, 
-                                                                self.last_executed_order,
-                                                                self.position.total_size,
-                                                                balance,
-                                                                prediction,
-                                                                self.bid_orders,
-                                                                self.ask_orders,
-                                                                self.trend_regime)  # No orderbook data in simulation
+                                                                candle_index=candle_index,
+                                                                current_price=prediction.current_price,
+                                                                current_time=candle.timestamp, 
+                                                                last_executed_order=self.last_executed_order,
+                                                                position=self.position.total_size,
+                                                                balance=balance,
+                                                                prediction=prediction,
+                                                                bid_orders=self.bid_orders,
+                                                                ask_orders=self.ask_orders,
+                                                                trend_regime=self.trend_regime)  # No orderbook data in simulation
             if live_mode:
-                self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
+                # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
                 self.print(f"{self.order_web_counter.similar_counts=} {self.order_web_counter.first_bid_price=} {self.order_web_counter.first_ask_price=}")
                 self.print(f"{self.order_web_counter.trade_params=}")
                 self.print(f"{balance=} {self.position.total_size=}")
-                if self.last_executed_order:
-                    self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
-                else:
-                    self.print(f"No last executed order")
-                self.print('\n\nNEW ORDER WEB')
-                for o in ask_orders[:3][::-1]:
-                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
-                self.print(f"----- CURRENT PRICE: {prediction.current_price} -----")
-                for o in bid_orders[:3]:
-                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
-                self.print(f"{self.unpack_prediction(self.prediction)}")
+                # if self.last_executed_order:
+                #     self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
+                # else:
+                #     self.print(f"No last executed order")
+                # self.print('\n\nNEW ORDER WEB')
+                # for o in ask_orders[:3][::-1]:
+                #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
+                # self.print(f"----- CURRENT PRICE: {prediction.current_price} -----")
+                # for o in bid_orders[:3]:
+                #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
+                # self.print(f"{self.unpack_prediction(self.prediction)}")
             if bid_orders or ask_orders:
                 self.bid_orders = bid_orders
                 self.ask_orders = ask_orders

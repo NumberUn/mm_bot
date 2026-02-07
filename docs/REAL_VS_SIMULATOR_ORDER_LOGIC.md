@@ -117,3 +117,11 @@ If you want, the next step can be a small patch for (1) in `main.py` (set `last_
 **Fix:** In live mode, the simulator passes `main.bid_orders` and `main.ask_orders` (and real `position`) to `create_order_web`. This ensures:
 1. When the early return fires, it returns main's orders (correct, in sync).
 2. When a full rebuild runs, it reuses main's client_ids and produces the same web.
+
+---
+
+## 9. Live mode: similar_counts / first_bid_price divergence (FIXED)
+
+**Problem:** Main and simulator both call `create_order_web` and share `order_web_counter`. On a new compute candle (e.g. 3m close), main runs `count_order_web` → `create_order_web` and increments `similar_counts` when `prediction.timestamp` changes. Almost simultaneously, a 1s candle arrives and the simulator runs `simulate_single_candle` → `create_order_web` for the same new prediction. The simulator's call sees the already-incremented `similar_counts` (e.g. 4 > threshold 3), triggers the reset branch, and recomputes `first_bid_price` / `first_ask_price` from `current_price`. Main built its web with the old anchor; the simulator builds a different web with the reset anchor → different order prices, different fills (sim executes, real does not).
+
+**Fix:** In `order_web_counter.create_order_web`, only reset `first_bid_price` / `first_ask_price` when **this invocation** increments `similar_counts` and exceeds the threshold. Track `did_increment`; if the timestamp did not change (same prediction as previous caller), we don't increment, so we don't reset. The simulator then uses the same `first_bid_price` / `first_ask_price` as main.

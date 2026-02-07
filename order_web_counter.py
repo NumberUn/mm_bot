@@ -199,15 +199,15 @@ class OrderWebCounter:
         #         return
         self.trade_params = new_params
     
-    def update_market_indicators(self, df: dict[str, pd.DataFrame] = None, candle_index: int = None, current_price: float = None, prediction: PredictionResult = None):
+    def update_market_indicators(self, candle_index: int = None, current_price: float = None, prediction: PredictionResult = None):
         """Update market indicators for dynamic parameter calculation"""
         lookback_size = self.prediction_module.lookback_size
         if candle_index < lookback_size:  # Need enough data for indicators
             return
         # self.print(self.unpack_prediction(prediction))
         # If DB-backed indicators are provided and flagged, skip recomputation
-        if current_price is None:
-            current_price = df['short']['close'].iloc[candle_index]
+        # if current_price is None:
+        #     current_price = df['short']['close'].iloc[candle_index]
         # Get Bollinger Bands
         if self.bb_distance == 'MEDIUM':
             self.bb_upper = prediction.resistance_medium
@@ -451,6 +451,7 @@ class OrderWebCounter:
         return volatility_score
 
     def create_order_web(self, 
+                        candle_index: int,
                          current_price: float, 
                          current_time: pd.Timestamp, 
                          last_executed_order: Order,
@@ -461,6 +462,7 @@ class OrderWebCounter:
                          ask_orders: list[Order],
                          trend_regime: bool):
         """Create a new order web around the current price"""
+        self.update_market_indicators(candle_index=candle_index, current_price=current_price, prediction=prediction)
         trend_strength = self.get_weighted_trend_strength(prediction)
         volatility_score = self.get_weighted_volatility_score(prediction)
         self.calculate_trading_parameters(current_price,

@@ -1095,29 +1095,30 @@ class MMBot:
         await self.create_and_manage_order_web(df=df, candle_index=candle_index, current_price=self.prediction.current_price)
 
     async def create_and_manage_order_web(self, df: pd.DataFrame, candle_index: int, current_price: float, last_executed_order: Order = None):
-        self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
+        # self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
         position = float(self.client.get_position())
         balance_usd = self.client.get_balance()
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
         last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
-        self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
+        # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
         self.print(f"{self.order_web_counter.similar_counts=} {self.order_web_counter.first_bid_price=} {self.order_web_counter.first_ask_price=}")
         self.print(f"{self.order_web_counter.trade_params=}")
         self.print(f"{clean_balance=} {position=}")
-        if last_deal:
-            self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
-        else:
-            self.print(f"No last executed order in main")
-        if self.last_executed_order:
-            self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
-        else:
-            self.print(f"No last executed order in main")
-        if self.simulator.last_executed_order:
-            self.print(f"{self.simulator.last_executed_order.price=}, {self.simulator.last_executed_order.size=} {self.simulator.last_executed_order.order_side=}")
-        else:
-            self.print(f"No last executed order in simulator")
+        # if last_deal:
+        #     self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
+        # else:
+        #     self.print(f"No last executed order in main")
+        # if self.last_executed_order:
+        #     self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
+        # else:
+        #     self.print(f"No last executed order in main")
+        # if self.simulator.last_executed_order:
+        #     self.print(f"{self.simulator.last_executed_order.price=}, {self.simulator.last_executed_order.size=} {self.simulator.last_executed_order.order_side=}")
+        # else:
+        #     self.print(f"No last executed order in simulator")
         bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
+            candle_index=candle_index,
             current_price=current_price,
             current_time=pd.Timestamp.now(),
             last_executed_order=last_deal,
@@ -1136,13 +1137,13 @@ class MMBot:
                 self.ask_orders = []
                 self.batch_orders_response = {}
         self.trend_regime = trend_regime
-        self.print('\n\nNEW ORDER WEB')
-        for o in ask_orders[:3][::-1]:
-            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        self.print(f"----- CURRENT PRICE: {self.prediction.current_price} -----")
-        for o in bid_orders[:3]:
-            self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        self.print(f"{self.unpack_prediction(self.prediction)}")
+        # self.print('\n\nNEW ORDER WEB')
+        # for o in ask_orders[:3][::-1]:
+        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        # self.print(f"----- CURRENT PRICE: {self.prediction.current_price} -----")
+        # for o in bid_orders[:3]:
+        #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
+        # self.print(f"{self.unpack_prediction(self.prediction)}")
         # if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
         #     self.print(f"No changes in order web {self.trend_regime=}")
         #     return
