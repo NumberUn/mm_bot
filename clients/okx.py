@@ -714,6 +714,7 @@ class OKXClient:
                         await self.bot.count_order_web()
                         self.first_count_done = True
                     self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
+                self.last_candle_update[timeframe_name] = ts_ms
                 continue
             if self.bot and getattr(self.bot, 'prediction_module', None):
                 frame_name = self.frame_map[int(tf_minutes)]
@@ -722,7 +723,6 @@ class OKXClient:
                     await self.bot.count_order_web()
                 if frame_name == 'short':
                     self.bot.append_candle_to_csv(candle_obj)
-            self.last_candle_update[timeframe_name] = ts_ms
   
     @try_exc_async
     async def _update_positions(self, obj):
