@@ -470,8 +470,6 @@ class OrderWebCounter:
                                           trend_strength,
                                           position,
                                           balance)
-        if last_executed_order != None:
-            self.last_executed_client_id = int(last_executed_order.client_id)
         if abs(trend_strength) >= self.trend_treshold:
             if volatility_score >= self.vol_threshold:
                 if (prediction.resistance_long - prediction.support_long) / current_price > self.atr_treshold:
@@ -492,15 +490,15 @@ class OrderWebCounter:
         web_depth = self.trade_params['web_depth']
         gradient_step = max(self.min_size, 2 * params['base_size'] / params['web_depth'])
         if last_executed_order != None and int(last_executed_order.client_id) != self.last_executed_client_id:
+            self.last_executed_client_id = int(last_executed_order.client_id)
             if abs(position) > self.min_size_treshold:
-                if last_executed_order.order_subtype.startswith('limit'):
-                    if last_executed_order.order_side == OrderType.BID:
-                        self.first_bid_price = last_executed_order.price * (1 - params['bid_spread'])
-                        self.first_ask_price = last_executed_order.price * (1 + params['profit_spread'])
-                    elif last_executed_order.order_side == OrderType.ASK:
-                        self.first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
-                        self.first_ask_price = last_executed_order.price * (1 + params['ask_spread'])
-                    self.similar_counts = 0
+                if last_executed_order.order_side == OrderType.BID:
+                    self.first_bid_price = last_executed_order.price * (1 - params['bid_spread'])
+                    self.first_ask_price = last_executed_order.price * (1 + params['profit_spread'])
+                elif last_executed_order.order_side == OrderType.ASK:
+                    self.first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
+                    self.first_ask_price = last_executed_order.price * (1 + params['ask_spread'])
+                self.similar_counts = 0
         if self.first_bid_price == 0 and self.first_ask_price == 0 or self.similar_counts > self.similar_counts_treshold:
             self.first_bid_price = current_price * (1 - params['bid_spread'] / 2)
             self.first_ask_price = current_price * (1 + params['ask_spread'] / 2)
