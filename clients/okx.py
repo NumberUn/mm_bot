@@ -707,25 +707,22 @@ class OKXClient:
                             TG_Groups.Alerts
                         )
                     )
-            if timeframe_str != '1s':
-                if self.bot and getattr(self.bot, 'prediction_module', None):
-                    pm = self.bot.prediction_module
-                    frame_name = self.frame_map[int(tf_minutes)]
-                    pm.extend_dataframe_with_candle(candle_obj, frame=frame_name)
-                    if self.bot.ready:
-                        await self.bot.count_order_web()
-                    if frame_name == 'short':
-                        self.bot.append_candle_to_csv(candle_obj)
-                self.last_candle_update[timeframe_name] = ts_ms
-            else:
+            if timeframe_str == '1s':
                 await self.bot.check_stop_loss_and_takeprofit(candle_obj.close)
-                if self.bot and getattr(self.bot, 'simulator', None) and self.bot.ready:
-                    if self.bot.prediction is not None:
-                        if not self.first_count_done:
-                            await self.bot.count_order_web()
-                            self.first_count_done = True
-                        self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
+                if self.bot and self.bot.ready and self.bot.prediction:
+                    if not self.first_count_done:
+                        await self.bot.count_order_web()
+                        self.first_count_done = True
+                    self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
                 continue
+            if self.bot and getattr(self.bot, 'prediction_module', None):
+                frame_name = self.frame_map[int(tf_minutes)]
+                self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name)
+                if self.bot.ready:
+                    await self.bot.count_order_web()
+                if frame_name == 'short':
+                    self.bot.append_candle_to_csv(candle_obj)
+            self.last_candle_update[timeframe_name] = ts_ms
   
     @try_exc_async
     async def _update_positions(self, obj):
