@@ -709,12 +709,13 @@ class OKXClient:
                         )
                     )
             if timeframe_str == '1s':
-                await self.bot.check_stop_loss_and_takeprofit(candle_obj.close)
-                if self.bot and self.bot.ready and self.bot.prediction:
-                    if not self.first_count_done:
-                        await self.bot.count_order_web()
-                        self.first_count_done = True
-                    self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
+                if self.bot:
+                    await self.bot.check_stop_loss_and_takeprofit(candle_obj.close)
+                    if self.bot.ready and self.bot.prediction:
+                        if not self.first_count_done:
+                            await self.bot.count_order_web()
+                            self.first_count_done = True
+                        self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
                 self.last_candle_update[timeframe_name] = ts_ms
                 continue
             if self.bot and getattr(self.bot, 'prediction_module', None):
