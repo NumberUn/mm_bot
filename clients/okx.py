@@ -93,6 +93,7 @@ class OKXClient:
         # (`_check_for_new_candle_end` expects these names).
         self.local_candle = self.local_candles['second']
         self.last_candle = self.last_candles['second']
+        self.first_cound_done = False
         # last_candle_ts is in seconds (float), not ms
         self.last_candle_ts = time.time()
         # self.last_trade_ping = 0
@@ -110,6 +111,7 @@ class OKXClient:
         # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
         # Each state tracks one in-progress aggregated candle bucket.
         self._agg_states = {'medium': None, 'long': None, 'global': None}
+
         # if not lite_mode:
         #     if not candles:
         #         fetched = None
@@ -726,25 +728,25 @@ class OKXClient:
                             TG_Groups.Alerts
                         )
                     )
-            self.last_candle_update[timeframe_name] = ts_ms
-            # 1) 1s candles => simulator only (fill model), no prediction recompute
-            if timeframe_str == '1s':
+            if timeframe_str != '1s':
+                if self.bot and getattr(self.bot, 'prediction_module', None):
+                    pm = self.bot.prediction_module
+                    frame_name = self.frame_map[int(tf_minutes)]
+                    pm.extend_dataframe_with_candle(candle_obj, frame=frame_name)
+                    if self.bot.ready:
+                        await self.bot.count_order_web()
+                        self.first_count_done = True
+                    if frame_name == 'short':
+                        self.bot.append_candle_to_csv(candle_obj)
+                self.last_candle_update[timeframe_name] = ts_ms
+            else:
                 await self.bot.check_stop_loss_and_takeprofit(candle_obj.close)
                 if self.bot and getattr(self.bot, 'simulator', None) and self.bot.ready:
-                    if self.bot.prediction is not None:
+                    if self.bot.prediction is not None and self.first_count_done:
                         self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
                 continue
 
-            # 2) Non-1s candles: update prediction module dataframes on close only
 
-            if self.bot and getattr(self.bot, 'prediction_module', None):
-                pm = self.bot.prediction_module
-                frame_name = self.frame_map[int(tf_minutes)]
-                pm.extend_dataframe_with_candle(candle_obj, frame=frame_name)
-                if self.bot.ready:
-                    await self.bot.count_order_web(candle_obj.close)
-                if frame_name == 'short':
-                    self.bot.append_candle_to_csv(candle_obj)
   
     @try_exc_async
     async def _update_positions(self, obj):

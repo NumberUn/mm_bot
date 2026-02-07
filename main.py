@@ -928,15 +928,15 @@ class MMBot:
         # Kick one initial order-web calculation using the last fully-built SHORT candle.
         # NOTE: Candle expects a list-like payload [ts_ms, o, h, l, c, volume_coin, volume_usd].
         # ts = short_df.index[-1]
-        row = short_df.iloc[-1]
-        try:
-            loop = asyncio.get_event_loop()
-            if loop.is_running():
-                loop.create_task(self.count_order_web(float(row['close'])))
-            else:
-                loop.run_until_complete(self.count_order_web(float(row['close'])))
-        except RuntimeError:
-            asyncio.run(self.count_order_web(float(row['close'])))
+        # row = short_df.iloc[-1]
+        # try:
+        #     loop = asyncio.get_event_loop()
+        #     if loop.is_running():
+        #         loop.create_task(self.count_order_web(float(row['close'])))
+        #     else:
+        #         loop.run_until_complete(self.count_order_web(float(row['close'])))
+        # except RuntimeError:
+        #     asyncio.run(self.count_order_web(float(row['close'])))
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -1049,7 +1049,7 @@ class MMBot:
         return False
 
     @try_exc_async
-    async def count_order_web(self, current_price: float):
+    async def count_order_web(self):
         if not self.ready or getattr(self, 'simulator', None) is None:
             return
         
@@ -1102,10 +1102,11 @@ class MMBot:
         clean_balance = balance_usd - pnl
         last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
         # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
+        message = f"Timestamp: {self.prediction.timestamp}\n"
         message = f"Similar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n"
         message += f"First ask price: {self.order_web_counter.first_ask_price}"
         if self.order_web_counter.trade_params:
-            message += f"Trade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}"
+            message += f"\nTrade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}"
             message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
             message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
         message += f"\nclean_balance: {clean_balance}\nposition: {position}\n\n"
