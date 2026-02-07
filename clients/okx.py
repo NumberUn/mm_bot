@@ -723,6 +723,7 @@ class OKXClient:
                     await self.bot.count_order_web()
                 if frame_name == 'short':
                     self.bot.append_candle_to_csv(candle_obj)
+            self.last_candle_update[timeframe_name] = ts_ms
   
     @try_exc_async
     async def _update_positions(self, obj):
