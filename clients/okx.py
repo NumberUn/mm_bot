@@ -1782,9 +1782,9 @@ class OKXClient:
                                                     'reduceOnly': True}))
             # ord_id = await self.create_order(0, self.get_position(), 'sell', 'market')
             message = f"Closed long position {self.get_position()} {client_id=}"
-            loop = asyncio.get_event_loop()
-            loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
-            self.print(message)
+            # loop = asyncio.get_event_loop()
+            # loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
+            # self.print(message)
         elif self.get_position() < 0:
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': abs(self.get_position()), 
@@ -1792,9 +1792,9 @@ class OKXClient:
                                                     'client_id': client_id,
                                                     'reduceOnly': True}))
             message = f"Closed short position {self.get_position()} {client_id=}"
-            loop = asyncio.get_event_loop()
-            loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
-            self.print(message)
+            # loop = asyncio.get_event_loop()
+            # loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
+            # self.print(message)
 
 if __name__ == "__main__":
     import configparser
