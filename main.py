@@ -1104,9 +1104,10 @@ class MMBot:
         # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
         self.print(f"\n\nSimilar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n")
         self.print(f"First ask price: {self.order_web_counter.first_ask_price}")
-        self.print(f"Trade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}")
-        self.print(f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}")
-        self.print(f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}")
+        if self.order_web_counter.trade_params:
+            self.print(f"Trade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}")
+            self.print(f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}")
+            self.print(f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}")
         self.print(f"\nclean_balance: {clean_balance}\nposition: {position}")
         # if last_deal:
         #     self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
