@@ -1102,15 +1102,6 @@ class MMBot:
         clean_balance = balance_usd - pnl
         last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
         # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
-        message = f"Timestamp: {self.prediction.timestamp}\n"
-        message = f"Similar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n"
-        message += f"First ask price: {self.order_web_counter.first_ask_price}"
-        if self.order_web_counter.trade_params:
-            message += f"\nTrade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}"
-            message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
-            message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
-        message += f"\nclean_balance: {clean_balance}\nposition: {position}\n\n"
-        self.print(message)
         # if last_deal:
         #     self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
         # else:
@@ -1135,6 +1126,15 @@ class MMBot:
             ask_orders=self.ask_orders,
             trend_regime=self.trend_regime
         )
+        message = f"\nTimestamp: {self.prediction.timestamp}\n"
+        message += f"Similar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n"
+        message += f"First ask price: {self.order_web_counter.first_ask_price}"
+        if self.order_web_counter.trade_params:
+            message += f"\nTrade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}"
+            message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
+            message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
+        message += f"\nclean_balance: {clean_balance}\nposition: {position}\n\n"
+        self.print(message)
         if trend_regime != self.trend_regime:
             cancel_orders = self.bid_orders + self.ask_orders
             if len(cancel_orders) > 0:

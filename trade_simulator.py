@@ -950,7 +950,7 @@ class MarketMakingSimulator:
                 trend_regime=self.trend_regime)
             if live_mode:
                 # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
-                message = f"Timestamp: {self.prediction.timestamp}\n"
+                message = f"\nTimestamp: {self.prediction.timestamp}\n"
                 message += f"Similar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n"
                 message += f"First ask price: {self.order_web_counter.first_ask_price}"
                 if self.order_web_counter.trade_params:
@@ -1947,7 +1947,7 @@ class MarketMakingSimulator:
                                                                 trend_regime=self.trend_regime)  # No orderbook data in simulation
             if live_mode:
                 # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
-                message = f"Timestamp: {prediction.timestamp}\n"
+                message = f"\nTimestamp: {prediction.timestamp}\n"
                 message += f"Similar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n"
                 message += f"First ask price: {self.order_web_counter.first_ask_price}"
                 if self.order_web_counter.trade_params:
