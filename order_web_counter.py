@@ -499,13 +499,13 @@ class OrderWebCounter:
                     self.first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
                     self.first_ask_price = last_executed_order.price * (1 + params['ask_spread'])
                 self.similar_counts = 0
+        if self.last_counted_prediction != prediction.timestamp:
+            self.similar_counts += 1
+            self.last_counted_prediction = prediction.timestamp
         if self.first_bid_price == 0 and self.first_ask_price == 0 or self.similar_counts >= self.similar_counts_treshold:
             self.first_bid_price = current_price * (1 - params['bid_spread'] / 2)
             self.first_ask_price = current_price * (1 + params['ask_spread'] / 2)
             self.similar_counts = 0
-        if self.last_counted_prediction != prediction.timestamp:
-            self.similar_counts += 1
-            self.last_counted_prediction = prediction.timestamp
         if self.first_bid_price >= current_price * (1 - self.base_fee):
             if len(bid_orders) > 0 and len(ask_orders) > 0:
                 return bid_orders, ask_orders, False
