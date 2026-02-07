@@ -491,7 +491,7 @@ class OrderWebCounter:
         params = self.trade_params
         web_depth = self.trade_params['web_depth']
         gradient_step = max(self.min_size, 2 * params['base_size'] / params['web_depth'])
-        if last_executed_order != None:
+        if last_executed_order != None and int(last_executed_order.client_id) != self.last_executed_client_id:
             if abs(position) > self.min_size_treshold:
                 if last_executed_order.order_subtype.startswith('limit'):
                     if last_executed_order.order_side == OrderType.BID:
