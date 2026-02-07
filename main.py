@@ -1102,9 +1102,12 @@ class MMBot:
         clean_balance = balance_usd - pnl
         last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
         # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
-        self.print(f"{self.order_web_counter.similar_counts=} {self.order_web_counter.first_bid_price=} {self.order_web_counter.first_ask_price=}")
-        self.print(f"{self.order_web_counter.trade_params=}")
-        self.print(f"{clean_balance=} {position=}")
+        self.print(f"\n\nSimilar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n")
+        self.print(f"First ask price: {self.order_web_counter.first_ask_price}")
+        self.print(f"Trade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}")
+        self.print(f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}")
+        self.print(f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}")
+        self.print(f"\nclean_balance: {clean_balance}\nposition: {position}")
         # if last_deal:
         #     self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
         # else:
