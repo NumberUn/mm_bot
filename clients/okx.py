@@ -722,7 +722,7 @@ class OKXClient:
                 if self.bot and getattr(self.bot, 'simulator', None) and self.bot.ready:
                     if self.bot.prediction is not None:
                         if not self.first_count_done:
-                            self.bot.count_order_web()
+                            await self.bot.count_order_web()
                             self.first_count_done = True
                         self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
                 continue

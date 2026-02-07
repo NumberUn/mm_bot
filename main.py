@@ -1745,6 +1745,8 @@ class MMBot:
         
         # Step 4: Calculate indicators (with missed candle update if > 1s)
         self.run_modules()
+        df = self.prediction_module.compute_data_df
+        self.prediction = self.prediction_module.predict(len(df['short']) - 1)
         # time.sleep(3)
         orders = self.client._get_all_orders()
         num_orders = len(orders)
