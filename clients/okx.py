@@ -671,7 +671,8 @@ class OKXClient:
             is_closed = str(confirm) == '1'
             if not is_closed:
                 continue
-            self.bot._check_cooldown()
+            if self.bot:
+                self.bot._check_cooldown()
             timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
             candle_obj = Candle([int(candle[0]), 
                                 float(candle[1]), 
