@@ -308,21 +308,18 @@ class Database:
         return float(row[0]) if row and row[0] is not None else 0.0
 
     @try_exc_regular
-    def get_daily_report(self, date=None, fee_maker=0.0002, fee_taker=0.0005):
+    def get_report(self, period='day', fee_maker=0.0002, fee_taker=0.0005):
         """Build daily report string for REAL vs SIMULATOR (deal counts, volume, PnL, buy/sell breakdown).
         If date is None, uses the last 24 hours from now (UTC). Otherwise date can be datetime.date or datetime.datetime for that calendar day.
         """
-        if date is None:
+        end_dt = datetime.datetime.utcnow()
+        if period == 'day':
             # Last 24 hours from now (UTC)
-            end_dt = datetime.datetime.utcnow()
             start_dt = end_dt - datetime.timedelta(hours=24)
             start_ts = int(start_dt.timestamp() * 1000)
             end_ts = int(end_dt.timestamp() * 1000)
         else:
-            if isinstance(date, datetime.datetime):
-                date = date.date()
-            start_dt = datetime.datetime.combine(date, datetime.time.min)
-            end_dt = start_dt + datetime.timedelta(days=1)
+            start_dt = end_dt - datetime.timedelta(days=30)
             start_ts = int(start_dt.timestamp() * 1000)
             end_ts = int(end_dt.timestamp() * 1000)
 
@@ -468,15 +465,11 @@ class Database:
     @try_exc_regular
     def send_daily_report_to_telegram(self, fee_maker, fee_taker, date=None):
         """Build daily report and send it to Telegram (MainGroup). Called on bot initialization."""
-        report = self.get_daily_report(date=date, fee_maker=fee_maker, fee_taker=fee_taker)
-        print(report)
+        daily_report = self.get_report(period='day', fee_maker=fee_maker, fee_taker=fee_taker)
+        monthly_report = self.get_report(period='month', fee_maker=fee_maker, fee_taker=fee_taker)
         title = "Daily report"
-        if date is not None:
-            d = date if isinstance(date, datetime.date) and not isinstance(date, datetime.datetime) else date.date()
-            title += " " + d.isoformat()
-        else:
-            title += " " + datetime.datetime.utcnow().date().isoformat()
-        message = title + "\n\n" + report
+        title += " " + datetime.datetime.utcnow().date().isoformat()
+        message = title + "\n\nDaily report:\n" + daily_report + "\n\nMonthly report:\n" + monthly_report
         self.telegram.send_message(message, TG_Groups.Reports)
 
 if __name__ == "__main__":
