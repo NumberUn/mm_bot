@@ -1296,15 +1296,15 @@ class MMBot:
                 if current_tp_order['client_id'] != None:
                     self.queue.put_nowait(('cancel_order', {'order_id': None, 'client_id': current_tp_order['client_id']}))
                 client_id = self.order_web_counter.get_client_id()
+                self.take_profit_order = {'client_id': client_id, 
+                            'price': take_profit_price, 
+                            'size': abs(position_size), 
+                            'side': side}
                 self.queue.put_nowait(('create_order', {'price': take_profit_price, 
                                                         'size': abs(position_size), 
                                                         'side': side, 
                                                         'client_id': client_id,
                                                         'reduceOnly': True}))
-                self.take_profit_order = {'client_id': current_tp_order['client_id'], 
-                                            'price': take_profit_price, 
-                                            'size': abs(position_size), 
-                                            'side': side}
                 self.print(f"Take profit order created/replaced:\n{self.take_profit_order}")
         else:
             if current_tp_order['client_id'] != None:
