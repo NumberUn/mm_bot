@@ -715,6 +715,7 @@ class OKXClient:
                         if not self.first_count_done:
                             await self.bot.count_order_web()
                             self.first_count_done = True
+                            await self.bot.check_takeprofit()
                         self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
                 self.last_candle_update[timeframe_name] = ts_ms
                 continue
