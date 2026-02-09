@@ -1230,29 +1230,29 @@ class MMBot:
         #                                            len(self.prediction_module.compute_data_df['short']) - 1, 
         #                                            exp_price)
         
-    # @try_exc_async
-    # async def check_stop_loss(self, current_price, position, stop_loss):
-    #     entry_price = position['entry_price']
-    #     size = position['amount']
-    #     # top_pnl = position['top_pnl']
-    #     if size > 0:
-    #         # pnl = (price - entry_price) * size
-    #         stop_loss_price = (1 - stop_loss) * entry_price
-    #         if current_price <= stop_loss_price:
-    #             orderbook = self.client.get_orderbook()
-    #             self._activate_cooldown()
-    #             await self.close_position(orderbook, reason='Stop loss reached')
-    #             # Activate cooldown after stop loss
-    #             return True
-    #     elif size < 0:
-    #         stop_loss_price = (1 + stop_loss) * entry_price
-    #         if current_price >= stop_loss_price:
-    #             orderbook = self.client.get_orderbook()
-    #             self._activate_cooldown()
-    #             await self.close_position(orderbook, reason='Stop loss reached')
-    #             # Activate cooldown after stop loss
-    #             return True
-    #     return False
+    @try_exc_async
+    async def check_stop_loss(self, current_price, position, stop_loss):
+        entry_price = position['entry_price']
+        size = position['amount']
+        # top_pnl = position['top_pnl']
+        if size > 0:
+            # pnl = (price - entry_price) * size
+            stop_loss_price = (1 - stop_loss) * entry_price
+            if current_price <= stop_loss_price:
+                orderbook = self.client.get_orderbook()
+                self._activate_cooldown()
+                await self.close_position(orderbook, reason='Stop loss reached')
+                # Activate cooldown after stop loss
+                return True
+        elif size < 0:
+            stop_loss_price = (1 + stop_loss) * entry_price
+            if current_price >= stop_loss_price:
+                orderbook = self.client.get_orderbook()
+                self._activate_cooldown()
+                await self.close_position(orderbook, reason='Stop loss reached')
+                # Activate cooldown after stop loss
+                return True
+        return False
 
     # @try_exc_async
     # async def check_takeprofit(self, current_price, entry_price, size, take_profit):
@@ -1313,7 +1313,7 @@ class MMBot:
                 self.print(f"Take profit order cancelled. Position size too low")
 
     @try_exc_async
-    async def check_stop_loss(self, current_price):
+    async def manage_stop_loss(self, current_price):
         position = self.client.position
         max_pos = self.get_max_pos()
         stoploss_treshold = abs(position['amount_usd']) > max_pos * self.stop_loss_min_pos

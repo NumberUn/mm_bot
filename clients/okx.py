@@ -710,7 +710,7 @@ class OKXClient:
                     )
             if timeframe_str == '1s':
                 if self.bot:
-                    await self.bot.check_stop_loss(candle_obj.close)
+                    await self.bot.manage_stop_loss(candle_obj.close)
                     if self.bot.ready and self.bot.prediction:
                         if not self.first_count_done:
                             await self.bot.count_order_web()
