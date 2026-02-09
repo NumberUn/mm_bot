@@ -715,7 +715,6 @@ class OKXClient:
                         if not self.first_count_done:
                             await self.bot.count_order_web()
                             self.first_count_done = True
-                            await self.bot.check_takeprofit()
                         self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
                 self.last_candle_update[timeframe_name] = ts_ms
                 continue
@@ -724,7 +723,6 @@ class OKXClient:
                 self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name)
                 if self.bot.ready:
                     await self.bot.count_order_web()
-                    await self.bot.check_takeprofit()
                 if frame_name == 'short':
                     self.bot.append_candle_to_csv(candle_obj)
             self.last_candle_update[timeframe_name] = ts_ms
@@ -1236,7 +1234,6 @@ class OKXClient:
                         self.bot.last_sent_order = result if result['order_type'] == 'limit' else None
                         loop.create_task(self.bot.update_order_web(result))
                         await asyncio.sleep(0)
-                        await self.bot.check_takeprofit()
                     if result['status'] == OrderStatus.FULLY_EXECUTED:
                         self.orders.pop(order['ordId'], None)
                         continue
