@@ -710,7 +710,7 @@ class OKXClient:
                     )
             if timeframe_str == '1s':
                 if self.bot:
-                    await self.bot.check_stop_loss_and_takeprofit(candle_obj.close)
+                    await self.bot.check_stop_loss(candle_obj.close)
                     if self.bot.ready and self.bot.prediction:
                         if not self.first_count_done:
                             await self.bot.count_order_web()
@@ -723,6 +723,7 @@ class OKXClient:
                 self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name)
                 if self.bot.ready:
                     await self.bot.count_order_web()
+                    await self.bot.check_takeprofit()
                 if frame_name == 'short':
                     self.bot.append_candle_to_csv(candle_obj)
             self.last_candle_update[timeframe_name] = ts_ms
@@ -1054,6 +1055,8 @@ class OKXClient:
             return
         self._last_ghost_check_mono = now_mono
         valid_orders = [str(o.client_id) for o in self.bot.bid_orders + self.bot.ask_orders]
+        if self.bot.take_profit_order['client_id']:
+            valid_orders.append(str(self.bot.take_profit_order['client_id']))
         all_orders = await self._get_all_orders_async()
         ghost_orders = []
         for order_id, order in all_orders.items():
@@ -1232,6 +1235,7 @@ class OKXClient:
                         self.bot.last_sent_order = result if result['order_type'] == 'limit' else None
                         loop.create_task(self.bot.update_order_web(result))
                         await asyncio.sleep(0)
+                        await self.bot.check_takeprofit()
                     if result['status'] == OrderStatus.FULLY_EXECUTED:
                         self.orders.pop(order['ordId'], None)
                         continue
