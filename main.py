@@ -1287,10 +1287,10 @@ class MMBot:
             position_size = position['amount']
             take_profit = self.get_takeprofit(self.prediction)
             if position_size > 0:
-                take_profit_price = position['entry_price'] * (1 + take_profit)
+                take_profit_price = self.client.fit_price(position['entry_price'] * (1 + take_profit))
                 side = OrderType.ASK
             elif position_size < 0:
-                take_profit_price = position['entry_price'] * (1 - take_profit)
+                take_profit_price = self.client.fit_price(position['entry_price'] * (1 - take_profit))
                 side = OrderType.BID
             if current_tp_order['price'] != take_profit_price or current_tp_order['size'] != abs(position_size):
                 if current_tp_order['client_id'] != None:
