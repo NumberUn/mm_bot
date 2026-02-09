@@ -436,7 +436,7 @@ class Database:
         sell_sim_avg_px = (sell_sim_vol / sell_sim_size) if sell_sim_size else 0
 
         lines = [
-            str(self.coin),
+            # str(self.coin),
             "num deals real %s" % real_count,
             "num deals simulator %s" % sim_count,
             "volume real, usdt %.2f" % real_volume,
@@ -467,9 +467,9 @@ class Database:
         """Build daily report and send it to Telegram (MainGroup). Called on bot initialization."""
         daily_report = self.get_report(period='day', fee_maker=fee_maker, fee_taker=fee_taker)
         monthly_report = self.get_report(period='month', fee_maker=fee_maker, fee_taker=fee_taker)
-        title = "Daily report"
+        title = f"Daily report {self.coin}"
         title += " " + datetime.datetime.utcnow().date().isoformat()
-        message = title + "\n\nDaily report:\n" + daily_report + "\n\nMonthly report:\n" + monthly_report
+        message = title + "\n\nLAST 24 HOURS:\n" + daily_report + "\n\n30 DAYS:\n" + monthly_report
         self.telegram.send_message(message, TG_Groups.Reports)
 
 if __name__ == "__main__":
