@@ -1773,7 +1773,7 @@ class OKXClient:
             traceback.print_exc()
 
     def close_position(self):
-        client_id = self.id_generator()
+        client_id = self.get_client_id()
         if self.get_position() > 0:
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': self.get_position(), 
@@ -1781,7 +1781,7 @@ class OKXClient:
                                                     'client_id': client_id,
                                                     'reduceOnly': True}))
             # ord_id = await self.create_order(0, self.get_position(), 'sell', 'market')
-            message = f"Closed long position {self.get_position()} {client_id=}"
+            # message = f"Closed long position {self.get_position()} {client_id=}"
             # loop = asyncio.get_event_loop()
             # loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
             # self.print(message)
@@ -1791,7 +1791,7 @@ class OKXClient:
                                                     'side': OrderType.BID, 
                                                     'client_id': client_id,
                                                     'reduceOnly': True}))
-            message = f"Closed short position {self.get_position()} {client_id=}"
+            # message = f"Closed short position {self.get_position()} {client_id=}"
             # loop = asyncio.get_event_loop()
             # loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
             # self.print(message)
