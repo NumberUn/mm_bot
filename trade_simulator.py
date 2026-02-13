@@ -562,7 +562,7 @@ class MarketMakingSimulator:
         """Check if order should execute and return execution price"""
         if order.is_algo_order and order.trigger_price:
             if order.order_side == OrderType.BID:
-                if order.trigger_price and current_price >= order.trigger_price:
+                if order.trigger_price and current_price > order.trigger_price:
                     if order.order_subtype == "trigger_open":
                         self.position.close_price = 0
                         self.position.top_pnl = 0
@@ -576,10 +576,10 @@ class MarketMakingSimulator:
         else:
             # Regular limit orders
             if order.order_side == OrderType.BID:
-                if order.price >= current_price:
+                if order.price > current_price:
                     return True, order.price
             elif order.order_side == OrderType.ASK:
-                if order.price <= current_price:
+                if order.price < current_price:
                     return True, order.price
             else:
                 self.print(f"ALARM: Unknown order type: {order.order_side}")
@@ -697,11 +697,11 @@ class MarketMakingSimulator:
             stoploss, takeprofit = self.get_stoploss_and_takeprofit(prediction)
             if stoploss_treshold:
                 if self.position.is_long():
-                    stop_loss_price = (1 - stoploss) * avg_entry_price
+                    stop_loss_price = (1 - stoploss) * avg_entry_price * (1 - self.slippage)
                     if current_price <= stop_loss_price:
                         self._close_position(self.position, stop_loss_price, current_time, "stop_loss", candle_index, live_mode)
                 else:  # SHORT
-                    stop_loss_price = (1 + stoploss) * avg_entry_price
+                    stop_loss_price = (1 + stoploss) * avg_entry_price * (1 + self.slippage)
                     if current_price >= stop_loss_price:
                         self._close_position(self.position, stop_loss_price, current_time, "stop_loss", candle_index, live_mode)
             if takeprofit_treshold:
