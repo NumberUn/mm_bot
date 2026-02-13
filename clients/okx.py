@@ -741,11 +741,11 @@ class OKXClient:
         for position in obj['data']:
             if position.get('notionalUsd'):
                 mark_px = float(position['markPx'])
-                amount = amount_usd / mark_px
                 if float(position['pos']) > 0:
                     amount_usd = float(position['notionalUsd'])  
                 else: 
                     amount_usd = -float(position['notionalUsd'])
+                amount = amount_usd / mark_px
                 self.all_positions[position['instId']] = {
                     'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
                     'amount_usd': amount_usd,
