@@ -16,10 +16,13 @@ class TG_Groups:
     _main_id = int(config['TELEGRAM']['CHAT_ID'])
     _alert_id = int(config['TELEGRAM']['ALERT_CHAT_ID'])
     _report_id = int(config['TELEGRAM']['DAILY_REPORT_CHAT_ID'])
+    _balances_id = int(config['TELEGRAM']['BALANCES_CHAT_ID'])
 
     MainGroup = {'chat_id': _main_id, 'bot_token': _main_token}
     Alerts = {'chat_id': _alert_id, 'bot_token': _main_token}
     Reports = {'chat_id': _report_id, 'bot_token': _main_token}
+    Balances = {'chat_id': _balances_id, 'bot_token': _main_token}
+
 
 
 class Telegram:
@@ -84,17 +87,16 @@ class Telegram:
         message += f"   OPEN ORDERS VOLUME: {round(tot_size, 4)} {settings['COIN']}\n"
         self.send_message(message, TG_Groups.MainGroup)
 
-    async def balances_and_positions_message(self, all_positions, balance):
+    async def balances_and_positions_message(self, market, position, balance):
         message = 'Balances and Positions\n'
         message += f"Total balance: {round(balance, 2)} USD\n"
-        for pos_id, position in all_positions.items():
-            message += f"    {pos_id}:\n"
-            message += f"Side: {position['side']}\n"
-            message += f"Amount: {position['amount']}\n"
-            message += f"Amount USD: {position['amount_usd']}\n"
-            message += f"Entry price: {position['entry_price']}\n"
-            message += f"Mark price: {position['mark_px']}\n"
-        await self.async_send_message(message, TG_Groups.MainGroup)
+        message += f"    {market}:\n"
+        message += f"Side: {position['side']}\n"
+        message += f"Amount: {position['amount']}\n"
+        message += f"Amount USD: {position['amount_usd']}\n"
+        message += f"Entry price: {position['entry_price']}\n"
+        message += f"Mark price: {position['mark_px']}\n"
+        await self.async_send_message(message, TG_Groups.Balances)
 
 
 

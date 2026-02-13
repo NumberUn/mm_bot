@@ -730,7 +730,7 @@ class OKXClient:
             if timeframe_str == '3m':
                 balance = self.get_balance()
                 loop.create_task(
-                    self.telegram.balances_and_positions_message(self.all_positions, balance)
+                    self.telegram.balances_and_positions_message(self.symbol, self.position, balance)
                 )
   
     @try_exc_async
@@ -746,13 +746,13 @@ class OKXClient:
                 else: 
                     amount_usd = -float(position['notionalUsd'])
                 amount = amount_usd / mark_px
-                self.all_positions[position['instId']] = {
-                    'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
-                    'amount_usd': amount_usd,
-                    'amount': self.fit_size(amount),
-                    'entry_price': float(position['avgPx']),
-                    'mark_px': mark_px,
-                }
+                # self.all_positions[position['instId']] = {
+                #     'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
+                #     'amount_usd': amount_usd,
+                #     'amount': self.fit_size(amount),
+                #     'entry_price': float(position['avgPx']),
+                #     'mark_px': mark_px,
+                # }
             if self.symbol in position['instId']:
                 if not position.get('notionalUsd'):
                     # self.print(f"No notionalUsd for {position}")
@@ -763,6 +763,7 @@ class OKXClient:
                         'amount': 0,
                         'entry_price': 0,
                         'top_pnl': 0,
+                        'mark_px': float(position['markPx']),
                         'timestamp': int(time.time() * 1000),
                         'last_entry_price': 0,
                         'last_timestamp': 0,
@@ -780,6 +781,7 @@ class OKXClient:
                                 'amount': self.fit_size(amount),
                                 'entry_price': float(position['avgPx']),
                                 'top_pnl': real_pnl if last_position.get('top_pnl', 0) < real_pnl else last_position.get('top_pnl', 0),
+                                'mark_px': mark_px,
                                 'pnl': real_pnl,
                                 'timestamp': int(time.time() * 1000),
                                 'last_entry_price': last_position.get('entry_price', 0),
