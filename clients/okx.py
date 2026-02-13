@@ -104,6 +104,7 @@ class OKXClient:
         # --- Streaming aggregation state (SHORT -> MEDIUM/LONG/GLOBAL) ---
         # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
         # Each state tracks one in-progress aggregated candle bucket.
+        self.all_positions = {}
         self._agg_states = {'medium': None, 'long': None, 'global': None}
         self.data_fetcher = DataFetcher(self, self.symbol, 0)
         self.rate_limit = 0
@@ -726,6 +727,11 @@ class OKXClient:
                 if frame_name == 'short':
                     self.bot.append_candle_to_csv(candle_obj)
             self.last_candle_update[timeframe_name] = ts_ms
+            if timeframe_str == '3m':
+                balance = self.get_balance()
+                loop.create_task(
+                    self.telegram.balances_and_positions_message(self.all_positions, balance)
+                )
   
     @try_exc_async
     async def _update_positions(self, obj):
@@ -733,6 +739,20 @@ class OKXClient:
             return
         last_position = self.position.copy()
         for position in obj['data']:
+            if position.get('notionalUsd'):
+                mark_px = float(position['markPx'])
+                amount = amount_usd / mark_px
+                if float(position['pos']) > 0:
+                    amount_usd = float(position['notionalUsd'])  
+                else: 
+                    amount_usd = -float(position['notionalUsd'])
+                self.all_positions[position['instId']] = {
+                    'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
+                    'amount_usd': amount_usd,
+                    'amount': self.fit_size(amount),
+                    'entry_price': float(position['avgPx']),
+                    'mark_px': mark_px,
+                }
             if self.symbol in position['instId']:
                 if not position.get('notionalUsd'):
                     # self.print(f"No notionalUsd for {position}")
@@ -749,12 +769,6 @@ class OKXClient:
                         'pnl': 0,
                         'last_change_time': 0} #MILLISECONDS
                     continue
-                if float(position['pos']) > 0:
-                    amount_usd = float(position['notionalUsd'])  
-                else: 
-                    amount_usd = -float(position['notionalUsd'])
-                mark_px = float(position['markPx'])
-                amount = amount_usd / mark_px
                 # Check if orderbook has required keys before accessing
                 if float(position['pos']) > 0:
                     real_pnl = (mark_px - float(position['avgPx'])) * amount

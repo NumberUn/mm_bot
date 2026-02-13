@@ -464,7 +464,7 @@ class OrderWebCounter:
         self.update_market_indicators(candle_index=candle_index, current_price=current_price, prediction=prediction)
         trend_strength = self.get_weighted_trend_strength(prediction)
         volatility_score = self.get_weighted_volatility_score(prediction)
-        self.print(f"{trend_strength=}\n{volatility_score=}\n")
+        # self.print(f"{trend_strength=}\n{volatility_score=}\n")
         self.calculate_trading_parameters(current_price,
                                           prediction,
                                           trend_strength,

@@ -84,6 +84,21 @@ class Telegram:
         message += f"   OPEN ORDERS VOLUME: {round(tot_size, 4)} {settings['COIN']}\n"
         self.send_message(message, TG_Groups.MainGroup)
 
+    async def balances_and_positions_message(self, all_positions, balance):
+        message = 'Balances and Positions\n'
+        message += f"Total balance: {round(balance, 2)} USD\n"
+        for position in all_positions:
+            message += f"    {position['instId']}:\n"
+            message += f"Side: {position['side']}\n"
+            message += f"Amount: {position['amount']}\n"
+            message += f"Amount USD: {position['amount_usd']}\n"
+            message += f"Entry price: {position['entry_price']}\n"
+            message += f"Mark price: {position['mark_px']}\n"
+        await self.async_send_message(message, TG_Groups.MainGroup)
+
+
+
+
 if __name__ == '__main__':
     tg = Telegram()
     tg.send_message('Hi All', TG_Groups.MainGroup)
