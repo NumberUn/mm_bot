@@ -87,8 +87,8 @@ class Telegram:
     async def balances_and_positions_message(self, all_positions, balance):
         message = 'Balances and Positions\n'
         message += f"Total balance: {round(balance, 2)} USD\n"
-        for position in all_positions:
-            message += f"    {position['instId']}:\n"
+        for pos_id, position in all_positions.items():
+            message += f"    {pos_id}:\n"
             message += f"Side: {position['side']}\n"
             message += f"Amount: {position['amount']}\n"
             message += f"Amount USD: {position['amount_usd']}\n"
