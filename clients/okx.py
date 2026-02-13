@@ -1232,8 +1232,9 @@ class OKXClient:
                         sent_data = {'price': 0, 'reason': 'Invalid client_id', 'timestamp': 0}
                     expect_price = sent_data['price']
                     reason = sent_data['reason']
-                    if self.bot and int(result['client_id']) == int(self.bot.take_profit_order['client_id']):
-                        reason = 'Take profit'
+                    if self.bot and self.bot.take_profit_order['client_id']:
+                        if int(result['client_id']) == int(self.bot.take_profit_order['client_id']):
+                            reason = 'Take profit'
                     ping = result['timestamp_ms'] - sent_data['timestamp']
                     if result['side'] == 'buy':
                         self.position['amount'] = self.position['amount'] + result['factual_amount_coin']
