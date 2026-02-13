@@ -698,20 +698,20 @@ class MarketMakingSimulator:
             if stoploss_treshold:
                 if self.position.is_long():
                     stop_loss_price = (1 - stoploss) * avg_entry_price * (1 - self.slippage)
-                    if current_price <= stop_loss_price:
+                    if current_price < stop_loss_price:
                         self._close_position(self.position, stop_loss_price, current_time, "stop_loss", candle_index, live_mode)
                 else:  # SHORT
                     stop_loss_price = (1 + stoploss) * avg_entry_price * (1 + self.slippage)
-                    if current_price >= stop_loss_price:
+                    if current_price > stop_loss_price:
                         self._close_position(self.position, stop_loss_price, current_time, "stop_loss", candle_index, live_mode)
             if takeprofit_treshold:
                 if self.position.is_long():
                     take_profit_price = (1 + takeprofit) * avg_entry_price
-                    if current_price >= take_profit_price:
+                    if current_price > take_profit_price:
                         self._close_position(self.position, take_profit_price, current_time, "take_profit", candle_index, live_mode)
                 else:  # SHORT
                     take_profit_price = (1 - takeprofit) * avg_entry_price
-                    if current_price <= take_profit_price:
+                    if current_price < take_profit_price:
                         self._close_position(self.position, take_profit_price, current_time, "take_profit", candle_index, live_mode)
         
         # Check position no-change timeout (close if position hasn't changed for too long)
