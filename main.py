@@ -1098,10 +1098,10 @@ class MMBot:
             self.print(f"No dataframe")
             return [], []
         candle_index = len(df['short']) - 1
-        await self.create_and_manage_order_web(df=df, candle_index=candle_index, current_price=self.prediction.current_price)
+        await self.create_and_manage_order_web(candle_index=candle_index, current_price=self.prediction.current_price)
         await self.check_takeprofit()
 
-    async def create_and_manage_order_web(self, df: pd.DataFrame, candle_index: int, current_price: float, last_executed_order: Order = None):
+    async def create_and_manage_order_web(self, candle_index: int, current_price: float, last_executed_order: Order = None):
         # self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
         position = float(self.client.get_position())
         balance_usd = self.client.get_balance()
@@ -1490,8 +1490,7 @@ class MMBot:
         else:
             self.print(f"Order fully executed: {deal}")
         # Rebuild/expand web from shared logic using latest state
-        await self.create_and_manage_order_web(df=self.prediction_module.compute_data_df, 
-                                                candle_index=len(self.prediction_module.compute_data_df['short']) - 1, 
+        await self.create_and_manage_order_web(candle_index=len(self.prediction_module.compute_data_df['short']) - 1, 
                                                 current_price=deal['factual_price'],
                                                 last_executed_order=self.last_executed_order)
         await self.check_takeprofit()
