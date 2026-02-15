@@ -106,7 +106,7 @@ class Database:
         profit = self.get_profit(price, entry_price, position, side)
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
         columns = 'timestamp, price, size, side, expect_price, order_id, profit, client_id, order_type, reason, balance'
-        values = f"{timestamp}, {price}, {size}, '{side}', {target_price}, '{order_id}', {profit}, '{client_id}', '{order_type}', '{reason}', {balance}"
+        values = f"{timestamp}, {price}, {size}, '{side}', {target_price}, '{order_id}', {profit}, '{client_id}', '{order_type}', '{reason}', {balance}, {position['amount']}, {entry_price}"
         self.cursor.execute(f"INSERT INTO {table_name} ({columns}) VALUES ({values})")
         # hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp, position)
         self.conn.commit()
@@ -237,7 +237,9 @@ class Database:
                         'client_id TEXT',    # 7
                         'order_type TEXT',   # 8
                         'reason TEXT',       # 9 - reason for the deal
-                        'balance REAL'       # 10
+                        'balance REAL',      # 10
+                        'position_after REAL', # 11
+                        'avg_entry_price REAL' # 12
                         ] 
                         # 'market TEXT']     # 7
         self.create_table("buy_deals", ", ".join(deal_columns))
