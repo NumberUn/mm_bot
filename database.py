@@ -19,7 +19,7 @@ class Database:
         # Initialize connection in the main thread
         self._get_connection()
         self.create_main_tables()
-    
+   
     def _get_connection(self):
         """Get thread-local SQLite connection."""
         if not hasattr(self._local, 'conn'):
@@ -27,12 +27,12 @@ class Database:
             self._local.conn = sqlite3.connect(self.db_path)
             self._local.cursor = self._local.conn.cursor()
         return self._local.conn
-    
+   
     @property
     def conn(self):
         """Thread-safe connection property."""
         return self._get_connection()
-    
+  
     @property
     def cursor(self):
         """Thread-safe cursor property."""
@@ -79,13 +79,13 @@ class Database:
     @try_exc_regular
     def insert_simulator_deal(self, timestamp_ms: int, price: float, size: float, side: str,
                               order_type: str, position_after: float, avg_entry_price: float,
-                              realized_pnl: float, balance: float, fees: float):
+                              realized_pnl: float, balance: float, fees: float, reason: str):
         """Insert a simulator deal for later comparison with real deals."""
         columns = 'timestamp, price, size, side, order_type, position_after, avg_entry_price, realized_pnl, balance, fees'
         values = f"{timestamp_ms}, {price}, {size}, '{side}', '{order_type}', {position_after}, {avg_entry_price}, {realized_pnl}, {balance}, {fees}"
         self.cursor.execute(f"INSERT INTO simulator_deals ({columns}) VALUES ({values})")
         self.conn.commit()
-        
+
     @try_exc_regular
     def get_simulator_deals(self, limit: int = 100) -> list:
         """Get recent simulator deals for comparison."""
@@ -105,8 +105,8 @@ class Database:
         entry_price = self.get_real_entry_price(position, timestamp)
         profit = self.get_profit(price, entry_price, position, side)
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
-        columns = 'timestamp, price, size, side, expect_price, order_id, profit, client_id, order_type'
-        values = f"{timestamp}, {price}, {size}, '{side}', {target_price}, '{order_id}', {profit}, '{client_id}', '{order_type}'"
+        columns = 'timestamp, price, size, side, expect_price, order_id, profit, client_id, order_type, reason, balance'
+        values = f"{timestamp}, {price}, {size}, '{side}', {target_price}, '{order_id}', {profit}, '{client_id}', '{order_type}', '{reason}', {balance}"
         self.cursor.execute(f"INSERT INTO {table_name} ({columns}) VALUES ({values})")
         # hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp, position)
         self.conn.commit()
@@ -122,6 +122,10 @@ class Database:
             elif profit == 0:
                 reason = 'limit order'
         size_usdt = round(size * price, 2)
+        if size_usdt > abs(position['amount_usd']):
+            profit_usdt = round(profit * abs(position['amount_usd']), 2)
+        else:
+            profit_usdt = round(profit * size_usdt, 2)
         deal = {
             'order_type': order_type,
             'deal_number': total_deals,
@@ -135,7 +139,7 @@ class Database:
             'side': side,
             'order_id': order_id,
             'profit, relative': profit,
-            'profit, usdt': round(profit * size_usdt, 2),
+            'profit, usdt': profit_usdt,
             'position': position['amount'],
             'pos_entry_price': entry_price,
             'balance': balance,
@@ -145,7 +149,6 @@ class Database:
             'reason': reason
         }
         await self.telegram.send_deal(deal)
-
 
     # @try_exc_regular
     # def update_hedged_deal(self, table_name, price, size, timestamp, position):
@@ -232,12 +235,14 @@ class Database:
                         'order_id TEXT',     # 5
                         'profit REAL',       # 6
                         'client_id TEXT',    # 7
-                        'order_type TEXT'   # 8
+                        'order_type TEXT',   # 8
+                        'reason TEXT',       # 9 - reason for the deal
+                        'balance REAL'       # 10
                         ] 
                         # 'market TEXT']     # 7
         self.create_table("buy_deals", ", ".join(deal_columns))
         self.create_table("sell_deals", ", ".join(deal_columns))
-        
+    
         # Simulator deals table for comparing with real deals
         sim_deal_columns = ['timestamp INTEGER',      # 0 - execution timestamp in ms
                            'price REAL',              # 1 - execution price
@@ -248,7 +253,7 @@ class Database:
                            'avg_entry_price REAL',    # 6 - average entry price after execution
                            'realized_pnl REAL',       # 7 - realized PnL from this order
                            'balance REAL',            # 8 - balance after execution
-                           'fees REAL'                # 9 - fees paid
+                           'fees REAL'               # 9 - fees paid
                            ]
         self.create_table("simulator_deals", ", ".join(sim_deal_columns))
 
@@ -266,7 +271,7 @@ class Database:
         )
         row = self.cursor.execute(query).fetchone()
         return float(row[0]) if row and row[0] is not None else 0.0
-    
+   
     @try_exc_regular
     def get_average_slippage(self, weighted: bool = True) -> float:
         """Compute average price slippage across all deals.

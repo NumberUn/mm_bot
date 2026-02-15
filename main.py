@@ -1220,8 +1220,8 @@ class MMBot:
         self.bid_orders = []
         self.ask_orders = []
         self.batch_orders_response = {}
-        self.client.position['top_pnl'] = 0
-        self.client.position['entry_price'] = 0
+        # self.client.position['top_pnl'] = 0
+        # self.client.position['entry_price'] = 0
         self.client.position['amount'] = 0
         self.client.position['amount_usd'] = 0
         self.trend_regime = False

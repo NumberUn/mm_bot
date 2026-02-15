@@ -1214,6 +1214,14 @@ class OKXClient:
             reformated_orders.update({order['ordId']: self.reformat_order(order)})
         return reformated_orders
 
+    @try_exc_regular
+    def get_order_subtype(self, sent_data, client_id_int):
+        reason = sent_data['reason']
+        if self.bot and self.bot.take_profit_order['client_id']:
+            if client_id_int == self.bot.take_profit_order['client_id']:
+                reason = 'take_profit'
+        return reason
+
     @try_exc_async
     async def _update_orders(self, obj, loop):
         if obj.get('data') and obj.get('arg'):
@@ -1226,15 +1234,16 @@ class OKXClient:
                     # Handle empty client_id (e.g., exchange-triggered stop loss/take profit)
                     try:
                         client_id_int = int(result['client_id']) if result['client_id'] else None
-                        sent_data = self.bot.sent_orders_exp_px.get(client_id_int, {'price': 0, 'reason': 'Unknown', 'timestamp': 0}) if client_id_int else {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
+                        if client_id_int:
+                            sent_data = self.bot.sent_orders_exp_px.get(client_id_int, {'price': 0, 'reason': 'Unknown', 'timestamp': 0})  
+                        else:
+                            sent_data = {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
                     except Exception as e:
+                        client_id_int = None
                         self.print(f"Invalid client_id {result['client_id']} {e}")
                         sent_data = {'price': 0, 'reason': 'Invalid client_id', 'timestamp': 0}
                     expect_price = sent_data['price']
-                    reason = sent_data['reason']
-                    if self.bot and self.bot.take_profit_order['client_id']:
-                        if int(result['client_id']) == int(self.bot.take_profit_order['client_id']):
-                            reason = 'Take profit'
+                    reason = self.get_order_subtype(sent_data, client_id_int)
                     ping = result['timestamp_ms'] - sent_data['timestamp']
                     if result['side'] == 'buy':
                         self.position['amount'] = self.position['amount'] + result['factual_amount_coin']
