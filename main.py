@@ -1164,10 +1164,12 @@ class MMBot:
             pos_simulator = self.simulator.position.total_size
             pos_difference = position - pos_simulator
             if pos_difference > 0 and len(ask_orders) > 0: # TODO: check if this is needed
+                pos_difference = min(pos_difference, ask_orders[0].size)
                 ask_orders[0].size = self.client.fit_size(ask_orders[0].size + pos_difference)
                 # bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
             elif pos_difference < 0 and len(bid_orders) > 0:
-                bid_orders[0].size = self.client.fit_size(bid_orders[0].size - pos_difference)
+                pos_difference = min(abs(pos_difference), bid_orders[0].size)
+                bid_orders[0].size = self.client.fit_size(bid_orders[0].size + pos_difference)
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
             await self.manage_orders()
@@ -1309,7 +1311,7 @@ class MMBot:
                 self.print(f"Take profit order created/replaced:\n{self.take_profit_order}")
         else:
             if current_tp_order['client_id'] != None:
-                self.queue.put_nowait(('cancel_order', {'order_id': None, 'client_id': current_tp_order['client_id']}))
+                self.queue.put_nowait(('cancel_order', {'order_id': None, 'client_id': str(current_tp_order['client_id'])}))
                 self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
                 self.print(f"Take profit order cancelled. Position size too low")
 

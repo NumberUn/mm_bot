@@ -104,7 +104,7 @@ class Database:
         factual_fee = order_result['factual_fee']
         entry_price = self.get_real_entry_price(position, timestamp)
         profit = self.get_profit(price, entry_price, position, side)
-        if order_type == 'limit':
+        if order_type == 'limit' and reason == 'Unknown':
             if profit != 0:
                 reason = 'limit closing' 
             elif profit == 0:
@@ -122,10 +122,7 @@ class Database:
         total_deals = self.cursor.execute(f"SELECT COUNT(*) FROM buy_deals").fetchone()[0]
         total_deals += self.cursor.execute(f"SELECT COUNT(*) FROM sell_deals").fetchone()[0]
         size_usdt = round(size * price, 2)
-        if size_usdt > abs(position['amount_usd']):
-            profit_usdt = round(profit * abs(position['amount_usd']), 2)
-        else:
-            profit_usdt = round(profit * size_usdt, 2)
+        profit_usdt = round(profit * size_usdt, 2)
         deal = {
             'order_type': order_type,
             'deal_number': total_deals,

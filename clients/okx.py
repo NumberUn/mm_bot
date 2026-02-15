@@ -740,7 +740,7 @@ class OKXClient:
         last_position = self.position.copy()
         for position in obj['data']:
             if position.get('notionalUsd'):
-                mark_px = float(position['markPx'])
+                mark_px = float(position['markPx']) if position.get('markPx') else self.get_current_price()
                 if float(position['pos']) > 0:
                     amount_usd = float(position['notionalUsd'])  
                 else: 
@@ -1096,10 +1096,10 @@ class OKXClient:
                     ghost_orders.append(Order(client_id=o.client_id))
                     o.client_id = self.get_client_id()
         if len(ghost_orders) > 0:
-            message = f"cancelled {len(ghost_orders)} ghost orders"
             queue.put_nowait(('batch_orders_cancel', ghost_orders))
+            message = f"cancelled {len(ghost_orders)} ghost orders"
             self.print(message)
-            loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
+            # loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
 
     @try_exc_async
     async def _ping(self, ws, loop, queue):
@@ -1217,9 +1217,13 @@ class OKXClient:
     @try_exc_regular
     def get_order_subtype(self, sent_data, client_id_int):
         reason = sent_data['reason']
-        if self.bot and self.bot.take_profit_order['client_id']:
-            if client_id_int == self.bot.take_profit_order['client_id']:
-                reason = 'take_profit'
+        if self.bot:
+            if tp_cl_id := self.bot.take_profit_order.get('client_id'):
+                if client_id_int == tp_cl_id:
+                    reason = 'take_profit'
+            self.print(f"reason: {reason}")
+            self.print(f"tp_cl_id: {tp_cl_id}")
+            self.print(f"client_id_int: {client_id_int}")
         return reason
 
     @try_exc_async
