@@ -104,6 +104,11 @@ class Database:
         factual_fee = order_result['factual_fee']
         entry_price = self.get_real_entry_price(position, timestamp)
         profit = self.get_profit(price, entry_price, position, side)
+        if order_type == 'limit':
+            if profit != 0:
+                reason = 'limit closing' 
+            elif profit == 0:
+                reason = 'limit order'
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
         columns = 'timestamp, price, size, side, expect_price, order_id, profit, client_id, order_type, reason, balance, position_after, avg_entry_price'
         values = f"{timestamp}, {price}, {size}, '{side}', {target_price}, '{order_id}', {profit}, '{client_id}', '{order_type}', '{reason}', {balance}, {position['amount']}, {entry_price}"
@@ -116,11 +121,6 @@ class Database:
             slippage = round((target_price - price) / price, 6)
         total_deals = self.cursor.execute(f"SELECT COUNT(*) FROM buy_deals").fetchone()[0]
         total_deals += self.cursor.execute(f"SELECT COUNT(*) FROM sell_deals").fetchone()[0]
-        if order_type == 'limit':
-            if profit != 0:
-                reason = 'limit closing' 
-            elif profit == 0:
-                reason = 'limit order'
         size_usdt = round(size * price, 2)
         if size_usdt > abs(position['amount_usd']):
             profit_usdt = round(profit * abs(position['amount_usd']), 2)
