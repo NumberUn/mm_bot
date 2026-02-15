@@ -79,7 +79,7 @@ class Database:
     @try_exc_regular
     def insert_simulator_deal(self, timestamp_ms: int, price: float, size: float, side: str,
                               order_type: str, position_after: float, avg_entry_price: float,
-                              realized_pnl: float, balance: float, fees: float, reason: str):
+                              realized_pnl: float, balance: float, fees: float):
         """Insert a simulator deal for later comparison with real deals."""
         columns = 'timestamp, price, size, side, order_type, position_after, avg_entry_price, realized_pnl, balance, fees'
         values = f"{timestamp_ms}, {price}, {size}, '{side}', '{order_type}', {position_after}, {avg_entry_price}, {realized_pnl}, {balance}, {fees}"
@@ -105,7 +105,7 @@ class Database:
         entry_price = self.get_real_entry_price(position, timestamp)
         profit = self.get_profit(price, entry_price, position, side)
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
-        columns = 'timestamp, price, size, side, expect_price, order_id, profit, client_id, order_type, reason, balance'
+        columns = 'timestamp, price, size, side, expect_price, order_id, profit, client_id, order_type, reason, balance, position_after, avg_entry_price'
         values = f"{timestamp}, {price}, {size}, '{side}', {target_price}, '{order_id}', {profit}, '{client_id}', '{order_type}', '{reason}', {balance}, {position['amount']}, {entry_price}"
         self.cursor.execute(f"INSERT INTO {table_name} ({columns}) VALUES ({values})")
         # hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp, position)
