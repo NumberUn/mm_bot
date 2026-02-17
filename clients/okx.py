@@ -1531,7 +1531,7 @@ class OKXClient:
                 "sz": round(order.size * contract_value, 2),
                 "px": self.convert_order_price_to_string(order.price)
             })
-            self.print(order.price, self.convert_order_price_to_string(order.price), '\n')
+            # self.print(order.price, self.convert_order_price_to_string(order.price), '\n')
         try:
             await ws.send_json(msg)
             response = await ws.receive()
