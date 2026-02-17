@@ -1032,7 +1032,7 @@ class OKXClient:
                             "tdMode": "cross",
                             "sz": sz_body,
                             "ordType": "limit",
-                            "px": price,
+                            "px": self.convert_order_price_to_string(price),
                             'reduceOnly': 'true' if reduceOnly == True else 'false'}]}
         if client_id:
             msg['args'][0]['clOrdId'] = str(client_id)
@@ -1506,11 +1506,11 @@ class OKXClient:
     #     }
     #     return await self.place_batch_orders([order])
 
-    # def convert_order_size_to_string(self, size):
-    #     if 'e-' in str(size):
-    #         size_parts = str(size).split('e-')
-    #         size = '0.' + '0' * (int(size_parts[1]) - 1) + ''.join(size_parts[0].split('.'))
-    #     return str(size)
+    def convert_order_price_to_string(self, price):
+        if 'e-' in str(price):
+            price_parts = str(price).split('e-')
+            price = '0.' + '0' * (int(price_parts[1]) - 1) + ''.join(price_parts[0].split('.'))
+        return str(price)
 
     @try_exc_async
     async def ws_batch_orders(self, orders: list[Order], request_id, queue_response, ws):
@@ -1529,9 +1529,9 @@ class OKXClient:
                 "clOrdId": str(order.client_id),
                 "side": 'sell' if order.order_side == OrderType.ASK else 'buy',
                 "sz": round(order.size * contract_value, 2),
-                "px": order.price
+                "px": self.convert_order_price_to_string(order.price)
             })
-            self.print(msg['args'][-1], '\n')
+            self.print(order.price, self.convert_order_price_to_string(order.price), '\n')
         try:
             await ws.send_json(msg)
             response = await ws.receive()
@@ -1573,7 +1573,7 @@ class OKXClient:
             msg['args'].append({
                 "instId": self.instrument['instrument_id'],
                 "clOrdId": str(order.client_id),
-                "newPx": str(order.price),
+                "newPx": self.convert_order_price_to_string(order.price),
                 "newSz": str(sz_body)
             })
         try:
@@ -1667,7 +1667,7 @@ class OKXClient:
                 "clOrdId": str(order.client_id),
                 "side": 'sell' if order.order_side == OrderType.ASK else 'buy',
                 "sz": round(order.size * contract_value, 2),
-                "px": order.price
+                "px": self.convert_order_price_to_string(order.price)
             })
         body_json = json.dumps(body)
         headers = self.get_private_headers('POST', way, body_json)
