@@ -1506,6 +1506,12 @@ class OKXClient:
     #     }
     #     return await self.place_batch_orders([order])
 
+    # def convert_order_size_to_string(self, size):
+    #     if 'e-' in str(size):
+    #         size_parts = str(size).split('e-')
+    #         size = '0.' + '0' * (int(size_parts[1]) - 1) + ''.join(size_parts[0].split('.'))
+    #     return str(size)
+
     @try_exc_async
     async def ws_batch_orders(self, orders: list[Order], request_id, queue_response, ws):
         msg = {
@@ -1525,6 +1531,7 @@ class OKXClient:
                 "sz": round(order.size * contract_value, 2),
                 "px": order.price
             })
+            self.print(msg['args'][-1], '\n')
         try:
             await ws.send_json(msg)
             response = await ws.receive()
