@@ -1856,12 +1856,12 @@ if __name__ == "__main__":
     #     ])
     #     candles.append(candle)
     client = OKXClient(config['OKX'], config['SETTINGS'], candles=None)
-    q = asyncio.Queue()
-    q_response = asyncio.Queue()
-    client.run(q, q_response)
-    pos = client.get_position()
-    print(pos)
-    client.close_position()
+    # q = asyncio.Queue()
+    # q_response = asyncio.Queue()
+    # client.run(q, q_response)
+    # pos = client.get_position()
+    # print(pos)
+    # client.close_position()
     # client.cancel_all_orders()
     # if pos > 0:
     #     q.put_nowait(('create_order', {'price': 0, 
@@ -1876,7 +1876,7 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=2, start_date='2026-01-22 23:00:00')
+    client.data_fetcher.fetch_historical_data(symbol='BNB', timeframe=3, days=3, start_date='2026-02-16 23:00:00')
     while True:
         time.sleep(1)
         # print(client.get_position())
