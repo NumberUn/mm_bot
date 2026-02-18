@@ -342,11 +342,11 @@ if __name__ == "__main__":
     # Fetch and save 1-second candles
     # From 1 year ago to specified end date
     total = client.fetch_and_save_historical_candles(
-        pair='PEPEUSDT',
-        interval='1s',
-        start_date='2022-01-27 07:53:41',  # Will use 1 year ago
-        end_date='2024-01-27 12:52:33',  # Your specified end date
-        output_file='historical_1s_PEPE_2022-2024.csv',
+        pair='BNBUSDT',
+        interval='3m',
+        start_date='2021-06-27 07:53:41',  # Will use 1 year ago
+        end_date='2026-02-17 12:52:33',  # Your specified end date
+        output_file='historical_3m_BNB_4y.csv',
         batch_size=1000  # Max for 1s interval on Binance
     )
     

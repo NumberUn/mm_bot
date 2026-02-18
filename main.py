@@ -1098,6 +1098,7 @@ class MMBot:
             self.print(f"No dataframe")
             return [], []
         candle_index = len(df['short']) - 1
+        self.print(self.unpack_prediction(self.prediction), '/n')
         await self.create_and_manage_order_web(candle_index=candle_index, current_price=self.prediction.current_price)
         await self.check_takeprofit()
 
