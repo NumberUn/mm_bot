@@ -1162,15 +1162,16 @@ class MMBot:
         #     self.print(f"No changes in order web {self.trend_regime=}")
         #     return
         if bid_orders or ask_orders:
-            pos_simulator = self.simulator.position.total_size
-            pos_difference = position - pos_simulator
-            if pos_difference > 0 and len(ask_orders) > 0: # TODO: check if this is needed
-                pos_difference = min(pos_difference, ask_orders[0].size)
-                ask_orders[0].size = self.client.fit_size(ask_orders[0].size + pos_difference)
-                # bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
-            elif pos_difference < 0 and len(bid_orders) > 0:
-                pos_difference = min(abs(pos_difference), bid_orders[0].size)
-                bid_orders[0].size = self.client.fit_size(bid_orders[0].size + pos_difference)
+            # CHECK IF WE STILL NEED TO ADJUST THE ORDER SIZES
+            # pos_simulator = self.simulator.position.total_size
+            # pos_difference = position - pos_simulator
+            # if pos_difference > 0 and len(ask_orders) > 0: # TODO: check if this is needed
+            #     pos_difference = min(pos_difference, ask_orders[0].size)
+            #     ask_orders[0].size = self.client.fit_size(ask_orders[0].size + pos_difference)
+            #     # bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
+            # elif pos_difference < 0 and len(bid_orders) > 0:
+            #     pos_difference = min(abs(pos_difference), bid_orders[0].size)
+            #     bid_orders[0].size = self.client.fit_size(bid_orders[0].size + pos_difference)
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
             await self.manage_orders()
