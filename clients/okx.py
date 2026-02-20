@@ -727,10 +727,10 @@ class OKXClient:
                 if frame_name == 'short':
                     self.bot.append_candle_to_csv(candle_obj)
             self.last_candle_update[timeframe_name] = ts_ms
-            if timeframe_str == '3m':
+            if timeframe_str == '3m' and self.symbol == 'BTC':
                 balance = self.get_balance()
                 loop.create_task(
-                    self.telegram.balances_and_positions_message(self.symbol, self.position, balance)
+                    self.telegram.balances_and_positions_message(self.all_positions, balance)
                 )
   
     @try_exc_async
@@ -746,13 +746,13 @@ class OKXClient:
                 else: 
                     amount_usd = -float(position['notionalUsd'])
                 amount = amount_usd / mark_px
-                # self.all_positions[position['instId']] = {
-                #     'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
-                #     'amount_usd': amount_usd,
-                #     'amount': self.fit_size(amount),
-                #     'entry_price': float(position['avgPx']),
-                #     'mark_px': mark_px,
-                # }
+                self.all_positions[position['instId']] = {
+                    'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
+                    'amount_usd': amount_usd,
+                    'amount': self.fit_size(amount),
+                    'entry_price': float(position['avgPx']),
+                    'mark_px': mark_px,
+                }
             if self.symbol in position['instId']:
                 if not position.get('notionalUsd'):
                     # self.print(f"No notionalUsd for {position}")
@@ -809,12 +809,19 @@ class OKXClient:
 
     @try_exc_async
     async def _subscribe_positions(self, ws):
-        market = self.instrument['instrument_id']
-        msg = {"op": "subscribe",
+        if self.symbol == 'BTC':
+            msg = {"op": "subscribe",
                 "args": [{"channel": "positions",
-                            "instType": "SWAP",
-                            "instFamily": market.split('-SWAP')[0],
-                            "instId": market}]}
+                            "instType": "ANY",
+                        }]
+                }
+        else:
+            market = self.instrument['instrument_id']
+            msg = {"op": "subscribe",
+                    "args": [{"channel": "positions",
+                                "instType": "SWAP",
+                                "instFamily": market.split('-SWAP')[0],
+                                "instId": market}]}
         await ws.send_json(msg)
 
     @try_exc_async
