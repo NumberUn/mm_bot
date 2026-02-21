@@ -1108,7 +1108,7 @@ class MMBot:
         balance_usd = self.client.get_balance()
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
-        last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
+        # last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
         # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
         # if last_deal:
         #     self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
@@ -1126,7 +1126,7 @@ class MMBot:
             candle_index=candle_index,
             current_price=current_price,
             current_time=pd.Timestamp.now(),
-            last_executed_order=last_deal,
+            last_executed_order=self.last_executed_order,
             position=position,
             balance=clean_balance,
             prediction=self.prediction,
