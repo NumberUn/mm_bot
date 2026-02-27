@@ -1522,6 +1522,7 @@ class OKXClient:
 
     @try_exc_async
     async def ws_batch_orders(self, orders: list[Order], request_id, queue_response, ws):
+        ob = self.orderbook
         msg = {
             "id": request_id,
             "op": "batch-orders",
@@ -1530,12 +1531,17 @@ class OKXClient:
             }
         contract_value = self.get_contract_value()
         for order in orders:
+            side = 'sell' if order.order_side == OrderType.ASK else 'buy'
+            if side == 'sell' and ob['asks'][0][0] > order.price:
+                continue
+            if side == 'buy' and ob['bids'][0][0] < order.price:
+                continue
             msg['args'].append({
                 "instId": self.instrument['instrument_id'],
                 "tdMode": "cross",
                 "ordType": "limit",
                 "clOrdId": str(order.client_id),
-                "side": 'sell' if order.order_side == OrderType.ASK else 'buy',
+                "side": side,
                 "sz": round(order.size * contract_value, 2),
                 "px": self.convert_order_price_to_string(order.price)
             })
@@ -1576,7 +1582,13 @@ class OKXClient:
             ]
             }
         contract_value = self.get_contract_value()
+        ob = self.orderbook
         for order in orders:
+            side = 'sell' if order.order_side == OrderType.ASK else 'buy'
+            if side == 'sell' and ob['asks'][0][0] > order.price:
+                continue
+            if side == 'buy' and ob['bids'][0][0] < order.price:
+                continue
             sz_body = round(order.size * contract_value, 2)
             msg['args'].append({
                 "instId": self.instrument['instrument_id'],
