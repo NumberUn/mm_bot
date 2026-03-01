@@ -1054,6 +1054,7 @@ class OKXClient:
             self.restart_ws = True
             return
         if response.get('id'):
+            self.print(f"order sent: {response['data']}")
             if queue_response:
                 queue_response.put_nowait({response['id']: response['data']})
             else:
