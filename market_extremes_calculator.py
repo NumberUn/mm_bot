@@ -259,8 +259,8 @@ class MarketExtremesCalculator:
             # Print weighted summary if available
             if 'weighted' in data and isinstance(data.get('weighted'), dict) and 'p1' in data['weighted']:
                 weighted = data['weighted']
-                self.print(f"  Weighted Range: [{weighted['p1']:.6f}, {weighted['p99']:.6f}]")
-                self.print(f"  Weighted Mean±Std: {weighted['mean']:.6f} ± {weighted['std']:.6f}")
+                self.print(f"  Weighted Range: [{weighted['p1']}, {weighted['p99']}]")
+                self.print(f"  Weighted Mean±Std: {weighted['mean']} ± {weighted['std']}")
 
             # Print any sub-keys that look like percentile dicts (covers MACD, acceleration, etc.)
             for k, v in data.items():
@@ -268,7 +268,7 @@ class MarketExtremesCalculator:
                     continue
                 if isinstance(v, dict) and 'p5' in v and 'p95' in v:
                     try:
-                        self.print(f"  {k}: [{v['p5']:.6f}, {v['p95']:.6f}]")
+                        self.print(f"  {k}: [{v['p5']}, {v['p95']}]")
                     except Exception:
                         pass
     
@@ -313,7 +313,7 @@ class MarketExtremesCalculator:
                 normalized = 2 * (value - p5) / (p95 - p5) - 1
                 return normalized  # Return unclamped value to preserve real strength
             else:
-                raise ValueError(f"Invalid extremes range for directional mapping: p95({p95}) <= p5({p5}) for {indicator_group}/{timeframe}")
+                return 0.0
                 
         elif method == 'strength' or indicator_group in strength_indicators:
             # Map to 0:1 range for strength indicators
@@ -326,7 +326,7 @@ class MarketExtremesCalculator:
                 #         self.print(f"   This may indicate corrupted data or massive volume events")
                 return normalized  # Return unclamped value to preserve real strength
             else:
-                raise ValueError(f"Invalid extremes range for strength mapping: p99({p99}) <= p1({p1}) for {indicator_group}/{timeframe}")
+                return 0.0
                 
         elif method == 'tanh_scaled':
             # Use tanh for smooth sigmoid-like mapping to -1:1

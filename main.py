@@ -82,6 +82,7 @@ class MMBot:
         self.cooldown_until: pd.Timestamp | None = None  # Timestamp when cooldown ends
         self.cooldown_base_atr: float | None = None  # ATR at time of stop loss for comparison
         self.in_cooldown = False
+        self.slippage = float(settings['SLIPPAGE'])
 
     # =========================================================================
     # HISTORICAL CANDLES CSV MANAGEMENT (2-week rolling window)
@@ -1243,7 +1244,7 @@ class MMBot:
         # top_pnl = position['top_pnl']
         if size > 0:
             # pnl = (price - entry_price) * size
-            stop_loss_price = (1 - stop_loss) * entry_price
+            stop_loss_price = (1 - stop_loss) * entry_price * (1 - self.slippage)
             if current_price <= stop_loss_price:
                 orderbook = self.client.get_orderbook()
                 self._activate_cooldown()
@@ -1251,7 +1252,7 @@ class MMBot:
                 # Activate cooldown after stop loss
                 return True
         elif size < 0:
-            stop_loss_price = (1 + stop_loss) * entry_price
+            stop_loss_price = (1 + stop_loss) * entry_price * (1 + self.slippage)
             if current_price >= stop_loss_price:
                 orderbook = self.client.get_orderbook()
                 self._activate_cooldown()

@@ -1863,47 +1863,37 @@ class MarketMakingSimulator:
         # IF OPEN IS HIGHER THAN CLOSE:
         if candle.open >= candle.close:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
-            # self.check_asks(candle.high, candle.timestamp)
             self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
-            self.check_triggers(candle.open, candle.timestamp, candle_index, prediction,live_mode)
 
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
-            self.check_triggers(candle.high, candle.timestamp, candle_index, prediction, live_mode)
 
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
-            # self.check_bids(candle.low, candle.timestamp)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
-            self.check_triggers(candle.low, candle.timestamp, candle_index, prediction, live_mode)
 
             # LAST MOVE FROM LOW TO CLOSE (ASKS)
-            # self.check_asks(candle.close, candle.timestamp)
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
+            # SL/TP only at close to match real bot behavior
             self.check_triggers(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         elif candle.open <= candle.close:
             self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
-            self.check_triggers(candle.open, candle.timestamp, candle_index, prediction, live_mode)
-
 
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
-            self.check_triggers(candle.low, candle.timestamp, candle_index, prediction, live_mode)
 
-        # SECOND MOVE FROM HIGH TO LOW (BIDS)
-            # self.check_bids(candle.low, candle.timestamp)
+        # SECOND MOVE FROM LOW TO HIGH (ASKS)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
-            self.check_triggers(candle.high, candle.timestamp, candle_index, prediction, live_mode)
             
-            # LAST MOVE FROM LOW TO CLOSE (ASKS)
-            # self.check_asks(candle.close, candle.timestamp)
+            # LAST MOVE FROM HIGH TO CLOSE (BIDS)
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
+            # SL/TP only at close to match real bot behavior
             self.check_triggers(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
