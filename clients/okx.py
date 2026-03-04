@@ -1006,6 +1006,7 @@ class OKXClient:
             self.restart_ws = True
             return
         if response.get('id'):
+            self.print(f"order cancelled: {response['data']}")
             queue_response.put_nowait({response['id']: response['data']})
         else:
             self.restart_ws = True
@@ -1659,6 +1660,7 @@ class OKXClient:
                 self.restart_ws = True
                 return
             if response.get('id'):
+                self.print(f"batch orders cancelled: {response['data']}")
                 queue_response.put_nowait({response['id']: response['data']})
             else:
                 self.restart_ws = True
@@ -1842,6 +1844,7 @@ class OKXClient:
                                                     'side': OrderType.ASK, 
                                                     'client_id': client_id,
                                                     'reduceOnly': True}))
+            self.print(f"Closed long position {self.get_position()} {client_id=}")
             # ord_id = await self.create_order(0, self.get_position(), 'sell', 'market')
             # message = f"Closed long position {self.get_position()} {client_id=}"
             # loop = asyncio.get_event_loop()
@@ -1853,6 +1856,7 @@ class OKXClient:
                                                     'side': OrderType.BID, 
                                                     'client_id': client_id,
                                                     'reduceOnly': True}))
+            self.print(f"Closed short position {self.get_position()} {client_id=}")
             # message = f"Closed short position {self.get_position()} {client_id=}"
             # loop = asyncio.get_event_loop()
             # loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
@@ -1877,13 +1881,12 @@ if __name__ == "__main__":
     #     ])
     #     candles.append(candle)
     client = OKXClient(config['OKX'], config['SETTINGS'], candles=None)
-    # q = asyncio.Queue()
-    # q_response = asyncio.Queue()
-    # client.run(q, q_response)
+    q = asyncio.Queue()
+    q_response = asyncio.Queue()
+    client.run(q, q_response)
     # pos = client.get_position()
     # print(pos)
-    # client.close_position()
-    # client.cancel_all_orders()
+    client.cancel_all_orders()
     # if pos > 0:
     #     q.put_nowait(('create_order', {'price': 0, 
     #                                 'size': pos, 
@@ -1897,9 +1900,11 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BNB', timeframe=3, days=3, start_date='2026-02-16 23:00:00')
+    # client.data_fetcher.fetch_historical_data(symbol='BNB', timeframe=3, days=3, start_date='2026-02-16 23:00:00')
     while True:
         time.sleep(1)
+        client.close_position()
+
         # print(client.get_position())
         # print(client.get_balance())
     # for _ in range(1):
