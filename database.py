@@ -439,8 +439,71 @@ class Database:
         sell_sim_size = float(row[2]) if row and row[2] is not None else 0.0
         sell_sim_avg_px = (sell_sim_vol / sell_sim_size) if sell_sim_size else 0
 
+        # SL/TP stats — real deals (reason column, deduplicate by order_id)
+        self.cursor.execute(
+            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ? AND reason = 'Stop loss reached'",
+            (start_ts, end_ts),
+        )
+        sl_buy = self.cursor.fetchone()
+        self.cursor.execute(
+            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ? AND reason = 'Stop loss reached'",
+            (start_ts, end_ts),
+        )
+        sl_sell = self.cursor.fetchone()
+        sl_real_n = (sl_buy[0] or 0) + (sl_sell[0] or 0)
+        sl_real_vol = (sl_buy[1] or 0) + (sl_sell[1] or 0)
+
+        self.cursor.execute(
+            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ? AND reason = 'take_profit'",
+            (start_ts, end_ts),
+        )
+        tp_buy = self.cursor.fetchone()
+        self.cursor.execute(
+            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ? AND reason = 'take_profit'",
+            (start_ts, end_ts),
+        )
+        tp_sell = self.cursor.fetchone()
+        tp_real_n = (tp_buy[0] or 0) + (tp_sell[0] or 0)
+        tp_real_vol = (tp_buy[1] or 0) + (tp_sell[1] or 0)
+
+        # SL/TP stats — simulator deals (order_type column)
+        self.cursor.execute(
+            "SELECT COUNT(*), COALESCE(SUM(price * size), 0), COALESCE(SUM(realized_pnl), 0) FROM simulator_deals WHERE timestamp >= ? AND timestamp < ? AND order_type = 'stop_loss'",
+            (start_ts, end_ts),
+        )
+        sl_sim = self.cursor.fetchone()
+        sl_sim_n = sl_sim[0] or 0
+        sl_sim_vol = sl_sim[1] or 0
+
+        self.cursor.execute(
+            "SELECT COUNT(*), COALESCE(SUM(price * size), 0), COALESCE(SUM(realized_pnl), 0) FROM simulator_deals WHERE timestamp >= ? AND timestamp < ? AND order_type = 'take_profit'",
+            (start_ts, end_ts),
+        )
+        tp_sim = self.cursor.fetchone()
+        tp_sim_n = tp_sim[0] or 0
+        tp_sim_vol = tp_sim[1] or 0
+
+        # Timeout stats — real deals
+        self.cursor.execute(
+            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ? AND reason LIKE 'Position timeout%'",
+            (start_ts, end_ts),
+        )
+        to_buy = self.cursor.fetchone()
+        self.cursor.execute(
+            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ? AND reason LIKE 'Position timeout%'",
+            (start_ts, end_ts),
+        )
+        to_sell = self.cursor.fetchone()
+        to_real_n = (to_buy[0] or 0) + (to_sell[0] or 0)
+
+        # Timeout stats — simulator deals
+        self.cursor.execute(
+            "SELECT COUNT(*) FROM simulator_deals WHERE timestamp >= ? AND timestamp < ? AND order_type = 'timeout_close'",
+            (start_ts, end_ts),
+        )
+        to_sim_n = self.cursor.fetchone()[0] or 0
+
         lines = [
-            # str(self.coin),
             "num deals real %s" % real_count,
             "num deals simulator %s" % sim_count,
             "volume real, usdt %.2f" % real_volume,
@@ -463,6 +526,13 @@ class Database:
             "volume simulator, usdt %.2f" % sell_sim_vol,
             "avg px real %.4f" % sell_real_avg_px,
             "avg px simulator %.4f" % sell_sim_avg_px,
+            "",
+            "SL/TP/Timeout:",
+            "stop loss real %s | sim %s" % (sl_real_n, sl_sim_n),
+            "take profit real %s | sim %s" % (tp_real_n, tp_sim_n),
+            "timeout real %s | sim %s" % (to_real_n, to_sim_n),
+            "SL volume real %.2f | sim %.2f" % (sl_real_vol, sl_sim_vol),
+            "TP volume real %.2f | sim %.2f" % (tp_real_vol, tp_sim_vol),
         ]
         return "\n".join(lines)
 

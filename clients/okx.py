@@ -722,7 +722,7 @@ class OKXClient:
             if self.bot and getattr(self.bot, 'prediction_module', None):
                 frame_name = self.frame_map[int(tf_minutes)]
                 self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name)
-                if self.bot.ready:
+                if self.bot.ready and tf_minutes == int(self.timeframes['short']):
                     await self.bot.count_order_web()
                 if frame_name == 'short':
                     self.bot.append_candle_to_csv(candle_obj)
@@ -1272,7 +1272,7 @@ class OKXClient:
                     loop.create_task(
                         self.database.insert_deal(result, self.position, self.get_balance(), expect_price, ping, reason))
                     await asyncio.sleep(0)
-                    if self.bot:
+                    if self.bot and result['status'] == OrderStatus.FULLY_EXECUTED:
                         self.bot.last_sent_order = result if result['order_type'] == 'limit' else None
                         loop.create_task(self.bot.update_order_web(result))
                         await asyncio.sleep(0)
@@ -1900,7 +1900,7 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='SOL', timeframe=3, days=38, start_date='2026-01-27 08:48:00')
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=2, start_date='2026-03-04 00:48:00')
     while True:
         time.sleep(1)
         # client.close_position()

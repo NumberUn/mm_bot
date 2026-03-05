@@ -691,10 +691,9 @@ class MarketMakingSimulator:
             return
         max_pos = self.get_max_pos()
         stoploss_treshold = abs(self.position.total_size * current_price) > max_pos * self.stop_loss_min_pos
-        takeprofit_treshold = abs(self.position.total_size * current_price) > max_pos * self.take_profit_min_pos
-        if stoploss_treshold or takeprofit_treshold:
+        if stoploss_treshold:
             avg_entry_price = self.position.avg_entry_price
-            stoploss, takeprofit = self.get_stoploss_and_takeprofit(prediction)
+            stoploss,_ = self.get_stoploss_and_takeprofit(prediction)
             if stoploss_treshold:
                 if self.position.is_long():
                     stop_loss_price = (1 - stoploss) * avg_entry_price * (1 - self.slippage)
@@ -704,15 +703,6 @@ class MarketMakingSimulator:
                     stop_loss_price = (1 + stoploss) * avg_entry_price * (1 + self.slippage)
                     if current_price > stop_loss_price:
                         self._close_position(self.position, stop_loss_price, current_time, "stop_loss", candle_index, live_mode)
-            if takeprofit_treshold:
-                if self.position.is_long():
-                    take_profit_price = (1 + takeprofit) * avg_entry_price
-                    if current_price > take_profit_price:
-                        self._close_position(self.position, take_profit_price, current_time, "take_profit", candle_index, live_mode)
-                else:  # SHORT
-                    take_profit_price = (1 - takeprofit) * avg_entry_price
-                    if current_price < take_profit_price:
-                        self._close_position(self.position, take_profit_price, current_time, "take_profit", candle_index, live_mode)
         
         # Check position no-change timeout (close if position hasn't changed for too long)
         if self.position_no_change_timeout > 0 and self._position_last_change_time is not None:
@@ -721,6 +711,29 @@ class MarketMakingSimulator:
                 if time_since_change >= self.position_no_change_timeout:
                     self._close_position(self.position, current_price, current_time, "timeout", candle_index, live_mode)
             
+    def check_take_profit(self, current_price: float, current_time: pd.Timestamp, candle_index: int, prediction: PredictionResult, live_mode: bool = False):
+        """Check TP at any intrabar price point, mimicking the real bot's standing TP limit order.
+        
+        The real bot places a reduceOnly limit order on the exchange that fills whenever
+        price touches the TP level. This method replicates that by checking TP at every
+        OHLC point rather than only at candle close.
+        """
+        if self.position.is_flat():
+            return
+        max_pos = self.get_max_pos()
+        if abs(self.position.total_size * current_price) <= max_pos * self.take_profit_min_pos:
+            return
+        _, takeprofit = self.get_stoploss_and_takeprofit(prediction)
+        avg_entry_price = self.position.avg_entry_price
+        if self.position.is_long():
+            take_profit_price = (1 + takeprofit) * avg_entry_price
+            if current_price >= take_profit_price:
+                self._close_position(self.position, take_profit_price, current_time, "take_profit", candle_index, live_mode)
+        elif self.position.is_short():
+            take_profit_price = (1 - takeprofit) * avg_entry_price
+            if current_price <= take_profit_price:
+                self._close_position(self.position, take_profit_price, current_time, "take_profit", candle_index, live_mode)
+
     def execute_order(self, order: Order, 
                             execution_price: float, 
                             execution_time: pd.Timestamp, 
@@ -1865,35 +1878,43 @@ class MarketMakingSimulator:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
             self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
+            self.check_take_profit(candle.open, candle.timestamp, candle_index, prediction, live_mode)
 
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
+            self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
 
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
+            self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
 
-            # LAST MOVE FROM LOW TO CLOSE (ASKS)
+            # LAST MOVE FROM LOW TO CLOSE
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
-            # SL/TP only at close to match real bot behavior
+            self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            # SL only at close (real bot checks SL on 1s candle close via manage_stop_loss)
             self.check_triggers(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         elif candle.open <= candle.close:
             self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
+            self.check_take_profit(candle.open, candle.timestamp, candle_index, prediction, live_mode)
 
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
+            self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
 
         # SECOND MOVE FROM LOW TO HIGH (ASKS)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
+            self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
             
-            # LAST MOVE FROM HIGH TO CLOSE (BIDS)
+            # LAST MOVE FROM HIGH TO CLOSE
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
-            # SL/TP only at close to match real bot behavior
+            self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            # SL only at close (real bot checks SL on 1s candle close via manage_stop_loss)
             self.check_triggers(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
@@ -2547,8 +2568,6 @@ def run_simulation(simulator: MarketMakingSimulator,
                 print(f"Trend Trigger Open: {simulator.trend_trigger_open['i']} Volume: ${simulator.trend_trigger_open['volume']:,.2f} PnL: ${simulator.trend_trigger_open['pnl']:,.2f}")
                 print(f"Limit Orders: {simulator.limit_orders['i']} Volume: ${simulator.limit_orders['volume']:,.2f} PnL: ${simulator.limit_orders['pnl']:,.2f}")
                 print(f"Fees: ${simulator.fees:,.2f}")
-            if i < lookback_size:
-                continue  # Skip initial candles for indicator calculation
             ts = historical_data.index[i]
             ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
             prediction = cache_db.get_prediction_by_ts(ts_ms, conn)

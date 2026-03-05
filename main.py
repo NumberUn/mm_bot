@@ -1110,7 +1110,7 @@ class MMBot:
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
         # TEMPORARY: removed simulator last executed order passing to order web counter
-        # last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
+        last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
         # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
         # if last_deal:
         #     self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
@@ -1128,7 +1128,7 @@ class MMBot:
             candle_index=candle_index,
             current_price=current_price,
             current_time=pd.Timestamp.now(),
-            last_executed_order=self.last_executed_order,
+            last_executed_order=last_deal,
             position=position,
             balance=clean_balance,
             prediction=self.prediction,
@@ -1165,15 +1165,15 @@ class MMBot:
         #     return
         if bid_orders or ask_orders:
             # CHECK IF WE STILL NEED TO ADJUST THE ORDER SIZES
-            # pos_simulator = self.simulator.position.total_size
-            # pos_difference = position - pos_simulator
-            # if pos_difference > 0 and len(ask_orders) > 0: # TODO: check if this is needed
-            #     pos_difference = min(pos_difference, ask_orders[0].size)
-            #     ask_orders[0].size = self.client.fit_size(ask_orders[0].size + pos_difference)
-            #     # bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
-            # elif pos_difference < 0 and len(bid_orders) > 0:
-            #     pos_difference = min(abs(pos_difference), bid_orders[0].size)
-            #     bid_orders[0].size = self.client.fit_size(bid_orders[0].size + pos_difference)
+            pos_simulator = self.simulator.position.total_size
+            pos_difference = position - pos_simulator
+            if pos_difference > 0 and len(ask_orders) > 0: # TODO: check if this is needed
+                pos_difference = min(pos_difference, ask_orders[0].size)
+                ask_orders[0].size = self.client.fit_size(ask_orders[0].size + pos_difference)
+                # bid_orders[0].size = min(self.client.fit_size(bid_orders[0].size - pos_difference), self.min_size)
+            elif pos_difference < 0 and len(bid_orders) > 0:
+                pos_difference = min(abs(pos_difference), bid_orders[0].size)
+                bid_orders[0].size = self.client.fit_size(bid_orders[0].size + pos_difference)
             self.bid_orders = bid_orders
             self.ask_orders = ask_orders
             await self.manage_orders()
@@ -1379,16 +1379,16 @@ class MMBot:
                 if o.trigger_price >= price and not o.placed:
                     o.placed = True
                     self.queue.put_nowait(('create_order', 
-                                            {'price': 0, 
-                                            'size': o.size, 
-                                            'side': OrderType.ASK, 
-                                            'client_id': o.client_id,
-                                            'reduceOnly': False}))
+                                                {'price': 0, 
+                                                'size': o.size, 
+                                                'side': OrderType.ASK, 
+                                                'client_id': o.client_id,
+                                                'reduceOnly': False}))
                     # ord_id = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
                     self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
                     self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
-                                        'reason': 'Trigger price reached',
-                                        'timestamp': time.time()}
+                                                            'reason': 'Trigger price reached',
+                                                            'timestamp': time.time()}
                     self.ask_orders.remove(o)
                     if o.order_subtype.startswith('trigger'):
                         self.client.position['top_pnl'] = 0
