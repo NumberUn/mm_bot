@@ -1,75 +1,7 @@
-==CONFIG==
-    env: TEST_MM_BOT_LOCAL_BTC
-    leverage: 0.1
-    short_timeframe: 3
-    medium_timeframe: 15
-    long_timeframe: 60
-    global_timeframe: 1440
-    coin: BTC
-    mm_web_depth: 5
-    profit_multiplier: 2.75
-    base_multiplier: 2.5
-    trend_spread_influence: 1.05
-    bb_spread_influence: 1.1
-    bias_close_multiplier: 0.92
-    bias_open_multiplier: 0.92
-    bb_bias_tight_treshold: 0.6
-    bb_bias_wide_treshold: 0.6
-    trend_influence_tight_treshold: 0.75
-    trend_influence_wide_treshold: 0.75
-    min_profit_spread: 4
-    min_base_spread: 3
-    volume_confirmation_alpha: 0.35
-    base_fee: 0.0002
-    min_size_treshold: 2
-    similar_counts_treshold: 0
-    params_treshold: 0
-    slippage: 0.0001
-    base_balance: 0
-    short_timeframe_weight: 0.2
-    medium_timeframe_weight: 0.25
-    long_timeframe_weight: 0.35
-    global_timeframe_weight: 0.2
-    profit_order_web_multiplier: 1.25
-    bb_distance: MEDIUM
-    treshold_distance: SHORT
-    trend_order_web_depth: 25
-    open_order_web: 5
-    sup_res_start: 1.01
-    sup_res_end: 1.15
-    close_start_treshold: 0.92
-    trend_treshold: 0.68
-    vol_threshold: 0.64
-    atr_treshold: 0
-    max_pos_treshold: 0.7
-    trend_regime_gain: 0.67
-    stop_loss_multiplier: 0.11
-    stop_loss_min_pos: 0.7
-    take_profit_multiplier: 0.11
-    take_profit_min_pos: 0.7
-    position_no_change_timeout: 3000
-    volatile_gradient_factor: 2
-    mm_gradient_factor: 0
-    fee_maker: 0.0002
-    fee_taker: 0.0005
-    fee_discount: 0
-    sec_candles: pars_backtest.csv
-    compute_candles: 3m_BTC_4y.csv
-len_df=129044
-Candles added
-03-05 09:48:05.1766 okx 40 OKXClient initialization started
-03-05 09:48:06.4015 okx 285 Instrument: BTC-USDT-SWAP
-03-05 09:48:06.7382 okx 337 get_http_position error: {'msg': "Your IP 46.135.16.177 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.", 'code': '50110'}
-03-05 09:48:06.7386 okx 56 Position: {}
-03-05 09:48:07.1418 okx 1220 error get all orders: Your IP 46.135.16.177 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.
-03-05 09:48:07.1422 okx 1410 Cancelling 0 orders
-03-05 09:48:07.5013 okx 1220 error get all orders: Your IP 46.135.16.177 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.
-03-05 09:48:07.5071 okx 111 OKXClient initialization completed
-03-05 09:48:07.5098 trade_simulator 349 Order web counter initialized (lite mode)
 Simulator initialized
 cache_db_path='pred_cache_BTC_3-15-60-1440.db'
-Existing cache contains 758734 predictions in pred_cache_BTC_3-15-60-1440.db
-All 758734 predictions already cached in pred_cache_BTC_3-15-60-1440.db
+Existing cache contains 758941 predictions in pred_cache_BTC_3-15-60-1440.db
+All 758941 predictions already cached in pred_cache_BTC_3-15-60-1440.db
 Progress: 0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -79,13 +11,6 @@ Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
 Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Fees: $0.00
-03-05 09:48:12.6424 trade_simulator 831 Dt 2026-03-03 21:34 CurPx 68337.0 sz 0.0034 Pos 0.0034 AvPx 68337.0 Bal 5840.95 limit pnl: 0  i 475 vol 232
-03-05 09:48:12.6508 trade_simulator 916 Dt 2026-03-03 21:36 CurPx 68499.6 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5841.46 limit pnl: 0  i 563 vol 465
-03-05 09:48:12.6560 trade_simulator 831 Dt 2026-03-03 21:37 CurPx 68406.7 sz 0.0034 Pos 0.0034 AvPx 68406.7 Bal 5841.41 limit pnl: 0  i 626 vol 697
-03-05 09:48:12.6658 trade_simulator 831 Dt 2026-03-03 21:39 CurPx 68303.3 sz 0.0027 Pos 0.0061 AvPx 68360.933 Bal 5841.38 limit pnl: 0  i 741 vol 882
-03-05 09:48:12.6723 trade_simulator 916 Dt 2026-03-03 21:40 CurPx 68406.1 sz -0.0026 Pos 0.0035 AvPx 68360.933 Bal 5841.46 limit pnl: 0  i 800 vol 1060
-03-05 09:48:12.7220 trade_simulator 916 Dt 2026-03-03 21:45 CurPx 68444.9 sz -0.0034 Pos 0.0001 AvPx 68360.933 Bal 5841.70 limit pnl: 0  i 1081 vol 1292
-03-05 09:48:12.7258 trade_simulator 831 Dt 2026-03-03 21:45 CurPx 68352.9 sz 0.0034 Pos 0.0034 AvPx 68352.9 Bal 5841.65 limit pnl: 0  i 1124 vol 1525
 Progress: 1.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -93,13 +18,8 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 7 Volume: $643.47 PnL: $0.96
-Fees: $0.31
-03-05 09:48:12.7521 trade_simulator 916 Dt 2026-03-03 21:51 CurPx 68227.0 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5841.18 limit pnl: 0  i 1441 vol 1757
-03-05 09:48:12.7555 trade_simulator 831 Dt 2026-03-03 21:51 CurPx 68135.7 sz 0.0034 Pos 0.0034 AvPx 68135.7 Bal 5841.13 limit pnl: 0  i 1481 vol 1988
-03-05 09:48:12.7972 trade_simulator 916 Dt 2026-03-03 22:00 CurPx 68110.1 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5841.00 limit pnl: 0  i 1981 vol 2220
-03-05 09:48:12.8117 trade_simulator 916 Dt 2026-03-03 22:03 CurPx 68034.5 sz -0.0034 Pos -0.0034 AvPx 68034.5 Bal 5840.95 limit pnl: 0  i 2164 vol 2451
-03-05 09:48:12.8149 trade_simulator 831 Dt 2026-03-03 22:03 CurPx 67919.9 sz 0.0034 Pos 0.0 AvPx 0.0 Bal 5841.29 limit pnl: 0  i 2197 vol 2682
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
 Progress: 2.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -107,12 +27,8 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 12 Volume: $1,337.94 PnL: $0.83
-Fees: $0.54
-03-05 09:48:12.8952 trade_simulator 831 Dt 2026-03-03 22:21 CurPx 67970.8 sz 0.0034 Pos 0.0034 AvPx 67970.8 Bal 5841.25 limit pnl: 0  i 3248 vol 2913
-03-05 09:48:12.9099 trade_simulator 916 Dt 2026-03-03 22:24 CurPx 68042.6 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5841.45 limit pnl: 0  i 3421 vol 3145
-03-05 09:48:12.9267 trade_simulator 831 Dt 2026-03-03 22:27 CurPx 67781.4 sz 0.0034 Pos 0.0034 AvPx 67781.4 Bal 5841.40 limit pnl: 0  i 3641 vol 3375
-03-05 09:48:12.9337 trade_simulator 916 Dt 2026-03-03 22:28 CurPx 67894.4 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5841.74 limit pnl: 0  i 3717 vol 3606
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
 Progress: 3.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -120,9 +36,11 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 16 Volume: $1,800.13 PnL: $1.46
-Fees: $0.72
-03-05 09:48:12.9833 trade_simulator 831 Dt 2026-03-03 22:39 CurPx 67875.7 sz 0.0034 Pos 0.0034 AvPx 67875.7 Bal 5841.69 limit pnl: 0  i 4372 vol 3837
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+03-05 20:01:40.7617 trade_simulator 929 Dt 2026-03-05 13:00 CurPx 72757.0 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5856.62 limit pnl: 0  i 780 vol 232
+03-05 20:01:40.7626 trade_simulator 929 Dt 2026-03-05 13:00 CurPx 72867.7 sz -0.0032 Pos -0.0032 AvPx 72867.7 Bal 5856.58 limit pnl: 0  i 780 vol 465
+03-05 20:01:40.7779 trade_simulator 844 Dt 2026-03-05 13:02 CurPx 72746.7 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5856.92 limit pnl: 0  i 935 vol 698
 Progress: 4.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -130,20 +48,10 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 17 Volume: $1,800.13 PnL: $1.46
-Fees: $0.77
-03-05 09:48:13.0961 trade_simulator 831 Dt 2026-03-03 23:00 CurPx 68184.4 sz 0.0027 Pos 0.0061 AvPx 68012.338 Bal 5842.65 limit pnl: 1  i 5581 vol 4021
-03-05 09:48:13.0966 trade_simulator 831 Dt 2026-03-03 23:00 CurPx 68060.5 sz 0.002 Pos 0.0081 AvPx 68024.23 Bal 5841.63 limit pnl: 0  i 5581 vol 4157
-03-05 09:48:13.1165 trade_simulator 916 Dt 2026-03-03 23:02 CurPx 68137.5 sz -0.0019 Pos 0.0062 AvPx 68024.23 Bal 5841.82 limit pnl: 0  i 5731 vol 4286
-03-05 09:48:13.1184 trade_simulator 916 Dt 2026-03-03 23:02 CurPx 68224.4 sz -0.0027 Pos 0.0035 AvPx 68024.23 Bal 5842.32 limit pnl: 0  i 5738 vol 4471
-03-05 09:48:13.1233 trade_simulator 916 Dt 2026-03-03 23:03 CurPx 68344.5 sz -0.0034 Pos 0.0001 AvPx 68024.23 Bal 5843.36 limit pnl: 0  i 5763 vol 4703
-03-05 09:48:13.1264 trade_simulator 916 Dt 2026-03-03 23:03 CurPx 68483.9 sz -0.0034 Pos -0.0034 AvPx 68483.9 Bal 5843.32 limit pnl: 0  i 5789 vol 4936
-03-05 09:48:13.1297 trade_simulator 831 Dt 2026-03-03 23:04 CurPx 68422.0 sz 0.0034 Pos 0.0 AvPx 0.0 Bal 5843.48 limit pnl: 0  i 5822 vol 5168
-03-05 09:48:13.1335 trade_simulator 831 Dt 2026-03-03 23:04 CurPx 68342.3 sz 0.0034 Pos 0.0034 AvPx 68342.3 Bal 5843.43 limit pnl: 0  i 5864 vol 5401
-03-05 09:48:13.1354 trade_simulator 831 Dt 2026-03-03 23:05 CurPx 68239.9 sz 0.0027 Pos 0.0061 AvPx 68296.975 Bal 5843.40 limit pnl: 0  i 5881 vol 5585
-03-05 09:48:13.1419 trade_simulator 831 Dt 2026-03-03 23:06 CurPx 68248.9 sz 0.002 Pos 0.0081 AvPx 68285.105 Bal 5843.37 limit pnl: 0  i 5941 vol 5722
-03-05 09:48:13.1444 trade_simulator 916 Dt 2026-03-03 23:06 CurPx 68326.0 sz -0.0019 Pos 0.0062 AvPx 68285.105 Bal 5843.42 limit pnl: 0  i 5958 vol 5851
-03-05 09:48:13.1529 trade_simulator 916 Dt 2026-03-03 23:07 CurPx 68413.0 sz -0.0027 Pos 0.0035 AvPx 68285.105 Bal 5843.73 limit pnl: 0  i 6040 vol 6036
+Limit Orders: 3 Volume: $465.61 PnL: $0.30
+Fees: $0.14
+03-05 20:01:40.7952 trade_simulator 844 Dt 2026-03-05 13:06 CurPx 72739.4 sz 0.0032 Pos 0.0032 AvPx 72739.4 Bal 5856.87 limit pnl: 0  i 1140 vol 931
+03-05 20:01:40.8014 trade_simulator 929 Dt 2026-03-05 13:07 CurPx 72824.8 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5857.10 limit pnl: 0  i 1202 vol 1164
 Progress: 5.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -151,18 +59,8 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 29 Volume: $2,893.33 PnL: $3.94
-Fees: $1.21
-03-05 09:48:13.2044 trade_simulator 916 Dt 2026-03-03 23:18 CurPx 68252.8 sz -0.0034 Pos 0.0001 AvPx 68285.105 Bal 5843.57 limit pnl: 0  i 6661 vol 6268
-03-05 09:48:13.2153 trade_simulator 831 Dt 2026-03-03 23:20 CurPx 68178.3 sz 0.0034 Pos 0.0034 AvPx 68178.3 Bal 5843.53 limit pnl: 0  i 6801 vol 6500
-03-05 09:48:13.2191 trade_simulator 831 Dt 2026-03-03 23:21 CurPx 68241.5 sz 0.0027 Pos 0.0061 AvPx 68206.274 Bal 5843.49 limit pnl: 0  i 6841 vol 6684
-03-05 09:48:13.2197 trade_simulator 831 Dt 2026-03-03 23:21 CurPx 68123.3 sz 0.002 Pos 0.0081 AvPx 68185.786 Bal 5843.46 limit pnl: 0  i 6842 vol 6820
-03-05 09:48:13.2287 trade_simulator 916 Dt 2026-03-03 23:22 CurPx 68196.7 sz -0.0019 Pos 0.0062 AvPx 68185.786 Bal 5843.46 limit pnl: 0  i 6926 vol 6950
-03-05 09:48:13.2313 trade_simulator 916 Dt 2026-03-03 23:22 CurPx 68279.5 sz -0.0027 Pos 0.0035 AvPx 68185.786 Bal 5843.67 limit pnl: 0  i 6944 vol 7134
-03-05 09:48:13.2393 trade_simulator 916 Dt 2026-03-03 23:24 CurPx 68340.1 sz -0.0034 Pos 0.0001 AvPx 68185.786 Bal 5844.15 limit pnl: 0  i 7033 vol 7367
-03-05 09:48:13.2427 trade_simulator 831 Dt 2026-03-03 23:24 CurPx 68265.1 sz 0.0034 Pos 0.0034 AvPx 68265.1 Bal 5844.11 limit pnl: 0  i 7071 vol 7599
-03-05 09:48:13.2734 trade_simulator 831 Dt 2026-03-03 23:31 CurPx 68178.3 sz 0.0027 Pos 0.0061 AvPx 68226.68 Bal 5844.07 limit pnl: 0  i 7442 vol 7783
-03-05 09:48:13.2838 trade_simulator 916 Dt 2026-03-03 23:32 CurPx 68260.3 sz -0.0026 Pos 0.0035 AvPx 68226.68 Bal 5844.12 limit pnl: 0  i 7544 vol 7960
+Limit Orders: 5 Volume: $698.65 PnL: $0.57
+Fees: $0.23
 Progress: 6.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -170,10 +68,9 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 39 Volume: $3,849.16 PnL: $4.71
-Fees: $1.59
-03-05 09:48:13.3458 trade_simulator 916 Dt 2026-03-03 23:45 CurPx 68378.1 sz -0.0034 Pos 0.0001 AvPx 68226.68 Bal 5844.59 limit pnl: 0  i 8284 vol 8193
-03-05 09:48:13.3491 trade_simulator 831 Dt 2026-03-03 23:45 CurPx 68310.4 sz 0.0034 Pos 0.0034 AvPx 68310.4 Bal 5844.54 limit pnl: 0  i 8321 vol 8425
+Limit Orders: 5 Volume: $698.65 PnL: $0.57
+Fees: $0.23
+03-05 20:01:40.8395 trade_simulator 929 Dt 2026-03-05 13:15 CurPx 72821.2 sz -0.0032 Pos -0.0032 AvPx 72821.2 Bal 5857.05 limit pnl: 0  i 1680 vol 1397
 Progress: 7.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -181,24 +78,10 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 41 Volume: $4,081.64 PnL: $5.23
-Fees: $1.69
-03-05 09:48:13.4144 trade_simulator 831 Dt 2026-03-03 23:58 CurPx 68186.9 sz 0.0027 Pos 0.0061 AvPx 68255.736 Bal 5844.51 limit pnl: 0  i 9118 vol 8609
-03-05 09:48:13.4204 trade_simulator 916 Dt 2026-03-03 23:59 CurPx 68259.3 sz -0.0026 Pos 0.0035 AvPx 68255.736 Bal 5844.48 limit pnl: 0  i 9174 vol 8787
-03-05 09:48:13.4362 trade_simulator 831 Dt 2026-03-04 00:03 CurPx 68225.6 sz 0.0027 Pos 0.0062 AvPx 68242.612 Bal 5844.44 limit pnl: 0  i 9361 vol 8971
-03-05 09:48:13.4418 trade_simulator 916 Dt 2026-03-04 00:03 CurPx 68297.5 sz -0.0027 Pos 0.0035 AvPx 68242.612 Bal 5844.55 limit pnl: 0  i 9411 vol 9155
-03-05 09:48:13.4531 trade_simulator 831 Dt 2026-03-04 00:06 CurPx 68317.6 sz 0.0027 Pos 0.0062 AvPx 68275.268 Bal 5844.52 limit pnl: 0  i 9541 vol 9340
-03-05 09:48:13.4627 trade_simulator 916 Dt 2026-03-04 00:07 CurPx 68388.9 sz -0.0027 Pos 0.0035 AvPx 68275.268 Bal 5844.79 limit pnl: 0  i 9634 vol 9524
-03-05 09:48:13.4703 trade_simulator 831 Dt 2026-03-04 00:09 CurPx 68503.9 sz 0.0027 Pos 0.0062 AvPx 68374.834 Bal 5844.75 limit pnl: 0  i 9721 vol 9709
-03-05 09:48:13.4711 trade_simulator 831 Dt 2026-03-04 00:09 CurPx 68399.6 sz 0.002 Pos 0.0082 AvPx 68380.874 Bal 5844.72 limit pnl: 0  i 9724 vol 9846
-03-05 09:48:13.4799 trade_simulator 916 Dt 2026-03-04 00:10 CurPx 68463.3 sz -0.002 Pos 0.0062 AvPx 68380.874 Bal 5844.86 limit pnl: 0  i 9810 vol 9983
-03-05 09:48:13.4842 trade_simulator 916 Dt 2026-03-04 00:11 CurPx 68535.7 sz -0.0027 Pos 0.0035 AvPx 68380.874 Bal 5845.24 limit pnl: 0  i 9846 vol 10168
-03-05 09:48:13.4868 trade_simulator 916 Dt 2026-03-04 00:11 CurPx 68624.3 sz -0.0034 Pos 0.0001 AvPx 68380.874 Bal 5846.02 limit pnl: 0  i 9869 vol 10401
-03-05 09:48:13.4911 trade_simulator 916 Dt 2026-03-04 00:12 CurPx 68762.1 sz -0.0034 Pos -0.0034 AvPx 68762.1 Bal 5845.98 limit pnl: 0  i 9912 vol 10635
-03-05 09:48:13.4980 trade_simulator 831 Dt 2026-03-04 00:13 CurPx 68711.0 sz 0.0034 Pos 0.0 AvPx 0.0 Bal 5846.10 limit pnl: 0  i 9992 vol 10869
-03-05 09:48:13.5011 trade_simulator 831 Dt 2026-03-04 00:14 CurPx 68645.1 sz 0.0034 Pos 0.0034 AvPx 68645.1 Bal 5846.06 limit pnl: 0  i 10025 vol 11102
-03-05 09:48:13.5064 trade_simulator 916 Dt 2026-03-04 00:15 CurPx 68650.5 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5846.03 limit pnl: 0  i 10081 vol 11336
-03-05 09:48:13.5092 trade_simulator 831 Dt 2026-03-04 00:15 CurPx 68585.4 sz 0.0034 Pos 0.0034 AvPx 68585.4 Bal 5845.98 limit pnl: 0  i 10111 vol 11569
+Limit Orders: 6 Volume: $698.65 PnL: $0.57
+Fees: $0.28
+03-05 20:01:40.8554 trade_simulator 844 Dt 2026-03-05 13:18 CurPx 72745.0 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5857.25 limit pnl: 0  i 1860 vol 1630
+03-05 20:01:40.8641 trade_simulator 929 Dt 2026-03-05 13:19 CurPx 72851.7 sz -0.0032 Pos -0.0032 AvPx 72851.7 Bal 5857.20 limit pnl: 0  i 1961 vol 1863
 Progress: 8.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -206,13 +89,8 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 57 Volume: $5,650.49 PnL: $7.29
-Fees: $2.31
-03-05 09:48:13.5804 trade_simulator 831 Dt 2026-03-04 00:30 CurPx 68453.9 sz 0.0027 Pos 0.0061 AvPx 68527.195 Bal 5845.94 limit pnl: 0  i 10981 vol 11754
-03-05 09:48:13.5975 trade_simulator 916 Dt 2026-03-04 00:32 CurPx 68524.3 sz -0.0026 Pos 0.0035 AvPx 68527.195 Bal 5845.90 limit pnl: 0  i 11155 vol 11932
-03-05 09:48:13.5989 trade_simulator 916 Dt 2026-03-04 00:33 CurPx 68490.2 sz -0.0034 Pos 0.0001 AvPx 68527.195 Bal 5845.73 limit pnl: 0  i 11161 vol 12165
-03-05 09:48:13.6074 trade_simulator 831 Dt 2026-03-04 00:34 CurPx 68426.1 sz 0.0034 Pos 0.0034 AvPx 68426.1 Bal 5845.68 limit pnl: 0  i 11268 vol 12397
-03-05 09:48:13.6329 trade_simulator 831 Dt 2026-03-04 00:39 CurPx 68389.3 sz 0.0027 Pos 0.0061 AvPx 68409.811 Bal 5845.64 limit pnl: 0  i 11571 vol 12582
+Limit Orders: 8 Volume: $931.44 PnL: $0.81
+Fees: $0.37
 Progress: 9.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -220,14 +98,8 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 62 Volume: $6,061.52 PnL: $7.16
-Fees: $2.52
-03-05 09:48:13.6408 trade_simulator 916 Dt 2026-03-04 00:41 CurPx 68459.1 sz -0.0026 Pos 0.0035 AvPx 68409.811 Bal 5845.74 limit pnl: 0  i 11645 vol 12760
-03-05 09:48:13.6764 trade_simulator 916 Dt 2026-03-04 00:48 CurPx 68421.2 sz -0.0034 Pos 0.0001 AvPx 68409.811 Bal 5845.73 limit pnl: 0  i 12076 vol 12993
-03-05 09:48:13.6870 trade_simulator 831 Dt 2026-03-04 00:50 CurPx 68358.6 sz 0.0034 Pos 0.0034 AvPx 68358.6 Bal 5845.68 limit pnl: 0  i 12211 vol 13225
-03-05 09:48:13.7318 trade_simulator 831 Dt 2026-03-04 00:59 CurPx 68217.2 sz 0.0027 Pos 0.0061 AvPx 68296.013 Bal 5845.65 limit pnl: 0  i 12761 vol 13409
-03-05 09:48:13.7330 trade_simulator 916 Dt 2026-03-04 00:59 CurPx 68283.8 sz -0.0026 Pos 0.0035 AvPx 68296.013 Bal 5845.58 limit pnl: 0  i 12766 vol 13587
-03-05 09:48:13.7352 trade_simulator 916 Dt 2026-03-04 01:00 CurPx 68256.7 sz -0.0034 Pos 0.0001 AvPx 68296.013 Bal 5845.40 limit pnl: 0  i 12781 vol 13819
+Limit Orders: 8 Volume: $931.44 PnL: $0.81
+Fees: $0.37
 Progress: 10.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -235,16 +107,8 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 68 Volume: $6,881.76 PnL: $7.16
-Fees: $2.76
-03-05 09:48:13.7511 trade_simulator 831 Dt 2026-03-04 01:03 CurPx 68169.7 sz 0.0034 Pos 0.0034 AvPx 68169.7 Bal 5845.35 limit pnl: 0  i 12987 vol 14051
-03-05 09:48:13.7542 trade_simulator 916 Dt 2026-03-04 01:03 CurPx 68244.4 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5845.56 limit pnl: 0  i 13016 vol 14283
-03-05 09:48:13.7643 trade_simulator 916 Dt 2026-03-04 01:06 CurPx 68234.2 sz -0.0034 Pos -0.0034 AvPx 68234.2 Bal 5845.51 limit pnl: 0  i 13141 vol 14515
-03-05 09:48:13.7789 trade_simulator 831 Dt 2026-03-04 01:08 CurPx 68159.9 sz 0.0034 Pos 0.0 AvPx 0.0 Bal 5845.72 limit pnl: 0  i 13314 vol 14746
-03-05 09:48:13.8069 trade_simulator 831 Dt 2026-03-04 01:15 CurPx 68206.9 sz 0.0034 Pos 0.0034 AvPx 68206.9 Bal 5845.67 limit pnl: 0  i 13681 vol 14978
-03-05 09:48:13.8073 trade_simulator 831 Dt 2026-03-04 01:15 CurPx 68110.1 sz 0.0027 Pos 0.0061 AvPx 68164.054 Bal 5845.64 limit pnl: 0  i 13681 vol 15162
-03-05 09:48:13.8176 trade_simulator 916 Dt 2026-03-04 01:16 CurPx 68173.1 sz -0.0026 Pos 0.0035 AvPx 68164.054 Bal 5845.62 limit pnl: 0  i 13781 vol 15339
-03-05 09:48:13.8209 trade_simulator 916 Dt 2026-03-04 01:17 CurPx 68249.6 sz -0.0034 Pos 0.0001 AvPx 68164.054 Bal 5845.87 limit pnl: 0  i 13812 vol 15572
+Limit Orders: 8 Volume: $931.44 PnL: $0.81
+Fees: $0.37
 Progress: 11.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -252,20 +116,8 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 76 Volume: $7,754.83 PnL: $7.98
-Fees: $3.11
-03-05 09:48:13.8795 trade_simulator 916 Dt 2026-03-04 01:30 CurPx 68279.2 sz -0.0034 Pos -0.0034 AvPx 68279.2 Bal 5845.82 limit pnl: 0  i 14584 vol 15804
-03-05 09:48:13.8825 trade_simulator 831 Dt 2026-03-04 01:30 CurPx 68233.9 sz 0.0034 Pos 0.0 AvPx 0.0 Bal 5845.93 limit pnl: 0  i 14614 vol 16036
-03-05 09:48:13.8908 trade_simulator 831 Dt 2026-03-04 01:32 CurPx 68175.7 sz 0.0034 Pos 0.0034 AvPx 68175.7 Bal 5845.88 limit pnl: 0  i 14719 vol 16267
-03-05 09:48:13.8951 trade_simulator 916 Dt 2026-03-04 01:33 CurPx 68011.7 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5845.28 limit pnl: 0  i 14761 vol 16499
-03-05 09:48:13.8959 trade_simulator 916 Dt 2026-03-04 01:33 CurPx 68110.6 sz -0.0034 Pos -0.0034 AvPx 68110.6 Bal 5845.23 limit pnl: 0  i 14761 vol 16730
-03-05 09:48:13.9020 trade_simulator 831 Dt 2026-03-04 01:34 CurPx 68046.3 sz 0.0034 Pos 0.0 AvPx 0.0 Bal 5845.41 limit pnl: 0  i 14832 vol 16962
-03-05 09:48:13.9052 trade_simulator 831 Dt 2026-03-04 01:34 CurPx 67963.7 sz 0.0034 Pos 0.0034 AvPx 67963.7 Bal 5845.36 limit pnl: 0  i 14868 vol 17193
-03-05 09:48:13.9099 trade_simulator 916 Dt 2026-03-04 01:35 CurPx 68040.8 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5845.58 limit pnl: 0  i 14916 vol 17424
-03-05 09:48:13.9120 trade_simulator 831 Dt 2026-03-04 01:35 CurPx 67958.2 sz 0.0034 Pos 0.0034 AvPx 67958.2 Bal 5845.53 limit pnl: 0  i 14937 vol 17655
-03-05 09:48:13.9172 trade_simulator 916 Dt 2026-03-04 01:36 CurPx 67976.1 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5845.54 limit pnl: 0  i 14989 vol 17886
-03-05 09:48:13.9282 trade_simulator 831 Dt 2026-03-04 01:39 CurPx 67857.2 sz 0.0034 Pos 0.0034 AvPx 67857.2 Bal 5845.50 limit pnl: 0  i 15129 vol 18117
-03-05 09:48:13.9331 trade_simulator 916 Dt 2026-03-04 01:40 CurPx 67933.4 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5845.71 limit pnl: 0  i 15181 vol 18348
+Limit Orders: 8 Volume: $931.44 PnL: $0.81
+Fees: $0.37
 Progress: 12.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -273,15 +125,8 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 88 Volume: $9,142.86 PnL: $8.38
-Fees: $3.67
-03-05 09:48:13.9697 trade_simulator 831 Dt 2026-03-04 01:48 CurPx 68111.5 sz 0.0034 Pos 0.0034 AvPx 68111.5 Bal 5845.66 limit pnl: 0  i 15661 vol 18579
-03-05 09:48:13.9702 trade_simulator 831 Dt 2026-03-04 01:48 CurPx 68012.0 sz 0.0027 Pos 0.0061 AvPx 68067.459 Bal 5845.63 limit pnl: 0  i 15661 vol 18763
-03-05 09:48:13.9744 trade_simulator 916 Dt 2026-03-04 01:48 CurPx 68080.4 sz -0.0026 Pos 0.0035 AvPx 68067.459 Bal 5845.63 limit pnl: 0  i 15697 vol 18940
-03-05 09:48:13.9801 trade_simulator 916 Dt 2026-03-04 01:49 CurPx 68163.5 sz -0.0034 Pos 0.0001 AvPx 68067.459 Bal 5845.91 limit pnl: 0  i 15759 vol 19172
-03-05 09:48:14.0298 trade_simulator 831 Dt 2026-03-04 02:00 CurPx 68086.9 sz 0.0034 Pos 0.0034 AvPx 68086.9 Bal 5845.86 limit pnl: 0  i 16381 vol 19403
-03-05 09:48:14.0445 trade_simulator 916 Dt 2026-03-04 02:02 CurPx 68169.0 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5846.09 limit pnl: 0  i 16539 vol 19635
-03-05 09:48:14.0618 trade_simulator 916 Dt 2026-03-04 02:06 CurPx 68146.5 sz -0.0034 Pos -0.0034 AvPx 68146.5 Bal 5846.05 limit pnl: 0  i 16741 vol 19867
+Limit Orders: 8 Volume: $931.44 PnL: $0.81
+Fees: $0.37
 Progress: 13.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -289,20 +134,9 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 95 Volume: $9,783.40 PnL: $9.02
-Fees: $3.97
-03-05 09:48:14.0738 trade_simulator 831 Dt 2026-03-04 02:08 CurPx 68064.8 sz 0.0034 Pos 0.0 AvPx 0.0 Bal 5846.28 limit pnl: 0  i 16874 vol 20098
-03-05 09:48:14.0782 trade_simulator 831 Dt 2026-03-04 02:09 CurPx 68108.3 sz 0.0034 Pos 0.0034 AvPx 68108.3 Bal 5846.23 limit pnl: 0  i 16921 vol 20330
-03-05 09:48:14.0830 trade_simulator 916 Dt 2026-03-04 02:09 CurPx 68189.0 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5846.46 limit pnl: 0  i 16970 vol 20562
-03-05 09:48:14.0844 trade_simulator 831 Dt 2026-03-04 02:10 CurPx 68104.2 sz 0.0034 Pos 0.0034 AvPx 68104.2 Bal 5846.41 limit pnl: 0  i 16982 vol 20793
-03-05 09:48:14.0926 trade_simulator 916 Dt 2026-03-04 02:11 CurPx 68184.9 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5846.64 limit pnl: 0  i 17072 vol 21025
-03-05 09:48:14.0958 trade_simulator 916 Dt 2026-03-04 02:12 CurPx 68202.1 sz -0.0034 Pos -0.0034 AvPx 68202.1 Bal 5846.60 limit pnl: 0  i 17102 vol 21257
-03-05 09:48:14.1090 trade_simulator 831 Dt 2026-03-04 02:14 CurPx 68136.6 sz 0.0034 Pos 0.0 AvPx 0.0 Bal 5846.77 limit pnl: 0  i 17257 vol 21489
-03-05 09:48:14.1186 trade_simulator 916 Dt 2026-03-04 02:16 CurPx 68153.2 sz -0.0034 Pos -0.0034 AvPx 68153.2 Bal 5846.73 limit pnl: 0  i 17372 vol 21720
-03-05 09:48:14.1260 trade_simulator 831 Dt 2026-03-04 02:17 CurPx 68073.2 sz 0.0034 Pos 0.0 AvPx 0.0 Bal 5846.95 limit pnl: 0  i 17458 vol 21952
-03-05 09:48:14.1676 trade_simulator 831 Dt 2026-03-04 02:27 CurPx 68133.5 sz 0.0034 Pos 0.0034 AvPx 68133.5 Bal 5846.90 limit pnl: 0  i 18001 vol 22183
-03-05 09:48:14.1681 trade_simulator 831 Dt 2026-03-04 02:27 CurPx 68031.0 sz 0.0027 Pos 0.0061 AvPx 68088.131 Bal 5846.87 limit pnl: 0  i 18001 vol 22367
-03-05 09:48:14.1732 trade_simulator 916 Dt 2026-03-04 02:27 CurPx 68099.0 sz -0.0026 Pos 0.0035 AvPx 68088.131 Bal 5846.86 limit pnl: 0  i 18047 vol 22544
+Limit Orders: 8 Volume: $931.44 PnL: $0.81
+Fees: $0.37
+03-05 20:01:40.9933 trade_simulator 844 Dt 2026-03-05 13:45 CurPx 72861.4 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5857.12 limit pnl: 0  i 3481 vol 2096
 Progress: 14.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -310,29 +144,11 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 107 Volume: $11,118.66 PnL: $10.37
-Fees: $4.51
-03-05 09:48:14.1792 trade_simulator 916 Dt 2026-03-04 02:28 CurPx 68181.6 sz -0.0034 Pos 0.0001 AvPx 68088.131 Bal 5847.13 limit pnl: 0  i 18111 vol 22776
-03-05 09:48:14.1817 trade_simulator 916 Dt 2026-03-04 02:29 CurPx 68288.6 sz -0.0034 Pos -0.0034 AvPx 68288.6 Bal 5847.09 limit pnl: 0  i 18134 vol 23008
-03-05 09:48:14.1856 trade_simulator 831 Dt 2026-03-04 02:29 CurPx 68226.5 sz 0.0034 Pos 0.0 AvPx 0.0 Bal 5847.25 limit pnl: 0  i 18177 vol 23240
-03-05 09:48:14.1865 trade_simulator 831 Dt 2026-03-04 02:30 CurPx 68397.1 sz 0.0034 Pos 0.0034 AvPx 68397.1 Bal 5847.20 limit pnl: 0  i 18181 vol 23473
-03-05 09:48:14.1870 trade_simulator 831 Dt 2026-03-04 02:30 CurPx 68312.9 sz 0.0027 Pos 0.0061 AvPx 68359.831 Bal 5847.17 limit pnl: 0  i 18181 vol 23657
-03-05 09:48:14.1876 trade_simulator 831 Dt 2026-03-04 02:30 CurPx 68209.8 sz 0.002 Pos 0.0081 AvPx 68322.786 Bal 5847.14 limit pnl: 0  i 18182 vol 23794
-03-05 09:48:14.1986 trade_simulator 916 Dt 2026-03-04 02:31 CurPx 68273.8 sz -0.0019 Pos 0.0062 AvPx 68322.786 Bal 5847.02 limit pnl: 0  i 18293 vol 23923
-03-05 09:48:14.2008 trade_simulator 916 Dt 2026-03-04 02:32 CurPx 68346.0 sz -0.0027 Pos 0.0035 AvPx 68322.786 Bal 5847.05 limit pnl: 0  i 18308 vol 24108
-03-05 09:48:14.2021 trade_simulator 916 Dt 2026-03-04 02:32 CurPx 68434.4 sz -0.0034 Pos 0.0001 AvPx 68322.786 Bal 5847.38 limit pnl: 0  i 18314 vol 24341
-03-05 09:48:14.2064 trade_simulator 831 Dt 2026-03-04 02:33 CurPx 68454.3 sz 0.0034 Pos 0.0034 AvPx 68454.3 Bal 5847.33 limit pnl: 0  i 18361 vol 24573
-03-05 09:48:14.2077 trade_simulator 916 Dt 2026-03-04 02:33 CurPx 68544.2 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5847.59 limit pnl: 0  i 18367 vol 24806
-03-05 09:48:14.2112 trade_simulator 831 Dt 2026-03-04 02:33 CurPx 68478.1 sz 0.0034 Pos 0.0034 AvPx 68478.1 Bal 5847.55 limit pnl: 0  i 18407 vol 25039
-03-05 09:48:14.2470 trade_simulator 831 Dt 2026-03-04 02:41 CurPx 68554.7 sz 0.0027 Pos 0.0061 AvPx 68512.005 Bal 5847.51 limit pnl: 0  i 18843 vol 25224
-03-05 09:48:14.2525 trade_simulator 916 Dt 2026-03-04 02:41 CurPx 68628.2 sz -0.0026 Pos 0.0035 AvPx 68512.005 Bal 5847.77 limit pnl: 0  i 18893 vol 25403
-03-05 09:48:14.2552 trade_simulator 916 Dt 2026-03-04 02:42 CurPx 68766.4 sz -0.0034 Pos 0.0001 AvPx 68512.005 Bal 5848.59 limit pnl: 0  i 18916 vol 25636
-03-05 09:48:14.2704 trade_simulator 831 Dt 2026-03-04 02:44 CurPx 68698.5 sz 0.0034 Pos 0.0034 AvPx 68698.5 Bal 5848.55 limit pnl: 0  i 19037 vol 25870
-03-05 09:48:14.2750 trade_simulator 916 Dt 2026-03-04 02:45 CurPx 68643.2 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5848.31 limit pnl: 0  i 19081 vol 26103
-03-05 09:48:14.2774 trade_simulator 831 Dt 2026-03-04 02:45 CurPx 68574.2 sz 0.0034 Pos 0.0034 AvPx 68574.2 Bal 5848.26 limit pnl: 0  i 19107 vol 26337
-03-05 09:48:14.2854 trade_simulator 831 Dt 2026-03-04 02:46 CurPx 68485.4 sz 0.0027 Pos 0.0061 AvPx 68534.895 Bal 5848.23 limit pnl: 0  i 19194 vol 26521
-03-05 09:48:14.2928 trade_simulator 916 Dt 2026-03-04 02:48 CurPx 68527.1 sz -0.0026 Pos 0.0035 AvPx 68534.895 Bal 5848.17 limit pnl: 0  i 19261 vol 26700
-03-05 09:48:14.2985 trade_simulator 831 Dt 2026-03-04 02:49 CurPx 68436.5 sz 0.0027 Pos 0.0062 AvPx 68492.046 Bal 5848.13 limit pnl: 0  i 19326 vol 26884
+Limit Orders: 9 Volume: $1,164.59 PnL: $0.78
+Fees: $0.42
+03-05 20:01:40.9996 trade_simulator 929 Dt 2026-03-05 13:46 CurPx 72974.0 sz -0.0032 Pos -0.0032 AvPx 72974.0 Bal 5857.08 limit pnl: 0  i 3551 vol 2330
+03-05 20:01:41.0130 trade_simulator 844 Dt 2026-03-05 13:48 CurPx 72899.3 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5857.27 limit pnl: 0  i 3702 vol 2563
+03-05 20:01:41.0182 trade_simulator 929 Dt 2026-03-05 13:49 CurPx 73014.5 sz -0.0032 Pos -0.0032 AvPx 73014.5 Bal 5857.22 limit pnl: 0  i 3759 vol 2797
 Progress: 15.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -340,13 +156,8 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 128 Volume: $13,186.22 PnL: $12.51
-Fees: $5.38
-03-05 09:48:14.3103 trade_simulator 916 Dt 2026-03-04 02:51 CurPx 68420.6 sz -0.0027 Pos 0.0035 AvPx 68492.046 Bal 5847.91 limit pnl: 0  i 19441 vol 27069
-03-05 09:48:14.3549 trade_simulator 916 Dt 2026-03-04 03:00 CurPx 68343.4 sz -0.0034 Pos 0.0001 AvPx 68492.046 Bal 5847.35 limit pnl: 0  i 19981 vol 27302
-03-05 09:48:14.3624 trade_simulator 831 Dt 2026-03-04 03:01 CurPx 68256.3 sz 0.0034 Pos 0.0034 AvPx 68256.3 Bal 5847.31 limit pnl: 0  i 20075 vol 27534
-03-05 09:48:14.3722 trade_simulator 916 Dt 2026-03-04 03:03 CurPx 68288.4 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5847.37 limit pnl: 0  i 20184 vol 27766
-03-05 09:48:14.3810 trade_simulator 831 Dt 2026-03-04 03:05 CurPx 68188.8 sz 0.0034 Pos 0.0034 AvPx 68188.8 Bal 5847.32 limit pnl: 0  i 20294 vol 27998
+Limit Orders: 12 Volume: $1,397.87 PnL: $1.02
+Fees: $0.56
 Progress: 16.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -354,13 +165,8 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 133 Volume: $13,835.51 PnL: $11.92
-Fees: $5.60
-03-05 09:48:14.4151 trade_simulator 916 Dt 2026-03-04 03:12 CurPx 68280.0 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5847.59 limit pnl: 0  i 20702 vol 28230
-03-05 09:48:14.4429 trade_simulator 831 Dt 2026-03-04 03:18 CurPx 68103.0 sz 0.0034 Pos 0.0034 AvPx 68103.0 Bal 5847.54 limit pnl: 0  i 21067 vol 28461
-03-05 09:48:14.4496 trade_simulator 916 Dt 2026-03-04 03:19 CurPx 68187.9 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5847.78 limit pnl: 0  i 21138 vol 28693
-03-05 09:48:14.4716 trade_simulator 916 Dt 2026-03-04 03:24 CurPx 68139.1 sz -0.0034 Pos -0.0034 AvPx 68139.1 Bal 5847.74 limit pnl: 0  i 21421 vol 28925
-03-05 09:48:14.4826 trade_simulator 831 Dt 2026-03-04 03:26 CurPx 68029.9 sz 0.0034 Pos 0.0 AvPx 0.0 Bal 5848.06 limit pnl: 0  i 21553 vol 29156
+Limit Orders: 12 Volume: $1,397.87 PnL: $1.02
+Fees: $0.56
 Progress: 17.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -368,15 +174,10 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 138 Volume: $14,530.80 PnL: $12.89
-Fees: $5.83
-03-05 09:48:14.5376 trade_simulator 916 Dt 2026-03-04 03:38 CurPx 68123.6 sz -0.0034 Pos -0.0034 AvPx 68123.6 Bal 5848.02 limit pnl: 0  i 22281 vol 29388
-03-05 09:48:14.5398 trade_simulator 831 Dt 2026-03-04 03:38 CurPx 68039.0 sz 0.0034 Pos 0.0 AvPx 0.0 Bal 5848.26 limit pnl: 0  i 22302 vol 29619
-03-05 09:48:14.5422 trade_simulator 831 Dt 2026-03-04 03:39 CurPx 68002.6 sz 0.0034 Pos 0.0034 AvPx 68002.6 Bal 5848.21 limit pnl: 0  i 22326 vol 29850
-03-05 09:48:14.5465 trade_simulator 916 Dt 2026-03-04 03:39 CurPx 68093.3 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5848.47 limit pnl: 0  i 22369 vol 30082
-03-05 09:48:14.5737 trade_simulator 831 Dt 2026-03-04 03:45 CurPx 68078.3 sz 0.0034 Pos 0.0034 AvPx 68078.3 Bal 5848.43 limit pnl: 0  i 22725 vol 30313
-03-05 09:48:14.5838 trade_simulator 916 Dt 2026-03-04 03:47 CurPx 68170.4 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5848.69 limit pnl: 0  i 22840 vol 30545
-03-05 09:48:14.5859 trade_simulator 831 Dt 2026-03-04 03:48 CurPx 68221.5 sz 0.0034 Pos 0.0034 AvPx 68221.5 Bal 5848.65 limit pnl: 0  i 22861 vol 30777
+Limit Orders: 12 Volume: $1,397.87 PnL: $1.02
+Fees: $0.56
+03-05 20:01:41.0718 trade_simulator 929 Dt 2026-03-05 14:00 CurPx 72885.1 sz -0.0025 Pos -0.0057 AvPx 72957.746 Bal 5857.19 limit pnl: 0  i 4380 vol 2979
+03-05 20:01:41.0879 trade_simulator 844 Dt 2026-03-05 14:01 CurPx 72778.3 sz 0.0024 Pos -0.0033 AvPx 72957.746 Bal 5857.58 limit pnl: 0  i 4496 vol 3154
 Progress: 18.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -384,19 +185,10 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 145 Volume: $15,225.43 PnL: $13.80
-Fees: $6.16
-03-05 09:48:14.6449 trade_simulator 916 Dt 2026-03-04 04:00 CurPx 68188.8 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5848.49 limit pnl: 0  i 23581 vol 31009
-03-05 09:48:14.6542 trade_simulator 831 Dt 2026-03-04 04:01 CurPx 68100.7 sz 0.0034 Pos 0.0034 AvPx 68100.7 Bal 5848.44 limit pnl: 0  i 23699 vol 31240
-03-05 09:48:14.6808 trade_simulator 831 Dt 2026-03-04 04:07 CurPx 68094.5 sz 0.0027 Pos 0.0061 AvPx 68097.956 Bal 5848.41 limit pnl: 0  i 24020 vol 31424
-03-05 09:48:14.6844 trade_simulator 916 Dt 2026-03-04 04:07 CurPx 68174.8 sz -0.0026 Pos 0.0035 AvPx 68097.956 Bal 5848.57 limit pnl: 0  i 24049 vol 31602
-03-05 09:48:14.6919 trade_simulator 916 Dt 2026-03-04 04:09 CurPx 68232.5 sz -0.0034 Pos 0.0001 AvPx 68097.956 Bal 5848.98 limit pnl: 0  i 24132 vol 31834
-03-05 09:48:14.7029 trade_simulator 831 Dt 2026-03-04 04:11 CurPx 68157.2 sz 0.0034 Pos 0.0034 AvPx 68157.2 Bal 5848.93 limit pnl: 0  i 24272 vol 32065
-03-05 09:48:14.7058 trade_simulator 831 Dt 2026-03-04 04:12 CurPx 68141.1 sz 0.0027 Pos 0.0061 AvPx 68150.074 Bal 5848.90 limit pnl: 0  i 24301 vol 32249
-03-05 09:48:14.7155 trade_simulator 916 Dt 2026-03-04 04:13 CurPx 68222.7 sz -0.0026 Pos 0.0035 AvPx 68150.074 Bal 5849.05 limit pnl: 0  i 24396 vol 32427
-03-05 09:48:14.7190 trade_simulator 916 Dt 2026-03-04 04:14 CurPx 68321.9 sz -0.0034 Pos 0.0001 AvPx 68150.074 Bal 5849.59 limit pnl: 0  i 24427 vol 32659
-03-05 09:48:14.7223 trade_simulator 831 Dt 2026-03-04 04:14 CurPx 68248.5 sz 0.0034 Pos 0.0034 AvPx 68248.5 Bal 5849.54 limit pnl: 0  i 24465 vol 32891
-03-05 09:48:14.7254 trade_simulator 916 Dt 2026-03-04 04:15 CurPx 68281.8 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5849.61 limit pnl: 0  i 24492 vol 33123
+Limit Orders: 14 Volume: $1,572.54 PnL: $1.45
+Fees: $0.63
+03-05 20:01:41.1000 trade_simulator 929 Dt 2026-03-05 14:04 CurPx 72779.1 sz -0.0025 Pos -0.0058 AvPx 72880.743 Bal 5857.55 limit pnl: 0  i 4627 vol 3335
+03-05 20:01:41.1148 trade_simulator 844 Dt 2026-03-05 14:05 CurPx 72664.2 sz 0.0025 Pos -0.0033 AvPx 72880.743 Bal 5858.05 limit pnl: 0  i 4735 vol 3517
 Progress: 19.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
 Take Profits: 0 Volume: $0.00 PnL: $0.00
@@ -404,1369 +196,887 @@ Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 156 Volume: $16,508.35 PnL: $15.23
-Fees: $6.62
-03-05 09:48:14.7482 trade_simulator 916 Dt 2026-03-04 04:20 CurPx 68335.0 sz -0.0034 Pos -0.0034 AvPx 68335.0 Bal 5849.56 limit pnl: 0  i 24787 vol 33355
-03-05 09:48:14.7823 trade_simulator 916 Dt 2026-03-04 04:27 CurPx 68071.8 sz -0.0027 Pos -0.0061 AvPx 68218.502 Bal 5849.53 limit pnl: 0  i 25201 vol 33539
-03-05 09:48:14.7923 trade_simulator 831 Dt 2026-03-04 04:28 CurPx 67943.1 sz 0.0026 Pos -0.0035 AvPx 68218.502 Bal 5850.21 limit pnl: 0  i 25303 vol 33716
-03-05 09:48:14.7994 trade_simulator 916 Dt 2026-03-04 04:30 CurPx 67785.2 sz -0.0027 Pos -0.0062 AvPx 68029.806 Bal 5851.17 limit pnl: 1  i 25381 vol 33899
-03-05 09:48:14.8001 trade_simulator 916 Dt 2026-03-04 04:30 CurPx 67913.7 sz -0.002 Pos -0.0082 AvPx 68001.487 Bal 5850.14 limit pnl: 0  i 25381 vol 34035
-03-05 09:48:14.8107 trade_simulator 831 Dt 2026-03-04 04:31 CurPx 67754.7 sz 0.0019 Pos -0.0063 AvPx 68001.487 Bal 5851.59 limit pnl: 1  i 25492 vol 34163
-03-05 09:48:14.8180 trade_simulator 916 Dt 2026-03-04 04:33 CurPx 67555.4 sz -0.002 Pos -0.0083 AvPx 67893.996 Bal 5852.56 limit pnl: 2  i 25561 vol 34299
-03-05 09:48:14.8189 trade_simulator 916 Dt 2026-03-04 04:33 CurPx 67704.5 sz -0.0013 Pos -0.0096 AvPx 67868.335 Bal 5851.54 limit pnl: 1  i 25562 vol 34387
-03-05 09:48:14.8218 trade_simulator 831 Dt 2026-03-04 04:33 CurPx 67558.0 sz 0.0033 Pos -0.0063 AvPx 67868.335 Bal 5852.52 limit pnl: 1  i 25588 vol 34610
-03-05 09:48:14.8318 trade_simulator 1087 take_profit 
-2026-03-04 04:35:12 
- sz -0.0063 
- pnl 2.7 
- fee 0.21 
- bal 5854 
- px 67439.94 
- avpx 67868.34 
- vol 35034
+Limit Orders: 16 Volume: $1,754.20 PnL: $1.99
+Fees: $0.70
 Progress: 20.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 165 Volume: $17,036.68 PnL: $17.44
-Fees: $7.13
-03-05 09:48:14.8517 trade_simulator 916 Dt 2026-03-04 04:39 CurPx 67596.2 sz -0.0034 Pos -0.0034 AvPx 67596.2 Bal 5853.96 limit pnl: 0  i 25945 vol 35264
+Limit Orders: 16 Volume: $1,754.20 PnL: $1.99
+Fees: $0.70
 Progress: 21.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 166 Volume: $17,036.68 PnL: $17.44
-Fees: $7.18
-03-05 09:48:14.9553 trade_simulator 916 Dt 2026-03-04 05:00 CurPx 67752.6 sz -0.0027 Pos -0.0061 AvPx 67665.426 Bal 5853.93 limit pnl: 0  i 27201 vol 35447
-03-05 09:48:15.0039 trade_simulator 831 Dt 2026-03-04 05:09 CurPx 67673.9 sz 0.0026 Pos -0.0035 AvPx 67665.426 Bal 5853.87 limit pnl: 0  i 27721 vol 35623
-03-05 09:48:15.0120 trade_simulator 916 Dt 2026-03-04 05:10 CurPx 67777.7 sz -0.0027 Pos -0.0062 AvPx 67714.32 Bal 5853.83 limit pnl: 0  i 27813 vol 35806
-03-05 09:48:15.0221 trade_simulator 916 Dt 2026-03-04 05:12 CurPx 67895.0 sz -0.002 Pos -0.0082 AvPx 67758.388 Bal 5852.80 limit pnl: -1  i 27913 vol 35942
-03-05 09:48:15.0383 trade_simulator 916 Dt 2026-03-04 05:15 CurPx 67732.1 sz -0.0013 Pos -0.0095 AvPx 67754.791 Bal 5853.79 limit pnl: 0  i 28081 vol 36030
-03-05 09:48:15.0518 trade_simulator 831 Dt 2026-03-04 05:17 CurPx 67540.2 sz 0.0032 Pos -0.0063 AvPx 67754.791 Bal 5855.43 limit pnl: 1  i 28219 vol 36246
+Limit Orders: 16 Volume: $1,754.20 PnL: $1.99
+Fees: $0.70
 Progress: 22.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 172 Volume: $17,428.76 PnL: $18.11
-Fees: $7.38
-03-05 09:48:15.0760 trade_simulator 916 Dt 2026-03-04 05:21 CurPx 67604.2 sz -0.002 Pos -0.0083 AvPx 67718.504 Bal 5854.40 limit pnl: 0  i 28467 vol 36381
+Limit Orders: 16 Volume: $1,754.20 PnL: $1.99
+Fees: $0.70
+03-05 20:01:41.2095 trade_simulator 929 Dt 2026-03-05 14:24 CurPx 72534.1 sz -0.0025 Pos -0.0058 AvPx 72731.328 Bal 5859.01 limit pnl: 1  i 5820 vol 3698
 Progress: 23.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 173 Volume: $17,428.76 PnL: $18.11
-Fees: $7.40
+Limit Orders: 17 Volume: $1,754.20 PnL: $1.99
+Fees: $0.74
+03-05 20:01:41.2197 trade_simulator 844 Dt 2026-03-05 14:25 CurPx 72374.4 sz 0.0025 Pos -0.0033 AvPx 72731.328 Bal 5859.87 limit pnl: 1  i 5889 vol 3879
 Progress: 24.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 173 Volume: $17,428.76 PnL: $18.11
-Fees: $7.40
+Limit Orders: 18 Volume: $1,935.13 PnL: $2.89
+Fees: $0.78
+03-05 20:01:41.2460 trade_simulator 929 Dt 2026-03-05 14:30 CurPx 72369.3 sz -0.0025 Pos -0.0058 AvPx 72575.281 Bal 5859.83 limit pnl: 1  i 6180 vol 4060
+03-05 20:01:41.2469 trade_simulator 929 Dt 2026-03-05 14:30 CurPx 72484.5 sz -0.0019 Pos -0.0077 AvPx 72552.881 Bal 5858.81 limit pnl: 0  i 6180 vol 4198
+03-05 20:01:41.2556 trade_simulator 844 Dt 2026-03-05 14:31 CurPx 72329.9 sz 0.0018 Pos -0.0059 AvPx 72552.881 Bal 5860.18 limit pnl: 1  i 6240 vol 4328
 Progress: 25.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 173 Volume: $17,428.76 PnL: $18.11
-Fees: $7.40
-03-05 09:48:15.4392 trade_simulator 831 Dt 2026-03-04 06:27 CurPx 67658.6 sz 0.002 Pos -0.0063 AvPx 67718.504 Bal 5854.50 limit pnl: 0  i 32417 vol 36517
-03-05 09:48:15.4538 trade_simulator 916 Dt 2026-03-04 06:29 CurPx 67794.2 sz -0.002 Pos -0.0083 AvPx 67736.744 Bal 5854.47 limit pnl: 0  i 32569 vol 36652
-03-05 09:48:15.4910 trade_simulator 831 Dt 2026-03-04 06:36 CurPx 67712.8 sz 0.002 Pos -0.0063 AvPx 67736.744 Bal 5854.49 limit pnl: 0  i 32965 vol 36788
-03-05 09:48:15.4998 trade_simulator 916 Dt 2026-03-04 06:37 CurPx 67855.0 sz -0.002 Pos -0.0083 AvPx 67765.239 Bal 5854.46 limit pnl: 0  i 33051 vol 36923
-03-05 09:48:15.5068 trade_simulator 831 Dt 2026-03-04 06:39 CurPx 67973.3 sz 0.0021 Pos -0.0062 AvPx 67765.239 Bal 5853.00 limit pnl: -1  i 33121 vol 37066
-03-05 09:48:15.5073 trade_simulator 831 Dt 2026-03-04 06:39 CurPx 67837.6 sz 0.0027 Pos -0.0035 AvPx 67765.239 Bal 5853.76 limit pnl: 0  i 33121 vol 37249
-03-05 09:48:15.5108 trade_simulator 916 Dt 2026-03-04 06:39 CurPx 67960.6 sz -0.0027 Pos -0.0062 AvPx 67850.316 Bal 5853.73 limit pnl: 0  i 33155 vol 37433
-03-05 09:48:15.5236 trade_simulator 916 Dt 2026-03-04 06:41 CurPx 68111.2 sz -0.002 Pos -0.0082 AvPx 67913.946 Bal 5852.70 limit pnl: -1  i 33287 vol 37569
-03-05 09:48:15.5262 trade_simulator 831 Dt 2026-03-04 06:42 CurPx 68058.6 sz 0.002 Pos -0.0062 AvPx 67913.946 Bal 5853.38 limit pnl: 0  i 33308 vol 37705
-03-05 09:48:15.5309 trade_simulator 916 Dt 2026-03-04 06:42 CurPx 68215.3 sz -0.002 Pos -0.0082 AvPx 67987.447 Bal 5852.36 limit pnl: -1  i 33350 vol 37842
-03-05 09:48:15.5435 trade_simulator 831 Dt 2026-03-04 06:45 CurPx 68158.6 sz 0.002 Pos -0.0062 AvPx 67987.447 Bal 5851.99 limit pnl: -1  i 33482 vol 37978
+Limit Orders: 21 Volume: $2,065.33 PnL: $3.29
+Fees: $0.87
 Progress: 26.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 184 Volume: $18,297.84 PnL: $17.01
-Fees: $7.72
+Limit Orders: 21 Volume: $2,065.33 PnL: $3.29
+Fees: $0.87
 Progress: 27.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 184 Volume: $18,297.84 PnL: $17.01
-Fees: $7.72
+Limit Orders: 21 Volume: $2,065.33 PnL: $3.29
+Fees: $0.87
 Progress: 28.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 184 Volume: $18,297.84 PnL: $17.01
-Fees: $7.72
-03-05 09:48:15.7937 trade_simulator 831 Dt 2026-03-04 07:30 CurPx 68095.5 sz 0.0027 Pos -0.0035 AvPx 67987.447 Bal 5852.66 limit pnl: 0  i 36190 vol 38162
-03-05 09:48:15.8023 trade_simulator 916 Dt 2026-03-04 07:31 CurPx 68223.1 sz -0.0027 Pos -0.0062 AvPx 68090.07 Bal 5852.62 limit pnl: 0  i 36288 vol 38346
-03-05 09:48:15.8096 trade_simulator 831 Dt 2026-03-04 07:33 CurPx 68346.6 sz 0.0027 Pos -0.0035 AvPx 68090.07 Bal 5851.89 limit pnl: 0  i 36361 vol 38530
-03-05 09:48:15.8101 trade_simulator 831 Dt 2026-03-04 07:33 CurPx 68238.6 sz 0.0034 Pos -0.0001 AvPx 68090.07 Bal 5851.34 limit pnl: 0  i 36361 vol 38762
-03-05 09:48:15.8186 trade_simulator 916 Dt 2026-03-04 07:34 CurPx 68346.5 sz -0.0034 Pos -0.0034 AvPx 68346.5 Bal 5851.29 limit pnl: 0  i 36465 vol 38995
-03-05 09:48:15.8208 trade_simulator 916 Dt 2026-03-04 07:35 CurPx 68485.2 sz -0.0027 Pos -0.0061 AvPx 68407.892 Bal 5851.26 limit pnl: 0  i 36482 vol 39180
-03-05 09:48:15.8600 trade_simulator 831 Dt 2026-03-04 07:42 CurPx 68550.2 sz 0.0026 Pos -0.0035 AvPx 68407.892 Bal 5850.85 limit pnl: 0  i 36901 vol 39358
+Limit Orders: 21 Volume: $2,065.33 PnL: $3.29
+Fees: $0.87
 Progress: 29.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 191 Volume: $19,076.47 PnL: $15.15
-Fees: $8.00
-03-05 09:48:15.9473 trade_simulator 831 Dt 2026-03-04 08:00 CurPx 68484.2 sz 0.0034 Pos -0.0001 AvPx 68407.892 Bal 5850.55 limit pnl: 0  i 37981 vol 39591
-03-05 09:48:15.9616 trade_simulator 916 Dt 2026-03-04 08:03 CurPx 68500.4 sz -0.0034 Pos -0.0034 AvPx 68500.4 Bal 5850.50 limit pnl: 0  i 38161 vol 39824
-03-05 09:48:15.9726 trade_simulator 831 Dt 2026-03-04 08:05 CurPx 68409.5 sz 0.0034 Pos 0.0 AvPx 0.0 Bal 5850.76 limit pnl: 0  i 38291 vol 40056
+Limit Orders: 21 Volume: $2,065.33 PnL: $3.29
+Fees: $0.87
 Progress: 30.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 194 Volume: $19,541.91 PnL: $15.20
-Fees: $8.14
-03-05 09:48:16.0444 trade_simulator 831 Dt 2026-03-04 08:21 CurPx 68373.1 sz 0.0034 Pos 0.0034 AvPx 68373.1 Bal 5850.72 limit pnl: 0  i 39241 vol 40289
-03-05 09:48:16.0505 trade_simulator 916 Dt 2026-03-04 08:22 CurPx 68457.8 sz -0.0034 Pos 0.0 AvPx 0.0 Bal 5850.96 limit pnl: 0  i 39306 vol 40522
-03-05 09:48:16.1042 trade_simulator 831 Dt 2026-03-04 08:27 CurPx 68664.8 sz 0.0034 Pos 0.0034 AvPx 68664.8 Bal 5850.91 limit pnl: 0  i 39601 vol 40755
-03-05 09:48:16.1047 trade_simulator 831 Dt 2026-03-04 08:27 CurPx 68581.0 sz 0.0027 Pos 0.0061 AvPx 68627.708 Bal 5850.87 limit pnl: 0  i 39601 vol 40940
-03-05 09:48:16.1162 trade_simulator 916 Dt 2026-03-04 08:28 CurPx 68653.2 sz -0.0026 Pos 0.0035 AvPx 68627.708 Bal 5850.90 limit pnl: 0  i 39715 vol 41119
-03-05 09:48:16.1226 trade_simulator 916 Dt 2026-03-04 08:30 CurPx 68735.2 sz -0.0034 Pos 0.0001 AvPx 68627.708 Bal 5851.22 limit pnl: 0  i 39783 vol 41352
-03-05 09:48:16.1263 trade_simulator 831 Dt 2026-03-04 08:30 CurPx 68670.3 sz 0.0034 Pos 0.0034 AvPx 68670.3 Bal 5851.18 limit pnl: 0  i 39825 vol 41586
+Limit Orders: 21 Volume: $2,065.33 PnL: $3.29
+Fees: $0.87
+03-05 20:01:41.4748 trade_simulator 929 Dt 2026-03-05 14:57 CurPx 72540.9 sz -0.0019 Pos -0.0078 AvPx 72549.962 Bal 5859.15 limit pnl: 0  i 7800 vol 4466
 Progress: 31.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 201 Volume: $20,186.87 PnL: $15.92
-Fees: $8.44
-03-05 09:48:16.1670 trade_simulator 831 Dt 2026-03-04 08:39 CurPx 68727.2 sz 0.0027 Pos 0.0061 AvPx 68695.485 Bal 5851.14 limit pnl: 0  i 40321 vol 41771
-03-05 09:48:16.1798 trade_simulator 916 Dt 2026-03-04 08:41 CurPx 68799.0 sz -0.0026 Pos 0.0035 AvPx 68695.485 Bal 5851.37 limit pnl: 0  i 40447 vol 41950
-03-05 09:48:16.1847 trade_simulator 831 Dt 2026-03-04 08:42 CurPx 68840.7 sz 0.0027 Pos 0.0062 AvPx 68758.724 Bal 5851.33 limit pnl: 0  i 40501 vol 42136
-03-05 09:48:16.1995 trade_simulator 916 Dt 2026-03-04 08:44 CurPx 68912.1 sz -0.0028 Pos 0.0034 AvPx 68758.724 Bal 5851.73 limit pnl: 0  i 40652 vol 42329
-03-05 09:48:16.2025 trade_simulator 831 Dt 2026-03-04 08:45 CurPx 69303.3 sz 0.0026 Pos 0.006 AvPx 68994.707 Bal 5852.69 limit pnl: 1  i 40681 vol 42509
-03-05 09:48:16.2030 trade_simulator 831 Dt 2026-03-04 08:45 CurPx 69194.3 sz 0.002 Pos 0.008 AvPx 69044.605 Bal 5852.66 limit pnl: 1  i 40681 vol 42648
-03-05 09:48:16.2034 trade_simulator 831 Dt 2026-03-04 08:45 CurPx 69070.3 sz 0.0013 Pos 0.0093 AvPx 69048.197 Bal 5851.64 limit pnl: 0  i 40681 vol 42737
-03-05 09:48:16.2039 trade_simulator 831 Dt 2026-03-04 08:45 CurPx 68936.7 sz 0.0013 Pos 0.0106 AvPx 69034.523 Bal 5850.63 limit pnl: -1  i 40681 vol 42827
-03-05 09:48:16.2147 trade_simulator 916 Dt 2026-03-04 08:46 CurPx 68995.3 sz -0.0006 Pos 0.01 AvPx 69034.523 Bal 5851.59 limit pnl: 0  i 40786 vol 42868
-03-05 09:48:16.2161 trade_simulator 916 Dt 2026-03-04 08:46 CurPx 69055.7 sz -0.0018 Pos 0.0082 AvPx 69034.523 Bal 5851.61 limit pnl: 0  i 40791 vol 42993
-03-05 09:48:16.2180 trade_simulator 916 Dt 2026-03-04 08:47 CurPx 69122.6 sz -0.002 Pos 0.0062 AvPx 69034.523 Bal 5851.76 limit pnl: 0  i 40803 vol 43131
-03-05 09:48:16.2195 trade_simulator 916 Dt 2026-03-04 08:47 CurPx 69198.6 sz -0.0028 Pos 0.0034 AvPx 69034.523 Bal 5852.18 limit pnl: 0  i 40810 vol 43325
-03-05 09:48:16.2206 trade_simulator 916 Dt 2026-03-04 08:47 CurPx 69292.5 sz -0.0033 Pos 0.0001 AvPx 69034.523 Bal 5852.98 limit pnl: 0  i 40814 vol 43553
-03-05 09:48:16.2215 trade_simulator 831 Dt 2026-03-04 08:47 CurPx 69223.3 sz 0.0033 Pos 0.0033 AvPx 69223.3 Bal 5852.94 limit pnl: 0  i 40819 vol 43782
-03-05 09:48:16.2226 trade_simulator 916 Dt 2026-03-04 08:47 CurPx 69318.0 sz -0.0033 Pos 0.0 AvPx 0.0 Bal 5853.20 limit pnl: 0  i 40822 vol 44011
-03-05 09:48:16.2253 trade_simulator 916 Dt 2026-03-04 08:47 CurPx 69439.2 sz -0.0033 Pos -0.0033 AvPx 69439.2 Bal 5853.16 limit pnl: 0  i 40848 vol 44240
-03-05 09:48:16.2268 trade_simulator 831 Dt 2026-03-04 08:48 CurPx 69385.1 sz 0.0033 Pos 0.0 AvPx 0.0 Bal 5853.29 limit pnl: 0  i 40860 vol 44469
-03-05 09:48:16.2281 trade_simulator 916 Dt 2026-03-04 08:48 CurPx 69413.1 sz -0.0033 Pos -0.0033 AvPx 69413.1 Bal 5853.24 limit pnl: 0  i 40865 vol 44698
-03-05 09:48:16.2312 trade_simulator 831 Dt 2026-03-04 08:48 CurPx 69358.4 sz 0.0033 Pos 0.0 AvPx 0.0 Bal 5853.38 limit pnl: 0  i 40898 vol 44927
-03-05 09:48:16.2334 trade_simulator 916 Dt 2026-03-04 08:48 CurPx 69481.0 sz -0.0033 Pos -0.0033 AvPx 69481.0 Bal 5853.33 limit pnl: 0  i 40917 vol 45156
-03-05 09:48:16.2341 trade_simulator 831 Dt 2026-03-04 08:48 CurPx 69426.3 sz 0.0033 Pos 0.0 AvPx 0.0 Bal 5853.47 limit pnl: 0  i 40919 vol 45385
-03-05 09:48:16.2406 trade_simulator 831 Dt 2026-03-04 08:50 CurPx 69356.2 sz 0.0033 Pos 0.0033 AvPx 69356.2 Bal 5853.42 limit pnl: 0  i 40999 vol 45614
-03-05 09:48:16.2593 trade_simulator 831 Dt 2026-03-04 08:54 CurPx 69350.9 sz 0.0026 Pos 0.0059 AvPx 69353.864 Bal 5853.39 limit pnl: 0  i 41221 vol 45794
+Limit Orders: 22 Volume: $2,065.33 PnL: $3.29
+Fees: $0.89
+03-05 20:01:41.4871 trade_simulator 844 Dt 2026-03-05 14:58 CurPx 72392.4 sz 0.0019 Pos -0.0059 AvPx 72549.962 Bal 5859.43 limit pnl: 0  i 7881 vol 4604
 Progress: 32.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 224 Volume: $22,200.77 PnL: $18.97
-Fees: $9.29
-03-05 09:48:16.2742 trade_simulator 916 Dt 2026-03-04 08:56 CurPx 69430.1 sz -0.0025 Pos 0.0034 AvPx 69353.864 Bal 5853.54 limit pnl: 0  i 41395 vol 45968
-03-05 09:48:16.2790 trade_simulator 831 Dt 2026-03-04 08:57 CurPx 69363.9 sz 0.0026 Pos 0.006 AvPx 69358.213 Bal 5853.51 limit pnl: 0  i 41447 vol 46148
-03-05 09:48:16.2838 trade_simulator 916 Dt 2026-03-04 08:58 CurPx 69444.0 sz -0.0026 Pos 0.0034 AvPx 69358.213 Bal 5853.69 limit pnl: 0  i 41490 vol 46329
-03-05 09:48:16.2850 trade_simulator 916 Dt 2026-03-04 08:58 CurPx 69541.6 sz -0.0033 Pos 0.0001 AvPx 69358.213 Bal 5854.25 limit pnl: 0  i 41495 vol 46558
-03-05 09:48:16.2918 trade_simulator 831 Dt 2026-03-04 08:59 CurPx 69469.6 sz 0.0033 Pos 0.0034 AvPx 69466.324 Bal 5854.21 limit pnl: 0  i 41572 vol 46787
-03-05 09:48:16.2971 trade_simulator 916 Dt 2026-03-04 09:00 CurPx 69526.2 sz -0.0033 Pos 0.0001 AvPx 69466.324 Bal 5854.36 limit pnl: 0  i 41625 vol 47017
-03-05 09:48:16.3000 trade_simulator 916 Dt 2026-03-04 09:01 CurPx 69655.5 sz -0.0033 Pos -0.0032 AvPx 69655.5 Bal 5854.33 limit pnl: 0  i 41651 vol 47247
-03-05 09:48:16.3009 trade_simulator 831 Dt 2026-03-04 09:01 CurPx 69597.3 sz 0.0031 Pos -0.0001 AvPx 69655.5 Bal 5854.47 limit pnl: 0  i 41655 vol 47463
-03-05 09:48:16.3021 trade_simulator 831 Dt 2026-03-04 09:01 CurPx 69523.4 sz 0.0033 Pos 0.0033 AvPx 69523.4 Bal 5854.42 limit pnl: 0  i 41664 vol 47692
-03-05 09:48:16.3047 trade_simulator 831 Dt 2026-03-04 09:01 CurPx 69428.8 sz 0.0026 Pos 0.0059 AvPx 69481.712 Bal 5854.39 limit pnl: 0  i 41690 vol 47872
-03-05 09:48:16.3146 trade_simulator 831 Dt 2026-03-04 09:03 CurPx 69334.0 sz 0.002 Pos 0.0079 AvPx 69444.316 Bal 5854.36 limit pnl: 0  i 41805 vol 48011
-03-05 09:48:16.3252 trade_simulator 916 Dt 2026-03-04 09:05 CurPx 69406.6 sz -0.0018 Pos 0.0061 AvPx 69444.316 Bal 5854.27 limit pnl: 0  i 41908 vol 48136
-03-05 09:48:16.3289 trade_simulator 831 Dt 2026-03-04 09:06 CurPx 69445.6 sz 0.002 Pos 0.0081 AvPx 69444.633 Bal 5854.24 limit pnl: 0  i 41941 vol 48275
-03-05 09:48:16.3354 trade_simulator 916 Dt 2026-03-04 09:07 CurPx 69517.9 sz -0.002 Pos 0.0061 AvPx 69444.633 Bal 5854.36 limit pnl: 0  i 42000 vol 48414
-03-05 09:48:16.3390 trade_simulator 916 Dt 2026-03-04 09:07 CurPx 69600.1 sz -0.0027 Pos 0.0034 AvPx 69444.633 Bal 5854.74 limit pnl: 0  i 42029 vol 48602
-03-05 09:48:16.3473 trade_simulator 916 Dt 2026-03-04 09:09 CurPx 69551.4 sz -0.0033 Pos 0.0001 AvPx 69444.633 Bal 5855.05 limit pnl: 0  i 42121 vol 48831
-03-05 09:48:16.3591 trade_simulator 831 Dt 2026-03-04 09:11 CurPx 69475.6 sz 0.0033 Pos 0.0034 AvPx 69474.689 Bal 5855.00 limit pnl: 0  i 42262 vol 49061
+Limit Orders: 23 Volume: $2,202.87 PnL: $3.59
+Fees: $0.92
+03-05 20:01:41.5513 trade_simulator 929 Dt 2026-03-05 15:06 CurPx 72466.2 sz -0.0019 Pos -0.0078 AvPx 72529.559 Bal 5859.40 limit pnl: 0  i 8340 vol 4741
 Progress: 33.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 241 Volume: $23,917.95 PnL: $21.24
-Fees: $9.94
+Limit Orders: 24 Volume: $2,202.87 PnL: $3.59
+Fees: $0.95
+03-05 20:01:41.5707 trade_simulator 844 Dt 2026-03-05 15:08 CurPx 72332.9 sz 0.0019 Pos -0.0059 AvPx 72529.559 Bal 5860.74 limit pnl: 1  i 8479 vol 4879
 Progress: 34.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 241 Volume: $23,917.95 PnL: $21.24
-Fees: $9.94
-03-05 09:48:16.4948 trade_simulator 831 Dt 2026-03-04 09:39 CurPx 69698.3 sz 0.0026 Pos 0.006 AvPx 69571.587 Bal 5854.96 limit pnl: 0  i 43921 vol 49242
-03-05 09:48:16.4953 trade_simulator 831 Dt 2026-03-04 09:39 CurPx 69577.5 sz 0.002 Pos 0.008 AvPx 69573.065 Bal 5854.94 limit pnl: 0  i 43921 vol 49381
-03-05 09:48:16.5063 trade_simulator 916 Dt 2026-03-04 09:40 CurPx 69652.2 sz -0.0019 Pos 0.0061 AvPx 69573.065 Bal 5855.06 limit pnl: 0  i 44029 vol 49513
-03-05 09:48:16.5094 trade_simulator 916 Dt 2026-03-04 09:41 CurPx 69736.6 sz -0.0027 Pos 0.0034 AvPx 69573.065 Bal 5855.46 limit pnl: 0  i 44053 vol 49702
-03-05 09:48:16.5288 trade_simulator 831 Dt 2026-03-04 09:45 CurPx 70316.9 sz 0.0026 Pos 0.006 AvPx 69895.394 Bal 5857.43 limit pnl: 2  i 44281 vol 49885
-03-05 09:48:16.5293 trade_simulator 831 Dt 2026-03-04 09:45 CurPx 70190.9 sz 0.0019 Pos 0.0079 AvPx 69966.465 Bal 5856.40 limit pnl: 1  i 44281 vol 50018
-03-05 09:48:16.5298 trade_simulator 831 Dt 2026-03-04 09:45 CurPx 70048.3 sz 0.0013 Pos 0.0092 AvPx 69978.029 Bal 5855.38 limit pnl: 0  i 44281 vol 50109
-03-05 09:48:16.5303 trade_simulator 831 Dt 2026-03-04 09:45 CurPx 69894.4 sz 0.0013 Pos 0.0105 AvPx 69967.675 Bal 5855.36 limit pnl: 0  i 44281 vol 50200
-03-05 09:48:16.5360 trade_simulator 916 Dt 2026-03-04 09:45 CurPx 69961.6 sz -0.0006 Pos 0.0099 AvPx 69967.675 Bal 5855.35 limit pnl: 0  i 44333 vol 50242
-03-05 09:48:16.5382 trade_simulator 916 Dt 2026-03-04 09:46 CurPx 70031.0 sz -0.0018 Pos 0.0081 AvPx 69967.675 Bal 5855.44 limit pnl: 0  i 44348 vol 50368
-03-05 09:48:16.5391 trade_simulator 916 Dt 2026-03-04 09:46 CurPx 70107.9 sz -0.002 Pos 0.0061 AvPx 69967.675 Bal 5855.69 limit pnl: 0  i 44349 vol 50508
-03-05 09:48:16.5400 trade_simulator 916 Dt 2026-03-04 09:46 CurPx 70195.4 sz -0.0027 Pos 0.0034 AvPx 69967.675 Bal 5856.27 limit pnl: 0  i 44350 vol 50698
-03-05 09:48:16.5409 trade_simulator 916 Dt 2026-03-04 09:46 CurPx 70303.0 sz -0.0033 Pos 0.0001 AvPx 69967.675 Bal 5857.33 limit pnl: 0  i 44351 vol 50930
-03-05 09:48:16.5415 trade_simulator 831 Dt 2026-03-04 09:46 CurPx 70223.4 sz 0.0033 Pos 0.0033 AvPx 70223.4 Bal 5857.28 limit pnl: 0  i 44353 vol 51161
-03-05 09:48:16.5430 trade_simulator 916 Dt 2026-03-04 09:46 CurPx 70331.9 sz -0.0033 Pos 0.0 AvPx 0.0 Bal 5857.60 limit pnl: 0  i 44361 vol 51393
-03-05 09:48:16.5443 trade_simulator 916 Dt 2026-03-04 09:46 CurPx 70471.2 sz -0.0033 Pos -0.0033 AvPx 70471.2 Bal 5857.55 limit pnl: 0  i 44367 vol 51626
-03-05 09:48:16.5448 trade_simulator 831 Dt 2026-03-04 09:46 CurPx 70409.2 sz 0.0033 Pos 0.0 AvPx 0.0 Bal 5857.71 limit pnl: 0  i 44368 vol 51858
-03-05 09:48:16.5458 trade_simulator 831 Dt 2026-03-04 09:46 CurPx 70329.6 sz 0.0033 Pos 0.0033 AvPx 70329.6 Bal 5857.66 limit pnl: 0  i 44375 vol 52090
-03-05 09:48:16.5476 trade_simulator 831 Dt 2026-03-04 09:46 CurPx 70227.3 sz 0.0026 Pos 0.0059 AvPx 70284.519 Bal 5857.62 limit pnl: 0  i 44391 vol 52273
-03-05 09:48:16.5502 trade_simulator 916 Dt 2026-03-04 09:47 CurPx 70316.0 sz -0.0025 Pos 0.0034 AvPx 70284.519 Bal 5857.67 limit pnl: 0  i 44409 vol 52449
-03-05 09:48:16.5527 trade_simulator 916 Dt 2026-03-04 09:47 CurPx 70423.6 sz -0.0033 Pos 0.0001 AvPx 70284.519 Bal 5858.08 limit pnl: 0  i 44430 vol 52681
-03-05 09:48:16.5556 trade_simulator 831 Dt 2026-03-04 09:48 CurPx 70635.2 sz 0.0033 Pos 0.0033 AvPx 70635.2 Bal 5858.03 limit pnl: 0  i 44461 vol 52914
-03-05 09:48:16.5560 trade_simulator 831 Dt 2026-03-04 09:48 CurPx 70531.6 sz 0.0026 Pos 0.0059 AvPx 70589.546 Bal 5858.00 limit pnl: 0  i 44461 vol 53098
-03-05 09:48:16.5643 trade_simulator 916 Dt 2026-03-04 09:49 CurPx 70621.2 sz -0.0025 Pos 0.0034 AvPx 70589.546 Bal 5858.04 limit pnl: 0  i 44540 vol 53274
-03-05 09:48:16.5764 trade_simulator 831 Dt 2026-03-04 09:51 CurPx 70593.5 sz 0.0026 Pos 0.006 AvPx 70591.259 Bal 5858.00 limit pnl: 0  i 44682 vol 53458
-03-05 09:48:16.5834 trade_simulator 916 Dt 2026-03-04 09:52 CurPx 70683.5 sz -0.0026 Pos 0.0034 AvPx 70591.259 Bal 5858.21 limit pnl: 0  i 44747 vol 53642
-03-05 09:48:16.5900 trade_simulator 831 Dt 2026-03-04 09:54 CurPx 70730.1 sz 0.0026 Pos 0.006 AvPx 70651.424 Bal 5858.17 limit pnl: 0  i 44821 vol 53825
-03-05 09:48:16.5943 trade_simulator 831 Dt 2026-03-04 09:54 CurPx 70598.8 sz 0.0019 Pos 0.0079 AvPx 70638.767 Bal 5858.14 limit pnl: 0  i 44861 vol 53960
-03-05 09:48:16.5970 trade_simulator 916 Dt 2026-03-04 09:55 CurPx 70679.5 sz -0.0019 Pos 0.006 AvPx 70638.767 Bal 5858.19 limit pnl: 0  i 44881 vol 54094
-03-05 09:48:16.5990 trade_simulator 916 Dt 2026-03-04 09:55 CurPx 70770.8 sz -0.0026 Pos 0.0034 AvPx 70638.767 Bal 5858.50 limit pnl: 0  i 44894 vol 54278
-03-05 09:48:16.6084 trade_simulator 831 Dt 2026-03-04 09:57 CurPx 70879.2 sz 0.0026 Pos 0.006 AvPx 70742.955 Bal 5858.46 limit pnl: 0  i 45001 vol 54462
-03-05 09:48:16.6121 trade_simulator 916 Dt 2026-03-04 09:57 CurPx 70973.1 sz -0.0026 Pos 0.0034 AvPx 70742.955 Bal 5859.02 limit pnl: 0  i 45032 vol 54647
-03-05 09:48:16.6130 trade_simulator 916 Dt 2026-03-04 09:57 CurPx 71087.9 sz -0.0033 Pos 0.0001 AvPx 70742.955 Bal 5860.12 limit pnl: 0  i 45033 vol 54881
-03-05 09:48:16.6142 trade_simulator 831 Dt 2026-03-04 09:57 CurPx 71002.7 sz 0.0032 Pos 0.0033 AvPx 70994.829 Bal 5860.07 limit pnl: 0  i 45041 vol 55109
+Limit Orders: 25 Volume: $2,340.31 PnL: $3.96
+Fees: $0.98
 Progress: 35.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 275 Volume: $26,938.73 PnL: $27.52
-Fees: $11.15
-03-05 09:48:16.6264 trade_simulator 916 Dt 2026-03-04 10:00 CurPx 70917.8 sz -0.0033 Pos 0.0 AvPx 79968.575 Bal 5859.77 limit pnl: 0  i 45181 vol 55343
-03-05 09:48:16.6376 trade_simulator 831 Dt 2026-03-04 10:02 CurPx 70831.1 sz 0.0033 Pos 0.0033 AvPx 70831.1 Bal 5859.72 limit pnl: 0  i 45323 vol 55576
-03-05 09:48:16.6413 trade_simulator 831 Dt 2026-03-04 10:03 CurPx 70919.9 sz 0.0026 Pos 0.0059 AvPx 70870.232 Bal 5859.69 limit pnl: 0  i 45361 vol 55761
-03-05 09:48:16.6432 trade_simulator 831 Dt 2026-03-04 10:03 CurPx 70780.6 sz 0.0019 Pos 0.0078 AvPx 70848.399 Bal 5859.66 limit pnl: 0  i 45376 vol 55895
-03-05 09:48:16.6548 trade_simulator 916 Dt 2026-03-04 10:05 CurPx 70867.1 sz -0.0018 Pos 0.006 AvPx 70848.399 Bal 5859.67 limit pnl: 0  i 45491 vol 56023
-03-05 09:48:16.6579 trade_simulator 916 Dt 2026-03-04 10:05 CurPx 70964.5 sz -0.0026 Pos 0.0034 AvPx 70848.399 Bal 5859.93 limit pnl: 0  i 45516 vol 56207
-03-05 09:48:16.6629 trade_simulator 916 Dt 2026-03-04 10:06 CurPx 71123.9 sz -0.0033 Pos 0.0001 AvPx 70848.399 Bal 5860.79 limit pnl: 0  i 45566 vol 56442
-03-05 09:48:16.6681 trade_simulator 831 Dt 2026-03-04 10:07 CurPx 71032.7 sz 0.0032 Pos 0.0033 AvPx 71027.115 Bal 5860.75 limit pnl: 0  i 45625 vol 56669
-03-05 09:48:16.6702 trade_simulator 831 Dt 2026-03-04 10:07 CurPx 70915.2 sz 0.0026 Pos 0.0059 AvPx 70977.797 Bal 5860.71 limit pnl: 0  i 45645 vol 56854
-03-05 09:48:16.6765 trade_simulator 916 Dt 2026-03-04 10:08 CurPx 71016.5 sz -0.0025 Pos 0.0034 AvPx 70977.797 Bal 5860.77 limit pnl: 0  i 45703 vol 57031
-03-05 09:48:16.7077 trade_simulator 831 Dt 2026-03-04 10:15 CurPx 71151.8 sz 0.0026 Pos 0.006 AvPx 71053.198 Bal 5860.74 limit pnl: 0  i 46081 vol 57216
-03-05 09:48:16.7215 trade_simulator 916 Dt 2026-03-04 10:17 CurPx 71257.5 sz -0.0027 Pos 0.0033 AvPx 71053.198 Bal 5861.25 limit pnl: 0  i 46221 vol 57409
-03-05 09:48:16.7230 trade_simulator 916 Dt 2026-03-04 10:17 CurPx 71387.9 sz -0.0032 Pos 0.0001 AvPx 71053.198 Bal 5862.27 limit pnl: 0  i 46229 vol 57637
-03-05 09:48:16.7237 trade_simulator 831 Dt 2026-03-04 10:17 CurPx 71291.8 sz 0.0032 Pos 0.0032 AvPx 71291.8 Bal 5862.23 limit pnl: 0  i 46231 vol 57865
-03-05 09:48:16.7252 trade_simulator 916 Dt 2026-03-04 10:17 CurPx 71423.3 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5862.60 limit pnl: 0  i 46240 vol 58094
-03-05 09:48:16.7263 trade_simulator 916 Dt 2026-03-04 10:17 CurPx 71591.4 sz -0.0032 Pos -0.0032 AvPx 71591.4 Bal 5862.56 limit pnl: 0  i 46244 vol 58323
-03-05 09:48:16.7268 trade_simulator 831 Dt 2026-03-04 10:17 CurPx 71516.3 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5862.75 limit pnl: 0  i 46244 vol 58552
-03-05 09:48:16.7274 trade_simulator 831 Dt 2026-03-04 10:17 CurPx 71420.2 sz 0.0032 Pos 0.0032 AvPx 71420.2 Bal 5862.71 limit pnl: 0  i 46246 vol 58780
-03-05 09:48:16.7281 trade_simulator 831 Dt 2026-03-04 10:17 CurPx 71297.4 sz 0.0026 Pos 0.0058 AvPx 71365.152 Bal 5862.67 limit pnl: 0  i 46248 vol 58966
-03-05 09:48:16.7363 trade_simulator 831 Dt 2026-03-04 10:19 CurPx 71165.0 sz 0.0019 Pos 0.0077 AvPx 71315.764 Bal 5861.64 limit pnl: -1  i 46329 vol 59101
-03-05 09:48:16.7444 trade_simulator 916 Dt 2026-03-04 10:20 CurPx 71260.8 sz -0.0017 Pos 0.006 AvPx 71315.764 Bal 5862.53 limit pnl: 0  i 46407 vol 59222
-03-05 09:48:16.7485 trade_simulator 916 Dt 2026-03-04 10:21 CurPx 71211.4 sz -0.0027 Pos 0.0033 AvPx 71315.764 Bal 5862.21 limit pnl: 0  i 46441 vol 59414
+Limit Orders: 25 Volume: $2,340.31 PnL: $3.96
+Fees: $0.98
+03-05 20:01:41.6258 trade_simulator 929 Dt 2026-03-05 15:15 CurPx 72532.1 sz -0.0019 Pos -0.0078 AvPx 72530.178 Bal 5859.72 limit pnl: 0  i 8880 vol 5017
+03-05 20:01:41.6476 trade_simulator 844 Dt 2026-03-05 15:17 CurPx 72400.1 sz 0.0019 Pos -0.0059 AvPx 72530.178 Bal 5859.94 limit pnl: 0  i 9036 vol 5154
 Progress: 36.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 297 Volume: $29,088.74 PnL: $30.52
-Fees: $12.01
-03-05 09:48:16.7982 trade_simulator 916 Dt 2026-03-04 10:31 CurPx 71448.3 sz -0.0032 Pos 0.0001 AvPx 71315.764 Bal 5862.58 limit pnl: 0  i 47044 vol 59643
-03-05 09:48:16.7991 trade_simulator 831 Dt 2026-03-04 10:31 CurPx 71347.7 sz 0.0032 Pos 0.0032 AvPx 71347.7 Bal 5862.54 limit pnl: 0  i 47049 vol 59871
-03-05 09:48:16.8086 trade_simulator 831 Dt 2026-03-04 10:33 CurPx 71461.6 sz 0.0026 Pos 0.0058 AvPx 71398.759 Bal 5862.50 limit pnl: 0  i 47161 vol 60057
-03-05 09:48:16.8093 trade_simulator 831 Dt 2026-03-04 10:33 CurPx 71302.6 sz 0.0019 Pos 0.0077 AvPx 71375.031 Bal 5862.47 limit pnl: 0  i 47163 vol 60192
-03-05 09:48:16.8184 trade_simulator 916 Dt 2026-03-04 10:34 CurPx 71402.0 sz -0.0017 Pos 0.006 AvPx 71375.031 Bal 5862.50 limit pnl: 0  i 47252 vol 60314
-03-05 09:48:16.8211 trade_simulator 916 Dt 2026-03-04 10:34 CurPx 71513.3 sz -0.0027 Pos 0.0033 AvPx 71375.031 Bal 5862.83 limit pnl: 0  i 47272 vol 60507
-03-05 09:48:16.8273 trade_simulator 831 Dt 2026-03-04 10:36 CurPx 71631.2 sz 0.0026 Pos 0.0059 AvPx 71487.919 Bal 5862.79 limit pnl: 0  i 47341 vol 60693
-03-05 09:48:16.8365 trade_simulator 916 Dt 2026-03-04 10:37 CurPx 71744.5 sz -0.0026 Pos 0.0033 AvPx 71487.919 Bal 5863.42 limit pnl: 0  i 47425 vol 60880
-03-05 09:48:16.8537 trade_simulator 831 Dt 2026-03-04 10:39 CurPx 71676.9 sz 0.0026 Pos 0.0059 AvPx 71571.199 Bal 5863.39 limit pnl: 0  i 47574 vol 61066
-03-05 09:48:16.8669 trade_simulator 916 Dt 2026-03-04 10:41 CurPx 71790.8 sz -0.0026 Pos 0.0033 AvPx 71571.199 Bal 5863.92 limit pnl: 0  i 47699 vol 61253
+Limit Orders: 27 Volume: $2,477.87 PnL: $4.21
+Fees: $1.03
 Progress: 37.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 307 Volume: $30,005.03 PnL: $32.60
-Fees: $12.38
-03-05 09:48:16.9119 trade_simulator 916 Dt 2026-03-04 10:51 CurPx 71603.4 sz -0.0032 Pos 0.0001 AvPx 71571.199 Bal 5863.98 limit pnl: 0  i 48241 vol 61482
-03-05 09:48:16.9127 trade_simulator 916 Dt 2026-03-04 10:51 CurPx 71787.7 sz -0.0032 Pos -0.0032 AvPx 71787.7 Bal 5863.93 limit pnl: 0  i 48241 vol 61711
-03-05 09:48:16.9205 trade_simulator 831 Dt 2026-03-04 10:52 CurPx 71705.4 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5864.15 limit pnl: 0  i 48333 vol 61941
-03-05 09:48:16.9222 trade_simulator 831 Dt 2026-03-04 10:52 CurPx 71600.1 sz 0.0032 Pos 0.0032 AvPx 71600.1 Bal 5864.10 limit pnl: 0  i 48349 vol 62170
-03-05 09:48:16.9257 trade_simulator 831 Dt 2026-03-04 10:53 CurPx 71465.3 sz 0.0026 Pos 0.0058 AvPx 71539.672 Bal 5864.06 limit pnl: 0  i 48386 vol 62356
-03-05 09:48:16.9829 trade_simulator 916 Dt 2026-03-04 11:03 CurPx 71549.8 sz -0.0025 Pos 0.0033 AvPx 71539.672 Bal 5864.05 limit pnl: 0  i 48978 vol 62535
+Limit Orders: 27 Volume: $2,477.87 PnL: $4.21
+Fees: $1.03
 Progress: 38.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 313 Volume: $30,642.50 PnL: $32.99
-Fees: $12.63
-03-05 09:48:16.9963 trade_simulator 831 Dt 2026-03-04 11:05 CurPx 71412.3 sz 0.0026 Pos 0.0059 AvPx 71483.542 Bal 5864.02 limit pnl: 0  i 49134 vol 62720
-03-05 09:48:16.9976 trade_simulator 831 Dt 2026-03-04 11:06 CurPx 71615.7 sz 0.0019 Pos 0.0078 AvPx 71515.734 Bal 5863.99 limit pnl: 0  i 49141 vol 62857
-03-05 09:48:16.9984 trade_simulator 831 Dt 2026-03-04 11:06 CurPx 71420.1 sz 0.0013 Pos 0.0091 AvPx 71502.072 Bal 5863.97 limit pnl: 0  i 49144 vol 62949
-03-05 09:48:17.0014 trade_simulator 916 Dt 2026-03-04 11:06 CurPx 71518.4 sz -0.0031 Pos 0.006 AvPx 71502.072 Bal 5863.98 limit pnl: 0  i 49166 vol 63171
-03-05 09:48:17.0088 trade_simulator 916 Dt 2026-03-04 11:07 CurPx 71638.0 sz -0.0027 Pos 0.0033 AvPx 71502.072 Bal 5864.31 limit pnl: 0  i 49236 vol 63364
-03-05 09:48:17.0157 trade_simulator 916 Dt 2026-03-04 11:08 CurPx 71785.6 sz -0.0032 Pos 0.0001 AvPx 71502.072 Bal 5865.17 limit pnl: 0  i 49311 vol 63594
-03-05 09:48:17.0181 trade_simulator 916 Dt 2026-03-04 11:09 CurPx 71840.5 sz -0.0032 Pos -0.0032 AvPx 71840.5 Bal 5865.12 limit pnl: 0  i 49330 vol 63824
-03-05 09:48:17.0229 trade_simulator 831 Dt 2026-03-04 11:10 CurPx 71754.7 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5865.35 limit pnl: 0  i 49381 vol 64054
-03-05 09:48:17.0298 trade_simulator 831 Dt 2026-03-04 11:11 CurPx 71644.8 sz 0.0032 Pos 0.0032 AvPx 71644.8 Bal 5865.30 limit pnl: 0  i 49466 vol 64283
-03-05 09:48:17.0773 trade_simulator 916 Dt 2026-03-04 11:21 CurPx 71491.4 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5864.77 limit pnl: 0  i 50041 vol 64512
-03-05 09:48:17.0888 trade_simulator 831 Dt 2026-03-04 11:23 CurPx 71378.8 sz 0.0032 Pos 0.0032 AvPx 71378.8 Bal 5864.72 limit pnl: 0  i 50185 vol 64740
+Limit Orders: 27 Volume: $2,477.87 PnL: $4.21
+Fees: $1.03
+03-05 20:01:41.7508 trade_simulator 929 Dt 2026-03-05 15:30 CurPx 72535.3 sz -0.0019 Pos -0.0078 AvPx 72531.426 Bal 5859.91 limit pnl: 0  i 9788 vol 5292
+03-05 20:01:41.7566 trade_simulator 929 Dt 2026-03-05 15:30 CurPx 72691.2 sz -0.0012 Pos -0.009 AvPx 72552.729 Bal 5858.89 limit pnl: -1  i 9825 vol 5379
+03-05 20:01:41.7611 trade_simulator 844 Dt 2026-03-05 15:31 CurPx 72561.8 sz 0.0031 Pos -0.0059 AvPx 72552.729 Bal 5859.82 limit pnl: 0  i 9854 vol 5604
+03-05 20:01:41.7642 trade_simulator 844 Dt 2026-03-05 15:31 CurPx 72403.5 sz 0.0026 Pos -0.0033 AvPx 72552.729 Bal 5860.17 limit pnl: 0  i 9873 vol 5792
 Progress: 39.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 324 Volume: $31,745.73 PnL: $34.10
-Fees: $13.08
+Limit Orders: 31 Volume: $2,891.06 PnL: $4.57
+Fees: $1.16
+03-05 20:01:41.7773 trade_simulator 929 Dt 2026-03-05 15:33 CurPx 72723.2 sz -0.0025 Pos -0.0058 AvPx 72626.208 Bal 5860.13 limit pnl: 0  i 10017 vol 5974
 Progress: 40.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 324 Volume: $31,745.73 PnL: $34.10
-Fees: $13.08
-03-05 09:48:17.2093 trade_simulator 831 Dt 2026-03-04 11:48 CurPx 71258.7 sz 0.0026 Pos 0.0058 AvPx 71324.962 Bal 5864.68 limit pnl: 0  i 51661 vol 64925
-03-05 09:48:17.2231 trade_simulator 916 Dt 2026-03-04 11:50 CurPx 71379.8 sz -0.0025 Pos 0.0033 AvPx 71324.962 Bal 5864.79 limit pnl: 0  i 51801 vol 65104
+Limit Orders: 32 Volume: $2,891.06 PnL: $4.57
+Fees: $1.19
+03-05 20:01:41.8190 trade_simulator 929 Dt 2026-03-05 15:39 CurPx 72300.9 sz -0.0019 Pos -0.0077 AvPx 72545.937 Bal 5861.11 limit pnl: 1  i 10320 vol 6112
+03-05 20:01:41.8198 trade_simulator 929 Dt 2026-03-05 15:39 CurPx 72469.6 sz -0.0012 Pos -0.0089 AvPx 72535.644 Bal 5860.09 limit pnl: 0  i 10320 vol 6198
+03-05 20:01:41.8226 trade_simulator 844 Dt 2026-03-05 15:39 CurPx 72331.3 sz 0.003 Pos -0.0059 AvPx 72535.644 Bal 5861.66 limit pnl: 1  i 10337 vol 6415
+03-05 20:01:41.8240 trade_simulator 844 Dt 2026-03-05 15:39 CurPx 72163.2 sz 0.0026 Pos -0.0033 AvPx 72535.644 Bal 5862.59 limit pnl: 1  i 10343 vol 6603
 Progress: 41.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 326 Volume: $31,924.18 PnL: $34.24
-Fees: $13.15
-03-05 09:48:17.3747 trade_simulator 916 Dt 2026-03-04 12:21 CurPx 71423.8 sz -0.0032 Pos 0.0001 AvPx 71324.962 Bal 5865.06 limit pnl: 0  i 53641 vol 65332
-03-05 09:48:17.3826 trade_simulator 831 Dt 2026-03-04 12:22 CurPx 71321.3 sz 0.0032 Pos 0.0032 AvPx 71321.3 Bal 5865.01 limit pnl: 0  i 53740 vol 65561
+Limit Orders: 36 Volume: $3,295.67 PnL: $6.15
+Fees: $1.32
+03-05 20:01:41.8286 trade_simulator 929 Dt 2026-03-05 15:40 CurPx 72284.9 sz -0.0025 Pos -0.0058 AvPx 72427.565 Bal 5861.55 limit pnl: 0  i 10387 vol 6784
+03-05 20:01:41.8357 trade_simulator 844 Dt 2026-03-05 15:40 CurPx 72115.5 sz 0.0025 Pos -0.0033 AvPx 72427.565 Bal 5863.30 limit pnl: 1  i 10436 vol 6964
+03-05 20:01:41.8385 trade_simulator 929 Dt 2026-03-05 15:41 CurPx 72237.2 sz -0.0026 Pos -0.0059 AvPx 72343.675 Bal 5862.26 limit pnl: 0  i 10459 vol 7152
+03-05 20:01:41.8449 trade_simulator 929 Dt 2026-03-05 15:42 CurPx 72122.4 sz -0.0019 Pos -0.0078 AvPx 72289.775 Bal 5863.23 limit pnl: 1  i 10500 vol 7289
+03-05 20:01:41.8591 trade_simulator 844 Dt 2026-03-05 15:43 CurPx 71965.1 sz 0.0019 Pos -0.0059 AvPx 72289.775 Bal 5863.82 limit pnl: 1  i 10603 vol 7426
+03-05 20:01:41.8624 trade_simulator 929 Dt 2026-03-05 15:44 CurPx 72115.6 sz -0.0019 Pos -0.0078 AvPx 72247.348 Bal 5863.79 limit pnl: 1  i 10621 vol 7563
 Progress: 42.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 328 Volume: $32,152.73 PnL: $34.55
-Fees: $13.24
-03-05 09:48:17.4337 trade_simulator 916 Dt 2026-03-04 12:33 CurPx 71153.2 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5864.43 limit pnl: 0  i 54361 vol 65788
-03-05 09:48:17.4459 trade_simulator 831 Dt 2026-03-04 12:35 CurPx 71025.5 sz 0.0032 Pos 0.0032 AvPx 71025.5 Bal 5864.38 limit pnl: 0  i 54517 vol 66016
+Limit Orders: 42 Volume: $3,612.70 PnL: $7.55
+Fees: $1.51
+03-05 20:01:41.8680 trade_simulator 844 Dt 2026-03-05 15:44 CurPx 71958.3 sz 0.0019 Pos -0.0059 AvPx 72247.348 Bal 5864.32 limit pnl: 1  i 10657 vol 7699
+03-05 20:01:41.8717 trade_simulator 844 Dt 2026-03-05 15:45 CurPx 72028.1 sz 0.0026 Pos -0.0033 AvPx 72247.348 Bal 5863.85 limit pnl: 0  i 10680 vol 7887
+03-05 20:01:41.8850 trade_simulator 929 Dt 2026-03-05 15:47 CurPx 72161.9 sz -0.0026 Pos -0.0059 AvPx 72209.693 Bal 5863.81 limit pnl: 0  i 10829 vol 8074
 Progress: 43.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 330 Volume: $32,380.42 PnL: $34.01
-Fees: $13.33
-03-05 09:48:17.5430 trade_simulator 916 Dt 2026-03-04 12:55 CurPx 71212.7 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5864.94 limit pnl: 0  i 55690 vol 66244
-03-05 09:48:17.5944 trade_simulator 916 Dt 2026-03-04 13:06 CurPx 71004.9 sz -0.0033 Pos -0.0033 AvPx 71004.9 Bal 5864.89 limit pnl: 0  i 56360 vol 66478
-03-05 09:48:17.5996 trade_simulator 831 Dt 2026-03-04 13:07 CurPx 70870.5 sz 0.0033 Pos 0.0 AvPx 0.0 Bal 5865.29 limit pnl: 0  i 56418 vol 66712
+Limit Orders: 45 Volume: $3,936.69 PnL: $8.67
+Fees: $1.61
+03-05 20:01:41.9045 trade_simulator 844 Dt 2026-03-05 15:49 CurPx 72057.1 sz 0.0026 Pos -0.0033 AvPx 72209.693 Bal 5864.17 limit pnl: 0  i 10969 vol 8262
+03-05 20:01:41.9082 trade_simulator 929 Dt 2026-03-05 15:50 CurPx 72197.4 sz -0.0026 Pos -0.0059 AvPx 72204.276 Bal 5864.13 limit pnl: 0  i 11002 vol 8449
+03-05 20:01:41.9138 trade_simulator 844 Dt 2026-03-05 15:51 CurPx 72343.6 sz 0.0026 Pos -0.0033 AvPx 72204.276 Bal 5863.73 limit pnl: 0  i 11040 vol 8637
 Progress: 44.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 333 Volume: $32,842.18 PnL: $35.06
-Fees: $13.47
-03-05 09:48:17.6355 trade_simulator 916 Dt 2026-03-04 13:15 CurPx 70863.9 sz -0.0033 Pos -0.0033 AvPx 70863.9 Bal 5865.24 limit pnl: 0  i 56881 vol 66946
-03-05 09:48:17.6963 trade_simulator 916 Dt 2026-03-04 13:27 CurPx 70730.7 sz -0.0026 Pos -0.0059 AvPx 70805.202 Bal 5865.20 limit pnl: 0  i 57623 vol 67129
-03-05 09:48:17.7115 trade_simulator 831 Dt 2026-03-04 13:30 CurPx 70586.4 sz 0.0025 Pos -0.0034 AvPx 70805.202 Bal 5865.71 limit pnl: 0  i 57780 vol 67306
+Limit Orders: 48 Volume: $4,312.13 PnL: $8.70
+Fees: $1.73
+03-05 20:01:41.9279 trade_simulator 929 Dt 2026-03-05 15:53 CurPx 72498.7 sz -0.0025 Pos -0.0058 AvPx 72331.183 Bal 5863.70 limit pnl: 0  i 11196 vol 8819
 Progress: 45.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 336 Volume: $33,018.64 PnL: $35.60
-Fees: $13.59
-03-05 09:48:17.7433 trade_simulator 831 Dt 2026-03-04 13:36 CurPx 70657.5 sz 0.0033 Pos -0.0001 AvPx 70805.202 Bal 5866.15 limit pnl: 0  i 58160 vol 67539
-03-05 09:48:17.7515 trade_simulator 916 Dt 2026-03-04 13:38 CurPx 70754.0 sz -0.0033 Pos -0.0033 AvPx 70754.0 Bal 5866.11 limit pnl: 0  i 58260 vol 67773
-03-05 09:48:17.7951 trade_simulator 831 Dt 2026-03-04 13:46 CurPx 70862.3 sz 0.0033 Pos 0.0 AvPx 0.0 Bal 5865.70 limit pnl: 0  i 58792 vol 68006
-03-05 09:48:17.8004 trade_simulator 916 Dt 2026-03-04 13:47 CurPx 70965.2 sz -0.0033 Pos -0.0033 AvPx 70965.2 Bal 5865.66 limit pnl: 0  i 58853 vol 68241
-03-05 09:48:17.8017 trade_simulator 831 Dt 2026-03-04 13:48 CurPx 71008.5 sz 0.0032 Pos -0.0001 AvPx 70965.2 Bal 5865.47 limit pnl: 0  i 58861 vol 68468
-03-05 09:48:17.8104 trade_simulator 916 Dt 2026-03-04 13:49 CurPx 71114.6 sz -0.0033 Pos -0.0033 AvPx 71114.6 Bal 5865.43 limit pnl: 0  i 58967 vol 68703
-03-05 09:48:17.8314 trade_simulator 831 Dt 2026-03-04 13:54 CurPx 71103.9 sz 0.0032 Pos -0.0001 AvPx 71114.6 Bal 5865.41 limit pnl: 0  i 59221 vol 68930
+Limit Orders: 49 Volume: $4,312.13 PnL: $8.70
+Fees: $1.76
+03-05 20:01:41.9560 trade_simulator 844 Dt 2026-03-05 15:57 CurPx 72446.9 sz 0.0025 Pos -0.0033 AvPx 72331.183 Bal 5863.37 limit pnl: 0  i 11400 vol 9000
+03-05 20:01:41.9634 trade_simulator 929 Dt 2026-03-05 15:58 CurPx 72610.7 sz -0.0025 Pos -0.0058 AvPx 72451.664 Bal 5863.33 limit pnl: 0  i 11477 vol 9181
+03-05 20:01:41.9812 trade_simulator 929 Dt 2026-03-05 16:00 CurPx 72658.4 sz -0.0019 Pos -0.0077 AvPx 72502.677 Bal 5862.31 limit pnl: -1  i 11603 vol 9319
 Progress: 46.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 343 Volume: $33,940.42 PnL: $35.63
-Fees: $13.91
-03-05 09:48:17.8443 trade_simulator 916 Dt 2026-03-04 13:56 CurPx 71216.4 sz -0.0032 Pos -0.0032 AvPx 71216.4 Bal 5865.37 limit pnl: 0  i 59380 vol 69158
-03-05 09:48:17.8757 trade_simulator 831 Dt 2026-03-04 14:03 CurPx 71266.4 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5865.16 limit pnl: 0  i 59761 vol 69386
-03-05 09:48:17.8897 trade_simulator 831 Dt 2026-03-04 14:06 CurPx 71488.9 sz 0.0032 Pos 0.0032 AvPx 71488.9 Bal 5865.12 limit pnl: 0  i 59941 vol 69615
-03-05 09:48:17.8902 trade_simulator 831 Dt 2026-03-04 14:06 CurPx 71395.0 sz 0.0026 Pos 0.0058 AvPx 71446.807 Bal 5865.08 limit pnl: 0  i 59941 vol 69800
-03-05 09:48:17.8950 trade_simulator 916 Dt 2026-03-04 14:06 CurPx 71472.7 sz -0.0025 Pos 0.0033 AvPx 71446.807 Bal 5865.11 limit pnl: 0  i 59984 vol 69979
-03-05 09:48:17.9030 trade_simulator 916 Dt 2026-03-04 14:08 CurPx 71567.3 sz -0.0032 Pos 0.0001 AvPx 71446.807 Bal 5865.45 limit pnl: 0  i 60074 vol 70208
-03-05 09:48:17.9074 trade_simulator 916 Dt 2026-03-04 14:09 CurPx 71517.7 sz -0.0032 Pos -0.0032 AvPx 71517.7 Bal 5865.40 limit pnl: 0  i 60121 vol 70437
-03-05 09:48:17.9161 trade_simulator 831 Dt 2026-03-04 14:10 CurPx 71460.5 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5865.54 limit pnl: 0  i 60219 vol 70666
-03-05 09:48:17.9232 trade_simulator 916 Dt 2026-03-04 14:12 CurPx 71391.4 sz -0.0032 Pos -0.0032 AvPx 71391.4 Bal 5865.50 limit pnl: 0  i 60301 vol 70894
-03-05 09:48:17.9255 trade_simulator 831 Dt 2026-03-04 14:12 CurPx 71326.6 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5865.66 limit pnl: 0  i 60324 vol 71122
-03-05 09:48:17.9378 trade_simulator 831 Dt 2026-03-04 14:15 CurPx 71296.2 sz 0.0032 Pos 0.0032 AvPx 71296.2 Bal 5865.61 limit pnl: 0  i 60481 vol 71350
+Limit Orders: 52 Volume: $4,493.25 PnL: $8.41
+Fees: $1.86
+03-05 20:01:41.9997 trade_simulator 844 Dt 2026-03-05 16:02 CurPx 72486.6 sz 0.0018 Pos -0.0059 AvPx 72502.677 Bal 5863.31 limit pnl: 0  i 11737 vol 9450
+03-05 20:01:42.0039 trade_simulator 929 Dt 2026-03-05 16:03 CurPx 72349.3 sz -0.0019 Pos -0.0078 AvPx 72465.316 Bal 5863.28 limit pnl: 0  i 11760 vol 9587
 Progress: 47.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 0 Volume: $0.00 PnL: $0.00
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 354 Volume: $35,033.09 PnL: $36.31
-Fees: $14.40
-03-05 09:48:17.9679 trade_simulator 916 Dt 2026-03-04 14:21 CurPx 71288.8 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5865.54 limit pnl: 0  i 60841 vol 71579
-03-05 09:48:17.9769 trade_simulator 831 Dt 2026-03-04 14:22 CurPx 71219.4 sz 0.0032 Pos 0.0032 AvPx 71219.4 Bal 5865.50 limit pnl: 0  i 60954 vol 71806
-03-05 09:48:18.0177 trade_simulator 831 Dt 2026-03-04 14:31 CurPx 71237.9 sz 0.0026 Pos 0.0058 AvPx 71227.693 Bal 5865.46 limit pnl: 0  i 61447 vol 71992
-03-05 09:48:18.0205 trade_simulator 916 Dt 2026-03-04 14:31 CurPx 71314.5 sz -0.0025 Pos 0.0033 AvPx 71227.693 Bal 5865.64 limit pnl: 0  i 61468 vol 72170
-03-05 09:48:18.0325 trade_simulator 916 Dt 2026-03-04 14:33 CurPx 71373.3 sz -0.0032 Pos 0.0001 AvPx 71227.693 Bal 5866.06 limit pnl: 0  i 61605 vol 72398
-03-05 09:48:18.0367 trade_simulator 831 Dt 2026-03-04 14:34 CurPx 71304.2 sz 0.0032 Pos 0.0032 AvPx 71304.2 Bal 5866.02 limit pnl: 0  i 61654 vol 72627
-03-05 09:48:18.0445 trade_simulator 831 Dt 2026-03-04 14:36 CurPx 71302.3 sz 0.0026 Pos 0.0058 AvPx 71303.348 Bal 5865.98 limit pnl: 0  i 61741 vol 72812
-03-05 09:48:18.0571 trade_simulator 916 Dt 2026-03-04 14:38 CurPx 71379.0 sz -0.0025 Pos 0.0033 AvPx 71303.348 Bal 5866.13 limit pnl: 0  i 61866 vol 72990
+Limit Orders: 54 Volume: $4,623.73 PnL: $8.44
+Fees: $1.92
+03-05 20:01:42.0288 trade_simulator 929 Dt 2026-03-05 16:06 CurPx 71938.6 sz -0.0013 Pos -0.0091 AvPx 72390.071 Bal 5867.26 limit pnl: 4  i 11940 vol 9681
+03-05 20:01:42.0296 trade_simulator 929 Dt 2026-03-05 16:06 CurPx 72080.0 sz -0.0013 Pos -0.0104 AvPx 72351.312 Bal 5865.24 limit pnl: 2  i 11940 vol 9775
+03-05 20:01:42.0490 trade_simulator 1100 take_profit 
+2026-03-05 16:08:21 
+ sz -0.0104 
+ pnl 4.53 
+ fee 0.37 
+ bal 5867 
+ px 71915.41 
+ avpx 72351.31 
+ vol 10522
+03-05 20:01:42.0500 trade_simulator 929 Dt 2026-03-05 16:08 CurPx 71880.6 sz -0.0032 Pos -0.0032 AvPx 71880.6 Bal 5867.36 limit pnl: 0  i 12081 vol 10753
+03-05 20:01:42.0542 trade_simulator 929 Dt 2026-03-05 16:09 CurPx 71702.2 sz -0.0026 Pos -0.0058 AvPx 71800.628 Bal 5867.32 limit pnl: 0  i 12120 vol 10939
+03-05 20:01:42.0550 trade_simulator 929 Dt 2026-03-05 16:09 CurPx 71825.5 sz -0.0019 Pos -0.0077 AvPx 71806.765 Bal 5867.29 limit pnl: 0  i 12120 vol 11075
 Progress: 48.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 1 Volume: $747.92 PnL: $4.53
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 362 Volume: $35,846.34 PnL: $37.16
-Fees: $14.73
-03-05 09:48:18.0712 trade_simulator 831 Dt 2026-03-04 14:40 CurPx 71381.1 sz 0.0026 Pos 0.0059 AvPx 71337.612 Bal 5866.09 limit pnl: 0  i 62033 vol 73176
-03-05 09:48:18.0754 trade_simulator 916 Dt 2026-03-04 14:41 CurPx 71457.5 sz -0.0026 Pos 0.0033 AvPx 71337.612 Bal 5866.37 limit pnl: 0  i 62069 vol 73362
-03-05 09:48:18.0816 trade_simulator 916 Dt 2026-03-04 14:42 CurPx 71505.1 sz -0.0032 Pos 0.0001 AvPx 71337.612 Bal 5866.86 limit pnl: 0  i 62134 vol 73591
-03-05 09:48:18.0848 trade_simulator 831 Dt 2026-03-04 14:43 CurPx 71435.2 sz 0.0032 Pos 0.0032 AvPx 71435.2 Bal 5866.81 limit pnl: 0  i 62171 vol 73819
-03-05 09:48:18.0898 trade_simulator 831 Dt 2026-03-04 14:44 CurPx 71345.9 sz 0.0026 Pos 0.0058 AvPx 71395.169 Bal 5866.78 limit pnl: 0  i 62226 vol 74005
-03-05 09:48:18.0920 trade_simulator 916 Dt 2026-03-04 14:44 CurPx 71423.8 sz -0.0025 Pos 0.0033 AvPx 71395.169 Bal 5866.81 limit pnl: 0  i 62240 vol 74183
-03-05 09:48:18.1400 trade_simulator 831 Dt 2026-03-04 14:54 CurPx 71374.7 sz 0.0026 Pos 0.0059 AvPx 71386.149 Bal 5866.78 limit pnl: 0  i 62824 vol 74369
-03-05 09:48:18.1528 trade_simulator 916 Dt 2026-03-04 14:56 CurPx 71450.5 sz -0.0026 Pos 0.0033 AvPx 71386.149 Bal 5866.91 limit pnl: 0  i 62953 vol 74555
+Limit Orders: 59 Volume: $4,623.73 PnL: $8.44
+Fees: $2.44
+03-05 20:01:42.0752 trade_simulator 844 Dt 2026-03-05 16:11 CurPx 71569.8 sz 0.0018 Pos -0.0059 AvPx 71806.765 Bal 5868.69 limit pnl: 1  i 12267 vol 11204
+03-05 20:01:42.0763 trade_simulator 929 Dt 2026-03-05 16:11 CurPx 71693.9 sz -0.0019 Pos -0.0078 AvPx 71779.272 Bal 5867.67 limit pnl: 0  i 12269 vol 11340
 Progress: 49.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 1 Volume: $747.92 PnL: $4.53
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 370 Volume: $36,625.27 PnL: $38.24
-Fees: $15.04
-03-05 09:48:18.1829 trade_simulator 916 Dt 2026-03-04 15:02 CurPx 71515.7 sz -0.0032 Pos 0.0001 AvPx 71386.149 Bal 5867.27 limit pnl: 0  i 63311 vol 74783
-03-05 09:48:18.1843 trade_simulator 831 Dt 2026-03-04 15:02 CurPx 71447.4 sz 0.0032 Pos 0.0032 AvPx 71447.4 Bal 5867.23 limit pnl: 0  i 63323 vol 75012
-03-05 09:48:18.1983 trade_simulator 831 Dt 2026-03-04 15:05 CurPx 71360.3 sz 0.0026 Pos 0.0058 AvPx 71408.355 Bal 5867.19 limit pnl: 0  i 63489 vol 75198
-03-05 09:48:18.2009 trade_simulator 916 Dt 2026-03-04 15:05 CurPx 71436.7 sz -0.0025 Pos 0.0033 AvPx 71408.355 Bal 5867.23 limit pnl: 0  i 63508 vol 75376
-03-05 09:48:18.2095 trade_simulator 916 Dt 2026-03-04 15:07 CurPx 71573.7 sz -0.0032 Pos 0.0001 AvPx 71408.355 Bal 5867.71 limit pnl: 0  i 63604 vol 75605
-03-05 09:48:18.2158 trade_simulator 831 Dt 2026-03-04 15:08 CurPx 71504.1 sz 0.0032 Pos 0.0032 AvPx 71504.1 Bal 5867.66 limit pnl: 0  i 63680 vol 75834
-03-05 09:48:18.2197 trade_simulator 831 Dt 2026-03-04 15:09 CurPx 71540.0 sz 0.0026 Pos 0.0058 AvPx 71520.193 Bal 5867.63 limit pnl: 0  i 63721 vol 76020
-03-05 09:48:18.2304 trade_simulator 916 Dt 2026-03-04 15:10 CurPx 71618.3 sz -0.0025 Pos 0.0033 AvPx 71520.193 Bal 5867.84 limit pnl: 0  i 63828 vol 76199
-03-05 09:48:18.2370 trade_simulator 831 Dt 2026-03-04 15:12 CurPx 71670.8 sz 0.0026 Pos 0.0059 AvPx 71586.562 Bal 5867.80 limit pnl: 0  i 63901 vol 76385
-03-05 09:48:18.2510 trade_simulator 916 Dt 2026-03-04 15:14 CurPx 71749.3 sz -0.0026 Pos 0.0033 AvPx 71586.562 Bal 5868.18 limit pnl: 0  i 64043 vol 76572
-03-05 09:48:18.2584 trade_simulator 916 Dt 2026-03-04 15:15 CurPx 71795.7 sz -0.0032 Pos 0.0001 AvPx 71586.562 Bal 5868.81 limit pnl: 0  i 64123 vol 76802
-03-05 09:48:18.2642 trade_simulator 916 Dt 2026-03-04 15:16 CurPx 71924.1 sz -0.0032 Pos -0.0032 AvPx 71924.1 Bal 5868.76 limit pnl: 0  i 64190 vol 77032
-03-05 09:48:18.2680 trade_simulator 831 Dt 2026-03-04 15:17 CurPx 71866.8 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5868.90 limit pnl: 0  i 64231 vol 77262
-03-05 09:48:18.2689 trade_simulator 831 Dt 2026-03-04 15:17 CurPx 71793.4 sz 0.0032 Pos 0.0032 AvPx 71793.4 Bal 5868.85 limit pnl: 0  i 64236 vol 77492
-03-05 09:48:18.2702 trade_simulator 831 Dt 2026-03-04 15:17 CurPx 71699.5 sz 0.0026 Pos 0.0058 AvPx 71751.307 Bal 5868.82 limit pnl: 0  i 64246 vol 77678
-03-05 09:48:18.2725 trade_simulator 916 Dt 2026-03-04 15:18 CurPx 71658.3 sz -0.0025 Pos 0.0033 AvPx 71751.307 Bal 5868.55 limit pnl: 0  i 64261 vol 77857
-03-05 09:48:18.2768 trade_simulator 916 Dt 2026-03-04 15:18 CurPx 71759.1 sz -0.0032 Pos 0.0001 AvPx 71751.307 Bal 5868.53 limit pnl: 0  i 64304 vol 78087
-03-05 09:48:18.2819 trade_simulator 831 Dt 2026-03-04 15:19 CurPx 71684.7 sz 0.0032 Pos 0.0032 AvPx 71684.7 Bal 5868.48 limit pnl: 0  i 64365 vol 78316
-03-05 09:48:18.2846 trade_simulator 831 Dt 2026-03-04 15:20 CurPx 71589.5 sz 0.0026 Pos 0.0058 AvPx 71642.024 Bal 5868.44 limit pnl: 0  i 64392 vol 78502
+Limit Orders: 61 Volume: $4,752.55 PnL: $8.87
+Fees: $2.49
+03-05 20:01:42.1100 trade_simulator 929 Dt 2026-03-05 16:15 CurPx 71798.5 sz -0.0013 Pos -0.0091 AvPx 71782.019 Bal 5867.65 limit pnl: 0  i 12512 vol 11434
+03-05 20:01:42.1243 trade_simulator 844 Dt 2026-03-05 16:17 CurPx 71584.6 sz 0.0032 Pos -0.0059 AvPx 71782.019 Bal 5869.23 limit pnl: 1  i 12614 vol 11663
 Progress: 50.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 1 Volume: $747.92 PnL: $4.53
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 389 Volume: $38,495.84 PnL: $40.57
-Fees: $15.83
-03-05 09:48:18.3235 trade_simulator 831 Dt 2026-03-04 15:27 CurPx 71585.6 sz 0.0019 Pos 0.0077 AvPx 71628.101 Bal 5868.42 limit pnl: 0  i 64801 vol 78638
-03-05 09:48:18.3325 trade_simulator 916 Dt 2026-03-04 15:28 CurPx 71658.9 sz -0.0017 Pos 0.006 AvPx 71628.101 Bal 5868.44 limit pnl: 0  i 64887 vol 78760
-03-05 09:48:18.3418 trade_simulator 831 Dt 2026-03-04 15:30 CurPx 72209.9 sz 0.0019 Pos 0.0079 AvPx 71768.028 Bal 5871.42 limit pnl: 3  i 64981 vol 78897
-03-05 09:48:18.3423 trade_simulator 831 Dt 2026-03-04 15:30 CurPx 72060.9 sz 0.0013 Pos 0.0092 AvPx 71809.412 Bal 5870.40 limit pnl: 2  i 64981 vol 78991
-03-05 09:48:18.3428 trade_simulator 831 Dt 2026-03-04 15:30 CurPx 71900.0 sz 0.0006 Pos 0.0098 AvPx 71814.958 Bal 5868.39 limit pnl: 0  i 64981 vol 79034
-03-05 09:48:18.3485 trade_simulator 916 Dt 2026-03-04 15:30 CurPx 71971.0 sz -0.0006 Pos 0.0092 AvPx 71814.958 Bal 5869.47 limit pnl: 1  i 65033 vol 79077
-03-05 09:48:18.3494 trade_simulator 916 Dt 2026-03-04 15:30 CurPx 72044.4 sz -0.0013 Pos 0.0079 AvPx 71814.958 Bal 5869.75 limit pnl: 1  i 65034 vol 79171
-03-05 09:48:18.3502 trade_simulator 916 Dt 2026-03-04 15:30 CurPx 72123.7 sz -0.002 Pos 0.0059 AvPx 71814.958 Bal 5870.34 limit pnl: 1  i 65035 vol 79315
-03-05 09:48:18.3528 trade_simulator 916 Dt 2026-03-04 15:31 CurPx 72214.3 sz -0.0026 Pos 0.0033 AvPx 71814.958 Bal 5871.34 limit pnl: 1  i 65053 vol 79503
-03-05 09:48:18.3548 trade_simulator 916 Dt 2026-03-04 15:31 CurPx 72325.4 sz -0.0032 Pos 0.0001 AvPx 71814.958 Bal 5871.93 limit pnl: 0  i 65068 vol 79734
-03-05 09:48:18.3587 trade_simulator 916 Dt 2026-03-04 15:32 CurPx 72469.1 sz -0.0032 Pos -0.0031 AvPx 72469.1 Bal 5871.95 limit pnl: 0  i 65107 vol 79966
-03-05 09:48:18.3599 trade_simulator 831 Dt 2026-03-04 15:32 CurPx 72404.5 sz 0.003 Pos -0.0001 AvPx 72469.1 Bal 5872.10 limit pnl: 0  i 65115 vol 80184
-03-05 09:48:18.3615 trade_simulator 916 Dt 2026-03-04 15:32 CurPx 72548.2 sz -0.0032 Pos -0.0032 AvPx 72548.2 Bal 5872.05 limit pnl: 0  i 65125 vol 80416
-03-05 09:48:18.3629 trade_simulator 831 Dt 2026-03-04 15:32 CurPx 72484.2 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5872.21 limit pnl: 0  i 65136 vol 80648
-03-05 09:48:18.3643 trade_simulator 831 Dt 2026-03-04 15:32 CurPx 72402.1 sz 0.0032 Pos 0.0032 AvPx 72402.1 Bal 5872.17 limit pnl: 0  i 65148 vol 80879
-03-05 09:48:18.3662 trade_simulator 916 Dt 2026-03-04 15:33 CurPx 72172.9 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5871.39 limit pnl: 0  i 65161 vol 81110
-03-05 09:48:18.3670 trade_simulator 916 Dt 2026-03-04 15:33 CurPx 72319.6 sz -0.0032 Pos -0.0032 AvPx 72319.6 Bal 5871.34 limit pnl: 0  i 65161 vol 81342
-03-05 09:48:18.3696 trade_simulator 831 Dt 2026-03-04 15:33 CurPx 72254.3 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5871.50 limit pnl: 0  i 65186 vol 81573
-03-05 09:48:18.3714 trade_simulator 831 Dt 2026-03-04 15:33 CurPx 72170.5 sz 0.0032 Pos 0.0032 AvPx 72170.5 Bal 5871.46 limit pnl: 0  i 65203 vol 81804
-03-05 09:48:18.3739 trade_simulator 916 Dt 2026-03-04 15:34 CurPx 72284.9 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5871.78 limit pnl: 0  i 65224 vol 82035
-03-05 09:48:18.3758 trade_simulator 916 Dt 2026-03-04 15:34 CurPx 72431.6 sz -0.0032 Pos -0.0032 AvPx 72431.6 Bal 5871.73 limit pnl: 0  i 65238 vol 82267
-03-05 09:48:18.3765 trade_simulator 831 Dt 2026-03-04 15:34 CurPx 72366.3 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5871.89 limit pnl: 0  i 65240 vol 82499
-03-05 09:48:18.3826 trade_simulator 831 Dt 2026-03-04 15:35 CurPx 72282.5 sz 0.0032 Pos 0.0032 AvPx 72282.5 Bal 5871.85 limit pnl: 0  i 65315 vol 82730
-03-05 09:48:18.3835 trade_simulator 831 Dt 2026-03-04 15:35 CurPx 72175.0 sz 0.0025 Pos 0.0057 AvPx 72235.351 Bal 5871.81 limit pnl: 0  i 65320 vol 82910
-03-05 09:48:18.3847 trade_simulator 831 Dt 2026-03-04 15:35 CurPx 72043.9 sz 0.0019 Pos 0.0076 AvPx 72187.488 Bal 5870.78 limit pnl: -1  i 65327 vol 83047
-03-05 09:48:18.3869 trade_simulator 916 Dt 2026-03-04 15:36 CurPx 72067.7 sz -0.0032 Pos 0.0044 AvPx 72187.488 Bal 5871.35 limit pnl: 0  i 65341 vol 83278
-03-05 09:48:18.3882 trade_simulator 831 Dt 2026-03-04 15:36 CurPx 71945.1 sz 0.0026 Pos 0.007 AvPx 72097.458 Bal 5870.32 limit pnl: -1  i 65351 vol 83465
-03-05 09:48:18.3912 trade_simulator 831 Dt 2026-03-04 15:36 CurPx 71797.3 sz 0.0019 Pos 0.0089 AvPx 72033.38 Bal 5869.29 limit pnl: -2  i 65376 vol 83601
-03-05 09:48:18.3961 trade_simulator 916 Dt 2026-03-04 15:37 CurPx 71876.1 sz -0.003 Pos 0.0059 AvPx 72033.38 Bal 5870.77 limit pnl: 0  i 65419 vol 83817
-03-05 09:48:18.3978 trade_simulator 831 Dt 2026-03-04 15:37 CurPx 71739.0 sz 0.0019 Pos 0.0078 AvPx 71961.672 Bal 5869.75 limit pnl: -1  i 65432 vol 83953
-03-05 09:48:18.4002 trade_simulator 916 Dt 2026-03-04 15:37 CurPx 71823.2 sz -0.0019 Pos 0.0059 AvPx 71961.672 Bal 5870.46 limit pnl: 0  i 65449 vol 84090
-03-05 09:48:18.4029 trade_simulator 916 Dt 2026-03-04 15:38 CurPx 71918.8 sz -0.0026 Pos 0.0033 AvPx 71961.672 Bal 5870.31 limit pnl: 0  i 65469 vol 84277
-03-05 09:48:18.4082 trade_simulator 916 Dt 2026-03-04 15:39 CurPx 71934.2 sz -0.0032 Pos 0.0001 AvPx 71961.672 Bal 5870.17 limit pnl: 0  i 65521 vol 84507
-03-05 09:48:18.4100 trade_simulator 831 Dt 2026-03-04 15:39 CurPx 71846.3 sz 0.0032 Pos 0.0032 AvPx 71846.3 Bal 5870.13 limit pnl: 0  i 65538 vol 84737
-03-05 09:48:18.4149 trade_simulator 831 Dt 2026-03-04 15:40 CurPx 71733.8 sz 0.0026 Pos 0.0058 AvPx 71795.869 Bal 5870.09 limit pnl: 0  i 65593 vol 84923
-03-05 09:48:18.4161 trade_simulator 916 Dt 2026-03-04 15:40 CurPx 71831.6 sz -0.0025 Pos 0.0033 AvPx 71795.869 Bal 5870.14 limit pnl: 0  i 65597 vol 85103
-03-05 09:48:18.4186 trade_simulator 916 Dt 2026-03-04 15:40 CurPx 71950.7 sz -0.0032 Pos 0.0001 AvPx 71795.869 Bal 5870.59 limit pnl: 0  i 65618 vol 85333
-03-05 09:48:18.4233 trade_simulator 831 Dt 2026-03-04 15:41 CurPx 71862.8 sz 0.0032 Pos 0.0032 AvPx 71862.8 Bal 5870.55 limit pnl: 0  i 65675 vol 85563
-03-05 09:48:18.4263 trade_simulator 916 Dt 2026-03-04 15:42 CurPx 71515.0 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5869.39 limit pnl: 0  i 65701 vol 85792
-03-05 09:48:18.4271 trade_simulator 916 Dt 2026-03-04 15:42 CurPx 71674.6 sz -0.0032 Pos -0.0032 AvPx 71674.6 Bal 5869.34 limit pnl: 0  i 65701 vol 86021
-03-05 09:48:18.4285 trade_simulator 916 Dt 2026-03-04 15:42 CurPx 71878.8 sz -0.0026 Pos -0.0058 AvPx 71766.138 Bal 5869.30 limit pnl: 0  i 65709 vol 86208
-03-05 09:48:18.4293 trade_simulator 831 Dt 2026-03-04 15:42 CurPx 71820.8 sz 0.0025 Pos -0.0033 AvPx 71766.138 Bal 5869.13 limit pnl: 0  i 65712 vol 86388
-03-05 09:48:18.4310 trade_simulator 831 Dt 2026-03-04 15:42 CurPx 71750.2 sz 0.0032 Pos -0.0001 AvPx 71766.138 Bal 5869.14 limit pnl: 0  i 65727 vol 86617
-03-05 09:48:18.4322 trade_simulator 831 Dt 2026-03-04 15:42 CurPx 71659.0 sz 0.0032 Pos 0.0032 AvPx 71659.0 Bal 5869.09 limit pnl: 0  i 65736 vol 86847
-03-05 09:48:18.4385 trade_simulator 831 Dt 2026-03-04 15:43 CurPx 71542.3 sz 0.0026 Pos 0.0058 AvPx 71606.686 Bal 5869.05 limit pnl: 0  i 65807 vol 87033
+Limit Orders: 63 Volume: $4,981.62 PnL: $9.50
+Fees: $2.56
+03-05 20:01:42.1559 trade_simulator 929 Dt 2026-03-05 16:21 CurPx 71715.5 sz -0.0019 Pos -0.0078 AvPx 71765.816 Bal 5868.21 limit pnl: 0  i 12843 vol 11799
 Progress: 51.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 1 Volume: $747.92 PnL: $4.53
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 434 Volume: $42,747.12 PnL: $42.89
-Fees: $17.53
-03-05 09:48:18.4440 trade_simulator 831 Dt 2026-03-04 15:44 CurPx 71399.1 sz 0.0019 Pos 0.0077 AvPx 71555.464 Bal 5868.03 limit pnl: -1  i 65860 vol 87168
-03-05 09:48:18.4515 trade_simulator 831 Dt 2026-03-04 15:45 CurPx 71318.0 sz 0.0013 Pos 0.009 AvPx 71521.163 Bal 5868.01 limit pnl: -1  i 65933 vol 87261
-03-05 09:48:18.4534 trade_simulator 916 Dt 2026-03-04 15:46 CurPx 71402.5 sz -0.003 Pos 0.006 AvPx 71521.163 Bal 5868.61 limit pnl: 0  i 65944 vol 87475
-03-05 09:48:18.4551 trade_simulator 916 Dt 2026-03-04 15:46 CurPx 71504.7 sz -0.0027 Pos 0.0033 AvPx 71521.163 Bal 5868.53 limit pnl: 0  i 65954 vol 87668
-03-05 09:48:18.4564 trade_simulator 831 Dt 2026-03-04 15:46 CurPx 71384.8 sz 0.0026 Pos 0.0059 AvPx 71461.071 Bal 5868.49 limit pnl: 0  i 65964 vol 87854
-03-05 09:48:18.4643 trade_simulator 916 Dt 2026-03-04 15:47 CurPx 71487.8 sz -0.0026 Pos 0.0033 AvPx 71461.071 Bal 5868.52 limit pnl: 0  i 66038 vol 88040
-03-05 09:48:18.4769 trade_simulator 916 Dt 2026-03-04 15:50 CurPx 71641.0 sz -0.0032 Pos 0.0001 AvPx 71461.071 Bal 5869.05 limit pnl: 0  i 66182 vol 88269
-03-05 09:48:18.4814 trade_simulator 831 Dt 2026-03-04 15:50 CurPx 71547.3 sz 0.0032 Pos 0.0032 AvPx 71547.3 Bal 5869.01 limit pnl: 0  i 66234 vol 88498
-03-05 09:48:18.4825 trade_simulator 831 Dt 2026-03-04 15:51 CurPx 71561.5 sz 0.0026 Pos 0.0058 AvPx 71553.666 Bal 5868.97 limit pnl: 0  i 66241 vol 88684
-03-05 09:48:18.4877 trade_simulator 916 Dt 2026-03-04 15:51 CurPx 71667.0 sz -0.0025 Pos 0.0033 AvPx 71553.666 Bal 5869.22 limit pnl: 0  i 66288 vol 88863
-03-05 09:48:18.5062 trade_simulator 831 Dt 2026-03-04 15:55 CurPx 71551.8 sz 0.0026 Pos 0.0059 AvPx 71552.843 Bal 5869.18 limit pnl: 0  i 66510 vol 89049
-03-05 09:48:18.5117 trade_simulator 916 Dt 2026-03-04 15:56 CurPx 71656.9 sz -0.0026 Pos 0.0033 AvPx 71552.843 Bal 5869.41 limit pnl: 0  i 66559 vol 89235
-03-05 09:48:18.5304 trade_simulator 831 Dt 2026-03-04 16:00 CurPx 71701.8 sz 0.0026 Pos 0.0059 AvPx 71618.485 Bal 5869.38 limit pnl: 0  i 66781 vol 89422
-03-05 09:48:18.5312 trade_simulator 916 Dt 2026-03-04 16:00 CurPx 71811.9 sz -0.0026 Pos 0.0033 AvPx 71618.485 Bal 5869.84 limit pnl: 0  i 66781 vol 89609
-03-05 09:48:18.5374 trade_simulator 916 Dt 2026-03-04 16:01 CurPx 71946.9 sz -0.0032 Pos 0.0001 AvPx 71618.485 Bal 5870.85 limit pnl: 0  i 66848 vol 89839
-03-05 09:48:18.5390 trade_simulator 831 Dt 2026-03-04 16:01 CurPx 71847.3 sz 0.0032 Pos 0.0032 AvPx 71847.3 Bal 5870.80 limit pnl: 0  i 66863 vol 90069
-03-05 09:48:18.5456 trade_simulator 916 Dt 2026-03-04 16:02 CurPx 71983.5 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5871.19 limit pnl: 0  i 66934 vol 90299
-03-05 09:48:18.5473 trade_simulator 831 Dt 2026-03-04 16:02 CurPx 71883.9 sz 0.0032 Pos 0.0032 AvPx 71883.9 Bal 5871.14 limit pnl: 0  i 66950 vol 90529
-03-05 09:48:18.5491 trade_simulator 916 Dt 2026-03-04 16:03 CurPx 71810.6 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5870.86 limit pnl: 0  i 66961 vol 90759
-03-05 09:48:18.5527 trade_simulator 831 Dt 2026-03-04 16:03 CurPx 71709.3 sz 0.0032 Pos 0.0032 AvPx 71709.3 Bal 5870.82 limit pnl: 0  i 67001 vol 90988
-03-05 09:48:18.5560 trade_simulator 831 Dt 2026-03-04 16:04 CurPx 71579.6 sz 0.0026 Pos 0.0058 AvPx 71651.159 Bal 5870.78 limit pnl: 0  i 67036 vol 91175
-03-05 09:48:18.5578 trade_simulator 916 Dt 2026-03-04 16:04 CurPx 71692.5 sz -0.0025 Pos 0.0033 AvPx 71651.159 Bal 5870.85 limit pnl: 0  i 67046 vol 91354
+Limit Orders: 64 Volume: $4,981.62 PnL: $9.50
+Fees: $2.58
+03-05 20:01:42.1715 trade_simulator 844 Dt 2026-03-05 16:22 CurPx 71467.3 sz 0.0019 Pos -0.0059 AvPx 71765.816 Bal 5869.75 limit pnl: 1  i 12935 vol 11935
+03-05 20:01:42.1782 trade_simulator 929 Dt 2026-03-05 16:23 CurPx 71610.6 sz -0.0019 Pos -0.0078 AvPx 71728.007 Bal 5868.72 limit pnl: 0  i 12977 vol 12071
+03-05 20:01:42.1851 trade_simulator 929 Dt 2026-03-05 16:24 CurPx 71465.4 sz -0.0013 Pos -0.0091 AvPx 71690.491 Bal 5870.70 limit pnl: 2  i 13020 vol 12164
 Progress: 52.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 1 Volume: $747.92 PnL: $4.53
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 456 Volume: $44,991.30 PnL: $45.55
-Fees: $18.40
-03-05 09:48:18.5661 trade_simulator 831 Dt 2026-03-04 16:06 CurPx 71888.7 sz 0.0026 Pos 0.0059 AvPx 71755.838 Bal 5870.81 limit pnl: 0  i 67141 vol 91541
-03-05 09:48:18.5666 trade_simulator 831 Dt 2026-03-04 16:06 CurPx 71724.2 sz 0.0019 Pos 0.0078 AvPx 71748.131 Bal 5870.78 limit pnl: 0  i 67141 vol 91677
-03-05 09:48:18.5793 trade_simulator 916 Dt 2026-03-04 16:08 CurPx 71825.3 sz -0.0019 Pos 0.0059 AvPx 71748.131 Bal 5870.90 limit pnl: 0  i 67267 vol 91813
-03-05 09:48:18.5836 trade_simulator 916 Dt 2026-03-04 16:08 CurPx 71940.0 sz -0.0026 Pos 0.0033 AvPx 71748.131 Bal 5871.36 limit pnl: 0  i 67302 vol 92000
-03-05 09:48:18.5854 trade_simulator 916 Dt 2026-03-04 16:08 CurPx 72080.6 sz -0.0032 Pos 0.0001 AvPx 71748.131 Bal 5872.38 limit pnl: 0  i 67313 vol 92231
-03-05 09:48:18.5866 trade_simulator 831 Dt 2026-03-04 16:09 CurPx 72020.2 sz 0.0032 Pos 0.0032 AvPx 72020.2 Bal 5872.34 limit pnl: 0  i 67321 vol 92462
-03-05 09:48:18.5883 trade_simulator 831 Dt 2026-03-04 16:09 CurPx 71886.0 sz 0.0026 Pos 0.0058 AvPx 71960.041 Bal 5872.30 limit pnl: 0  i 67335 vol 92648
-03-05 09:48:18.5987 trade_simulator 916 Dt 2026-03-04 16:10 CurPx 72002.6 sz -0.0025 Pos 0.0033 AvPx 71960.041 Bal 5872.37 limit pnl: 0  i 67438 vol 92828
-03-05 09:48:18.6047 trade_simulator 916 Dt 2026-03-04 16:12 CurPx 72096.2 sz -0.0032 Pos 0.0001 AvPx 71960.041 Bal 5872.76 limit pnl: 0  i 67501 vol 93059
-03-05 09:48:18.6168 trade_simulator 831 Dt 2026-03-04 16:14 CurPx 71989.6 sz 0.0032 Pos 0.0032 AvPx 71989.6 Bal 5872.71 limit pnl: 0  i 67656 vol 93290
-03-05 09:48:18.6195 trade_simulator 831 Dt 2026-03-04 16:15 CurPx 72030.0 sz 0.0026 Pos 0.0058 AvPx 72007.71 Bal 5872.67 limit pnl: 0  i 67681 vol 93477
-03-05 09:48:18.6291 trade_simulator 916 Dt 2026-03-04 16:16 CurPx 72149.8 sz -0.0025 Pos 0.0033 AvPx 72007.71 Bal 5872.99 limit pnl: 0  i 67772 vol 93657
-03-05 09:48:18.6369 trade_simulator 831 Dt 2026-03-04 16:18 CurPx 72315.9 sz 0.0025 Pos 0.0058 AvPx 72140.551 Bal 5873.96 limit pnl: 1  i 67861 vol 93838
-03-05 09:48:18.6381 trade_simulator 831 Dt 2026-03-04 16:18 CurPx 72142.6 sz 0.0019 Pos 0.0077 AvPx 72141.056 Bal 5872.93 limit pnl: 0  i 67869 vol 93975
-03-05 09:48:18.6456 trade_simulator 916 Dt 2026-03-04 16:19 CurPx 72250.0 sz -0.0018 Pos 0.0059 AvPx 72141.056 Bal 5873.10 limit pnl: 0  i 67940 vol 94105
-03-05 09:48:18.6522 trade_simulator 916 Dt 2026-03-04 16:20 CurPx 72371.1 sz -0.0026 Pos 0.0033 AvPx 72141.056 Bal 5873.66 limit pnl: 0  i 68001 vol 94293
-03-05 09:48:18.6566 trade_simulator 916 Dt 2026-03-04 16:21 CurPx 72340.4 sz -0.0032 Pos 0.0001 AvPx 72141.056 Bal 5874.25 limit pnl: 0  i 68041 vol 94525
-03-05 09:48:18.6686 trade_simulator 831 Dt 2026-03-04 16:23 CurPx 72229.0 sz 0.0032 Pos 0.0032 AvPx 72229.0 Bal 5874.21 limit pnl: 0  i 68194 vol 94756
-03-05 09:48:18.6714 trade_simulator 831 Dt 2026-03-04 16:24 CurPx 72506.2 sz 0.0025 Pos 0.0057 AvPx 72350.579 Bal 5874.17 limit pnl: 0  i 68221 vol 94937
-03-05 09:48:18.6719 trade_simulator 831 Dt 2026-03-04 16:24 CurPx 72323.4 sz 0.0019 Pos 0.0076 AvPx 72343.784 Bal 5874.14 limit pnl: 0  i 68221 vol 95075
-03-05 09:48:18.6853 trade_simulator 916 Dt 2026-03-04 16:26 CurPx 72438.0 sz -0.0017 Pos 0.0059 AvPx 72343.784 Bal 5874.28 limit pnl: 0  i 68356 vol 95198
-03-05 09:48:18.6870 trade_simulator 916 Dt 2026-03-04 16:26 CurPx 72566.4 sz -0.0026 Pos 0.0033 AvPx 72343.784 Bal 5874.82 limit pnl: 0  i 68365 vol 95386
-03-05 09:48:18.6878 trade_simulator 916 Dt 2026-03-04 16:26 CurPx 72724.0 sz -0.0032 Pos 0.0001 AvPx 72343.784 Bal 5875.99 limit pnl: 0  i 68365 vol 95619
+Limit Orders: 67 Volume: $5,117.41 PnL: $10.07
+Fees: $2.66
+03-05 20:01:42.2125 trade_simulator 929 Dt 2026-03-05 16:27 CurPx 71417.0 sz -0.0013 Pos -0.0104 AvPx 71656.305 Bal 5870.68 limit pnl: 2  i 13212 vol 12257
+03-05 20:01:42.2260 trade_simulator 1100 take_profit 
+2026-03-05 16:28:50 
+ sz -0.0104 
+ pnl 4.53 
+ fee 0.37 
+ bal 5872 
+ px 71221.19 
+ avpx 71656.31 
+ vol 12997
 Progress: 53.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 2 Volume: $1,488.62 PnL: $9.06
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 479 Volume: $47,230.79 PnL: $51.54
-Fees: $19.25
-03-05 09:48:18.6912 trade_simulator 831 Dt 2026-03-04 16:27 CurPx 72822.9 sz 0.0032 Pos 0.0032 AvPx 72822.9 Bal 5875.94 limit pnl: 0  i 68401 vol 95852
-03-05 09:48:18.6917 trade_simulator 831 Dt 2026-03-04 16:27 CurPx 72670.6 sz 0.0025 Pos 0.0057 AvPx 72756.102 Bal 5875.91 limit pnl: 0  i 68401 vol 96034
-03-05 09:48:18.7060 trade_simulator 916 Dt 2026-03-04 16:29 CurPx 72802.9 sz -0.0024 Pos 0.0033 AvPx 72756.102 Bal 5875.98 limit pnl: 0  i 68543 vol 96209
-03-05 09:48:18.7091 trade_simulator 916 Dt 2026-03-04 16:29 CurPx 72962.9 sz -0.0032 Pos 0.0001 AvPx 72756.102 Bal 5876.60 limit pnl: 0  i 68571 vol 96442
-03-05 09:48:18.7172 trade_simulator 916 Dt 2026-03-04 16:31 CurPx 73021.4 sz -0.0032 Pos -0.0031 AvPx 73021.4 Bal 5876.58 limit pnl: 0  i 68659 vol 96676
-03-05 09:48:18.7212 trade_simulator 831 Dt 2026-03-04 16:32 CurPx 72927.0 sz 0.003 Pos -0.0001 AvPx 73021.4 Bal 5876.82 limit pnl: 0  i 68703 vol 96894
-03-05 09:48:18.7261 trade_simulator 831 Dt 2026-03-04 16:33 CurPx 72806.7 sz 0.0032 Pos 0.0032 AvPx 72806.7 Bal 5876.77 limit pnl: 0  i 68760 vol 97127
-03-05 09:48:18.7515 trade_simulator 916 Dt 2026-03-04 16:38 CurPx 72807.8 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5876.73 limit pnl: 0  i 69061 vol 97360
-03-05 09:48:18.7535 trade_simulator 831 Dt 2026-03-04 16:38 CurPx 72687.9 sz 0.0032 Pos 0.0032 AvPx 72687.9 Bal 5876.68 limit pnl: 0  i 69081 vol 97593
-03-05 09:48:18.7787 trade_simulator 916 Dt 2026-03-04 16:43 CurPx 72820.5 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5877.06 limit pnl: 0  i 69379 vol 97826
-03-05 09:48:18.7826 trade_simulator 831 Dt 2026-03-04 16:44 CurPx 72699.8 sz 0.0032 Pos 0.0032 AvPx 72699.8 Bal 5877.01 limit pnl: 0  i 69424 vol 98059
-03-05 09:48:18.7878 trade_simulator 831 Dt 2026-03-04 16:45 CurPx 72783.3 sz 0.0025 Pos 0.0057 AvPx 72736.423 Bal 5876.98 limit pnl: 0  i 69481 vol 98241
-03-05 09:48:18.8052 trade_simulator 916 Dt 2026-03-04 16:47 CurPx 72919.3 sz -0.0024 Pos 0.0033 AvPx 72736.423 Bal 5877.38 limit pnl: 0  i 69657 vol 98416
+Limit Orders: 68 Volume: $5,117.41 PnL: $10.07
+Fees: $3.05
+03-05 20:01:42.2497 trade_simulator 929 Dt 2026-03-05 16:33 CurPx 71372.5 sz -0.0032 Pos -0.0032 AvPx 71372.5 Bal 5872.79 limit pnl: 0  i 13590 vol 13226
 Progress: 54.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 2 Volume: $1,488.62 PnL: $9.06
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 492 Volume: $48,506.10 PnL: $53.49
-Fees: $19.81
-03-05 09:48:18.8138 trade_simulator 831 Dt 2026-03-04 16:49 CurPx 72812.8 sz 0.0025 Pos 0.0058 AvPx 72769.344 Bal 5877.34 limit pnl: 0  i 69752 vol 98598
-03-05 09:48:18.8219 trade_simulator 916 Dt 2026-03-04 16:50 CurPx 72947.6 sz -0.0025 Pos 0.0033 AvPx 72769.344 Bal 5877.75 limit pnl: 0  i 69830 vol 98780
-03-05 09:48:18.8528 trade_simulator 831 Dt 2026-03-04 16:57 CurPx 73190.5 sz 0.0025 Pos 0.0058 AvPx 72950.877 Bal 5878.72 limit pnl: 1  i 70201 vol 98963
-03-05 09:48:18.8594 trade_simulator 916 Dt 2026-03-04 16:58 CurPx 73328.0 sz -0.0025 Pos 0.0033 AvPx 72950.877 Bal 5879.62 limit pnl: 1  i 70263 vol 99146
-03-05 09:48:18.8753 trade_simulator 831 Dt 2026-03-04 17:01 CurPx 73195.9 sz 0.0025 Pos 0.0058 AvPx 73056.49 Bal 5878.59 limit pnl: 0  i 70452 vol 99329
-03-05 09:48:18.8806 trade_simulator 916 Dt 2026-03-04 17:02 CurPx 73334.6 sz -0.0025 Pos 0.0033 AvPx 73056.49 Bal 5879.24 limit pnl: 0  i 70500 vol 99513
-03-05 09:48:18.8874 trade_simulator 916 Dt 2026-03-04 17:03 CurPx 73398.8 sz -0.0032 Pos 0.0001 AvPx 73056.49 Bal 5880.29 limit pnl: 0  i 70573 vol 99748
-03-05 09:48:18.8914 trade_simulator 831 Dt 2026-03-04 17:03 CurPx 73271.5 sz 0.0032 Pos 0.0033 AvPx 73264.985 Bal 5880.25 limit pnl: 0  i 70614 vol 99982
-03-05 09:48:18.9028 trade_simulator 916 Dt 2026-03-04 17:06 CurPx 73251.9 sz -0.0032 Pos 0.0001 AvPx 73264.985 Bal 5880.16 limit pnl: 0  i 70742 vol 100216
-03-05 09:48:18.9086 trade_simulator 831 Dt 2026-03-04 17:07 CurPx 73124.0 sz 0.0032 Pos 0.0033 AvPx 73128.272 Bal 5880.11 limit pnl: 0  i 70808 vol 100450
-03-05 09:48:18.9186 trade_simulator 916 Dt 2026-03-04 17:09 CurPx 72988.9 sz -0.0032 Pos 0.0001 AvPx 73128.272 Bal 5879.62 limit pnl: 0  i 70921 vol 100684
-03-05 09:48:18.9232 trade_simulator 831 Dt 2026-03-04 17:09 CurPx 72860.2 sz 0.0032 Pos 0.0033 AvPx 72868.323 Bal 5879.57 limit pnl: 0  i 70971 vol 100917
+Limit Orders: 69 Volume: $5,117.41 PnL: $10.07
+Fees: $3.09
 Progress: 55.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 2 Volume: $1,488.62 PnL: $9.06
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 504 Volume: $49,757.97 PnL: $56.18
-Fees: $20.31
-03-05 09:48:18.9794 trade_simulator 916 Dt 2026-03-04 17:21 CurPx 72823.2 sz -0.0032 Pos 0.0001 AvPx 72868.323 Bal 5879.38 limit pnl: 0  i 71649 vol 101150
-03-05 09:48:18.9819 trade_simulator 831 Dt 2026-03-04 17:21 CurPx 72691.6 sz 0.0032 Pos 0.0033 AvPx 72696.955 Bal 5879.33 limit pnl: 0  i 71673 vol 101383
-03-05 09:48:18.9852 trade_simulator 831 Dt 2026-03-04 17:22 CurPx 72521.2 sz 0.0025 Pos 0.0058 AvPx 72621.199 Bal 5879.30 limit pnl: 0  i 71707 vol 101564
-03-05 09:48:18.9948 trade_simulator 916 Dt 2026-03-04 17:23 CurPx 72667.1 sz -0.0025 Pos 0.0033 AvPx 72621.199 Bal 5879.38 limit pnl: 0  i 71802 vol 101746
-03-05 09:48:18.9976 trade_simulator 831 Dt 2026-03-04 17:24 CurPx 72618.5 sz 0.0025 Pos 0.0058 AvPx 72620.035 Bal 5879.34 limit pnl: 0  i 71829 vol 101927
-03-05 09:48:19.0046 trade_simulator 916 Dt 2026-03-04 17:25 CurPx 72766.1 sz -0.0025 Pos 0.0033 AvPx 72620.035 Bal 5879.67 limit pnl: 0  i 71895 vol 102109
-03-05 09:48:19.0137 trade_simulator 831 Dt 2026-03-04 17:27 CurPx 72881.7 sz 0.0025 Pos 0.0058 AvPx 72732.822 Bal 5879.63 limit pnl: 0  i 72001 vol 102291
-03-05 09:48:19.0142 trade_simulator 831 Dt 2026-03-04 17:27 CurPx 72828.8 sz 0.0019 Pos 0.0077 AvPx 72756.505 Bal 5879.60 limit pnl: 0  i 72001 vol 102430
-03-05 09:48:19.0152 trade_simulator 831 Dt 2026-03-04 17:27 CurPx 72768.7 sz 0.0012 Pos 0.0089 AvPx 72758.149 Bal 5879.59 limit pnl: 0  i 72005 vol 102517
-03-05 09:48:19.0322 trade_simulator 831 Dt 2026-03-04 17:30 CurPx 72946.0 sz 0.0012 Pos 0.0101 AvPx 72780.468 Bal 5880.57 limit pnl: 1  i 72181 vol 102605
+Limit Orders: 69 Volume: $5,117.41 PnL: $10.07
+Fees: $3.09
+03-05 20:01:42.2814 trade_simulator 929 Dt 2026-03-05 16:39 CurPx 71554.3 sz -0.0026 Pos -0.0058 AvPx 71453.997 Bal 5872.75 limit pnl: 0  i 13941 vol 13412
 Progress: 56.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 1 Volume: $424.87 PnL: $2.70
+Take Profits: 2 Volume: $1,488.62 PnL: $9.06
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 514 Volume: $50,354.59 PnL: $56.52
-Fees: $20.65
-03-05 09:48:19.0943 trade_simulator 1087 take_profit 
-2026-03-04 17:40:40 
- sz 0.0101 
- pnl 4.34 
- fee 0.37 
- bal 5883 
- px 73210.48 
- avpx 72780.47 
- vol 103344
-03-05 09:48:19.0979 trade_simulator 831 Dt 2026-03-04 17:41 CurPx 73190.3 sz 0.0032 Pos 0.0032 AvPx 73190.3 Bal 5883.50 limit pnl: 0  i 72861 vol 103578
-03-05 09:48:19.1167 trade_simulator 831 Dt 2026-03-04 17:45 CurPx 73134.1 sz 0.0025 Pos 0.0057 AvPx 73165.651 Bal 5883.46 limit pnl: 0  i 73081 vol 103761
-03-05 09:48:19.1175 trade_simulator 831 Dt 2026-03-04 17:45 CurPx 73080.7 sz 0.0019 Pos 0.0076 AvPx 73144.413 Bal 5883.43 limit pnl: 0  i 73084 vol 103900
-03-05 09:48:19.1354 trade_simulator 831 Dt 2026-03-04 17:48 CurPx 73175.4 sz 0.0012 Pos 0.0088 AvPx 73148.639 Bal 5883.41 limit pnl: 0  i 73264 vol 103988
-03-05 09:48:19.1381 trade_simulator 831 Dt 2026-03-04 17:48 CurPx 73109.8 sz 0.0012 Pos 0.01 AvPx 73143.978 Bal 5883.40 limit pnl: 0  i 73287 vol 104076
+Limit Orders: 70 Volume: $5,117.41 PnL: $10.07
+Fees: $3.13
 Progress: 57.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 2 Volume: $1,164.30 PnL: $7.04
+Take Profits: 2 Volume: $1,488.62 PnL: $9.06
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 519 Volume: $50,354.59 PnL: $56.52
-Fees: $21.16
-03-05 09:48:19.2792 trade_simulator 1087 take_profit 
-2026-03-04 18:13:04 
- sz 0.01 
- pnl 4.31 
- fee 0.37 
- bal 5887 
- px 73574.53 
- avpx 73143.98 
- vol 104811
+Limit Orders: 70 Volume: $5,117.41 PnL: $10.07
+Fees: $3.13
 Progress: 58.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 3 Volume: $1,900.04 PnL: $11.35
+Take Profits: 2 Volume: $1,488.62 PnL: $9.06
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 519 Volume: $50,354.59 PnL: $56.52
-Fees: $21.53
-03-05 09:48:19.3222 trade_simulator 831 Dt 2026-03-04 18:22 CurPx 72908.4 sz 0.0032 Pos 0.0032 AvPx 72908.4 Bal 5887.29 limit pnl: 0  i 75319 vol 105045
-03-05 09:48:19.3463 trade_simulator 831 Dt 2026-03-04 18:27 CurPx 72967.2 sz 0.0025 Pos 0.0057 AvPx 72934.189 Bal 5887.25 limit pnl: 0  i 75609 vol 105227
-03-05 09:48:19.3632 trade_simulator 831 Dt 2026-03-04 18:30 CurPx 73071.9 sz 0.0019 Pos 0.0076 AvPx 72968.617 Bal 5887.22 limit pnl: 0  i 75781 vol 105366
-03-05 09:48:19.3805 trade_simulator 831 Dt 2026-03-04 18:33 CurPx 73122.3 sz 0.0012 Pos 0.0088 AvPx 72989.574 Bal 5888.21 limit pnl: 1  i 75961 vol 105454
-03-05 09:48:19.3903 trade_simulator 831 Dt 2026-03-04 18:34 CurPx 73058.3 sz 0.0012 Pos 0.01 AvPx 72997.821 Bal 5887.19 limit pnl: 0  i 76059 vol 105541
+Limit Orders: 70 Volume: $5,117.41 PnL: $10.07
+Fees: $3.13
+03-05 20:01:42.4053 trade_simulator 929 Dt 2026-03-05 16:54 CurPx 71605.4 sz -0.0019 Pos -0.0077 AvPx 71491.356 Bal 5872.73 limit pnl: 0  i 14820 vol 13548
 Progress: 59.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 3 Volume: $1,900.04 PnL: $11.35
+Take Profits: 2 Volume: $1,488.62 PnL: $9.06
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 524 Volume: $50,354.59 PnL: $56.52
-Fees: $21.68
+Limit Orders: 71 Volume: $5,117.41 PnL: $10.07
+Fees: $3.16
+03-05 20:01:42.4568 trade_simulator 929 Dt 2026-03-05 17:00 CurPx 71514.4 sz -0.0013 Pos -0.009 AvPx 71494.684 Bal 5872.71 limit pnl: 0  i 15180 vol 13641
 Progress: 60.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 3 Volume: $1,900.04 PnL: $11.35
+Take Profits: 2 Volume: $1,488.62 PnL: $9.06
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 524 Volume: $50,354.59 PnL: $56.52
-Fees: $21.68
+Limit Orders: 72 Volume: $5,117.41 PnL: $10.07
+Fees: $3.17
+03-05 20:01:42.4834 trade_simulator 929 Dt 2026-03-05 17:03 CurPx 71355.5 sz -0.0013 Pos -0.0103 AvPx 71477.117 Bal 5873.69 limit pnl: 1  i 15361 vol 13734
 Progress: 61.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 3 Volume: $1,900.04 PnL: $11.35
+Take Profits: 2 Volume: $1,488.62 PnL: $9.06
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 524 Volume: $50,354.59 PnL: $56.52
-Fees: $21.68
+Limit Orders: 73 Volume: $5,117.41 PnL: $10.07
+Fees: $3.19
+03-05 20:01:42.5098 trade_simulator 1100 take_profit 
+2026-03-05 17:06:08 
+ sz -0.0103 
+ pnl 4.49 
+ fee 0.37 
+ bal 5876 
+ px 71041.15 
+ avpx 71477.12 
+ vol 14465
+03-05 20:01:42.5107 trade_simulator 929 Dt 2026-03-05 17:06 CurPx 70997.1 sz -0.0033 Pos -0.0033 AvPx 70997.1 Bal 5876.77 limit pnl: 0  i 15548 vol 14700
+03-05 20:01:42.5116 trade_simulator 929 Dt 2026-03-05 17:06 CurPx 71083.3 sz -0.0026 Pos -0.0059 AvPx 71035.086 Bal 5876.73 limit pnl: 0  i 15549 vol 14884
 Progress: 62.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 3 Volume: $1,900.04 PnL: $11.35
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 524 Volume: $50,354.59 PnL: $56.52
-Fees: $21.68
-03-05 09:48:19.7785 trade_simulator 1087 take_profit 
-2026-03-04 19:42:26 
- sz 0.01 
- pnl 4.3 
- fee 0.37 
- bal 5891 
- px 73427.62 
- avpx 72997.82 
- vol 106276
-03-05 09:48:19.7791 trade_simulator 831 Dt 2026-03-04 19:42 CurPx 73454.4 sz 0.0032 Pos 0.0032 AvPx 73454.4 Bal 5891.07 limit pnl: 0  i 80127 vol 106511
-03-05 09:48:19.7799 trade_simulator 831 Dt 2026-03-04 19:42 CurPx 73422.0 sz 0.0025 Pos 0.0057 AvPx 73440.189 Bal 5891.03 limit pnl: 0  i 80131 vol 106694
-03-05 09:48:19.8113 trade_simulator 831 Dt 2026-03-04 19:48 CurPx 73474.9 sz 0.0019 Pos 0.0076 AvPx 73448.867 Bal 5891.01 limit pnl: 0  i 80461 vol 106834
-03-05 09:48:19.8121 trade_simulator 831 Dt 2026-03-04 19:48 CurPx 73430.2 sz 0.0012 Pos 0.0088 AvPx 73446.322 Bal 5890.99 limit pnl: 0  i 80464 vol 106922
-03-05 09:48:19.8294 trade_simulator 831 Dt 2026-03-04 19:51 CurPx 73561.9 sz 0.0012 Pos 0.01 AvPx 73460.191 Bal 5891.97 limit pnl: 1  i 80641 vol 107010
+Limit Orders: 75 Volume: $5,117.41 PnL: $10.07
+Fees: $3.64
 Progress: 63.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 4 Volume: $2,634.32 PnL: $15.65
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 529 Volume: $50,354.59 PnL: $56.52
-Fees: $22.19
-03-05 09:48:19.9549 trade_simulator 1087 take_profit 
-2026-03-04 20:12:42 
- sz 0.01 
- pnl 4.3 
- fee 0.37 
- bal 5894 
- px 73890.61 
- avpx 73460.19 
- vol 107749
-03-05 09:48:19.9633 trade_simulator 831 Dt 2026-03-04 20:14 CurPx 73813.4 sz 0.0031 Pos 0.0031 AvPx 73813.4 Bal 5894.86 limit pnl: 0  i 82046 vol 107978
-03-05 09:48:19.9769 trade_simulator 831 Dt 2026-03-04 20:17 CurPx 73710.7 sz 0.0025 Pos 0.0056 AvPx 73767.552 Bal 5894.82 limit pnl: 0  i 82207 vol 108162
-03-05 09:48:19.9826 trade_simulator 831 Dt 2026-03-04 20:18 CurPx 73964.7 sz 0.0019 Pos 0.0075 AvPx 73817.496 Bal 5895.80 limit pnl: 1  i 82261 vol 108303
-03-05 09:48:19.9831 trade_simulator 831 Dt 2026-03-04 20:18 CurPx 73922.1 sz 0.0012 Pos 0.0087 AvPx 73831.924 Bal 5894.78 limit pnl: 0  i 82261 vol 108391
-03-05 09:48:19.9835 trade_simulator 831 Dt 2026-03-04 20:18 CurPx 73876.2 sz 0.0012 Pos 0.0099 AvPx 73837.291 Bal 5894.76 limit pnl: 0  i 82261 vol 108480
-03-05 09:48:20.0021 trade_simulator 916 Dt 2026-03-04 20:21 CurPx 74010.2 sz -0.0006 Pos 0.0093 AvPx 73837.291 Bal 5895.85 limit pnl: 1  i 82446 vol 108524
-03-05 09:48:20.0029 trade_simulator 831 Dt 2026-03-04 20:21 CurPx 73962.2 sz 0.0006 Pos 0.0099 AvPx 73844.861 Bal 5895.85 limit pnl: 1  i 82448 vol 108569
+Limit Orders: 75 Volume: $5,117.41 PnL: $10.07
+Fees: $3.64
+03-05 20:01:42.5725 trade_simulator 929 Dt 2026-03-05 17:13 CurPx 71094.2 sz -0.0019 Pos -0.0078 AvPx 71049.486 Bal 5876.70 limit pnl: 0  i 15987 vol 15020
 Progress: 64.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 5 Volume: $3,373.23 PnL: $19.95
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 536 Volume: $50,399.00 PnL: $56.62
-Fees: $22.73
+Limit Orders: 76 Volume: $5,117.41 PnL: $10.07
+Fees: $3.67
 Progress: 65.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 5 Volume: $3,373.23 PnL: $19.95
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 536 Volume: $50,399.00 PnL: $56.62
-Fees: $22.73
+Limit Orders: 76 Volume: $5,117.41 PnL: $10.07
+Fees: $3.67
 Progress: 66.0%
 Stop Losses: 0 Volume: $0.00 PnL: $0.00
-Take Profits: 5 Volume: $3,373.23 PnL: $19.95
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 536 Volume: $50,399.00 PnL: $56.62
-Fees: $22.73
-03-05 09:48:20.2775 trade_simulator 428 [COOLDOWN] Activated until 2026-03-04 20:11:29 (min 180s)
-03-05 09:48:20.2779 trade_simulator 1087 stop_loss 
-2026-03-04 21:08:29 
- sz 0.0099 
- pnl -4.39 
- fee 0.36 
- bal 5890 
- px 73401.88 
- avpx 73844.86 
- vol 109295
-03-05 09:48:20.2893 trade_simulator 462 [COOLDOWN] Ended at 2026-03-04 20:11:29
-03-05 09:48:20.2920 trade_simulator 831 Dt 2026-03-04 21:12 CurPx 73370.4 sz 0.0032 Pos 0.0032 AvPx 73370.4 Bal 5890.05 limit pnl: 0  i 85501 vol 109530
-03-05 09:48:20.2924 trade_simulator 831 Dt 2026-03-04 21:12 CurPx 73332.3 sz 0.0025 Pos 0.0057 AvPx 73353.689 Bal 5890.01 limit pnl: 0  i 85501 vol 109714
-03-05 09:48:20.3099 trade_simulator 831 Dt 2026-03-04 21:15 CurPx 73470.3 sz 0.0019 Pos 0.0076 AvPx 73382.842 Bal 5889.99 limit pnl: 0  i 85681 vol 109853
-03-05 09:48:20.3104 trade_simulator 831 Dt 2026-03-04 21:15 CurPx 73428.3 sz 0.0012 Pos 0.0088 AvPx 73389.041 Bal 5889.97 limit pnl: 0  i 85681 vol 109941
-03-05 09:48:20.3346 trade_simulator 831 Dt 2026-03-04 21:19 CurPx 73375.2 sz 0.0012 Pos 0.01 AvPx 73387.38 Bal 5889.95 limit pnl: 0  i 85933 vol 110029
+Limit Orders: 76 Volume: $5,117.41 PnL: $10.07
+Fees: $3.67
 Progress: 67.0%
-Stop Losses: 1 Volume: $726.68 PnL: $-4.39
-Take Profits: 5 Volume: $3,373.23 PnL: $19.95
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 541 Volume: $50,399.00 PnL: $56.62
-Fees: $23.24
+Limit Orders: 76 Volume: $5,117.41 PnL: $10.07
+Fees: $3.67
 Progress: 68.0%
-Stop Losses: 1 Volume: $726.68 PnL: $-4.39
-Take Profits: 5 Volume: $3,373.23 PnL: $19.95
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 541 Volume: $50,399.00 PnL: $56.62
-Fees: $23.24
-03-05 09:48:20.5745 trade_simulator 428 [COOLDOWN] Activated until 2026-03-04 21:04:06 (min 180s)
-03-05 09:48:20.5748 trade_simulator 1087 stop_loss 
-2026-03-04 22:01:06 
- sz 0.01 
- pnl -4.42 
- fee 0.36 
- bal 5885 
- px 72945.13 
- avpx 73387.38 
- vol 110759
-03-05 09:48:20.5863 trade_simulator 462 [COOLDOWN] Ended at 2026-03-04 21:04:06
+Limit Orders: 76 Volume: $5,117.41 PnL: $10.07
+Fees: $3.67
 Progress: 69.0%
-Stop Losses: 2 Volume: $1,456.13 PnL: $-8.81
-Take Profits: 5 Volume: $3,373.23 PnL: $19.95
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 541 Volume: $50,399.00 PnL: $56.62
-Fees: $23.60
-03-05 09:48:20.6217 trade_simulator 831 Dt 2026-03-04 22:12 CurPx 72962.1 sz 0.0032 Pos 0.0032 AvPx 72962.1 Bal 5885.12 limit pnl: 0  i 89101 vol 110992
-03-05 09:48:20.6517 trade_simulator 831 Dt 2026-03-04 22:18 CurPx 72955.3 sz 0.0025 Pos 0.0057 AvPx 72959.118 Bal 5885.08 limit pnl: 0  i 89462 vol 111175
-Progress: 70.0%
-Stop Losses: 2 Volume: $1,456.13 PnL: $-8.81
-Take Profits: 5 Volume: $3,373.23 PnL: $19.95
-Timeout Closes: 0 Volume: $0.00 PnL: $0.00
-Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
-Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
-Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 543 Volume: $50,399.00 PnL: $56.62
-Fees: $23.68
-03-05 09:48:20.7548 trade_simulator 831 Dt 2026-03-04 22:36 CurPx 73155.3 sz 0.0019 Pos 0.0076 AvPx 73008.163 Bal 5886.05 limit pnl: 1  i 90541 vol 111314
-Progress: 71.0%
-Stop Losses: 2 Volume: $1,456.13 PnL: $-8.81
-Take Profits: 5 Volume: $3,373.23 PnL: $19.95
-Timeout Closes: 0 Volume: $0.00 PnL: $0.00
-Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
-Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
-Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 544 Volume: $50,399.00 PnL: $56.62
-Fees: $23.71
-03-05 09:48:20.8909 trade_simulator 831 Dt 2026-03-04 23:00 CurPx 73367.6 sz 0.0012 Pos 0.0088 AvPx 73057.177 Bal 5887.03 limit pnl: 2  i 91981 vol 111402
-03-05 09:48:20.9043 trade_simulator 1087 take_profit 
-2026-03-04 23:02:15 
- sz 0.0088 
- pnl 3.79 
- fee 0.32 
- bal 5888 
- px 73487.42 
- avpx 73057.18 
- vol 112048
-03-05 09:48:20.9221 trade_simulator 831 Dt 2026-03-04 23:06 CurPx 73346.9 sz 0.0032 Pos 0.0032 AvPx 73346.9 Bal 5888.45 limit pnl: 0  i 92344 vol 112283
-Progress: 72.0%
-Stop Losses: 2 Volume: $1,456.13 PnL: $-8.81
-Take Profits: 6 Volume: $4,019.91 PnL: $23.74
-Timeout Closes: 0 Volume: $0.00 PnL: $0.00
-Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
-Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
-Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 546 Volume: $50,399.00 PnL: $56.62
-Fees: $24.10
-03-05 09:48:20.9955 trade_simulator 831 Dt 2026-03-04 23:21 CurPx 73252.6 sz 0.0025 Pos 0.0057 AvPx 73305.54 Bal 5888.41 limit pnl: 0  i 93241 vol 112466
-03-05 09:48:20.9960 trade_simulator 831 Dt 2026-03-04 23:21 CurPx 73165.9 sz 0.0019 Pos 0.0076 AvPx 73270.63 Bal 5888.39 limit pnl: 0  i 93241 vol 112605
-Progress: 73.0%
-Stop Losses: 2 Volume: $1,456.13 PnL: $-8.81
-Take Profits: 6 Volume: $4,019.91 PnL: $23.74
-Timeout Closes: 0 Volume: $0.00 PnL: $0.00
-Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
-Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
-Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 548 Volume: $50,399.00 PnL: $56.62
-Fees: $24.16
-03-05 09:48:21.1347 trade_simulator 428 [COOLDOWN] Activated until 2026-03-04 22:48:27 (min 180s)
-03-05 09:48:21.1350 trade_simulator 1087 stop_loss 
-2026-03-04 23:45:27 
- sz 0.0076 
- pnl -3.37 
+Limit Orders: 76 Volume: $5,117.41 PnL: $10.07
+Fees: $3.67
+03-05 20:01:42.7894 trade_simulator 428 [COOLDOWN] Activated until 2026-03-05 16:43:17 (min 180s)
+03-05 20:01:42.7897 trade_simulator 1100 stop_loss 
+2026-03-05 17:40:17 
+ sz -0.0078 
+ pnl -3.42 
  fee 0.28 
- bal 5884 
- px 72827.85 
- avpx 73270.63 
- vol 113159
-03-05 09:48:21.1466 trade_simulator 462 [COOLDOWN] Ended at 2026-03-04 22:48:27
-03-05 09:48:21.1853 trade_simulator 831 Dt 2026-03-04 23:57 CurPx 72617.9 sz 0.0032 Pos 0.0032 AvPx 72617.9 Bal 5884.70 limit pnl: 0  i 95412 vol 113391
+ bal 5873 
+ px 71487.33 
+ avpx 71049.49 
+ vol 15577
+Progress: 70.0%
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 76 Volume: $5,117.41 PnL: $10.07
+Fees: $3.95
+03-05 20:01:42.8018 trade_simulator 462 [COOLDOWN] Ended at 2026-03-05 16:43:17
+Progress: 71.0%
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 76 Volume: $5,117.41 PnL: $10.07
+Fees: $3.95
+Progress: 72.0%
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 76 Volume: $5,117.41 PnL: $10.07
+Fees: $3.95
+03-05 20:01:42.8381 trade_simulator 929 Dt 2026-03-05 17:51 CurPx 71302.1 sz -0.0032 Pos -0.0032 AvPx 71302.1 Bal 5872.96 limit pnl: 0  i 18240 vol 15805
+Progress: 73.0%
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 77 Volume: $5,117.41 PnL: $10.07
+Fees: $3.99
 Progress: 74.0%
-Stop Losses: 3 Volume: $2,009.62 PnL: $-12.17
-Take Profits: 6 Volume: $4,019.91 PnL: $23.74
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 549 Volume: $50,399.00 PnL: $56.62
-Fees: $24.49
-03-05 09:48:21.1996 trade_simulator 831 Dt 2026-03-05 00:00 CurPx 72635.2 sz 0.0025 Pos 0.0057 AvPx 72625.488 Bal 5884.66 limit pnl: 0  i 95581 vol 113573
-03-05 09:48:21.3016 trade_simulator 916 Dt 2026-03-05 00:18 CurPx 72693.3 sz -0.0024 Pos 0.0033 AvPx 72625.488 Bal 5884.79 limit pnl: 0  i 96661 vol 113747
+Limit Orders: 77 Volume: $5,117.41 PnL: $10.07
+Fees: $3.99
 Progress: 75.0%
-Stop Losses: 3 Volume: $2,009.62 PnL: $-12.17
-Take Profits: 6 Volume: $4,019.91 PnL: $23.74
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 551 Volume: $50,573.46 PnL: $56.78
-Fees: $24.56
-03-05 09:48:21.3137 trade_simulator 831 Dt 2026-03-05 00:20 CurPx 72615.0 sz 0.0025 Pos 0.0058 AvPx 72620.967 Bal 5884.75 limit pnl: 0  i 96804 vol 113929
-03-05 09:48:21.3155 trade_simulator 831 Dt 2026-03-05 00:20 CurPx 72519.6 sz 0.0019 Pos 0.0077 AvPx 72595.954 Bal 5884.73 limit pnl: 0  i 96818 vol 114067
-03-05 09:48:21.3363 trade_simulator 831 Dt 2026-03-05 00:24 CurPx 72489.2 sz 0.0012 Pos 0.0089 AvPx 72581.561 Bal 5884.71 limit pnl: 0  i 97033 vol 114154
-03-05 09:48:21.3704 trade_simulator 916 Dt 2026-03-05 00:30 CurPx 72462.9 sz -0.003 Pos 0.0059 AvPx 72581.561 Bal 5884.31 limit pnl: 0  i 97381 vol 114371
-03-05 09:48:21.3858 trade_simulator 831 Dt 2026-03-05 00:32 CurPx 72363.8 sz 0.0019 Pos 0.0078 AvPx 72528.516 Bal 5883.28 limit pnl: -1  i 97537 vol 114508
-03-05 09:48:21.4056 trade_simulator 831 Dt 2026-03-05 00:36 CurPx 72514.6 sz 0.0012 Pos 0.009 AvPx 72526.661 Bal 5884.26 limit pnl: 0  i 97741 vol 114595
-03-05 09:48:21.4061 trade_simulator 831 Dt 2026-03-05 00:36 CurPx 72411.5 sz 0.0012 Pos 0.0102 AvPx 72513.113 Bal 5883.25 limit pnl: -1  i 97741 vol 114682
-03-05 09:48:21.4137 trade_simulator 916 Dt 2026-03-05 00:37 CurPx 72555.1 sz -0.0006 Pos 0.0096 AvPx 72513.113 Bal 5884.26 limit pnl: 0  i 97813 vol 114726
+Limit Orders: 77 Volume: $5,117.41 PnL: $10.07
+Fees: $3.99
+03-05 20:01:42.9153 trade_simulator 929 Dt 2026-03-05 18:06 CurPx 71323.6 sz -0.0026 Pos -0.0058 AvPx 71311.738 Bal 5872.93 limit pnl: 0  i 19140 vol 15991
 Progress: 76.0%
-Stop Losses: 3 Volume: $2,009.62 PnL: $-12.17
-Take Profits: 6 Volume: $4,019.91 PnL: $23.74
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 559 Volume: $50,834.38 PnL: $56.45
-Fees: $24.75
-03-05 09:48:21.5443 trade_simulator 831 Dt 2026-03-05 01:00 CurPx 72680.2 sz 0.0006 Pos 0.0102 AvPx 72522.941 Bal 5885.25 limit pnl: 1  i 99181 vol 114769
+Limit Orders: 78 Volume: $5,117.41 PnL: $10.07
+Fees: $4.03
 Progress: 77.0%
-Stop Losses: 3 Volume: $2,009.62 PnL: $-12.17
-Take Profits: 6 Volume: $4,019.91 PnL: $23.74
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 560 Volume: $50,834.38 PnL: $56.45
-Fees: $24.76
+Limit Orders: 78 Volume: $5,117.41 PnL: $10.07
+Fees: $4.03
+03-05 20:01:42.9890 trade_simulator 929 Dt 2026-03-05 18:15 CurPx 71125.7 sz -0.0019 Pos -0.0077 AvPx 71265.832 Bal 5873.90 limit pnl: 1  i 19680 vol 16126
 Progress: 78.0%
-Stop Losses: 3 Volume: $2,009.62 PnL: $-12.17
-Take Profits: 6 Volume: $4,019.91 PnL: $23.74
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 560 Volume: $50,834.38 PnL: $56.45
-Fees: $24.76
-03-05 09:48:21.7833 trade_simulator 1087 take_profit 
-2026-03-05 01:41:46 
- sz 0.0102 
- pnl 4.39 
- fee 0.37 
- bal 5888 
- px 72953.07 
- avpx 72522.94 
- vol 115514
-03-05 09:48:21.7942 trade_simulator 831 Dt 2026-03-05 01:44 CurPx 72828.5 sz 0.0032 Pos 0.0032 AvPx 72828.5 Bal 5888.22 limit pnl: 0  i 101823 vol 115747
+Limit Orders: 79 Volume: $5,117.41 PnL: $10.07
+Fees: $4.06
 Progress: 79.0%
-Stop Losses: 3 Volume: $2,009.62 PnL: $-12.17
-Take Profits: 7 Volume: $4,764.04 PnL: $28.12
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 3 Volume: $2,220.34 PnL: $13.55
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 561 Volume: $50,834.38 PnL: $56.45
-Fees: $25.18
-03-05 09:48:21.8435 trade_simulator 831 Dt 2026-03-05 01:54 CurPx 72746.5 sz 0.0025 Pos 0.0057 AvPx 72792.535 Bal 5888.19 limit pnl: 0  i 102421 vol 115928
-03-05 09:48:21.8952 trade_simulator 831 Dt 2026-03-05 02:03 CurPx 72673.7 sz 0.0019 Pos 0.0076 AvPx 72762.826 Bal 5888.16 limit pnl: 0  i 102962 vol 116067
-03-05 09:48:21.9125 trade_simulator 831 Dt 2026-03-05 02:06 CurPx 72809.1 sz 0.0012 Pos 0.0088 AvPx 72769.136 Bal 5888.14 limit pnl: 0  i 103141 vol 116154
+Limit Orders: 79 Volume: $5,117.41 PnL: $10.07
+Fees: $4.06
+03-05 20:01:43.0412 trade_simulator 1100 take_profit 
+2026-03-05 18:21:24 
+ sz -0.0077 
+ pnl 3.35 
+ fee 0.27 
+ bal 5875 
+ px 70831.39 
+ avpx 71265.83 
+ vol 16671
 Progress: 80.0%
-Stop Losses: 3 Volume: $2,009.62 PnL: $-12.17
-Take Profits: 7 Volume: $4,764.04 PnL: $28.12
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 564 Volume: $50,834.38 PnL: $56.45
-Fees: $25.26
-03-05 09:48:21.9470 trade_simulator 831 Dt 2026-03-05 02:12 CurPx 73025.9 sz 0.0012 Pos 0.01 AvPx 72799.948 Bal 5890.12 limit pnl: 2  i 103501 vol 116242
-03-05 09:48:21.9562 trade_simulator 916 Dt 2026-03-05 02:13 CurPx 73233.6 sz -0.0006 Pos 0.0094 AvPx 72799.948 Bal 5892.38 limit pnl: 4  i 103590 vol 116285
-03-05 09:48:21.9572 trade_simulator 1087 take_profit 
-2026-03-05 02:13:36 
- sz 0.0094 
- pnl 4.05 
- fee 0.34 
- bal 5892 
- px 73230.88 
- avpx 72799.95 
- vol 116974
-03-05 09:48:21.9873 trade_simulator 831 Dt 2026-03-05 02:20 CurPx 72965.9 sz 0.0032 Pos 0.0032 AvPx 72965.9 Bal 5892.03 limit pnl: 0  i 103983 vol 117207
-03-05 09:48:21.9982 trade_simulator 831 Dt 2026-03-05 02:22 CurPx 72778.9 sz 0.0025 Pos 0.0057 AvPx 72883.882 Bal 5892.00 limit pnl: 0  i 104109 vol 117389
-03-05 09:48:22.0093 trade_simulator 831 Dt 2026-03-05 02:24 CurPx 72829.6 sz 0.0019 Pos 0.0076 AvPx 72870.312 Bal 5891.97 limit pnl: 0  i 104221 vol 117528
+Limit Orders: 79 Volume: $5,117.41 PnL: $10.07
+Fees: $4.33
+03-05 20:01:43.0685 trade_simulator 929 Dt 2026-03-05 18:27 CurPx 70978.0 sz -0.0033 Pos -0.0033 AvPx 70978.0 Bal 5875.93 limit pnl: 0  i 20400 vol 16906
 Progress: 81.0%
-Stop Losses: 3 Volume: $2,009.62 PnL: $-12.17
-Take Profits: 8 Volume: $5,452.41 PnL: $32.17
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 569 Volume: $50,878.32 PnL: $56.71
-Fees: $25.74
-03-05 09:48:22.0648 trade_simulator 831 Dt 2026-03-05 02:33 CurPx 72761.9 sz 0.0012 Pos 0.0088 AvPx 72855.528 Bal 5891.95 limit pnl: 0  i 104801 vol 117615
+Limit Orders: 80 Volume: $5,117.41 PnL: $10.07
+Fees: $4.38
+03-05 20:01:43.0849 trade_simulator 929 Dt 2026-03-05 18:30 CurPx 70864.1 sz -0.0026 Pos -0.0059 AvPx 70927.807 Bal 5875.89 limit pnl: 0  i 20580 vol 17090
 Progress: 82.0%
-Stop Losses: 3 Volume: $2,009.62 PnL: $-12.17
-Take Profits: 8 Volume: $5,452.41 PnL: $32.17
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 570 Volume: $50,878.32 PnL: $56.71
-Fees: $25.76
-03-05 09:48:22.1680 trade_simulator 831 Dt 2026-03-05 02:51 CurPx 72457.4 sz 0.0012 Pos 0.01 AvPx 72807.753 Bal 5888.94 limit pnl: -3  i 105876 vol 117702
-03-05 09:48:22.1859 trade_simulator 916 Dt 2026-03-05 02:54 CurPx 72586.0 sz -0.0006 Pos 0.0094 AvPx 72807.753 Bal 5889.79 limit pnl: -2  i 106049 vol 117745
-03-05 09:48:22.1897 trade_simulator 831 Dt 2026-03-05 02:55 CurPx 72498.6 sz 0.0006 Pos 0.01 AvPx 72789.204 Bal 5889.79 limit pnl: -2  i 106082 vol 117789
+Limit Orders: 81 Volume: $5,117.41 PnL: $10.07
+Fees: $4.42
 Progress: 83.0%
-Stop Losses: 3 Volume: $2,009.62 PnL: $-12.17
-Take Profits: 8 Volume: $5,452.41 PnL: $32.17
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 573 Volume: $50,921.87 PnL: $56.58
-Fees: $25.80
+Limit Orders: 81 Volume: $5,117.41 PnL: $10.07
+Fees: $4.42
+03-05 20:01:43.1466 trade_simulator 929 Dt 2026-03-05 18:37 CurPx 70920.0 sz -0.0019 Pos -0.0078 AvPx 70925.905 Bal 5875.86 limit pnl: 0  i 21033 vol 17225
+03-05 20:01:43.1745 trade_simulator 929 Dt 2026-03-05 18:40 CurPx 70977.2 sz -0.0013 Pos -0.0091 AvPx 70933.233 Bal 5875.84 limit pnl: 0  i 21232 vol 17317
 Progress: 84.0%
-Stop Losses: 3 Volume: $2,009.62 PnL: $-12.17
-Take Profits: 8 Volume: $5,452.41 PnL: $32.17
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 573 Volume: $50,921.87 PnL: $56.58
-Fees: $25.80
-03-05 09:48:22.4474 trade_simulator 428 [COOLDOWN] Activated until 2026-03-05 02:42:47 (min 180s)
-03-05 09:48:22.4477 trade_simulator 1087 stop_loss 
-2026-03-05 03:39:47 
- sz 0.01 
- pnl -4.43 
- fee 0.36 
- bal 5886 
- px 72346.5 
- avpx 72789.2 
- vol 118512
-03-05 09:48:22.4592 trade_simulator 462 [COOLDOWN] Ended at 2026-03-05 02:42:47
-03-05 09:48:22.4684 trade_simulator 831 Dt 2026-03-05 03:45 CurPx 72399.2 sz 0.0032 Pos 0.0032 AvPx 72399.2 Bal 5886.95 limit pnl: 0  i 109081 vol 118744
-03-05 09:48:22.4689 trade_simulator 831 Dt 2026-03-05 03:45 CurPx 72331.3 sz 0.0026 Pos 0.0058 AvPx 72368.762 Bal 5886.91 limit pnl: 0  i 109081 vol 118932
-03-05 09:48:22.4873 trade_simulator 831 Dt 2026-03-05 03:48 CurPx 72432.9 sz 0.0019 Pos 0.0077 AvPx 72384.588 Bal 5886.89 limit pnl: 0  i 109272 vol 119070
+Limit Orders: 83 Volume: $5,117.41 PnL: $10.07
+Fees: $4.46
 Progress: 85.0%
-Stop Losses: 4 Volume: $2,733.09 PnL: $-16.60
-Take Profits: 8 Volume: $5,452.41 PnL: $32.17
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 576 Volume: $50,921.87 PnL: $56.58
-Fees: $26.27
-03-05 09:48:22.5380 trade_simulator 831 Dt 2026-03-05 03:57 CurPx 72386.9 sz 0.0012 Pos 0.0089 AvPx 72384.9 Bal 5886.87 limit pnl: 0  i 109801 vol 119157
-03-05 09:48:22.5725 trade_simulator 831 Dt 2026-03-05 04:03 CurPx 72555.2 sz 0.0012 Pos 0.0101 AvPx 72405.134 Bal 5887.85 limit pnl: 1  i 110161 vol 119244
+Limit Orders: 83 Volume: $5,117.41 PnL: $10.07
+Fees: $4.46
+03-05 20:01:43.2349 trade_simulator 929 Dt 2026-03-05 18:48 CurPx 70776.4 sz -0.0013 Pos -0.0104 AvPx 70913.629 Bal 5876.83 limit pnl: 1  i 21660 vol 17409
 Progress: 86.0%
-Stop Losses: 4 Volume: $2,733.09 PnL: $-16.60
-Take Profits: 8 Volume: $5,452.41 PnL: $32.17
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 578 Volume: $50,921.87 PnL: $56.58
-Fees: $26.30
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 Progress: 87.0%
-Stop Losses: 4 Volume: $2,733.09 PnL: $-16.60
-Take Profits: 8 Volume: $5,452.41 PnL: $32.17
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 578 Volume: $50,921.87 PnL: $56.58
-Fees: $26.30
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 Progress: 88.0%
-Stop Losses: 4 Volume: $2,733.09 PnL: $-16.60
-Take Profits: 8 Volume: $5,452.41 PnL: $32.17
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 578 Volume: $50,921.87 PnL: $56.58
-Fees: $26.30
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 Progress: 89.0%
-Stop Losses: 4 Volume: $2,733.09 PnL: $-16.60
-Take Profits: 8 Volume: $5,452.41 PnL: $32.17
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 578 Volume: $50,921.87 PnL: $56.58
-Fees: $26.30
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 Progress: 90.0%
-Stop Losses: 4 Volume: $2,733.09 PnL: $-16.60
-Take Profits: 8 Volume: $5,452.41 PnL: $32.17
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 578 Volume: $50,921.87 PnL: $56.58
-Fees: $26.30
-03-05 09:48:23.1487 trade_simulator 1087 take_profit 
-2026-03-05 05:43:41 
- sz 0.0101 
- pnl 4.34 
- fee 0.37 
- bal 5890 
- px 72834.87 
- avpx 72405.13 
- vol 119979
-03-05 09:48:23.1493 trade_simulator 831 Dt 2026-03-05 05:43 CurPx 72850.0 sz 0.0032 Pos 0.0032 AvPx 72850.0 Bal 5890.78 limit pnl: 0  i 116202 vol 120213
-03-05 09:48:23.1587 trade_simulator 916 Dt 2026-03-05 05:45 CurPx 73087.6 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5891.49 limit pnl: 0  i 116307 vol 120446
-03-05 09:48:23.1591 trade_simulator 831 Dt 2026-03-05 05:45 CurPx 73040.4 sz 0.0032 Pos 0.0032 AvPx 73040.4 Bal 5891.44 limit pnl: 0  i 116307 vol 120680
-03-05 09:48:23.1618 trade_simulator 831 Dt 2026-03-05 05:45 CurPx 72979.7 sz 0.0025 Pos 0.0057 AvPx 73013.777 Bal 5891.41 limit pnl: 0  i 116333 vol 120863
-03-05 09:48:23.1642 trade_simulator 831 Dt 2026-03-05 05:46 CurPx 72905.6 sz 0.0019 Pos 0.0076 AvPx 72986.733 Bal 5891.38 limit pnl: 0  i 116353 vol 121001
-03-05 09:48:23.2091 trade_simulator 831 Dt 2026-03-05 05:54 CurPx 72697.6 sz 0.0012 Pos 0.0088 AvPx 72947.306 Bal 5889.36 limit pnl: -2  i 116821 vol 121088
-03-05 09:48:23.2267 trade_simulator 916 Dt 2026-03-05 05:57 CurPx 72856.5 sz -0.0029 Pos 0.0059 AvPx 72947.306 Bal 5891.06 limit pnl: 0  i 117000 vol 121300
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 Progress: 91.0%
-Stop Losses: 4 Volume: $2,733.09 PnL: $-16.60
-Take Profits: 9 Volume: $6,188.04 PnL: $36.51
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 585 Volume: $51,367.04 PnL: $57.08
-Fees: $26.94
-03-05 09:48:23.3816 trade_simulator 428 [COOLDOWN] Activated until 2026-03-05 05:27:23 (min 180s)
-03-05 09:48:23.3819 trade_simulator 1087 stop_loss 
-2026-03-05 06:24:23 
- sz 0.0059 
- pnl -2.61 
- fee 0.21 
- bal 5888 
- px 72504.37 
- avpx 72947.31 
- vol 121727
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 Progress: 92.0%
-Stop Losses: 5 Volume: $3,160.86 PnL: $-19.21
-Take Profits: 9 Volume: $6,188.04 PnL: $36.51
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 585 Volume: $51,367.04 PnL: $57.08
-Fees: $27.15
-03-05 09:48:23.3937 trade_simulator 462 [COOLDOWN] Ended at 2026-03-05 05:27:23
-03-05 09:48:23.4092 trade_simulator 831 Dt 2026-03-05 06:30 CurPx 72428.4 sz 0.0032 Pos 0.0032 AvPx 72428.4 Bal 5888.18 limit pnl: 0  i 119037 vol 121959
-03-05 09:48:23.4434 trade_simulator 831 Dt 2026-03-05 06:37 CurPx 72343.4 sz 0.0026 Pos 0.0058 AvPx 72390.297 Bal 5888.14 limit pnl: 0  i 119446 vol 122147
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 Progress: 93.0%
-Stop Losses: 5 Volume: $3,160.86 PnL: $-19.21
-Take Profits: 9 Volume: $6,188.04 PnL: $36.51
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 587 Volume: $51,367.04 PnL: $57.08
-Fees: $27.23
-03-05 09:48:23.5609 trade_simulator 831 Dt 2026-03-05 06:58 CurPx 72267.2 sz 0.0019 Pos 0.0077 AvPx 72359.922 Bal 5888.12 limit pnl: 0  i 120677 vol 122285
-03-05 09:48:23.5673 trade_simulator 916 Dt 2026-03-05 06:59 CurPx 72387.0 sz -0.0018 Pos 0.0059 AvPx 72359.922 Bal 5888.14 limit pnl: 0  i 120735 vol 122415
-03-05 09:48:23.5810 trade_simulator 831 Dt 2026-03-05 07:01 CurPx 72230.2 sz 0.0019 Pos 0.0078 AvPx 72328.323 Bal 5888.11 limit pnl: 0  i 120869 vol 122552
-03-05 09:48:23.5849 trade_simulator 831 Dt 2026-03-05 07:02 CurPx 72077.2 sz 0.0013 Pos 0.0091 AvPx 72292.448 Bal 5887.09 limit pnl: -1  i 120904 vol 122646
-03-05 09:48:23.5858 trade_simulator 916 Dt 2026-03-05 07:02 CurPx 72182.9 sz -0.0032 Pos 0.0059 AvPx 72292.448 Bal 5887.70 limit pnl: 0  i 120905 vol 122877
-03-05 09:48:23.5879 trade_simulator 916 Dt 2026-03-05 07:02 CurPx 72316.2 sz -0.0026 Pos 0.0033 AvPx 72292.448 Bal 5887.72 limit pnl: 0  i 120918 vol 123065
-03-05 09:48:23.6072 trade_simulator 916 Dt 2026-03-05 07:06 CurPx 72294.9 sz -0.0032 Pos 0.0001 AvPx 72292.448 Bal 5887.68 limit pnl: 0  i 121141 vol 123296
-03-05 09:48:23.6126 trade_simulator 831 Dt 2026-03-05 07:07 CurPx 72201.0 sz 0.0032 Pos 0.0032 AvPx 72201.0 Bal 5887.64 limit pnl: 0  i 121205 vol 123527
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 Progress: 94.0%
-Stop Losses: 5 Volume: $3,160.86 PnL: $-19.21
-Take Profits: 9 Volume: $6,188.04 PnL: $36.51
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 595 Volume: $52,147.69 PnL: $56.85
-Fees: $27.51
-03-05 09:48:23.6230 trade_simulator 916 Dt 2026-03-05 07:09 CurPx 72145.6 sz -0.0032 Pos 0.0 AvPx 0.0 Bal 5887.41 limit pnl: 0  i 121321 vol 123758
-03-05 09:48:23.6263 trade_simulator 831 Dt 2026-03-05 07:09 CurPx 72037.8 sz 0.0032 Pos 0.0032 AvPx 72037.8 Bal 5887.37 limit pnl: 0  i 121358 vol 123989
-03-05 09:48:23.6680 trade_simulator 831 Dt 2026-03-05 07:18 CurPx 72172.4 sz 0.0026 Pos 0.0058 AvPx 72098.138 Bal 5887.33 limit pnl: 0  i 121861 vol 124176
-03-05 09:48:23.6785 trade_simulator 916 Dt 2026-03-05 07:19 CurPx 72303.0 sz -0.0025 Pos 0.0033 AvPx 72098.138 Bal 5887.81 limit pnl: 0  i 121963 vol 124357
-03-05 09:48:23.6855 trade_simulator 831 Dt 2026-03-05 07:21 CurPx 72331.8 sz 0.0026 Pos 0.0059 AvPx 72201.108 Bal 5887.77 limit pnl: 0  i 122041 vol 124545
-03-05 09:48:23.6921 trade_simulator 916 Dt 2026-03-05 07:22 CurPx 72478.3 sz -0.0026 Pos 0.0033 AvPx 72201.108 Bal 5888.45 limit pnl: 0  i 122101 vol 124733
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 Progress: 95.0%
-Stop Losses: 5 Volume: $3,160.86 PnL: $-19.21
-Take Profits: 9 Volume: $6,188.04 PnL: $36.51
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 601 Volume: $52,747.75 PnL: $57.90
-Fees: $27.75
-03-05 09:48:23.7704 trade_simulator 831 Dt 2026-03-05 07:37 CurPx 72281.6 sz 0.0026 Pos 0.0059 AvPx 72236.579 Bal 5888.41 limit pnl: 0  i 123033 vol 124921
-03-05 09:48:23.8224 trade_simulator 831 Dt 2026-03-05 07:46 CurPx 72376.4 sz 0.0019 Pos 0.0078 AvPx 72270.638 Bal 5888.39 limit pnl: 0  i 123577 vol 125059
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 Progress: 96.0%
-Stop Losses: 5 Volume: $3,160.86 PnL: $-19.21
-Take Profits: 9 Volume: $6,188.04 PnL: $36.51
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 603 Volume: $52,747.75 PnL: $57.90
-Fees: $27.82
-03-05 09:48:23.9185 trade_simulator 916 Dt 2026-03-05 08:03 CurPx 72542.4 sz -0.0019 Pos 0.0059 AvPx 72270.638 Bal 5889.87 limit pnl: 1  i 124570 vol 125197
-03-05 09:48:23.9336 trade_simulator 831 Dt 2026-03-05 08:05 CurPx 72404.4 sz 0.0019 Pos 0.0078 AvPx 72303.221 Bal 5888.85 limit pnl: 0  i 124726 vol 125334
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 Progress: 97.0%
-Stop Losses: 5 Volume: $3,160.86 PnL: $-19.21
-Take Profits: 9 Volume: $6,188.04 PnL: $36.51
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 605 Volume: $52,885.58 PnL: $58.42
-Fees: $27.87
-03-05 09:48:24.0904 trade_simulator 916 Dt 2026-03-05 08:33 CurPx 72341.1 sz -0.0019 Pos 0.0059 AvPx 72303.221 Bal 5888.89 limit pnl: 0  i 126361 vol 125472
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 Progress: 98.0%
-Stop Losses: 5 Volume: $3,160.86 PnL: $-19.21
-Take Profits: 9 Volume: $6,188.04 PnL: $36.51
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 606 Volume: $53,023.03 PnL: $58.49
-Fees: $27.90
-03-05 09:48:24.1086 trade_simulator 916 Dt 2026-03-05 08:36 CurPx 72268.8 sz -0.0026 Pos 0.0033 AvPx 72303.221 Bal 5888.76 limit pnl: 0  i 126546 vol 125660
-03-05 09:48:24.1680 trade_simulator 916 Dt 2026-03-05 08:48 CurPx 72007.6 sz -0.0032 Pos 0.0001 AvPx 72303.221 Bal 5887.77 limit pnl: 0  i 127261 vol 125890
-03-05 09:48:24.1688 trade_simulator 916 Dt 2026-03-05 08:48 CurPx 72109.7 sz -0.0032 Pos -0.0032 AvPx 72109.7 Bal 5887.73 limit pnl: 0  i 127261 vol 126121
-03-05 09:48:24.1810 trade_simulator 831 Dt 2026-03-05 08:50 CurPx 71980.8 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5888.09 limit pnl: 0  i 127407 vol 126351
-03-05 09:48:24.1845 trade_simulator 916 Dt 2026-03-05 08:51 CurPx 71860.4 sz -0.0032 Pos -0.0032 AvPx 71860.4 Bal 5888.05 limit pnl: 0  i 127441 vol 126581
-03-05 09:48:24.1875 trade_simulator 916 Dt 2026-03-05 08:51 CurPx 71982.9 sz -0.0026 Pos -0.0058 AvPx 71915.314 Bal 5888.01 limit pnl: 0  i 127469 vol 126768
-03-05 09:48:24.1908 trade_simulator 831 Dt 2026-03-05 08:51 CurPx 71867.3 sz 0.0025 Pos -0.0033 AvPx 71915.314 Bal 5888.09 limit pnl: 0  i 127498 vol 126948
-03-05 09:48:24.2013 trade_simulator 831 Dt 2026-03-05 08:54 CurPx 71754.1 sz 0.0032 Pos -0.0001 AvPx 71915.314 Bal 5888.56 limit pnl: 0  i 127621 vol 127178
-03-05 09:48:24.2039 trade_simulator 916 Dt 2026-03-05 08:54 CurPx 71846.0 sz -0.0032 Pos -0.0032 AvPx 71846.0 Bal 5888.52 limit pnl: 0  i 127644 vol 127407
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 Progress: 99.0%
-Stop Losses: 5 Volume: $3,160.86 PnL: $-19.21
-Take Profits: 9 Volume: $6,188.04 PnL: $36.51
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
 Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
 Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
-Limit Orders: 615 Volume: $54,080.98 PnL: $58.50
-Fees: $28.29
-03-05 09:48:24.3050 trade_simulator 831 Dt 2026-03-05 09:15 CurPx 71813.5 sz 0.0032 Pos 0.0 AvPx 0.0 Bal 5888.58 limit pnl: 0  i 128881 vol 127637
-03-05 09:48:24.3134 trade_simulator 916 Dt 2026-03-05 09:16 CurPx 71935.1 sz -0.0032 Pos -0.0032 AvPx 71935.1 Bal 5888.53 limit pnl: 0  i 128981 vol 127867
+Limit Orders: 84 Volume: $5,117.41 PnL: $10.07
+Fees: $4.48
 
         PERFORMANCE SUMMARY
         
-        Start Date: 2026-03-03 20:27:00
-        End Date: 2026-03-05 08:17:43
+        Start Date: 2026-03-05 11:47:01
+        End Date: 2026-03-05 18:49:08
         
-        Starting Balance: $5,841.00
-        Final Balance: $5,888.52
-        Total Return: 0.81%
-        Max Drawdown: 0.21%
+        Starting Balance: $5,856.76
+        Final Balance: $5,876.31
+        Total Return: 0.33%
+        Max Drawdown: 0.07%
         
-        Significant Trades (>$0.01): 622
-        Winning Trades: 241
-        Losing Trades: 381
-        Win Rate: 38.75%
+        Significant Trades (>$0.01): 89
+        Winning Trades: 35
+        Losing Trades: 54
+        Win Rate: 39.33%
         
-        Average Win: $0.53
-        Average Loss: $-0.21
-        Profit Factor: 1.5881 (if avg_loss != 0)
+        Average Win: $1.14
+        Average Loss: $-0.36
+        Profit Factor: 2.0184 (if avg_loss != 0)
 
         TRADING STATS
         
-        Stop Losses: 5  | Vol: 3160  | PnL: -19
-        Take Profits: 9  | Vol: 6188  | PnL: 36
+        Stop Losses: 1  | Vol: 557  | PnL: -3
+        Take Profits: 4  | Vol: 2765  | PnL: 16
         Timeout Closes: 0  | Vol: 0  | PnL: 0
         Trend Limit: 0  | Vol: 0  | PnL: 0
         Trend Trigger Close: 0  | Vol: 0  | PnL: 0
         Trend Trigger Open: 0  | Vol: 0  | PnL: 0
-        Limit Orders: 617  | Vol: 54310  | PnL: 58
-        Fees Paid: 28
-        Total Vol, $: 127867
+        Limit Orders: 84  | Vol: 5117  | PnL: 10
+        Fees Paid: 4
+        Total Vol, $: 17409
         
-Report saved to: trading_performances/pars_backtest/pars_backtest_report_1772700504.pdf
+Report saved to: trading_performances/pars_backtest/pars_backtest_report_1772737303.pdf
 Monthly returns exported to: trading_performances/pars_backtest/monthly_returns.json
 === ENHANCED MARKET MAKING SIMULATION RESULTS ===
-Starting Balance: $5,841.00
-Final Balance: $5,888.52
-Total P&L: $47.52
-Total Trades: 631
-Win Rate: 38.67%
-Average Win: $0.53
-Average Loss: $-0.21
-Max Drawdown: 0.21%
-Sharpe Ratio: 0.110
-Stop Losses: 5 Volume: $3,160.86 PnL: $-19.21
-Take Profits: 9 Volume: $6,188.04 PnL: $36.51
+Starting Balance: $5,856.76
+Final Balance: $5,876.31
+Total P&L: $19.55
+Total Trades: 89
+Win Rate: 39.33%
+Average Win: $1.14
+Average Loss: $-0.36
+Max Drawdown: 0.07%
+Sharpe Ratio: 0.218
+Stop Losses: 1 Volume: $557.60 PnL: $-3.42
+Take Profits: 4 Volume: $2,765.75 PnL: $16.89
 Timeout Closes: 0 Volume: $0.00 PnL: $0.00
