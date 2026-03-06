@@ -1,0 +1,135 @@
+
+03-06 18:30:09.9852 trade_simulator 1979 
+Prediction: 2026-03-06T17:21:00
+Current price: 68408.3
+Volatility score long: 0.4313436875151158
+Volatility score short: 0.4733707127143432
+Volatility score medium: 0.5972976332679755
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.463532468346338
+Trend strength short: 0.5539000378394756
+Trend strength medium: -1.265097363605454
+Trend strength global: 1.0887129165434701
+Resistance long: 74030.0
+Resistance short: 70620.2
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 68120.4
+Support medium: 68120.4
+Support global: 59909.0
+BB upper long: 74242.85592304701
+BB upper short: 68930.47859426371
+BB upper medium: 71723.42031666012
+BB upper global: 72663.7826490252
+BB lower long: 68840.23574361963
+BB lower short: 68166.81473906962
+BB lower medium: 68020.12135000654
+BB lower global: 63481.497350974794
+ATR long: 670.2499999999991
+ATR short: 193.59833333333324
+ATR medium: 334.7291666666667
+ATR global: 3821.5666666666657
+
+
+03-06 18:30:10.0087 trade_simulator 1978 
+Timestamp: 2026-03-06T17:24:00
+Similar counts: 0
+First bid price: 67867.02537811872
+First ask price: 68247.67682099677
+Current price: 68197.7
+Trade_params:
+bid_spread: 0.009697530030522532
+ask_spread: 0.0014656453515815336
+profit_spread: 0.007837159464322105
+base_size: 0.0017313680022824109
+trend_strength: -0.9060604349074539
+max_position: 0.008656840011412054
+clean_balance: 5903.765780462759
+position: -0.010699999999999998
+
+
+03-06 18:30:10.0092 trade_simulator 1979 
+Prediction: 2026-03-06T17:24:00
+Current price: 68197.7
+Volatility score long: 0.4313436875151158
+Volatility score short: 0.474217609769684
+Volatility score medium: 0.5972976332679755
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.4767545316788286
+Trend strength short: 0.3375046896970476
+Trend strength medium: -1.2932736442298438
+Trend strength global: 1.0831056214909371
+Resistance long: 74030.0
+Resistance short: 70620.2
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 68120.4
+Support medium: 68120.4
+Support global: 59909.0
+BB upper long: 74242.85592304701
+BB upper short: 68909.30731874074
+BB upper medium: 71723.42031666012
+BB upper global: 72663.7826490252
+BB lower long: 68840.23574361963
+BB lower short: 68161.37268125925
+BB lower medium: 68020.12135000654
+BB lower global: 63481.497350974794
+ATR long: 670.2499999999991
+ATR short: 194.35499999999982
+ATR medium: 334.7291666666667
+ATR global: 3821.5666666666657
+
+
+03-06 18:30:10.0326 trade_simulator 1978 
+Timestamp: 2026-03-06T17:27:00
+Similar counts: 0
+First bid price: 67894.9505039139
+First ask price: 68273.86761188999
+Current price: 68224.1
+Trade_params:
+bid_spread: 0.009649068176380431
+ask_spread: 0.0014589452082180317
+profit_spread: 0.007799663168880204
+base_size: 0.0017306980320627927
+trend_strength: -0.8877526033009061
+max_position: 0.008653490160313963
+clean_balance: 5903.765780462759
+position: -0.010699999999999998
+
+
+03-06 18:30:10.0330 trade_simulator 1979 
+Prediction: 2026-03-06T17:27:00
+Current price: 68224.1
+Volatility score long: 0.4313436875151158
+Volatility score short: 0.4711901704503225
+Volatility score medium: 0.5972976332679755
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.475097065050254
+Trend strength short: 0.4210252856407399
+Trend strength medium: -1.2897415748638223
+Trend strength global: 1.0838085302724514
+Resistance long: 74030.0
+Resistance short: 70620.2
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 68120.4
+Support medium: 68120.4
+Support global: 59909.0
+BB upper long: 74242.85592304701
+BB upper short: 68889.90060327253
+BB upper medium: 71723.42031666012
+BB upper global: 72663.7826490252
+BB lower long: 68840.23574361963
+BB lower short: 68156.71273006081
+BB lower medium: 68020.12135000654
+BB lower global: 63481.497350974794
+ATR long: 670.2499999999991
+ATR short: 193.5
+ATR medium: 334.7291666666667
+ATR global: 3821.5666666666657
+
+
+

@@ -386,19 +386,32 @@ class PredictionModule:
             self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
         else:
             new_index = new_row.index[0]
-            if last_index is not None and new_index == last_index:
-                # Update existing candle with same timestamp
+            # Normalize both sides to tz-naive UTC to avoid silent equality failures caused
+            # by tz-aware (historical load) vs tz-naive (live WebSocket) timestamp mismatches.
+            new_index_naive = new_index.tz_localize(None) if hasattr(new_index, 'tz') and new_index.tz is not None else new_index
+            if last_index is None:
+                last_index = self.compute_data_df[frame].index[-1]
+            last_index_naive = last_index.tz_localize(None) if hasattr(last_index, 'tz') and last_index.tz is not None else last_index
+
+            delta_seconds = (new_index_naive - last_index_naive).total_seconds()
+
+            if delta_seconds == 0:
+                # Same-timestamp update (e.g. OKX live candle refinement before close)
                 self.compute_data_df[frame].loc[last_index, new_row.columns] = new_row.iloc[0]
+            elif delta_seconds == -expected_seconds and new_index_naive in self.compute_data_df[frame].index:
+                # OKX late revision: final confirmed close for the candle one step behind current
+                # (arrives after the next candle was already appended). Apply OHLC in-place, then
+                # refresh the current last row's derived indicators so they pick up the corrected close.
+                self.compute_data_df[frame].loc[new_index, new_row.columns] = new_row.iloc[0]
+                self._update_indicators_for_last_row(frame)
+                return self.compute_data_df[frame]
+            elif delta_seconds != expected_seconds:
+                self.print(
+                    f"WARNING: Received non-monotonic candle timestamp {new_index} "
+                    f"(last index {last_index}, expected step {expected_seconds}s) for frame='{frame}'. Skipping."
+                )
+                return self.compute_data_df[frame]
             else:
-                if last_index is None:
-                    last_index = self.compute_data_df[frame].index[-1]
-                if (new_index - last_index).total_seconds() != expected_seconds:
-                    self.print(
-                        f"WARNING: Received non-monotonic candle timestamp {new_index} "
-                        f"(last index {last_index}, expected step {expected_seconds}s) for frame='{frame}'. Skipping."
-                    )
-                    return self.compute_data_df[frame]
-                
                 # Append new candle
                 self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
             last_index = new_index
