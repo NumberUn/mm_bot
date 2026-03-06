@@ -1,282 +1,1286 @@
-03-06 17:24:55.2638 main 1105 
-Prediction: 2026-03-06 17:24:00
-Current price: 68368.7
+Use `df.loc[row_indexer, "col"] = values` instead, to perform the assignment in a single step and ensure this keeps updating the original `df`.
+
+See the caveats in the documentation: https://pandas.pydata.org/pandas-docs/stable/user_guide/indexing.html#returning-a-view-versus-a-copy
+
+  df = df[['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']].copy()
+03-06 17:57:00.7184 okx 915 orders_processing_loop started
+03-06 17:57:10.7206 main 1722 === Starting client with historical data ready ===
+03-06 17:57:10.7620 prediction_module 173 All indicators added to dataframe
+03-06 17:57:10.7700 prediction_module 173 All indicators added to dataframe
+03-06 17:57:10.7753 prediction_module 173 All indicators added to dataframe
+03-06 17:57:10.7793 prediction_module 173 All indicators added to dataframe
+03-06 17:57:10.8123 market_extremes_calculator 249 === MARKET EXTREMES SUMMARY ===
+03-06 17:57:10.8123 market_extremes_calculator 252 
+ROC:
+03-06 17:57:10.8124 market_extremes_calculator 262   Weighted Range: [0.0, 0.0]
+03-06 17:57:10.8124 market_extremes_calculator 263   Weighted Mean±Std: -5.7281083118284624e-05 ± 0.001707225739469074
+03-06 17:57:10.8125 market_extremes_calculator 271   short: [-0.018356339545081937, 0.021666600163903777]
+03-06 17:57:10.8126 market_extremes_calculator 271   medium: [-0.029221683766518715, 0.04547328139753413]
+03-06 17:57:10.8127 market_extremes_calculator 271   long: [-0.08300392066110361, 0.07008464158813074]
+03-06 17:57:10.8127 market_extremes_calculator 271   global: [-0.2728260050126408, 0.047159660512367425]
+03-06 17:57:10.8128 market_extremes_calculator 252 
+MOMENTUM:
+03-06 17:57:10.8128 market_extremes_calculator 262   Weighted Range: [0.0, 0.0]
+03-06 17:57:10.8129 market_extremes_calculator 263   Weighted Mean±Std: -5.146510861132662 ± 148.82091957020884
+03-06 17:57:10.8129 market_extremes_calculator 271   short: [-1237.8999999999942, 1448.699999999997]
+03-06 17:57:10.8130 market_extremes_calculator 271   medium: [-1994.1399999999994, 3002.140000000003]
+03-06 17:57:10.8130 market_extremes_calculator 271   long: [-6382.399999999994, 4647.399999999994]
+03-06 17:57:10.8131 market_extremes_calculator 271   global: [-25980.394999999993, 4090.6449999999954]
+03-06 17:57:10.8131 market_extremes_calculator 252 
+VOLUME_FACTOR:
+03-06 17:57:10.8132 market_extremes_calculator 262   Weighted Range: [-0.5853957873254939, 0.7390107353628064]
+03-06 17:57:10.8132 market_extremes_calculator 263   Weighted Mean±Std: -0.22555971987208542 ± 0.35753514109712725
+03-06 17:57:10.8133 market_extremes_calculator 271   short: [-0.7771079960659645, 2.018082518599243]
+03-06 17:57:10.8133 market_extremes_calculator 271   medium: [-0.7812628476584164, 2.1155733652270707]
+03-06 17:57:10.8134 market_extremes_calculator 271   long: [-0.727929907454103, 1.677023856348236]
+03-06 17:57:10.8134 market_extremes_calculator 271   global: [-0.6312629314549251, 0.6920326707272983]
+03-06 17:57:10.8134 market_extremes_calculator 252 
+ACCELERATION:
+03-06 17:57:10.8135 market_extremes_calculator 262   Weighted Range: [-6.498448888886669, 4.213441875004193]
+03-06 17:57:10.8135 market_extremes_calculator 263   Weighted Mean±Std: 0.15444137286364062 ± 3.375441757747711
+03-06 17:57:10.8136 market_extremes_calculator 271   short: [-0.7525902777800183, 0.7249652777765717]
+03-06 17:57:10.8137 market_extremes_calculator 271   medium: [-1.96215277777992, 1.8373263888894111]
+03-06 17:57:10.8137 market_extremes_calculator 271   long: [-4.106206597223718, 4.161197916670972]
+03-06 17:57:10.8138 market_extremes_calculator 271   global: [-31.35561111110728, 34.715111111109174]
+03-06 17:57:10.8138 market_extremes_calculator 252 
+MACD_HIST_TREND:
+03-06 17:57:10.8139 market_extremes_calculator 271   short: [-5.82096216906145, 6.016940718982923]
+03-06 17:57:10.8140 market_extremes_calculator 271   medium: [-16.725078939461437, 14.909090420916556]
+03-06 17:57:10.8140 market_extremes_calculator 271   long: [-35.80088952866749, 34.54807289834573]
+03-06 17:57:10.8141 market_extremes_calculator 271   global: [-182.4435295010509, 212.4567021529472]
+03-06 17:57:10.8141 market_extremes_calculator 252 
+MACD_MOMENTUM:
+03-06 17:57:10.8142 market_extremes_calculator 271   short: [-6.679603766144076, 6.527600062086372]
+03-06 17:57:10.8142 market_extremes_calculator 271   medium: [-8.434054955746179, 4.548992723269112]
+03-06 17:57:10.8143 market_extremes_calculator 271   long: [-7.577178084448763, 4.927354455486979]
+03-06 17:57:10.8143 market_extremes_calculator 271   global: [-13.795049830991465, 1.2465539512112571]
+03-06 17:57:10.8143 market_extremes_calculator 252 
+RSI_LEVEL:
+03-06 17:57:10.8144 market_extremes_calculator 262   Weighted Range: [-9.534637133064479, 4.317513688902372]
+03-06 17:57:10.8144 market_extremes_calculator 263   Weighted Mean±Std: -1.6794521409489964 ± 4.334755146660968
+03-06 17:57:10.8145 market_extremes_calculator 271   short: [-12.88734353268417, 14.756230341156538]
+03-06 17:57:10.8145 market_extremes_calculator 271   medium: [-14.394396236471877, 16.65893020879603]
+03-06 17:57:10.8146 market_extremes_calculator 271   long: [-15.99682433940113, 16.349229579143213]
+03-06 17:57:10.8147 market_extremes_calculator 271   global: [-21.156367560552617, 7.047270096916095]
+03-06 17:57:10.8147 market_extremes_calculator 252 
+PRICE_VS_SMA:
+03-06 17:57:10.8147 market_extremes_calculator 262   Weighted Range: [0.0, 0.0]
+03-06 17:57:10.8148 market_extremes_calculator 263   Weighted Mean±Std: -9.541396861563612e-06 ± 0.0007086805484395142
+03-06 17:57:10.8148 market_extremes_calculator 271   short: [-0.009965358623431026, 0.011266449104584093]
+03-06 17:57:10.8149 market_extremes_calculator 271   medium: [-0.018070189662645945, 0.0246802924918068]
+03-06 17:57:10.8150 market_extremes_calculator 271   long: [-0.04809884325902676, 0.040956668811262455]
+03-06 17:57:10.8150 market_extremes_calculator 271   global: [-0.17369288844878183, 0.04647173958433011]
+03-06 17:57:10.8152 market_extremes_calculator 64 Calculated extremes for 8 indicator groups
+03-06 17:57:10.8272 main 900 Running modules. len(self.client.candles)=300
+03-06 17:57:10.8275 main 900 Order web counter initialized
+03-06 17:57:10.8281 trade_simulator 380 Order web counter initialized (live mode)
+03-06 17:57:11.4405 main 947 [GAPS] candles_df_short: no gaps; rows=72481 range=2025-10-06 17:54:00→2026-03-06 17:54:00
+03-06 17:57:11.5068 main 1105 
+Prediction: 2026-03-06 17:54:00
+Current price: 67979.6
 Volatility score long: 0.4313436875151158
-Volatility score short: 0.4666713602896427
-Volatility score medium: 0.5973924859635085
+Volatility score short: 0.4321436302254845
+Volatility score medium: 0.6022933176382849
 Volatility score global: 0.5154304056838049
-Trend strength long: -2.466019598439699
-Trend strength short: 0.46981239119861495
-Trend strength medium: -1.2419903287106653
-Trend strength global: 1.0872900881891852
+Trend strength long: -2.4904491749201587
+Trend strength short: 0.3869019957203787
+Trend strength medium: -1.4004032164836673
+Trend strength global: 1.076904971059599
 Resistance long: 74030.0
-Resistance short: 70620.2
+Resistance short: 70320.9
 Resistance medium: 71567.9
 Resistance global: 97900.0
 Support long: 66073.8
-Support short: 68120.4
-Support medium: 68120.4
+Support short: 67707.2
+Support medium: 67707.2
 Support global: 59909.0
 BB upper long: 74242.855923047
-BB upper short: 68904.21224747084
-BB upper medium: 71708.30306987892
+BB upper short: 68981.0851960878
+BB upper medium: 71766.06583078021
 BB upper global: 72663.78264902587
 BB lower long: 68840.23574361965
-BB lower short: 68172.16775252916
-BB lower medium: 68124.6844301211
+BB lower short: 67875.44480391219
+BB lower medium: 67877.81750255312
 BB lower global: 63481.497350974125
 ATR long: 670.2499999999991
-ATR short: 191.2166666666664
-ATR medium: 333.2979166666667
+ATR short: 177.148333333333
+ATR medium: 339.1020833333335
 ATR global: 3821.5666666666657
 
 
-03-06 17:24:55.2640 main 1105 Current price: 68368.7
+03-06 17:57:11.5070 main 1105 Current price: 67979.6
 
-03-06 17:24:55.2642 main 1105 
-Timestamp: 2026-03-06 17:24:00
+03-06 17:57:11.5072 main 1105 
+Timestamp: 2026-03-06 17:54:00
 Similar counts: 0
-First bid price: 68045.33097313359
-First ask price: 68418.16877135969
+First bid price: 67677.39873396006
+First ask price: 68025.03137899826
 Trade_params:
-bid_spread: 0.009459563422045592
-ask_spread: 0.0014471175072714425
-profit_spread: 0.007691324148818577
-base_size: 0.001712532133975968
-trend_strength: -0.8621839457540009
-max_position: 0.00856266066987984
-clean_balance: 5854.179785408138
-position: -0.0107
-
-
-03-06 17:24:55.2700 main 1289 Take profit order created/replaced:
-{'client_id': 1863643082016, 'price': 67967.8, 'size': 0.0107, 'side': <OrderType.BID: 'bid'>}
-03-06 17:24:55.2709 trade_simulator 1978 
-Timestamp: 2026-03-06 17:24:00
-Similar counts: 0
-First bid price: 68043.64347768379
-First ask price: 68417.9119596336
-Current price: 68368.7
-
-Trade_params:
-bid_spread: 0.009508927983601046
-ask_spread: 0.0014396049547114825
-profit_spread: 0.007691324148818577
-base_size: 0.001712532133975968
-trend_strength: -0.8621839457540009
-max_position: 0.00856266066987984
-clean_balance: 5854.179785408138
+bid_spread: 0.008890939812530469
+ask_spread: 0.0013366180147650513
+profit_spread: 0.007166236880868169
+base_size: 0.0017234610723949942
+trend_strength: -0.9289966219869767
+max_position: 0.008617305361974971
+clean_balance: 5858.009715849137
 position: -0.0106
 
 
-03-06 17:24:55.2713 okx 1048 Sending order {'id': 'gh', 'op': 'order', 'args': [{'side': 'buy', 'instId': 'BTC-USDT-SWAP', 'tdMode': 'cross', 'sz': 1.07, 'ordType': 'limit', 'px': '67967.8', 'reduceOnly': 'true', 'clOrdId': '1863643082016'}]}
+03-06 17:57:11.5133 main 1289 Take profit order created/replaced:
+{'client_id': 1324897254038, 'price': 67446.2, 'size': 0.0106, 'side': <OrderType.BID: 'bid'>}
+03-06 17:57:11.5142 trade_simulator 1978 
+Timestamp: 2026-03-06 17:54:00
+Similar counts: 0
+First bid price: 67677.39873396006
+First ask price: 68025.03137899826
+Current price: 67979.6
+Trade_params:
+bid_spread: 0.008890939812530469
+ask_spread: 0.0013366180147650513
+profit_spread: 0.007166236880868169
+base_size: 0.0017234610723949942
+trend_strength: -0.9289966219869767
+max_position: 0.008617305361974971
+clean_balance: 5858.009715849137
+position: -0.0106
 
-03-06 17:24:55.2766 okx 1058 order sent: [{'tag': '', 'ts': '1772817895273', 'ordId': '3366029464714387456', 'clOrdId': '1863643082016', 'sCode': '0', 'sMsg': 'Order successfully placed.'}]
 
-
-
-
-
-
-03-06 17:27:00.6049 prediction_module 396 WARNING: Received non-monotonic candle timestamp 2026-03-06 17:24:00 (last index 2026-03-06 17:24:00, expected step 180s) for frame='short'. Skipping.
-03-06 17:27:00.6268 main 1105 
-Prediction: 2026-03-06 17:24:00
-Current price: 68368.7
+03-06 17:57:11.5150 trade_simulator 1979 
+Prediction: 2026-03-06 17:54:00
+Current price: 67979.6
 Volatility score long: 0.4313436875151158
-Volatility score short: 0.4666713602896427
-Volatility score medium: 0.5973924859635085
+Volatility score short: 0.4321436302254845
+Volatility score medium: 0.6022933176382849
 Volatility score global: 0.5154304056838049
-Trend strength long: -2.466019598439699
-Trend strength short: 0.46981239119861495
-Trend strength medium: -1.2419903287106653
-Trend strength global: 1.0872900881891852
+Trend strength long: -2.4904491749201587
+Trend strength short: 0.3869019957203787
+Trend strength medium: -1.4004032164836673
+Trend strength global: 1.076904971059599
 Resistance long: 74030.0
-Resistance short: 70620.2
+Resistance short: 70320.9
 Resistance medium: 71567.9
 Resistance global: 97900.0
 Support long: 66073.8
-Support short: 68120.4
-Support medium: 68120.4
+Support short: 67707.2
+Support medium: 67707.2
 Support global: 59909.0
 BB upper long: 74242.855923047
-BB upper short: 68904.21224747084
-BB upper medium: 71708.30306987892
+BB upper short: 68981.0851960878
+BB upper medium: 71766.06583078021
 BB upper global: 72663.78264902587
 BB lower long: 68840.23574361965
-BB lower short: 68172.16775252916
-BB lower medium: 68124.6844301211
+BB lower short: 67875.44480391219
+BB lower medium: 67877.81750255312
 BB lower global: 63481.497350974125
 ATR long: 670.2499999999991
-ATR short: 191.2166666666664
-ATR medium: 333.2979166666667
+ATR short: 177.148333333333
+ATR medium: 339.1020833333335
 ATR global: 3821.5666666666657
 
 
-03-06 17:27:00.6269 main 1105 Current price: 68368.7
+03-06 17:57:11.5150 okx 1048 Sending order {'id': 'Vh', 'op': 'order', 'args': [{'side': 'buy', 'instId': 'BTC-USDT-SWAP', 'tdMode': 'cross', 'sz': 1.06, 'ordType': 'limit', 'px': '67446.2', 'reduceOnly': 'true', 'clOrdId': '1324897254038'}]}
 
-03-06 17:27:00.6271 main 1105 
-Timestamp: 2026-03-06 17:24:00
-Similar counts: 0
-First bid price: 68043.64347680061
-First ask price: 68417.91195949988
-Trade_params:
-bid_spread: 0.009508928009436453
-ask_spread: 0.001439604950800129
-profit_spread: 0.007691324148818577
-base_size: 0.0017125321423874487
-trend_strength: -0.8621839457540009
-max_position: 0.008562660711937243
-clean_balance: 5854.179814162238
-position: -0.0106
-
-
-03-06 17:27:00.6330 main 1289 Take profit order created/replaced:
-{'client_id': 8123935715310, 'price': 67967.8, 'size': 0.0106, 'side': <OrderType.BID: 'bid'>}
-03-06 17:27:00.6384 okx 1009 order cancelled: [{'ts': '1772818020635', 'ordId': '3366029464714387456', 'clOrdId': '1863643082016', 'sCode': '0', 'sMsg': ''}]
-03-06 17:27:00.6386 okx 1048 Sending order {'id': 'St', 'op': 'order', 'args': [{'side': 'buy', 'instId': 'BTC-USDT-SWAP', 'tdMode': 'cross', 'sz': 1.06, 'ordType': 'limit', 'px': '67967.8', 'reduceOnly': 'true', 'clOrdId': '8123935715310'}]}
-
-03-06 17:27:00.6432 okx 1058 order sent: [{'tag': '', 'ts': '1772818020640', 'ordId': '3366033671332864000', 'clOrdId': '8123935715310', 'sCode': '0', 'sMsg': 'Order successfully placed.'}]
-03-06 17:30:01.1012 main 1105 
-Prediction: 2026-03-06 17:27:00
-Current price: 68210.8
-Volatility score long: 0.4313436875151158
-Volatility score short: 0.46955635447511024
-Volatility score medium: 0.5972987043198994
+03-06 17:57:11.5196 okx 1058 order sent: [{'tag': '', 'ts': '1772819831517', 'ordId': '3366094434282020866', 'clOrdId': '1324897254038', 'sCode': '0', 'sMsg': 'Order successfully placed.'}]
+03-06 18:00:00.5443 main 1105 
+Prediction: 2026-03-06 17:57:00
+Current price: 67920.9
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.42363537116597405
+Volatility score medium: 0.595078646377455
 Volatility score global: 0.5154304056838049
-Trend strength long: -2.475933006797724
-Trend strength short: 0.4098417703960294
-Trend strength medium: -1.2990491474648178
-Trend strength global: 1.0830758218267869
+Trend strength long: -2.615358319704384
+Trend strength short: 0.3725726570893441
+Trend strength medium: -1.6509905702606615
+Trend strength global: 1.0753382995239888
 Resistance long: 74030.0
-Resistance short: 70620.2
+Resistance short: 70320.9
 Resistance medium: 71567.9
 Resistance global: 97900.0
 Support long: 66073.8
-Support short: 68120.4
-Support medium: 68120.4
+Support short: 67707.2
+Support medium: 67707.2
 Support global: 59909.0
-BB upper long: 74242.855923047
-BB upper short: 68885.58395846093
-BB upper medium: 71724.1541604466
+BB upper long: 74284.3016634868
+BB upper short: 68988.72476535918
+BB upper medium: 71781.94092423649
 BB upper global: 72663.78264902587
-BB lower long: 68840.23574361965
-BB lower short: 68166.28604153906
-BB lower medium: 68018.83333955341
+BB lower long: 68579.71083651319
+BB lower short: 67852.71856797415
+BB lower medium: 67758.40074243018
 BB lower global: 63481.497350974125
-ATR long: 670.2499999999991
-ATR short: 192.77166666666648
-ATR medium: 334.7291666666667
+ATR long: 672.0624999999991
+ATR short: 173.24666666666624
+ATR medium: 336.4874999999999
 ATR global: 3821.5666666666657
 
 
-03-06 17:30:01.1013 main 1105 Current price: 68210.8
+03-06 18:00:00.5444 main 1105 Current price: 67920.9
 
-03-06 17:30:01.1015 main 1105 
-Timestamp: 2026-03-06 17:27:00
+03-06 18:00:00.5447 main 1105 
+Timestamp: 2026-03-06 17:57:00
 Similar counts: 0
-First bid price: 67884.38253195582
-First ask price: 68260.60707869372
+First bid price: 67625.21383906978
+First ask price: 67965.30959713772
 Trade_params:
-bid_spread: 0.009570844149142818
-ask_spread: 0.0014603868798994453
-profit_spread: 0.007771820347119998
-base_size: 0.0017164964418888615
-trend_strength: -0.8927553208008447
-max_position: 0.008582482209444308
-clean_balance: 5854.179774919638
-position: -0.0107
-
-
-03-06 17:30:01.1080 main 1289 Take profit order created/replaced:
-{'client_id': 3197468120965, 'price': 67966.8, 'size': 0.0107, 'side': <OrderType.BID: 'bid'>}
-03-06 17:30:01.1161 okx 1009 order cancelled: [{'ts': '1772818201113', 'ordId': '3366033671332864000', 'clOrdId': '8123935715310', 'sCode': '0', 'sMsg': ''}]
-03-06 17:30:01.1163 okx 1048 Sending order {'id': 'aq', 'op': 'order', 'args': [{'side': 'buy', 'instId': 'BTC-USDT-SWAP', 'tdMode': 'cross', 'sz': 1.07, 'ordType': 'limit', 'px': '67966.8', 'reduceOnly': 'true', 'clOrdId': '3197468120965'}]}
-
-03-06 17:30:01.1218 okx 1058 order sent: [{'tag': '', 'ts': '1772818201119', 'ordId': '3366039727203196928', 'clOrdId': '3197468120965', 'sCode': '0', 'sMsg': 'Order successfully placed.'}]
-03-06 17:30:02.0570 trade_simulator 1978 
-Timestamp: 2026-03-06 17:27:00
-Similar counts: 0
-First bid price: 67882.6815843602
-First ask price: 68260.34888157125
-Current price: 68210.8
-
-Trade_params:
-bid_spread: 0.00962071741248596
-ask_spread: 0.0014528163156347087
-profit_spread: 0.007771820347119998
-base_size: 0.0017164898534893704
-trend_strength: -0.8927553208008447
-max_position: 0.008582449267446852
-clean_balance: 5854.157304919637
+bid_spread: 0.00870677982565657
+ask_spread: 0.0013076857679366256
+profit_spread: 0.007014458485287036
+base_size: 0.001724950575110323
+trend_strength: -1.038540863139033
+max_position: 0.008624752875551615
+clean_balance: 5858.009775850536
 position: -0.0106
 
 
-03-06 17:33:01.1828 main 1105 
-Prediction: 2026-03-06 17:30:00
-Current price: 68208.9
-Volatility score long: 0.4313436875151158
-Volatility score short: 0.46243666170956443
-Volatility score medium: 0.5972987043198994
+03-06 18:00:00.5506 main 1289 Take profit order created/replaced:
+{'client_id': 5264156677658, 'price': 67445.9, 'size': 0.0106, 'side': <OrderType.BID: 'bid'>}
+03-06 18:00:00.5544 trade_simulator 1978 
+Timestamp: 2026-03-06 17:57:00
+Similar counts: 0
+First bid price: 67625.21383906978
+First ask price: 67965.30959713772
+Current price: 67920.9
+Trade_params:
+bid_spread: 0.00870677982565657
+ask_spread: 0.0013076857679366256
+profit_spread: 0.007014458485287036
+base_size: 0.001724950575110323
+trend_strength: -1.038540863139033
+max_position: 0.008624752875551615
+clean_balance: 5858.009775850536
+position: -0.0106
+
+
+03-06 18:00:00.5548 trade_simulator 1979 
+Prediction: 2026-03-06 17:57:00
+Current price: 67920.9
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.42363537116597405
+Volatility score medium: 0.595078646377455
 Volatility score global: 0.5154304056838049
-Trend strength long: -2.4760522941687206
-Trend strength short: 0.5149334376134553
-Trend strength medium: -1.2993033556935603
-Trend strength global: 1.0830251118452252
+Trend strength long: -2.615358319704384
+Trend strength short: 0.3725726570893441
+Trend strength medium: -1.6509905702606615
+Trend strength global: 1.0753382995239888
 Resistance long: 74030.0
-Resistance short: 70620.2
+Resistance short: 70320.9
 Resistance medium: 71567.9
 Resistance global: 97900.0
 Support long: 66073.8
-Support short: 68047.2
-Support medium: 68120.4
+Support short: 67707.2
+Support medium: 67707.2
 Support global: 59909.0
-BB upper long: 74242.855923047
-BB upper short: 68876.31873524145
-BB upper medium: 71724.1541604466
+BB upper long: 74284.3016634868
+BB upper short: 68988.72476535918
+BB upper medium: 71781.94092423649
 BB upper global: 72663.78264902587
-BB lower long: 68840.23574361965
-BB lower short: 68155.26459809186
-BB lower medium: 68018.83333955341
+BB lower long: 68579.71083651319
+BB lower short: 67852.71856797415
+BB lower medium: 67758.40074243018
 BB lower global: 63481.497350974125
-ATR long: 670.2499999999991
-ATR short: 190.09499999999994
-ATR medium: 334.7291666666667
+ATR long: 672.0624999999991
+ATR short: 173.24666666666624
+ATR medium: 336.4874999999999
 ATR global: 3821.5666666666657
 
 
-03-06 17:33:01.1830 main 1105 Current price: 68208.9
+03-06 18:00:00.5561 okx 1009 order cancelled: [{'ts': '1772820000553', 'ordId': '3366094434282020866', 'clOrdId': '1324897254038', 'sCode': '0', 'sMsg': ''}]
+03-06 18:00:00.5562 okx 1048 Sending order {'id': 'Ym', 'op': 'order', 'args': [{'side': 'buy', 'instId': 'BTC-USDT-SWAP', 'tdMode': 'cross', 'sz': 1.06, 'ordType': 'limit', 'px': '67445.9', 'reduceOnly': 'true', 'clOrdId': '5264156677658'}]}
 
-03-06 17:33:01.1832 main 1105 
-Timestamp: 2026-03-06 17:30:00
+03-06 18:00:00.5611 okx 1058 order sent: [{'tag': '', 'ts': '1772820000558', 'ordId': '3366100106356760578', 'clOrdId': '5264156677658', 'sCode': '0', 'sMsg': 'Order successfully placed.'}]
+
+
+03-06 18:03:00.7702 main 1105 
+Prediction: 2026-03-06 18:00:00
+Current price: 68129.2
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4260689180137173
+Volatility score medium: 0.595078646377455
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.602260602533664
+Trend strength short: 0.3427283520568673
+Trend strength medium: -1.6230562275017872
+Trend strength global: 1.0808977148709653
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68986.79593027213
+BB upper medium: 71781.94092423649
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67841.93406972788
+BB lower medium: 67758.40074243018
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 173.81166666666638
+ATR medium: 336.4874999999999
+ATR global: 3821.5666666666657
+
+
+03-06 18:03:00.7703 main 1105 Current price: 68129.2
+
+03-06 18:03:00.7705 main 1105 
+Timestamp: 2026-03-06 18:00:00
 Similar counts: 0
-First bid price: 67887.00991806158
-First ask price: 68258.014740048
+First bid price: 67833.05030879818
+First ask price: 68173.82976717701
 Trade_params:
-bid_spread: 0.00943836015354042
-ask_spread: 0.0014401270229547549
-profit_spread: 0.0076641208112137845
-base_size: 0.0017165442495881739
-trend_strength: -0.8718524319907062
-max_position: 0.008582721247940869
-clean_balance: 5854.179753286738
-position: -0.0107
-
-
-03-06 17:33:02.1598 trade_simulator 1978 
-Timestamp: 2026-03-06 17:30:00
-Similar counts: 0
-First bid price: 67885.33921751237
-First ask price: 68257.7611369304
-Current price: 68208.9
-
-Trade_params:
-bid_spread: 0.00948734791171312
-ask_spread: 0.0014326909517792287
-profit_spread: 0.0076641208112137845
-base_size: 0.0017164739713693485
-trend_strength: -0.8718524319907062
-max_position: 0.008582369856846742
-clean_balance: 5853.940073286737
+bid_spread: 0.008693766878278664
+ask_spread: 0.001310150924332462
+profit_spread: 0.0070158182296773276
+base_size: 0.0017196766605704857
+trend_strength: -1.0318300543766625
+max_position: 0.008598383302852428
+clean_balance: 5858.009757166937
 position: -0.0106
 
 
+03-06 18:03:00.7762 main 1289 Take profit order created/replaced:
+{'client_id': 3377309471790, 'price': 67447.2, 'size': 0.0106, 'side': <OrderType.BID: 'bid'>}
+03-06 18:03:00.7821 okx 1009 order cancelled: [{'ts': '1772820180779', 'ordId': '3366100106356760578', 'clOrdId': '5264156677658', 'sCode': '0', 'sMsg': ''}]
+03-06 18:03:00.7823 okx 1048 Sending order {'id': 'SJ', 'op': 'order', 'args': [{'side': 'buy', 'instId': 'BTC-USDT-SWAP', 'tdMode': 'cross', 'sz': 1.06, 'ordType': 'limit', 'px': '67447.2', 'reduceOnly': 'true', 'clOrdId': '3377309471790'}]}
+
+03-06 18:03:00.7867 okx 1058 order sent: [{'tag': '', 'ts': '1772820180784', 'ordId': '3366106153737822210', 'clOrdId': '3377309471790', 'sCode': '0', 'sMsg': 'Order successfully placed.'}]
+03-06 18:03:01.7717 trade_simulator 1978 
+Timestamp: 2026-03-06 18:00:00
+Similar counts: 0
+First bid price: 67833.05030875847
+First ask price: 68173.82976717103
+Current price: 68129.2
+Trade_params:
+bid_spread: 0.008693766879444759
+ask_spread: 0.0013101509241567316
+profit_spread: 0.0070158182296773276
+base_size: 0.0017196766609882507
+trend_strength: -1.0318300543766625
+max_position: 0.008598383304941254
+clean_balance: 5858.009758590037
+position: -0.0106
+
+
+03-06 18:03:01.7721 trade_simulator 1979 
+Prediction: 2026-03-06 18:00:00
+Current price: 68129.2
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4260689180137173
+Volatility score medium: 0.595078646377455
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.602260602533664
+Trend strength short: 0.3427283520568673
+Trend strength medium: -1.6230562275017872
+Trend strength global: 1.0808977148709653
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68986.79593027213
+BB upper medium: 71781.94092423649
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67841.93406972788
+BB lower medium: 67758.40074243018
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 173.81166666666638
+ATR medium: 336.4874999999999
+ATR global: 3821.5666666666657
+
+
+03-06 18:06:00.7229 main 1105 
+Prediction: 2026-03-06 18:03:00
+Current price: 68171.1
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.429180708021587
+Volatility score medium: 0.595078646377455
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.5996259681147813
+Trend strength short: 0.28579763024483706
+Trend strength medium: -1.6174371734374713
+Trend strength global: 1.082016003411716
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68981.80365252781
+BB upper medium: 71781.94092423649
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67833.3963474722
+BB lower medium: 67758.40074243018
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 174.66499999999965
+ATR medium: 336.4874999999999
+ATR global: 3821.5666666666657
+
+
+03-06 18:06:00.7230 main 1105 Current price: 68171.1
+
+03-06 18:06:00.7232 main 1105 
+Timestamp: 2026-03-06 18:03:00
+Similar counts: 0
+First bid price: 67873.59737472133
+First ask price: 68215.96410737027
+Trade_params:
+bid_spread: 0.008728115734634737
+ask_spread: 0.0013162207260924905
+profit_spread: 0.007045929286750529
+base_size: 0.0017186196955245952
+trend_strength: -1.0406656554682305
+max_position: 0.008593098477622976
+clean_balance: 5858.009756278837
+position: -0.0106
+
+
+03-06 18:06:00.7293 main 1289 Take profit order created/replaced:
+{'client_id': 7779731132941, 'price': 67447.4, 'size': 0.0106, 'side': <OrderType.BID: 'bid'>}
+03-06 18:06:00.7349 okx 1009 order cancelled: [{'ts': '1772820360732', 'ordId': '3366106153737822210', 'clOrdId': '3377309471790', 'sCode': '0', 'sMsg': ''}]
+03-06 18:06:00.7352 okx 1048 Sending order {'id': 'gh', 'op': 'order', 'args': [{'side': 'buy', 'instId': 'BTC-USDT-SWAP', 'tdMode': 'cross', 'sz': 1.06, 'ordType': 'limit', 'px': '67447.4', 'reduceOnly': 'true', 'clOrdId': '7779731132941'}]}
+
+03-06 18:06:00.7402 okx 1058 order sent: [{'tag': '', 'ts': '1772820360737', 'ordId': '3366112191958523904', 'clOrdId': '7779731132941', 'sCode': '0', 'sMsg': 'Order successfully placed.'}]
+03-06 18:06:01.5566 trade_simulator 1978 
+Timestamp: 2026-03-06 18:03:00
+Similar counts: 0
+First bid price: 67873.59737678783
+First ask price: 68215.9641076819
+Current price: 68171.1
+Trade_params:
+bid_spread: 0.008728115674007822
+ask_spread: 0.0013162207352351743
+profit_spread: 0.007045929286750529
+base_size: 0.0017186196739091598
+trend_strength: -1.0406656554682305
+max_position: 0.008593098369545799
+clean_balance: 5858.009682601437
+position: -0.0106
+
+
+03-06 18:06:01.5569 trade_simulator 1979 
+Prediction: 2026-03-06 18:03:00
+Current price: 68171.1
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.429180708021587
+Volatility score medium: 0.595078646377455
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.5996259681147813
+Trend strength short: 0.28579763024483706
+Trend strength medium: -1.6174371734374713
+Trend strength global: 1.082016003411716
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68981.80365252781
+BB upper medium: 71781.94092423649
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67833.3963474722
+BB lower medium: 67758.40074243018
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 174.66499999999965
+ATR medium: 336.4874999999999
+ATR global: 3821.5666666666657
+
+
+03-06 18:09:00.7560 main 1105 
+Prediction: 2026-03-06 18:06:00
+Current price: 68184.5
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.42458387615027543
+Volatility score medium: 0.595078646377455
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.598783388133564
+Trend strength short: 0.4518253410378038
+Trend strength medium: -1.6156401489873091
+Trend strength global: 1.0823736422290442
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68979.84613374819
+BB upper medium: 71781.94092423649
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67826.08386625184
+BB lower medium: 67758.40074243018
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 172.34499999999971
+ATR medium: 336.4874999999999
+ATR global: 3821.5666666666657
+
+
+03-06 18:09:00.7560 main 1105 Current price: 68184.5
+
+03-06 18:09:00.7562 main 1105 
+Timestamp: 2026-03-06 18:06:00
+Similar counts: 0
+First bid price: 67890.9808420258
+First ask price: 68228.77300304051
+Trade_params:
+bid_spread: 0.008609556658014729
+ask_spread: 0.0012986236766567767
+profit_spread: 0.006950974928319475
+base_size: 0.00171828190135944
+trend_strength: -1.006644426440205
+max_position: 0.008591409506797201
+clean_balance: 5858.009615162137
+position: -0.0106
+
+
+03-06 18:09:00.7619 main 1289 Take profit order created/replaced:
+{'client_id': 7480321234674, 'price': 67447.5, 'size': 0.0106, 'side': <OrderType.BID: 'bid'>}
+03-06 18:09:00.7674 okx 1009 order cancelled: [{'ts': '1772820540765', 'ordId': '3366112191958523904', 'clOrdId': '7779731132941', 'sCode': '0', 'sMsg': ''}]
+03-06 18:09:00.7675 okx 1048 Sending order {'id': 'qP', 'op': 'order', 'args': [{'side': 'buy', 'instId': 'BTC-USDT-SWAP', 'tdMode': 'cross', 'sz': 1.06, 'ordType': 'limit', 'px': '67447.5', 'reduceOnly': 'true', 'clOrdId': '7480321234674'}]}
+
+03-06 18:09:00.7719 okx 1058 order sent: [{'tag': '', 'ts': '1772820540769', 'ordId': '3366118232830025728', 'clOrdId': '7480321234674', 'sCode': '0', 'sMsg': 'Order successfully placed.'}]
+03-06 18:09:00.8112 trade_simulator 1978 
+Timestamp: 2026-03-06 18:06:00
+Similar counts: 0
+First bid price: 67890.9808420258
+First ask price: 68228.77300304051
+Current price: 68184.5
+Trade_params:
+bid_spread: 0.008609556658014729
+ask_spread: 0.0012986236766567767
+profit_spread: 0.006950974928319475
+base_size: 0.00171828190135944
+trend_strength: -1.006644426440205
+max_position: 0.008591409506797201
+clean_balance: 5858.009615162137
+position: -0.0106
+
+
+03-06 18:09:00.8116 trade_simulator 1979 
+Prediction: 2026-03-06 18:06:00
+Current price: 68184.5
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.42458387615027543
+Volatility score medium: 0.595078646377455
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.598783388133564
+Trend strength short: 0.4518253410378038
+Trend strength medium: -1.6156401489873091
+Trend strength global: 1.0823736422290442
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68979.84613374819
+BB upper medium: 71781.94092423649
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67826.08386625184
+BB lower medium: 67758.40074243018
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 172.34499999999971
+ATR medium: 336.4874999999999
+ATR global: 3821.5666666666657
+
+
+03-06 18:12:00.8407 main 1105 
+Prediction: 2026-03-06 18:09:00
+Current price: 68203.6
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4236298049050291
+Volatility score medium: 0.595078646377455
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.597582397264813
+Trend strength short: 0.4887162439470657
+Trend strength medium: -1.613078718614315
+Trend strength global: 1.082883410991057
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68978.3890245563
+BB upper medium: 71781.94092423649
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67820.12430877704
+BB lower medium: 67758.40074243018
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 171.49999999999974
+ATR medium: 336.4874999999999
+ATR global: 3821.5666666666657
+
+
+03-06 18:12:00.8408 main 1105 Current price: 68203.6
+
+03-06 18:12:00.8409 main 1105 
+Timestamp: 2026-03-06 18:09:00
+Similar counts: 0
+First bid price: 67911.5651335291
+First ask price: 68247.66275021371
+Trade_params:
+bid_spread: 0.008563620291917002
+ask_spread: 0.001292094558460425
+profit_spread: 0.006914957568222194
+base_size: 0.001717800747029962
+trend_strength: -0.9981035877086388
+max_position: 0.00858900373514981
+clean_balance: 5858.009751506637
+position: -0.0106
+
+
+03-06 18:12:00.8467 main 1289 Take profit order created/replaced:
+{'client_id': 393641763861, 'price': 67447.6, 'size': 0.0106, 'side': <OrderType.BID: 'bid'>}
+03-06 18:12:00.8523 okx 1009 order cancelled: [{'ts': '1772820720849', 'ordId': '3366118232830025728', 'clOrdId': '7480321234674', 'sCode': '0', 'sMsg': ''}]
+03-06 18:12:00.8524 okx 1048 Sending order {'id': 'Wx', 'op': 'order', 'args': [{'side': 'buy', 'instId': 'BTC-USDT-SWAP', 'tdMode': 'cross', 'sz': 1.06, 'ordType': 'limit', 'px': '67447.6', 'reduceOnly': 'true', 'clOrdId': '393641763861'}]}
+
+03-06 18:12:00.8569 okx 1058 order sent: [{'tag': '', 'ts': '1772820720854', 'ordId': '3366124275479912448', 'clOrdId': '393641763861', 'sCode': '0', 'sMsg': 'Order successfully placed.'}]
+03-06 18:12:00.8598 trade_simulator 1978 
+Timestamp: 2026-03-06 18:09:00
+Similar counts: 0
+First bid price: 67911.5651335291
+First ask price: 68247.66275021371
+Current price: 68203.6
+Trade_params:
+bid_spread: 0.008563620291917002
+ask_spread: 0.001292094558460425
+profit_spread: 0.006914957568222194
+base_size: 0.001717800747029962
+trend_strength: -0.9981035877086388
+max_position: 0.00858900373514981
+clean_balance: 5858.009751506637
+position: -0.0106
+
+
+03-06 18:12:00.8602 trade_simulator 1979 
+Prediction: 2026-03-06 18:09:00
+Current price: 68203.6
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4236298049050291
+Volatility score medium: 0.595078646377455
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.597582397264813
+Trend strength short: 0.4887162439470657
+Trend strength medium: -1.613078718614315
+Trend strength global: 1.082883410991057
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68978.3890245563
+BB upper medium: 71781.94092423649
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67820.12430877704
+BB lower medium: 67758.40074243018
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 171.49999999999974
+ATR medium: 336.4874999999999
+ATR global: 3821.5666666666657
+
+
+03-06 18:13:47.2275 main 1001 [COOLDOWN] Activated until 2026-03-06 18:16:47.227425 (min 180s)
+03-06 18:13:47.2276 main 1190 Closed short position -0.0106 client_id=1789055906515 reason='Stop loss reached'
+03-06 18:13:47.2279 trade_simulator 428 [COOLDOWN] Activated until 2026-03-06 18:16:46 (min 180s)
+03-06 18:13:47.2281 trade_simulator 1082 SIMULATOR:
+Closed position: stop_loss
+2026-03-06 18:13:46 
+Size, coin: -0.0106
+Size, USD: 723.88
+Pnl, USD: -4.51
+Fees, USD: 0.36
+Balance, USD: 5853
+Price, USD: 68291.032507
+Position AvPx, USD: 67865.913084
+
+03-06 18:13:47.2286 okx 1048 Sending order {'id': 'hz', 'op': 'order', 'args': [{'side': 'buy', 'instId': 'BTC-USDT-SWAP', 'tdMode': 'cross', 'sz': 1.06, 'ordType': 'market', 'reduceOnly': 'true', 'clOrdId': '1789055906515'}]}
+
+03-06 18:13:47.2331 okx 1058 order sent: [{'tag': '', 'ts': '1772820827231', 'ordId': '3366127844899725312', 'clOrdId': '1789055906515', 'sCode': '0', 'sMsg': 'Order successfully placed.'}]
+03-06 18:13:47.2349 okx 1245 order={'instType': 'SWAP', 'instId': 'BTC-USDT-SWAP', 'tgtCcy': '', 'ccy': 'USDT', 'tradeQuoteCcy': '', 'ordId': '3366127844899725312', 'clOrdId': '1789055906515', 'algoClOrdId': '', 'algoId': '', 'tag': '', 'px': '', 'sz': '1.06', 'notionalUsd': '723.8775651616002', 'ordType': 'market', 'side': 'buy', 'posSide': 'net', 'tdMode': 'cross', 'accFillSz': '1.06', 'fillNotionalUsd': '723.8775651616002', 'avgPx': '68295.8', 'state': 'filled', 'lever': '10', 'pnl': '-4.556801308411215', 'feeCcy': 'USDT', 'fee': '-0.36196774', 'rebateCcy': 'USDT', 'rebate': '0', 'category': 'normal', 'uTime': '1772820827232', 'cTime': '1772820827231', 'source': '', 'reduceOnly': 'true', 'cancelSource': '', 'quickMgnType': '', 'stpId': '', 'stpMode': 'cancel_maker', 'attachAlgoClOrdId': '', 'lastPx': '68295.8', 'isTpLimit': 'false', 'slTriggerPx': '', 'slTriggerPxType': '', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'slOrdPx': '', 'fillPx': '68295.8', 'tradeId': '2357602134', 'fillSz': '1.06', 'fillTime': '1772820827231', 'fillPnl': '-4.556801308411215', 'fillFee': '-0.36196774', 'fillFeeCcy': 'USDT', 'execType': 'T', 'fillPxVol': '', 'fillPxUsd': '', 'fillMarkVol': '', 'fillFwdPx': '', 'fillMarkPx': '68282', 'fillIdxPx': '68318.5', 'amendSource': '', 'reqId': '', 'amendResult': '', 'code': '0', 'msg': '', 'pxType': '', 'pxUsd': '', 'pxVol': '', 'linkedAlgoOrd': {'algoId': ''}, 'attachAlgoOrds': []}
+03-06 18:13:47.2350 okx 1247 update executed order:
+    datetime_exchange: 2026-03-06 18:13:47.232000+00:00
+    timestamp: 1970-01-01 00:29:32.820827232
+    timestamp_ms: 1772820827.232
+    local_timestamp: 2026-03-06 18:13:47.234875
+    order_id: 3366127844899725312
+    status: Fully Executed
+    side: buy
+    market: BTC-USDT-SWAP
+    expect_price: 0
+    expect_amount_coin: 0.0106
+    expect_amount_usd: 0.0
+    factual_price: 68295.8
+    factual_amount_coin: 0.0106
+    factual_amount_usd: 723.93548
+    factual_fee: 0.0005
+    client_id: 1789055906515
+    order_type: market
+
+03-06 18:13:47.2351 okx 1234 reason: Stop loss reached
+03-06 18:13:47.2351 okx 1235 tp_cl_id: 393641763861
+03-06 18:13:47.2351 okx 1236 client_id_int: 1789055906515
+03-06 18:13:47.2376 okx 1663 batch orders cancelled: [{'ts': '1772820827235', 'ordId': '3366094434047139840', 'clOrdId': '2343056788821', 'sCode': '0', 'sMsg': ''}, {'ts': '1772820827235', 'ordId': '3366094434047139842', 'clOrdId': '2751293097135', 'sCode': '0', 'sMsg': ''}, {'ts': '1772820827235', 'ordId': '3366094434047139844', 'clOrdId': '6769272395568', 'sCode': '0', 'sMsg': ''}, {'ts': '1772820827235', 'ordId': '3366094434047139846', 'clOrdId': '3379220391821', 'sCode': '0', 'sMsg': ''}, {'ts': '1772820827235', 'ordId': '3366094434047139848', 'clOrdId': '7323121173124', 'sCode': '0', 'sMsg': ''}]
+03-06 18:13:47.2422 okx 1663 batch orders cancelled: [{'ts': '1772820827239', 'ordId': '3366094434047139841', 'clOrdId': '1569165592646', 'sCode': '0', 'sMsg': ''}, {'ts': '1772820827239', 'ordId': '3366094434047139845', 'clOrdId': '2136069300335', 'sCode': '0', 'sMsg': ''}, {'ts': '1772820827239', 'ordId': '3366094434047139849', 'clOrdId': '5123452361067', 'sCode': '0', 'sMsg': ''}]
+03-06 18:13:47.2477 okx 1663 batch orders cancelled: [{'ts': '1772820827245', 'ordId': '3366094434047139843', 'clOrdId': '6903583773770', 'sCode': '0', 'sMsg': ''}]
+03-06 18:13:47.2521 okx 1663 batch orders cancelled: [{'ts': '1772820827250', 'ordId': '3366094434047139847', 'clOrdId': '9678463832327', 'sCode': '0', 'sMsg': ''}]
+03-06 18:16:47.3864 main 1016 [COOLDOWN] Ended at 2026-03-06 18:16:47.386290
+03-06 18:16:47.3868 trade_simulator 462 [COOLDOWN] Ended at 2026-03-06 18:16:46
+03-06 18:18:01.2769 main 1105 
+Prediction: 2026-03-06 18:15:00
+Current price: 68290.5
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.42052597345768955
+Volatility score medium: 0.6015048994483722
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.592118203207514
+Trend strength short: 0.29994148035585894
+Trend strength medium: -1.1313715309915886
+Trend strength global: 1.085202725410895
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68958.94776246241
+BB upper medium: 71779.03298171739
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67815.25557087093
+BB lower medium: 67678.27951828261
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 169.25333333333305
+ATR medium: 341.8354166666665
+ATR global: 3821.5666666666657
+
+
+03-06 18:18:01.2770 main 1105 Current price: 68290.5
+
+03-06 18:18:01.2772 main 1105 
+Timestamp: 2026-03-06 18:15:00
+Similar counts: 0
+First bid price: 67698.11333333333
+First ask price: 68311.65666666668
+Trade_params:
+bid_spread: 0.01734902121573764
+ask_spread: 0.0006196079005620586
+profit_spread: 0.006815686906182645
+base_size: 0.0017141743039137305
+trend_strength: -0.9130554127171763
+max_position: 0.008570871519568653
+clean_balance: 5853.09101507103
+position: 0.0
+
+
+03-06 18:18:02.1913 trade_simulator 1978 
+Timestamp: 2026-03-06 18:15:00
+Similar counts: 0
+First bid price: 67698.11333333333
+First ask price: 68311.65666666668
+Current price: 68290.5
+Trade_params:
+bid_spread: 0.01734902121573764
+ask_spread: 0.0006196079005620586
+profit_spread: 0.006815686906182645
+base_size: 0.0017141743041762484
+trend_strength: -0.9130554127171763
+max_position: 0.008570871520881242
+clean_balance: 5853.091015967404
+position: 0.0
+
+
+03-06 18:18:02.1916 trade_simulator 1979 
+Prediction: 2026-03-06 18:15:00
+Current price: 68290.5
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.42052597345768955
+Volatility score medium: 0.6015048994483722
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.592118203207514
+Trend strength short: 0.29994148035585894
+Trend strength medium: -1.1313715309915886
+Trend strength global: 1.085202725410895
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68958.94776246241
+BB upper medium: 71779.03298171739
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67815.25557087093
+BB lower medium: 67678.27951828261
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 169.25333333333305
+ATR medium: 341.8354166666665
+ATR global: 3821.5666666666657
+
+
+03-06 18:18:12.3685 okx 1245 order={'instType': 'SWAP', 'instId': 'BTC-USDT-SWAP', 'tgtCcy': '', 'ccy': 'USDT', 'tradeQuoteCcy': '', 'ordId': '3366136369369620485', 'clOrdId': '1470468673353', 'algoClOrdId': '', 'algoId': '', 'tag': '', 'px': '68311.7', 'sz': '0.34', 'notionalUsd': '232.24352181540002', 'ordType': 'limit', 'side': 'sell', 'posSide': 'net', 'tdMode': 'cross', 'accFillSz': '0.34', 'fillNotionalUsd': '232.24352181540002', 'avgPx': '68311.7', 'state': 'filled', 'lever': '10', 'pnl': '0', 'feeCcy': 'USDT', 'fee': '-0.046451956', 'rebateCcy': 'USDT', 'rebate': '0', 'category': 'normal', 'uTime': '1772821092365', 'cTime': '1772821081280', 'source': '', 'reduceOnly': 'false', 'cancelSource': '', 'quickMgnType': '', 'stpId': '', 'stpMode': 'cancel_maker', 'attachAlgoClOrdId': '', 'lastPx': '68311.7', 'isTpLimit': 'false', 'slTriggerPx': '', 'slTriggerPxType': '', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'slOrdPx': '', 'fillPx': '68311.7', 'tradeId': '2357623699', 'fillSz': '0.34', 'fillTime': '1772821092365', 'fillPnl': '0', 'fillFee': '-0.046451956', 'fillFeeCcy': 'USDT', 'execType': 'M', 'fillPxVol': '', 'fillPxUsd': '', 'fillMarkVol': '', 'fillFwdPx': '', 'fillMarkPx': '68304.5', 'fillIdxPx': '68340.5', 'amendSource': '', 'reqId': '', 'amendResult': '', 'code': '0', 'msg': '', 'pxType': '', 'pxUsd': '', 'pxVol': '', 'linkedAlgoOrd': {'algoId': ''}, 'attachAlgoOrds': []}
+03-06 18:18:12.3687 okx 1247 update executed order:
+    datetime_exchange: 2026-03-06 18:18:12.365000+00:00
+    timestamp: 1970-01-01 00:29:32.821092365
+    timestamp_ms: 1772821092.365
+    local_timestamp: 2026-03-06 18:18:12.368407
+    order_id: 3366136369369620485
+    status: Fully Executed
+    side: sell
+    market: BTC-USDT-SWAP
+    expect_price: 68311.7
+    expect_amount_coin: 0.0034000000000000002
+    expect_amount_usd: 232.25977999999998
+    factual_price: 68311.7
+    factual_amount_coin: 0.0034000000000000002
+    factual_amount_usd: 232.25978
+    factual_fee: 0.0002
+    client_id: 1470468673353
+    order_type: limit
+
+03-06 18:18:12.3687 okx 1234 reason: Unknown
+03-06 18:18:12.3688 okx 1235 tp_cl_id: None
+03-06 18:18:12.3688 okx 1236 client_id_int: 1470468673353
+03-06 18:18:12.3689 okx 1269 expect price is 0 for order 1470468673353
+03-06 18:18:12.3750 main 1453 Order fully executed: {'datetime_exchange': datetime.datetime(2026, 3, 6, 18, 18, 12, 365000, tzinfo=datetime.timezone.utc), 'timestamp': Timestamp('1970-01-01 00:29:32.821092365'), 'timestamp_ms': 1772821092.365, 'local_timestamp': Timestamp('2026-03-06 18:18:12.368407'), 'order_id': '3366136369369620485', 'status': 'Fully Executed', 'side': 'sell', 'market': 'BTC-USDT-SWAP', 'expect_price': 68311.7, 'expect_amount_coin': 0.0034000000000000002, 'expect_amount_usd': 232.25977999999998, 'factual_price': 68311.7, 'factual_amount_coin': 0.0034000000000000002, 'factual_amount_usd': 232.25978, 'factual_fee': 0.0002, 'client_id': '1470468673353', 'order_type': 'limit'}
+03-06 18:18:12.3752 main 1105 
+Prediction: 2026-03-06 18:15:00
+Current price: 68290.5
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.42052597345768955
+Volatility score medium: 0.6015048994483722
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.592118203207514
+Trend strength short: 0.29994148035585894
+Trend strength medium: -1.1313715309915886
+Trend strength global: 1.085202725410895
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68958.94776246241
+BB upper medium: 71779.03298171739
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67815.25557087093
+BB lower medium: 67678.27951828261
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 169.25333333333305
+ATR medium: 341.8354166666665
+ATR global: 3821.5666666666657
+
+
+03-06 18:18:12.3753 main 1105 Current price: 68311.7
+
+03-06 18:18:12.3755 main 1105 
+Timestamp: 2026-03-06 18:15:00
+Similar counts: 0
+First bid price: 67850.7239394898
+First ask price: 68338.88780500351
+Trade_params:
+bid_spread: 0.013496254975654171
+ask_spread: 0.0007959926338687232
+profit_spread: 0.006813571711239304
+base_size: 0.0017136423234751636
+trend_strength: -0.9130554127171763
+max_position: 0.008568211617375818
+clean_balance: 5853.091015426917
+position: -0.0034000000000000002
+
+
+03-06 18:18:13.2594 trade_simulator 909 SIMULATOR:
+Executed order: limit
+Datetime: 2026-03-06 18:18:12
+Price, USD: 68311.7
+Size, coin: -0.0034
+Size, USD: 232.26
+Deals P&L, USD: -0.05
+Balance, USD: 5853.1
+Position, coin: -0.0034
+Position AvPx, USD: 68311.7
+
+03-06 18:18:13.2655 trade_simulator 975 
+Timestamp: 2026-03-06 18:15:00
+Similar counts: 0
+First bid price: 67850.72497877326
+First ask price: 68338.88786629934
+Current price: 68311.7
+Trade_params:
+bid_spread: 0.013496224547968711
+ask_spread: 0.0007959944284604925
+profit_spread: 0.006813571711239304
+base_size: 0.0017136287239514513
+trend_strength: -0.9130554127171763
+max_position: 0.008568143619757256
+clean_balance: 5853.044565097717
+position: -0.0034
+
+
+03-06 18:18:29.4415 okx 1245 order={'instType': 'SWAP', 'instId': 'BTC-USDT-SWAP', 'tgtCcy': '', 'ccy': 'USDT', 'tradeQuoteCcy': '', 'ordId': '3366136369369620486', 'clOrdId': '7500985240244', 'algoClOrdId': '', 'algoId': '', 'tag': '', 'px': '68338.9', 'sz': '0.27', 'notionalUsd': '184.5039590982', 'ordType': 'limit', 'side': 'sell', 'posSide': 'net', 'tdMode': 'cross', 'accFillSz': '0.27', 'fillNotionalUsd': '184.5039590982', 'avgPx': '68338.9', 'state': 'filled', 'lever': '10', 'pnl': '0', 'feeCcy': 'USDT', 'fee': '-0.036903006', 'rebateCcy': 'USDT', 'rebate': '0', 'category': 'normal', 'uTime': '1772821109438', 'cTime': '1772821081280', 'source': '', 'reduceOnly': 'false', 'cancelSource': '', 'quickMgnType': '', 'stpId': '', 'stpMode': 'cancel_maker', 'attachAlgoClOrdId': '', 'lastPx': '68338.9', 'isTpLimit': 'false', 'slTriggerPx': '', 'slTriggerPxType': '', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'slOrdPx': '', 'fillPx': '68338.9', 'tradeId': '2357624785', 'fillSz': '0.27', 'fillTime': '1772821109438', 'fillPnl': '0', 'fillFee': '-0.036903006', 'fillFeeCcy': 'USDT', 'execType': 'M', 'fillPxVol': '', 'fillPxUsd': '', 'fillMarkVol': '', 'fillFwdPx': '', 'fillMarkPx': '68329.5', 'fillIdxPx': '68366.3', 'amendSource': '', 'reqId': '', 'amendResult': '', 'code': '0', 'msg': '', 'pxType': '', 'pxUsd': '', 'pxVol': '', 'linkedAlgoOrd': {'algoId': ''}, 'attachAlgoOrds': []}
+03-06 18:18:29.4416 okx 1247 update executed order:
+    datetime_exchange: 2026-03-06 18:18:29.438000+00:00
+    timestamp: 1970-01-01 00:29:32.821109438
+    timestamp_ms: 1772821109.438
+    local_timestamp: 2026-03-06 18:18:29.441403
+    order_id: 3366136369369620486
+    status: Fully Executed
+    side: sell
+    market: BTC-USDT-SWAP
+    expect_price: 68338.9
+    expect_amount_coin: 0.0027
+    expect_amount_usd: 184.51503
+    factual_price: 68338.9
+    factual_amount_coin: 0.0027
+    factual_amount_usd: 184.51503
+    factual_fee: 0.0002
+    client_id: 7500985240244
+    order_type: limit
+
+03-06 18:18:29.4417 okx 1234 reason: Unknown
+03-06 18:18:29.4417 okx 1235 tp_cl_id: None
+03-06 18:18:29.4418 okx 1236 client_id_int: 7500985240244
+03-06 18:18:29.4419 okx 1269 expect price is 0 for order 7500985240244
+03-06 18:18:29.4478 main 1453 Order fully executed: {'datetime_exchange': datetime.datetime(2026, 3, 6, 18, 18, 29, 438000, tzinfo=datetime.timezone.utc), 'timestamp': Timestamp('1970-01-01 00:29:32.821109438'), 'timestamp_ms': 1772821109.438, 'local_timestamp': Timestamp('2026-03-06 18:18:29.441403'), 'order_id': '3366136369369620486', 'status': 'Fully Executed', 'side': 'sell', 'market': 'BTC-USDT-SWAP', 'expect_price': 68338.9, 'expect_amount_coin': 0.0027, 'expect_amount_usd': 184.51503, 'factual_price': 68338.9, 'factual_amount_coin': 0.0027, 'factual_amount_usd': 184.51503, 'factual_fee': 0.0002, 'client_id': '7500985240244', 'order_type': 'limit'}
+03-06 18:18:29.4479 main 1105 
+Prediction: 2026-03-06 18:15:00
+Current price: 68290.5
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.42052597345768955
+Volatility score medium: 0.6015048994483722
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.592118203207514
+Trend strength short: 0.29994148035585894
+Trend strength medium: -1.1313715309915886
+Trend strength global: 1.085202725410895
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68958.94776246241
+BB upper medium: 71779.03298171739
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67815.25557087093
+BB lower medium: 67678.27951828261
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 169.25333333333305
+ATR medium: 341.8354166666665
+ATR global: 3821.5666666666657
+
+
+03-06 18:18:29.4479 main 1105 Current price: 68338.9
+
+03-06 18:18:29.4481 main 1105 
+Timestamp: 2026-03-06 18:15:00
+Similar counts: 0
+First bid price: 67962.84001574534
+First ask price: 68372.2269365771
+Trade_params:
+bid_spread: 0.01100573712057549
+ask_spread: 0.000975343079186584
+profit_spread: 0.0068108597982505705
+base_size: 0.0017129466709644996
+trend_strength: -0.9130554127171763
+max_position: 0.008564733354822497
+clean_balance: 5853.044562618791
+position: -0.0060999999999999995
+
+
+03-06 18:18:29.4597 main 1289 Take profit order created/replaced:
+{'client_id': 1651136734088, 'price': 67878.5, 'size': 0.0060999999999999995, 'side': <OrderType.BID: 'bid'>}
+03-06 18:18:29.4607 okx 1048 Sending order {'id': 'pe', 'op': 'order', 'args': [{'side': 'buy', 'instId': 'BTC-USDT-SWAP', 'tdMode': 'cross', 'sz': 0.61, 'ordType': 'limit', 'px': '67878.5', 'reduceOnly': 'true', 'clOrdId': '1651136734088'}]}
+
+03-06 18:18:29.4650 okx 1058 order sent: [{'tag': '', 'ts': '1772821109462', 'ordId': '3366137315000623106', 'clOrdId': '1651136734088', 'sCode': '0', 'sMsg': 'Order successfully placed.'}]
+03-06 18:18:30.4460 trade_simulator 909 SIMULATOR:
+Executed order: limit
+Datetime: 2026-03-06 18:18:29
+Price, USD: 68338.9
+Size, coin: -0.0027
+Size, USD: 184.52
+Deals P&L, USD: -0.04
+Balance, USD: 5853.06
+Position, coin: -0.0061
+Position AvPx, USD: 68323.739344
+
+03-06 18:18:30.4520 trade_simulator 975 
+Timestamp: 2026-03-06 18:15:00
+Similar counts: 0
+First bid price: 67962.84100204904
+First ask price: 68372.22702398489
+Current price: 68338.9
+Trade_params:
+bid_spread: 0.011005708255501699
+ask_spread: 0.0009753456372545702
+profit_spread: 0.0068108597982505705
+base_size: 0.0017129358705576486
+trend_strength: -0.9130554127171763
+max_position: 0.008564679352788243
+clean_balance: 5853.007658222605
+position: -0.0060999999999999995
+
+
+03-06 18:21:00.3133 main 1105 
+Prediction: 2026-03-06 18:18:00
+Current price: 68317.4
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4211322765608962
+Volatility score medium: 0.6015048994483722
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.5904267553347715
+Trend strength short: 0.4587922451712255
+Trend strength medium: -1.12776192367579
+Trend strength global: 1.0859206719919494
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68947.20962780179
+BB upper medium: 71779.03298171739
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67814.44037219821
+BB lower medium: 67678.27951828261
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 169.01666666666642
+ATR medium: 341.8354166666665
+ATR global: 3821.5666666666657
+
+
+03-06 18:21:00.3134 main 1105 Current price: 68317.4
+
+03-06 18:21:00.3136 main 1105 
+Timestamp: 2026-03-06 18:18:00
+Similar counts: 0
+First bid price: 67941.81769348349
+First ask price: 68350.67606755701
+Trade_params:
+bid_spread: 0.010995216636361937
+ask_spread: 0.0009741608303890765
+profit_spread: 0.006803476615523025
+base_size: 0.0017134749466368939
+trend_strength: -0.8796472618534824
+max_position: 0.008567374733184469
+clean_balance: 5853.007665968566
+position: -0.0061
+
+
+03-06 18:21:00.3199 main 1289 Take profit order created/replaced:
+{'client_id': 8747560203142, 'price': 67896.0, 'size': 0.0061, 'side': <OrderType.BID: 'bid'>}
+03-06 18:21:00.3257 okx 1009 order cancelled: [{'ts': '1772821260323', 'ordId': '3366137315000623106', 'clOrdId': '1651136734088', 'sCode': '0', 'sMsg': ''}]
+03-06 18:21:00.3259 okx 1048 Sending order {'id': 'wy', 'op': 'order', 'args': [{'side': 'buy', 'instId': 'BTC-USDT-SWAP', 'tdMode': 'cross', 'sz': 0.61, 'ordType': 'limit', 'px': '67896.0', 'reduceOnly': 'true', 'clOrdId': '8747560203142'}]}
+
+03-06 18:21:00.3303 okx 1058 order sent: [{'tag': '', 'ts': '1772821260328', 'ordId': '3366142377223561216', 'clOrdId': '8747560203142', 'sCode': '0', 'sMsg': 'Order successfully placed.'}]
+03-06 18:21:00.3579 trade_simulator 1978 
+Timestamp: 2026-03-06 18:18:00
+Similar counts: 0
+First bid price: 67941.81959629645
+First ask price: 68350.67623614443
+Current price: 68317.4
+Trade_params:
+bid_spread: 0.010995160931286727
+ask_spread: 0.0009741657658059079
+profit_spread: 0.006803476615523025
+base_size: 0.0017134540734772008
+trend_strength: -0.8796472618534824
+max_position: 0.008567270367386004
+clean_balance: 5852.936365968566
+position: -0.0060999999999999995
+
+
+03-06 18:21:00.3582 trade_simulator 1979 
+Prediction: 2026-03-06 18:18:00
+Current price: 68317.4
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4211322765608962
+Volatility score medium: 0.6015048994483722
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.5904267553347715
+Trend strength short: 0.4587922451712255
+Trend strength medium: -1.12776192367579
+Trend strength global: 1.0859206719919494
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68947.20962780179
+BB upper medium: 71779.03298171739
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67814.44037219821
+BB lower medium: 67678.27951828261
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 169.01666666666642
+ATR medium: 341.8354166666665
+ATR global: 3821.5666666666657
+
+
+03-06 18:24:00.6574 main 1105 
+Prediction: 2026-03-06 18:21:00
+Current price: 68323.9
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4161356372232428
+Volatility score medium: 0.6015048994483722
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.5900180411647775
+Trend strength short: 0.22526645311290222
+Trend strength medium: -1.1268897137295935
+Trend strength global: 1.0860941535078177
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68924.44990414334
+BB upper medium: 71779.03298171739
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67819.41009585664
+BB lower medium: 67678.27951828261
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 166.44999999999976
+ATR medium: 341.8354166666665
+ATR global: 3821.5666666666657
+
+
+03-06 18:24:00.6575 main 1105 Current price: 68323.9
+
+03-06 18:24:00.6577 main 1105 
+Timestamp: 2026-03-06 18:21:00
+Similar counts: 0
+First bid price: 67954.03587638754
+First ask price: 68356.67203794561
+Trade_params:
+bid_spread: 0.010826786047414069
+ask_spread: 0.0009593140305403353
+profit_spread: 0.0066995224218757915
+base_size: 0.0017133119339205656
+trend_strength: -0.9259566215159264
+max_position: 0.008566559669602828
+clean_balance: 5853.007662099766
+position: -0.0061
+
+
+03-06 18:24:01.5851 trade_simulator 1978 
+Timestamp: 2026-03-06 18:21:00
+Similar counts: 0
+First bid price: 67954.03581120726
+First ask price: 68356.67203217026
+Current price: 68323.9
+Trade_params:
+bid_spread: 0.010826787955393187
+ask_spread: 0.0009593138614827029
+profit_spread: 0.0066995224218757915
+base_size: 0.0017133126598744414
+trend_strength: -0.9259566215159264
+max_position: 0.008566563299372207
+clean_balance: 5853.010142099766
+position: -0.0060999999999999995
+
+
+03-06 18:24:01.5854 trade_simulator 1979 
+Prediction: 2026-03-06 18:21:00
+Current price: 68323.9
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4161356372232428
+Volatility score medium: 0.6015048994483722
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.5900180411647775
+Trend strength short: 0.22526645311290222
+Trend strength medium: -1.1268897137295935
+Trend strength global: 1.0860941535078177
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634868
+BB upper short: 68924.44990414334
+BB upper medium: 71779.03298171739
+BB upper global: 72663.78264902587
+BB lower long: 68579.71083651319
+BB lower short: 67819.41009585664
+BB lower medium: 67678.27951828261
+BB lower global: 63481.497350974125
+ATR long: 672.0624999999991
+ATR short: 166.44999999999976
+ATR medium: 341.8354166666665
+ATR global: 3821.5666666666657

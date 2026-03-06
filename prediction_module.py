@@ -25,6 +25,14 @@ class PredictionModule:
         self.debug = False
         self.timeframe = int(settings['SHORT_TIMEFRAME'])
         self.coin = settings['COIN']
+        # Timeframe minutes per frame — used in _predict_single_candle to exclude
+        # partially-built higher-timeframe candles from backtest slices (lookahead guard).
+        self.frame_timeframes: dict[str, int] = {
+            'short': int(settings['SHORT_TIMEFRAME']),
+            'medium': int(settings['MEDIUM_TIMEFRAME']),
+            'long': int(settings['LONG_TIMEFRAME']),
+            'global': int(settings['GLOBAL_TIMEFRAME']),
+        }
         self.indicators_windows = indicators_windows.copy()
         self.macd_weights = macd_weights
         self.rsi_weights = rsi_weights
@@ -479,11 +487,22 @@ class PredictionModule:
         # Calculate the start timestamp based on the expected time window
         start_timestamp = current_timestamp - (expected_interval * self.lookback_size)
         
-        # Find the index range that covers this time window
-        # Get all candles from start_timestamp to current_timestamp (inclusive)
+        # Find the index range that covers this time window.
+        # For higher-timeframe frames (medium/long/global), a candle with open time T
+        # covers the window [T, T + frame_tf). Its LAST constituent short candle has
+        # open time T + frame_tf - short_tf.  We must not include a higher-tf candle
+        # until all its short candles have been processed, i.e. until:
+        #   T + frame_tf - short_tf <= current_timestamp
+        #   => T <= current_timestamp - (frame_tf - short_tf)
+        # This prevents lookahead bias: a pre-built 15-min candle constructed from
+        # short candles 18:00–18:12 must NOT appear at prediction time 18:06, because
+        # 18:09 and 18:12 are still in the future at that point.
         df = {}
         for frame in self.compute_data_df.keys():
-            mask = (self.compute_data_df[frame].index >= start_timestamp) & (self.compute_data_df[frame].index <= current_timestamp)
+            frame_tf = self.frame_timeframes.get(frame, self.timeframe)
+            # upper_bound is inclusive; for short frame this equals current_timestamp.
+            upper_bound = current_timestamp - pd.Timedelta(minutes=(frame_tf - self.timeframe))
+            mask = (self.compute_data_df[frame].index >= start_timestamp) & (self.compute_data_df[frame].index <= upper_bound)
             df[frame] = self.compute_data_df[frame][mask].copy()
 
         relative_candle_index = len(df['short']) - 1  # Current candle is always the last in the slice

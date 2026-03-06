@@ -1,135 +1,459 @@
 
-03-06 18:30:09.9852 trade_simulator 1979 
-Prediction: 2026-03-06T17:21:00
-Current price: 68408.3
-Volatility score long: 0.4313436875151158
-Volatility score short: 0.4733707127143432
-Volatility score medium: 0.5972976332679755
-Volatility score global: 0.5154304056838049
-Trend strength long: -2.463532468346338
-Trend strength short: 0.5539000378394756
-Trend strength medium: -1.265097363605454
-Trend strength global: 1.0887129165434701
-Resistance long: 74030.0
-Resistance short: 70620.2
-Resistance medium: 71567.9
-Resistance global: 97900.0
-Support long: 66073.8
-Support short: 68120.4
-Support medium: 68120.4
-Support global: 59909.0
-BB upper long: 74242.85592304701
-BB upper short: 68930.47859426371
-BB upper medium: 71723.42031666012
-BB upper global: 72663.7826490252
-BB lower long: 68840.23574361963
-BB lower short: 68166.81473906962
-BB lower medium: 68020.12135000654
-BB lower global: 63481.497350974794
-ATR long: 670.2499999999991
-ATR short: 193.59833333333324
-ATR medium: 334.7291666666667
-ATR global: 3821.5666666666657
-
-
-03-06 18:30:10.0087 trade_simulator 1978 
-Timestamp: 2026-03-06T17:24:00
+03-06 19:21:23.3049 trade_simulator 1978 
+Timestamp: 2026-03-06T17:54:00
 Similar counts: 0
-First bid price: 67867.02537811872
-First ask price: 68247.67682099677
-Current price: 68197.7
+First bid price: 67676.95175093047
+First ask price: 68024.4543944337
+Current price: 67979.0
 Trade_params:
-bid_spread: 0.009697530030522532
-ask_spread: 0.0014656453515815336
-profit_spread: 0.007837159464322105
-base_size: 0.0017313680022824109
-trend_strength: -0.9060604349074539
-max_position: 0.008656840011412054
-clean_balance: 5903.765780462759
-position: -0.010699999999999998
+bid_spread: 0.008886516396814273
+ask_spread: 0.0013373069457833409
+profit_spread: 0.007166300131903466
+base_size: 0.0017381237799732254
+trend_strength: -1.0309188538427647
+max_position: 0.008690618899866127
+clean_balance: 5907.795821939994
+position: -0.0107
 
 
-03-06 18:30:10.0092 trade_simulator 1979 
-Prediction: 2026-03-06T17:24:00
-Current price: 68197.7
-Volatility score long: 0.4313436875151158
-Volatility score short: 0.474217609769684
-Volatility score medium: 0.5972976332679755
+03-06 19:21:23.3054 trade_simulator 1979 
+Prediction: 2026-03-06T17:54:00
+Current price: 67979.0
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4321435706711629
+Volatility score medium: 0.595078646377455
 Volatility score global: 0.5154304056838049
-Trend strength long: -2.4767545316788286
-Trend strength short: 0.3375046896970476
-Trend strength medium: -1.2932736442298438
-Trend strength global: 1.0831056214909371
+Trend strength long: -2.608185044870629
+Trend strength short: 0.38647426588412015
+Trend strength medium: -1.6432218942547356
+Trend strength global: 1.077282661244076
 Resistance long: 74030.0
-Resistance short: 70620.2
+Resistance short: 70320.9
 Resistance medium: 71567.9
 Resistance global: 97900.0
 Support long: 66073.8
-Support short: 68120.4
-Support medium: 68120.4
+Support short: 67707.2
+Support medium: 67707.2
 Support global: 59909.0
-BB upper long: 74242.85592304701
-BB upper short: 68909.30731874074
-BB upper medium: 71723.42031666012
+BB upper long: 74284.3016634883
+BB upper short: 68981.10823077123
+BB upper medium: 71781.94092419014
 BB upper global: 72663.7826490252
-BB lower long: 68840.23574361963
-BB lower short: 68161.37268125925
-BB lower medium: 68020.12135000654
+BB lower long: 68579.71083651169
+BB lower short: 67875.40176922877
+BB lower medium: 67758.40074247653
 BB lower global: 63481.497350974794
-ATR long: 670.2499999999991
-ATR short: 194.35499999999982
-ATR medium: 334.7291666666667
+ATR long: 672.0624999999991
+ATR short: 177.148333333333
+ATR medium: 336.4874999999999
 ATR global: 3821.5666666666657
 
 
-03-06 18:30:10.0326 trade_simulator 1978 
-Timestamp: 2026-03-06T17:27:00
+03-06 19:21:23.3288 trade_simulator 1978 
+Timestamp: 2026-03-06T17:57:00
 Similar counts: 0
-First bid price: 67894.9505039139
-First ask price: 68273.86761188999
-Current price: 68224.1
+First bid price: 67625.36493970291
+First ask price: 67965.33230279654
+Current price: 67920.9
 Trade_params:
-bid_spread: 0.009649068176380431
-ask_spread: 0.0014589452082180317
-profit_spread: 0.007799663168880204
-base_size: 0.0017306980320627927
-trend_strength: -0.8877526033009061
-max_position: 0.008653490160313963
-clean_balance: 5903.765780462759
-position: -0.010699999999999998
+bid_spread: 0.008702330513791197
+ask_spread: 0.0013083543591598894
+profit_spread: 0.007014458485287036
+base_size: 0.0017396105828809672
+trend_strength: -1.0372289976918383
+max_position: 0.008698052914404836
+clean_balance: 5907.795821939994
+position: -0.0107
 
 
-03-06 18:30:10.0330 trade_simulator 1979 
-Prediction: 2026-03-06T17:27:00
-Current price: 68224.1
-Volatility score long: 0.4313436875151158
-Volatility score short: 0.4711901704503225
-Volatility score medium: 0.5972976332679755
+03-06 19:21:23.3293 trade_simulator 1979 
+Prediction: 2026-03-06T17:57:00
+Current price: 67920.9
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4236352755132135
+Volatility score medium: 0.595078646377455
 Volatility score global: 0.5154304056838049
-Trend strength long: -2.475097065050254
-Trend strength short: 0.4210252856407399
-Trend strength medium: -1.2897415748638223
-Trend strength global: 1.0838085302724514
+Trend strength long: -2.6118113921140806
+Trend strength short: 0.3725560563417535
+Trend strength medium: -1.651013470415517
+Trend strength global: 1.075735729418092
 Resistance long: 74030.0
-Resistance short: 70620.2
+Resistance short: 70320.9
 Resistance medium: 71567.9
 Resistance global: 97900.0
 Support long: 66073.8
-Support short: 68120.4
-Support medium: 68120.4
+Support short: 67707.2
+Support medium: 67707.2
 Support global: 59909.0
-BB upper long: 74242.85592304701
-BB upper short: 68889.90060327253
-BB upper medium: 71723.42031666012
+BB upper long: 74284.3016634883
+BB upper short: 68988.7463768291
+BB upper medium: 71781.94092419014
 BB upper global: 72663.7826490252
-BB lower long: 68840.23574361963
-BB lower short: 68156.71273006081
-BB lower medium: 68020.12135000654
+BB lower long: 68579.71083651169
+BB lower short: 67852.67695650423
+BB lower medium: 67758.40074247653
 BB lower global: 63481.497350974794
-ATR long: 670.2499999999991
-ATR short: 193.5
-ATR medium: 334.7291666666667
+ATR long: 672.0624999999991
+ATR short: 173.24666666666624
+ATR medium: 336.4874999999999
 ATR global: 3821.5666666666657
 
 
+03-06 19:21:23.3531 trade_simulator 1978 
+Timestamp: 2026-03-06T18:00:00
+Similar counts: 0
+First bid price: 67833.20185354205
+First ask price: 68173.85261666685
+Current price: 68129.2
+Trade_params:
+bid_spread: 0.008689318132546628
+ask_spread: 0.0013108216936890487
+profit_spread: 0.0070158182296773276
+base_size: 0.0017342918519342645
+trend_strength: -1.0305579654177464
+max_position: 0.008671459259671322
+clean_balance: 5907.795821939994
+position: -0.0107
 
+
+03-06 19:21:23.3536 trade_simulator 1979 
+Prediction: 2026-03-06T18:00:00
+Current price: 68129.2
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.42606882500923604
+Volatility score medium: 0.595078646377455
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.598810219466733
+Trend strength short: 0.3426951803432847
+Trend strength medium: -1.6230791276566428
+Trend strength global: 1.081281786205569
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634883
+BB upper short: 68986.81684554492
+BB upper medium: 71781.94092419014
+BB upper global: 72663.7826490252
+BB lower long: 68579.71083651169
+BB lower short: 67841.8931544551
+BB lower medium: 67758.40074247653
+BB lower global: 63481.497350974794
+ATR long: 672.0624999999991
+ATR short: 173.81166666666638
+ATR medium: 336.4874999999999
+ATR global: 3821.5666666666657
+
+
+Progress: 99.0%
+Stop Losses: 5 Volume: $3,177.10 PnL: $-19.26
+Take Profits: 16 Volume: $11,533.06 PnL: $70.38
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 298 Volume: $15,271.70 PnL: $16.44
+Fees: $16.52
+03-06 19:21:23.3771 trade_simulator 1978 
+Timestamp: 2026-03-06T18:03:00
+Similar counts: 0
+First bid price: 67764.9830116238
+First ask price: 68104.45468090691
+Current price: 68060.0
+Trade_params:
+bid_spread: 0.008669320845612553
+ask_spread: 0.0013063379637646743
+profit_spread: 0.006995745175825235
+base_size: 0.0017360551930473097
+trend_strength: -1.068211809407886
+max_position: 0.008680275965236548
+clean_balance: 5907.795821939994
+position: -0.0107
+
+
+03-06 19:21:23.3776 trade_simulator 1979 
+Prediction: 2026-03-06T18:03:00
+Current price: 68060.0
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.42549063474647436
+Volatility score medium: 0.595078646377455
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.6031293800389674
+Trend strength short: 0.17542715955691424
+Trend strength medium: -1.6323592837724084
+Trend strength global: 1.0794393131873579
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.3016634883
+BB upper short: 68983.77824640324
+BB upper medium: 71781.94092419014
+BB upper global: 72663.7826490252
+BB lower long: 68579.71083651169
+BB lower short: 67827.69842026345
+BB lower medium: 67758.40074247653
+BB lower global: 63481.497350974794
+ATR long: 672.0624999999991
+ATR short: 173.1383333333329
+ATR medium: 336.4874999999999
+ATR global: 3821.5666666666657
+
+
+03-06 19:21:23.4013 trade_simulator 1978 
+Timestamp: 2026-03-06T18:06:00
+Similar counts: 0
+First bid price: 67891.1310913037
+First ask price: 68228.79567751806
+Current price: 68184.5
+Trade_params:
+bid_spread: 0.008605149519210214
+ask_spread: 0.0012992887685049866
+profit_spread: 0.006950974928319475
+base_size: 0.0017328852809480144
+trend_strength: -0.8875726289478431
+max_position: 0.008664426404740072
+clean_balance: 5907.795821939994
+position: -0.0107
+
+
+03-06 19:21:23.4018 trade_simulator 1979 
+Prediction: 2026-03-06T18:06:00
+Current price: 68184.5
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4245837825406281
+Volatility score medium: 0.6015048994483722
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.5953586359458587
+Trend strength short: 0.4519804393068889
+Trend strength medium: -1.1445761105928252
+Trend strength global: 1.0827541671001801
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.30166348831
+BB upper short: 68979.86600673247
+BB upper medium: 71779.03298167184
+BB upper global: 72663.7826490252
+BB lower long: 68579.7108365117
+BB lower short: 67826.04399326754
+BB lower medium: 67678.27951832816
+BB lower global: 63481.497350974794
+ATR long: 672.0624999999991
+ATR short: 172.34499999999971
+ATR medium: 341.8354166666665
+ATR global: 3821.5666666666657
+
+
+03-06 19:21:23.4253 trade_simulator 1978 
+Timestamp: 2026-03-06T18:09:00
+Similar counts: 0
+First bid price: 67911.71464550088
+First ask price: 68247.6853204063
+Current price: 68203.6
+Trade_params:
+bid_spread: 0.008559236008044473
+ask_spread: 0.0012927564060048922
+profit_spread: 0.006914957568222194
+base_size: 0.0017323999970500071
+trend_strength: -0.8790330473937861
+max_position: 0.008661999985250036
+clean_balance: 5907.795821939994
+position: -0.0107
+
+
+03-06 19:21:23.4258 trade_simulator 1979 
+Prediction: 2026-03-06T18:09:00
+Current price: 68203.6
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4236297094228992
+Volatility score medium: 0.6015048994483722
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.5941664976954297
+Trend strength short: 0.4888816222494954
+Trend strength medium: -1.1420145593639173
+Trend strength global: 1.0832627109534727
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.30166348831
+BB upper short: 68978.40852096508
+BB upper medium: 71779.03298167184
+BB upper global: 72663.7826490252
+BB lower long: 68579.7108365117
+BB lower short: 67820.08481236824
+BB lower medium: 67678.27951832816
+BB lower global: 63481.497350974794
+ATR long: 672.0624999999991
+ATR short: 171.49999999999974
+ATR medium: 341.8354166666665
+ATR global: 3821.5666666666657
+
+
+03-06 19:21:23.4497 trade_simulator 1978 
+Timestamp: 2026-03-06T18:12:00
+Similar counts: 0
+First bid price: 68000.33858047101
+First ask price: 68334.61707318288
+Current price: 68290.7
+Trade_params:
+bid_spread: 0.008503688482589257
+ask_spread: 0.0012861802026593483
+profit_spread: 0.006874929529203821
+base_size: 0.0017301904423120556
+trend_strength: -0.888489372026947
+max_position: 0.008650952211560278
+clean_balance: 5907.795821939994
+position: -0.0107
+
+
+03-06 19:21:23.4501 trade_simulator 1979 
+Prediction: 2026-03-06T18:12:00
+Current price: 68290.7
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4229044106926793
+Volatility score medium: 0.6015048994483722
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.588730097611014
+Trend strength short: 0.41516571989570117
+Trend strength medium: -1.130333349309583
+Trend strength global: 1.0855817774258163
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.30166348831
+BB upper short: 68971.71108380002
+BB upper medium: 71779.03298167184
+BB upper global: 72663.7826490252
+BB lower long: 68579.7108365117
+BB lower short: 67816.65558286665
+BB lower medium: 67678.27951832816
+BB lower global: 63481.497350974794
+ATR long: 672.0624999999991
+ATR short: 170.72499999999977
+ATR medium: 341.8354166666665
+ATR global: 3821.5666666666657
+
+
+03-06 19:21:23.4646 trade_simulator 428 [COOLDOWN] Activated until 2026-03-06 18:16:52 (min 180s)
+03-06 19:21:23.4649 trade_simulator 1101 stop_loss 
+2026-03-06 19:13:52 
+ sz -0.0107 
+ pnl -4.55 
+ fee 0.37 
+ bal 5902 
+ px 68331.22 
+ avpx 67906.38 
+ vol 61281
+03-06 19:21:23.4764 trade_simulator 462 [COOLDOWN] Ended at 2026-03-06 18:16:52
+03-06 19:21:23.4814 trade_simulator 1978 
+Timestamp: 2026-03-06T18:18:00
+Similar counts: 0
+First bid price: 67708.88249999999
+First ask price: 68317.900625
+Current price: 68296.9
+Trade_params:
+bid_spread: 0.01721944919901194
+ask_spread: 0.0006149803285361408
+profit_spread: 0.006764783613897549
+base_size: 0.0017285951403836184
+trend_strength: -0.8826942640951853
+max_position: 0.008642975701918092
+clean_balance: 5902.884472163297
+position: 0.0
+
+
+03-06 19:21:23.4819 trade_simulator 1979 
+Prediction: 2026-03-06T18:18:00
+Current price: 68296.9
+Volatility score long: 0.4339193127505397
+Volatility score short: 0.4186506755799168
+Volatility score medium: 0.6015048994483722
+Volatility score global: 0.5154304056838049
+Trend strength long: -2.5883431207967385
+Trend strength short: 0.4422596001863639
+Trend strength medium: -1.1295018510049122
+Trend strength global: 1.0857468544881415
+Resistance long: 74030.0
+Resistance short: 70320.9
+Resistance medium: 71567.9
+Resistance global: 97900.0
+Support long: 66073.8
+Support short: 67707.2
+Support medium: 67707.2
+Support global: 59909.0
+BB upper long: 74284.30166348831
+BB upper short: 68947.06710445543
+BB upper medium: 71779.03298167184
+BB upper global: 72663.7826490252
+BB lower long: 68579.7108365117
+BB lower short: 67813.87956221122
+BB lower medium: 67678.27951832816
+BB lower global: 63481.497350974794
+ATR long: 672.0624999999991
+ATR short: 168.0049999999998
+ATR medium: 341.8354166666665
+ATR global: 3821.5666666666657
+
+
+03-06 19:21:23.4843 trade_simulator 929 Dt 2026-03-06 19:18 CurPx 68317.9 sz -0.0034 Pos -0.0034 AvPx 68317.9 Bal 5902.84 limit pnl: 0  i 109880 vol 61514
+03-06 19:21:23.4852 trade_simulator 975 
+Timestamp: 2026-03-06T18:18:00
+Similar counts: 0
+First bid price: 67859.23749162987
+First ask price: 68344.82335821129
+Current price: 68317.9
+Trade_params:
+bid_spread: 0.013427301142749187
+ask_spread: 0.0007881787411876041
+profit_spread: 0.0067627042107558846
+base_size: 0.0017280501935777585
+trend_strength: -0.8826942640951853
+max_position: 0.008640250967888792
+clean_balance: 5902.838015991297
+position: -0.0034
+
+
+03-06 19:21:23.4867 trade_simulator 929 Dt 2026-03-06 19:18 CurPx 68344.8 sz -0.0027 Pos -0.0061 AvPx 68329.807 Bal 5902.80 limit pnl: 0  i 109888 vol 61698
+03-06 19:21:23.4875 trade_simulator 975 
+Timestamp: 2026-03-06T18:18:00
+Similar counts: 0
+First bid price: 67970.21358852102
+First ask price: 68377.7663186718
+Current price: 68344.8
+Trade_params:
+bid_spread: 0.010961665305304603
+ask_spread: 0.0009647059811949641
+profit_spread: 0.0067600424611674835
+base_size: 0.0017273592459994898
+trend_strength: -0.8826942640951853
+max_position: 0.008636796229997449
+clean_balance: 5902.801109799297
+position: -0.0060999999999999995
+
+
+
+        PERFORMANCE SUMMARY
