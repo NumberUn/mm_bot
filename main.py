@@ -1099,12 +1099,13 @@ class MMBot:
             self.print(f"No dataframe")
             return [], []
         candle_index = len(df['short']) - 1
-        # self.print(self.unpack_prediction(self.prediction), '/n')
         await self.create_and_manage_order_web(candle_index=candle_index, current_price=self.prediction.current_price)
         await self.check_takeprofit()
 
     async def create_and_manage_order_web(self, candle_index: int, current_price: float, last_executed_order: Order = None):
         # self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
+        self.print(self.unpack_prediction(self.prediction))
+        self.print(f"Current price: {current_price}\n")
         position = float(self.client.get_position())
         balance_usd = self.client.get_balance()
         pnl = self.client.position['pnl']
