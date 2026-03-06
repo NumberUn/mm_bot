@@ -191,24 +191,24 @@ class MarketExtremesCalculator:
                 extremes[timeframe] = self._get_percentiles(values.fillna(0))
             else:
                 extremes[timeframe] = self._get_percentiles(_df[column].fillna(0))
+
         if all(k in extremes for k in ('short', 'medium', 'long', 'global')):
-            if price_vs:
-                weighted_values = (
-                    ((df['short']['close'] - df['short'][column]) / df['short'][column]) * self.timeframe_weights['short'] +
-                    ((df['medium']['close'] - df['medium'][column]) / df['medium'][column]) * self.timeframe_weights['medium'] +
-                    ((df['long']['close'] - df['long'][column]) / df['long'][column]) * self.timeframe_weights['long'] +
-                    ((df['global']['close'] - df['global'][column]) / df['global'][column]) * self.timeframe_weights['global']
-                ).fillna(0)
-            else:
-                weighted_values = (
-                    df['short'][column] * self.timeframe_weights['short'] +
-                    df['medium'][column] * self.timeframe_weights['medium'] +
-                    df['long'][column] * self.timeframe_weights['long'] +
-                    df['global'][column] * self.timeframe_weights['global']
-                ).fillna(0)
-            
-            extremes['weighted'] = self._get_percentiles(weighted_values)
-        
+            # Weighted summary is computed by averaging per-frame percentile statistics
+            # with their respective timeframe weights.  Direct cross-frame Series
+            # arithmetic (e.g. short_roc + medium_roc) produces mostly-NaN output due
+            # to pandas index alignment across incompatible timestamps (3-min vs 15-min
+            # vs 60-min vs 1440-min), and the subsequent fillna(0) collapses the
+            # distribution to nearly all zeros → p1=p5=p95=p99≈0.  Averaging the
+            # already-correct per-frame stats avoids that problem entirely.
+            w = self.timeframe_weights
+            w_total = sum(w[tf] for tf in ('short', 'medium', 'long', 'global'))
+            per_frame = [extremes[tf] for tf in ('short', 'medium', 'long', 'global')]
+            per_frame_w = [w[tf] / w_total for tf in ('short', 'medium', 'long', 'global')]
+            extremes['weighted'] = {
+                key: sum(stats[key] * wt for stats, wt in zip(per_frame, per_frame_w))
+                for key in per_frame[0].keys()
+            }
+
         return extremes
     
     def _get_percentiles(self, series: pd.Series) -> Dict:
