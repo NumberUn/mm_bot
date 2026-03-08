@@ -243,6 +243,7 @@ class OKXClient:
                 self.print(f"error getting balance: {e}")
                 time.sleep(0.1)
         if resp.get('code') == '0':
+            self.print(f"get_http_balance: {resp}")
             return  {'free': float(resp['data'][0]['details'][0]['availBal']),
                     'total': float(resp['data'][0]['details'][0]['eq']),
                     'timestamp': round(datetime.datetime.now(datetime.timezone.utc).timestamp())}
@@ -300,7 +301,7 @@ class OKXClient:
         headers = self.get_private_headers('GET', way)
         resp = requests.get(url=self.BASE_URL + way, headers=headers).json()
         if resp['code'] == '0':
-            self.print(f"get_http_position: {resp}")
+            # self.print(f"get_http_position: {resp}")
             for pos in resp['data']:
                 if self.symbol in pos['instId']:
                     side = 'LONG' if float(pos['pos']) > 0 else 'SHORT'
