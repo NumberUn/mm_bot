@@ -200,8 +200,7 @@ class OrderWebCounter:
     
     def update_market_indicators(self, candle_index: int = None, current_price: float = None, prediction: PredictionResult = None):
         """Update market indicators for dynamic parameter calculation"""
-        lookback_size = self.prediction_module.lookback_size
-        if candle_index < lookback_size:  # Need enough data for indicators
+        if prediction is None:
             return
         # self.print(self.unpack_prediction(prediction))
         # If DB-backed indicators are provided and flagged, skip recomputation

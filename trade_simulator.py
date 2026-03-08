@@ -1140,6 +1140,29 @@ class MarketMakingSimulator:
         # Reset trend regime to start fresh with market making
         self.trend_regime = False
         
+        # Adjust real trades to match simulator after SL/TP/timeout (live mode)
+        if live_mode and hasattr(self, 'client') and self.client:
+            bot = getattr(self.client, 'bot', None)
+            if bot:
+                real_pos = self.client.get_position()
+                if abs(real_pos) > 0:
+                    try:
+                        orderbook = self.client.get_orderbook()
+                        asyncio.create_task(bot.close_position(orderbook, reason=f'Sim {reason}'))
+                        self.print(f"[SYNC] Real position close triggered after sim {reason}")
+                    except Exception as e:
+                        self.print(f"[SYNC] Failed to close real position: {e}")
+                if reason == "stop_loss" and self.in_cooldown and self.cooldown_until is not None:
+                    was_in_cooldown = bot.in_cooldown
+                    bot.in_cooldown = True
+                    bot.cooldown_until = self.cooldown_until
+                    bot.cooldown_base_atr = self.cooldown_base_atr
+                    self.print(f"[SYNC] Cooldown synced to {self.cooldown_until}")
+                    if not was_in_cooldown:
+                        asyncio.create_task(telegram.async_send_message(
+                            f"[SYNC] Cooldown activated by sim {reason} until {self.cooldown_until}",
+                            TG_Groups.MainGroup))
+
         # Update equity curve
         self.update_equity_curve(self.balance, candle_index)
     

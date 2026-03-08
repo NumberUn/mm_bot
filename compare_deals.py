@@ -5,7 +5,8 @@ Compare deals across three sources:
 2. buy_deals + sell_deals (DB) - Real trades  
 3. btc_log.txt - Offline simulator deals
 
-Reports match percentages between each pair.
+Reports match percentages between each pair, using relative tolerances.
+Includes subsequence match analysis.
 """
 
 import re
@@ -24,7 +25,7 @@ def parse_log_deals(log_path: str) -> list[dict]:
     while i < len(lines):
         line = lines[i].rstrip()
 
-        # Format 1: Limit/trend orders
+        # Limit/trend orders:
         # "... Dt 2026-03-06 23:27 CurPx 68277.5 sz -0.0034 ... limit pnl: 0"
         match = re.search(
             r'Dt (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) CurPx ([\d.]+) sz ([-\d.]+) .*? '
@@ -49,13 +50,12 @@ def parse_log_deals(log_path: str) -> list[dict]:
             i += 1
             continue
 
-        # Format 2: stop_loss / take_profit / timeout - multi-line block
+        # stop_loss / take_profit / timeout multi-line block
         sl_tp_match = re.search(
             r'trade_simulator \d+ (stop_loss|take_profit|timeout)\s*$', line
         )
         if sl_tp_match:
             reason = sl_tp_match.group(1)
-            # Next lines: datetime, sz, pnl, fee, bal, px, avpx, vol
             if i + 7 >= len(lines):
                 i += 1
                 continue
@@ -76,7 +76,6 @@ def parse_log_deals(log_path: str) -> list[dict]:
                     px_val = float(px_m.group(1))
 
             if sz_val is not None and px_val is not None:
-                # sz sign: negative = short position closed = buy to close
                 side = 'buy' if sz_val < 0 else 'sell'
                 otype = {'stop_loss': 'stop_loss', 'take_profit': 'take_profit',
                          'timeout': 'timeout_close'}.get(reason, reason)
@@ -120,21 +119,23 @@ def get_real_deals(db_path: str) -> list[dict]:
             for r in rows]
 
 
-def deals_match(a: dict, b: dict, ts_tol_ms: int, price_tol: float, size_tol: float) -> bool:
+def deals_match_relative(a: dict, b: dict, ts_tol_ms: int, price_pct: float, size_pct: float) -> bool:
+    """Match deals using relative tolerances for price and size."""
     if a['side'] != b['side']:
         return False
     if abs(a['timestamp_ms'] - b['timestamp_ms']) > ts_tol_ms:
         return False
-    if abs(a['price'] - b['price']) > price_tol:
+    avg_price = (a['price'] + b['price']) / 2
+    if avg_price > 0 and abs(a['price'] - b['price']) / avg_price > price_pct:
         return False
-    if abs(a['size'] - b['size']) > size_tol:
+    avg_size = (a['size'] + b['size']) / 2
+    if avg_size > 0 and abs(a['size'] - b['size']) / avg_size > size_pct:
         return False
     return True
 
 
 def count_matches(source: list[dict], target: list[dict],
-                  ts_tol_ms: int = 5_000, price_tol: float = 20.0,
-                  size_tol: float = 0.002) -> tuple[int, list]:
+                  ts_tol_ms: int, price_pct: float, size_pct: float) -> tuple[int, list]:
     """Returns (matched_count, list of (source_deal, target_deal) pairs)."""
     used = [False] * len(target)
     pairs = []
@@ -142,11 +143,85 @@ def count_matches(source: list[dict], target: list[dict],
         for j, t in enumerate(target):
             if used[j]:
                 continue
-            if deals_match(s, t, ts_tol_ms, price_tol, size_tol):
+            if deals_match_relative(s, t, ts_tol_ms, price_pct, size_pct):
                 used[j] = True
                 pairs.append((s, t))
                 break
     return len(pairs), pairs
+
+
+def lcs_length(seq_a: list, seq_b: list) -> int:
+    """Longest Common Subsequence length via DP."""
+    n, m = len(seq_a), len(seq_b)
+    if n == 0 or m == 0:
+        return 0
+    prev = [0] * (m + 1)
+    for i in range(1, n + 1):
+        cur = [0] * (m + 1)
+        for j in range(1, m + 1):
+            if seq_a[i - 1] == seq_b[j - 1]:
+                cur[j] = prev[j - 1] + 1
+            else:
+                cur[j] = max(prev[j], cur[j - 1])
+        prev = cur
+    return prev[m]
+
+
+def subsequence_analysis(deals_a: list[dict], deals_b: list[dict], name_a: str, name_b: str):
+    """Check if deals of same direction and type go in the same order."""
+    def deal_key(d):
+        otype = d.get('order_type', 'unknown')
+        if otype in ('limit', 'trigger_limit', 'trigger_close', 'trigger_open'):
+            otype_norm = 'limit'
+        elif otype in ('stop_loss', 'Stop loss reached'):
+            otype_norm = 'stop_loss'
+        elif otype in ('take_profit',):
+            otype_norm = 'take_profit'
+        elif otype in ('timeout', 'timeout_close') or (isinstance(otype, str) and 'timeout' in otype.lower()):
+            otype_norm = 'timeout'
+        else:
+            otype_norm = otype
+        return (d['side'], otype_norm)
+
+    seq_a = [deal_key(d) for d in deals_a]
+    seq_b = [deal_key(d) for d in deals_b]
+
+    lcs_len = lcs_length(seq_a, seq_b)
+    max_len = max(len(seq_a), len(seq_b))
+    min_len = min(len(seq_a), len(seq_b))
+
+    print(f"  Subsequence analysis: {name_a} ({len(seq_a)} deals) vs {name_b} ({len(seq_b)} deals)")
+    print(f"    LCS length: {lcs_len}")
+    if max_len > 0:
+        print(f"    LCS / max(len): {100.0 * lcs_len / max_len:.1f}%")
+    if min_len > 0:
+        print(f"    LCS / min(len): {100.0 * lcs_len / min_len:.1f}%")
+
+    # Direction-only subsequence (ignoring type)
+    dir_a = [d['side'] for d in deals_a]
+    dir_b = [d['side'] for d in deals_b]
+    dir_lcs = lcs_length(dir_a, dir_b)
+    print(f"    Direction-only LCS: {dir_lcs} / max {max_len} = {100.0 * dir_lcs / max_len:.1f}%" if max_len > 0 else "")
+
+    # Show where sequences first diverge
+    diverge_idx = None
+    for k in range(min(len(seq_a), len(seq_b))):
+        if seq_a[k] != seq_b[k]:
+            diverge_idx = k
+            break
+    if diverge_idx is not None:
+        print(f"    First divergence at deal #{diverge_idx + 1}:")
+        ctx_start = max(0, diverge_idx - 1)
+        ctx_end = min(min(len(seq_a), len(seq_b)), diverge_idx + 3)
+        for k in range(ctx_start, ctx_end):
+            marker = " >>>" if k == diverge_idx else "    "
+            print(f"     {marker} [{k+1}] {name_a}: {seq_a[k]}  |  {name_b}: {seq_b[k]}")
+    elif len(seq_a) == len(seq_b) and len(seq_a) > 0:
+        print(f"    Sequences are identical in direction+type ordering!")
+    elif len(seq_a) != len(seq_b):
+        shorter = name_a if len(seq_a) < len(seq_b) else name_b
+        longer = name_b if len(seq_a) < len(seq_b) else name_a
+        print(f"    {shorter} is a prefix of {longer} (shorter has {min_len} deals, longer has {max_len})")
 
 
 def fmt_dt(ts_ms):
@@ -175,8 +250,8 @@ def print_deal_summary(deals: list[dict], name: str):
     print(f"    By type: {types}")
 
 
-def print_comparison(name_a, deals_a, name_b, deals_b, ts_tol_ms, price_tol, size_tol):
-    n_matched, pairs = count_matches(deals_a, deals_b, ts_tol_ms, price_tol, size_tol)
+def print_comparison(name_a, deals_a, name_b, deals_b, ts_tol_ms, price_pct, size_pct):
+    n_matched, pairs = count_matches(deals_a, deals_b, ts_tol_ms, price_pct, size_pct)
 
     pct_a = 100.0 * n_matched / len(deals_a) if deals_a else 0
     pct_b = 100.0 * n_matched / len(deals_b) if deals_b else 0
@@ -186,7 +261,7 @@ def print_comparison(name_a, deals_a, name_b, deals_b, ts_tol_ms, price_tol, siz
     print(f"    {pct_a:.1f}% of {name_a} matched")
     print(f"    {pct_b:.1f}% of {name_b} matched")
 
-    # Show match rate by deal type
+    # Match rate by deal type
     type_stats = {}
     for s, t in pairs:
         ot = s.get('order_type', 'unknown')
@@ -203,7 +278,22 @@ def print_comparison(name_a, deals_a, name_b, deals_b, ts_tol_ms, price_tol, siz
             parts.append(f"{ot}: {matched}/{total}")
         print(", ".join(parts))
 
-    # Show sample unmatched
+    # Delta stats for matched pairs
+    if pairs:
+        ts_deltas = [abs(s['timestamp_ms'] - t['timestamp_ms']) / 1000 for s, t in pairs]
+        px_deltas_pct = [abs(s['price'] - t['price']) / ((s['price'] + t['price']) / 2) * 100 for s, t in pairs]
+        sz_deltas_pct = []
+        for s, t in pairs:
+            avg_sz = (s['size'] + t['size']) / 2
+            if avg_sz > 0:
+                sz_deltas_pct.append(abs(s['size'] - t['size']) / avg_sz * 100)
+        print(f"    Match quality (matched pairs):")
+        print(f"      Timestamp: avg {sum(ts_deltas)/len(ts_deltas):.1f}s, max {max(ts_deltas):.1f}s")
+        print(f"      Price: avg {sum(px_deltas_pct)/len(px_deltas_pct):.4f}%, max {max(px_deltas_pct):.4f}%")
+        if sz_deltas_pct:
+            print(f"      Size: avg {sum(sz_deltas_pct)/len(sz_deltas_pct):.2f}%, max {max(sz_deltas_pct):.2f}%")
+
+    # Sample unmatched
     matched_source_set = set(id(p[0]) for p in pairs)
     unmatched = [d for d in deals_a if id(d) not in matched_source_set]
     if unmatched:
@@ -236,7 +326,6 @@ def main():
     print("=" * 80)
     print()
 
-    # --- Summary ---
     print_deal_summary(log_deals, "Log (offline sim)")
     print()
     print_deal_summary(sim_deals, "simulator_deals (live sim)")
@@ -244,69 +333,46 @@ def main():
     print_deal_summary(real_deals, "Real (buy+sell_deals)")
     print()
 
-    # --- Check time overlap ---
-    def time_range(deals):
-        if not deals:
-            return (0, 0)
-        return (min(d['timestamp_ms'] for d in deals), max(d['timestamp_ms'] for d in deals))
-
-    log_range = time_range(log_deals)
-    sim_range = time_range(sim_deals)
-    real_range = time_range(real_deals)
-
-    def overlap(r1, r2):
-        return max(r1[0], r2[0]) <= min(r1[1], r2[1])
-
-    log_sim_overlap = overlap(log_range, sim_range) if log_deals and sim_deals else False
-    log_real_overlap = overlap(log_range, real_range) if log_deals and real_deals else False
-    sim_real_overlap = overlap(sim_range, real_range) if sim_deals and real_deals else False
-
-    print("Time overlap:")
-    print(f"  Log vs Sim:  {'YES' if log_sim_overlap else 'NO'}")
-    print(f"  Log vs Real: {'YES' if log_real_overlap else 'NO'}")
-    print(f"  Sim vs Real: {'YES' if sim_real_overlap else 'NO'}")
-    print()
-
-    # --- Matching ---
-    # Tolerances: timestamp ±5s (sim vs real run together), price ±$20, size ±0.002
-    ts_tol_db = 5_000  # 5 seconds for sim vs real (both live)
-    ts_tol_log = 600_000  # 10 minutes for log vs DB (offline vs live, minute-precision)
-    price_tol = 20.0
-    size_tol = 0.002
+    # Relative tolerances
+    price_pct = 0.0005   # 0.05% price tolerance
+    size_pct = 0.10      # 10% size tolerance
+    ts_tol_db = 5_000    # 5s for sim vs real (both live, nearly synced)
+    ts_tol_log = 120_000 # 2 min for log vs DB (offline has minute-precision timestamps)
 
     print("=" * 80)
-    print(f"MATCHING (ts_tol=±5s sim/real, ±10min log/DB, price ±${price_tol:.0f}, size ±{size_tol})")
+    print(f"MATCHING (relative tolerances: price ±{price_pct*100:.2f}%, size ±{size_pct*100:.0f}%, "
+          f"time ±{ts_tol_db/1000:.0f}s sim/real, ±{ts_tol_log/1000:.0f}s log/DB)")
     print("=" * 80)
     print()
 
     # 1. Sim vs Real
     print("1. SIMULATOR_DEALS (live) vs REAL (buy+sell_deals)")
-    print_comparison("Sim", sim_deals, "Real", real_deals, ts_tol_db, price_tol, size_tol)
+    print_comparison("Sim", sim_deals, "Real", real_deals, ts_tol_db, price_pct, size_pct)
     print()
 
     # 2. Log vs Sim
     print("2. LOG (offline) vs SIMULATOR_DEALS (live)")
-    if not log_sim_overlap:
-        print("  ** NO TIME OVERLAP - periods don't intersect **")
-        print(f"  Log:  {fmt_dt(log_range[0])} .. {fmt_dt(log_range[1])}")
-        print(f"  Sim:  {fmt_dt(sim_range[0])} .. {fmt_dt(sim_range[1])}")
-        print("  Match: 0 / 0 = N/A")
-    else:
-        print_comparison("Log", log_deals, "Sim", sim_deals, ts_tol_log, price_tol * 10, size_tol)
+    print_comparison("Log", log_deals, "Sim", sim_deals, ts_tol_log, price_pct, size_pct)
     print()
 
     # 3. Log vs Real
     print("3. LOG (offline) vs REAL (buy+sell_deals)")
-    if not log_real_overlap:
-        print("  ** NO TIME OVERLAP - periods don't intersect **")
-        print(f"  Log:  {fmt_dt(log_range[0])} .. {fmt_dt(log_range[1])}")
-        print(f"  Real: {fmt_dt(real_range[0])} .. {fmt_dt(real_range[1])}")
-        print("  Match: 0 / 0 = N/A")
-    else:
-        print_comparison("Log", log_deals, "Real", real_deals, ts_tol_log, price_tol * 10, size_tol)
+    print_comparison("Log", log_deals, "Real", real_deals, ts_tol_log, price_pct, size_pct)
     print()
 
-    # --- Detailed Sim vs Real side-by-side ---
+    # --- Subsequence Analysis ---
+    print("=" * 80)
+    print("SUBSEQUENCE ANALYSIS (direction + type ordering)")
+    print("=" * 80)
+    print()
+    subsequence_analysis(sim_deals, real_deals, "Sim", "Real")
+    print()
+    subsequence_analysis(log_deals, sim_deals, "Log", "Sim")
+    print()
+    subsequence_analysis(log_deals, real_deals, "Log", "Real")
+    print()
+
+    # --- Side-by-side first 15 deals ---
     print("=" * 80)
     print("DETAILED: First 15 sim deals vs real deals (side by side)")
     print("=" * 80)
@@ -314,14 +380,16 @@ def main():
         s = sim_deals[idx]
         r = real_deals[idx]
         ts_diff = abs(s['timestamp_ms'] - r['timestamp_ms']) / 1000
-        px_diff = abs(s['price'] - r['price'])
-        sz_diff = abs(s['size'] - r['size'])
-        match_flag = "OK" if deals_match(s, r, ts_tol_db, price_tol, size_tol) else "MISS"
+        avg_px = (s['price'] + r['price']) / 2
+        px_diff_pct = abs(s['price'] - r['price']) / avg_px * 100 if avg_px > 0 else 0
+        avg_sz = (s['size'] + r['size']) / 2
+        sz_diff_pct = abs(s['size'] - r['size']) / avg_sz * 100 if avg_sz > 0 else 0
+        match_flag = "OK" if deals_match_relative(s, r, ts_tol_db, price_pct, size_pct) else "MISS"
         print(f"  [{match_flag:4s}] Sim: {fmt_dt(s['timestamp_ms'])} {s['side']:4s} px={s['price']:<10.1f} "
               f"sz={s['size']:.4f} {s['order_type']}")
         print(f"         Real: {fmt_dt(r['timestamp_ms'])} {r['side']:4s} px={r['price']:<10.1f} "
               f"sz={r['size']:.4f} {r.get('order_type','')} ({r.get('reason','')})")
-        print(f"         Δt={ts_diff:.1f}s  Δpx=${px_diff:.1f}  Δsz={sz_diff:.5f}")
+        print(f"         Δt={ts_diff:.1f}s  Δpx={px_diff_pct:.4f}%  Δsz={sz_diff_pct:.2f}%")
         print()
 
     print("=" * 80)
