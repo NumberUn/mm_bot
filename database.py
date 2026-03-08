@@ -83,13 +83,19 @@ class Database:
                               realized_pnl: float, balance: float, fees: float,
                               diagnostics: dict = None):
         """Insert a simulator deal for later comparison with real deals."""
-        diag_json = json.dumps(diagnostics) if diagnostics else None
-        columns = 'timestamp, price, size, side, order_type, position_after, avg_entry_price, realized_pnl, balance, fees, diagnostics'
-        self.cursor.execute(
-            f"INSERT INTO simulator_deals ({columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (timestamp_ms, price, size, side, order_type, position_after, avg_entry_price,
-             realized_pnl, balance, fees, diag_json)
-        )
+        if self._has_diag_col('simulator_deals') and diagnostics:
+            diag_json = json.dumps(diagnostics)
+            self.cursor.execute(
+                "INSERT INTO simulator_deals (timestamp, price, size, side, order_type, position_after, avg_entry_price, realized_pnl, balance, fees, diagnostics) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (timestamp_ms, price, size, side, order_type, position_after, avg_entry_price,
+                 realized_pnl, balance, fees, diag_json)
+            )
+        else:
+            self.cursor.execute(
+                "INSERT INTO simulator_deals (timestamp, price, size, side, order_type, position_after, avg_entry_price, realized_pnl, balance, fees) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (timestamp_ms, price, size, side, order_type, position_after, avg_entry_price,
+                 realized_pnl, balance, fees)
+            )
         self.conn.commit()
 
     @try_exc_regular
@@ -116,13 +122,19 @@ class Database:
             elif profit == 0:
                 reason = 'limit order'
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
-        diag_json = json.dumps(diagnostics) if diagnostics else None
-        columns = 'timestamp, price, size, side, expect_price, order_id, profit, client_id, order_type, reason, balance, position_after, avg_entry_price, diagnostics'
-        self.cursor.execute(
-            f"INSERT INTO {table_name} ({columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (timestamp, price, size, side, target_price, order_id, profit, client_id,
-             order_type, reason, balance, position['amount'], entry_price, diag_json)
-        )
+        if self._has_diag_col(table_name) and diagnostics:
+            diag_json = json.dumps(diagnostics)
+            self.cursor.execute(
+                f"INSERT INTO {table_name} (timestamp, price, size, side, expect_price, order_id, profit, client_id, order_type, reason, balance, position_after, avg_entry_price, diagnostics) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (timestamp, price, size, side, target_price, order_id, profit, client_id,
+                 order_type, reason, balance, position['amount'], entry_price, diag_json)
+            )
+        else:
+            self.cursor.execute(
+                f"INSERT INTO {table_name} (timestamp, price, size, side, expect_price, order_id, profit, client_id, order_type, reason, balance, position_after, avg_entry_price) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (timestamp, price, size, side, target_price, order_id, profit, client_id,
+                 order_type, reason, balance, position['amount'], entry_price)
+            )
         # hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp, position)
         self.conn.commit()
         if side == 'buy':
@@ -326,18 +338,42 @@ class Database:
 
     @try_exc_regular
     def _migrate_diagnostics_column(self):
-        """Add diagnostics column to existing tables if missing."""
-        for table in ('buy_deals', 'sell_deals', 'simulator_deals'):
+        """Add diagnostics column to existing tables using a SEPARATE connection
+        so a failure can never poison the main connection."""
+        self._diag_col_cache = {}
+        try:
+            mig_conn = sqlite3.connect(self.db_path)
+            mig_cur = mig_conn.cursor()
+            for table in ('buy_deals', 'sell_deals', 'simulator_deals'):
+                try:
+                    existing = [row[1] for row in mig_cur.execute(f"PRAGMA table_info({table})").fetchall()]
+                    if 'diagnostics' not in existing:
+                        mig_cur.execute(f"ALTER TABLE {table} ADD COLUMN diagnostics TEXT")
+                        mig_conn.commit()
+                        self._diag_col_cache[table] = True
+                    else:
+                        self._diag_col_cache[table] = True
+                except Exception:
+                    self._diag_col_cache[table] = False
+                    try:
+                        mig_conn.rollback()
+                    except Exception:
+                        pass
+            mig_conn.close()
+        except Exception:
+            pass
+
+    def _has_diag_col(self, table: str) -> bool:
+        """Check if a table has the diagnostics column (cached)."""
+        if not hasattr(self, '_diag_col_cache'):
+            self._diag_col_cache = {}
+        if table not in self._diag_col_cache:
             try:
                 existing = [row[1] for row in self.cursor.execute(f"PRAGMA table_info({table})").fetchall()]
-                if 'diagnostics' not in existing:
-                    self.cursor.execute(f"ALTER TABLE {table} ADD COLUMN diagnostics TEXT")
-                    self.conn.commit()
-            except sqlite3.OperationalError:
-                try:
-                    self.conn.rollback()
-                except Exception:
-                    pass
+                self._diag_col_cache[table] = 'diagnostics' in existing
+            except Exception:
+                self._diag_col_cache[table] = False
+        return self._diag_col_cache[table]
 
     @try_exc_regular
     def insert_candle_snapshot(self, timestamp_ms: int, source: str,
