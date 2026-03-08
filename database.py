@@ -267,6 +267,61 @@ class Database:
                            'diagnostics TEXT'         # 10 - JSON blob with prediction/params/indicators
                            ]
         self.create_table("simulator_deals", ", ".join(sim_deal_columns))
+
+        snapshot_columns = [
+            'timestamp INTEGER',
+            'source TEXT',
+            'current_price REAL',
+            'position REAL',
+            'balance REAL',
+            'first_ask_price REAL',
+            'first_bid_price REAL',
+            # trading parameters
+            'bid_spread REAL',
+            'ask_spread REAL',
+            'profit_spread REAL',
+            'base_size REAL',
+            'max_position REAL',
+            'web_depth INTEGER',
+            'tp_trend_strength REAL',
+            # market indicators
+            'bb_upper REAL',
+            'bb_lower REAL',
+            'bb_middle REAL',
+            'bb_position REAL',
+            # prediction
+            'pred_timestamp TEXT',
+            'pred_current_price REAL',
+            'volatility_score_short REAL',
+            'volatility_score_medium REAL',
+            'volatility_score_long REAL',
+            'volatility_score_global REAL',
+            'trend_strength_short REAL',
+            'trend_strength_medium REAL',
+            'trend_strength_long REAL',
+            'trend_strength_global REAL',
+            'atr_short REAL',
+            'atr_medium REAL',
+            'atr_long REAL',
+            'atr_global REAL',
+            'resistance_short REAL',
+            'resistance_medium REAL',
+            'resistance_long REAL',
+            'resistance_global REAL',
+            'support_short REAL',
+            'support_medium REAL',
+            'support_long REAL',
+            'support_global REAL',
+            'bb_upper_short REAL',
+            'bb_upper_medium REAL',
+            'bb_upper_long REAL',
+            'bb_upper_global REAL',
+            'bb_lower_short REAL',
+            'bb_lower_medium REAL',
+            'bb_lower_long REAL',
+            'bb_lower_global REAL',
+        ]
+        self.create_table("candle_snapshots", ", ".join(snapshot_columns))
         self._migrate_diagnostics_column()
 
     @try_exc_regular
@@ -274,10 +329,80 @@ class Database:
         """Add diagnostics column to existing tables if missing."""
         for table in ('buy_deals', 'sell_deals', 'simulator_deals'):
             try:
-                self.cursor.execute(f"ALTER TABLE {table} ADD COLUMN diagnostics TEXT")
-                self.conn.commit()
+                existing = [row[1] for row in self.cursor.execute(f"PRAGMA table_info({table})").fetchall()]
+                if 'diagnostics' not in existing:
+                    self.cursor.execute(f"ALTER TABLE {table} ADD COLUMN diagnostics TEXT")
+                    self.conn.commit()
             except sqlite3.OperationalError:
-                pass
+                try:
+                    self.conn.rollback()
+                except Exception:
+                    pass
+
+    @try_exc_regular
+    def insert_candle_snapshot(self, timestamp_ms: int, source: str,
+                               current_price: float, position: float, balance: float,
+                               first_ask_price: float, first_bid_price: float,
+                               trading_params: dict, market_indicators: dict,
+                               prediction):
+        """Insert a per-candle snapshot of prediction + trading parameters + prices."""
+        tp = trading_params or {}
+        mi = market_indicators or {}
+        pred = prediction
+        cols = (
+            'timestamp, source, current_price, position, balance, '
+            'first_ask_price, first_bid_price, '
+            'bid_spread, ask_spread, profit_spread, base_size, max_position, web_depth, tp_trend_strength, '
+            'bb_upper, bb_lower, bb_middle, bb_position, '
+            'pred_timestamp, pred_current_price, '
+            'volatility_score_short, volatility_score_medium, volatility_score_long, volatility_score_global, '
+            'trend_strength_short, trend_strength_medium, trend_strength_long, trend_strength_global, '
+            'atr_short, atr_medium, atr_long, atr_global, '
+            'resistance_short, resistance_medium, resistance_long, resistance_global, '
+            'support_short, support_medium, support_long, support_global, '
+            'bb_upper_short, bb_upper_medium, bb_upper_long, bb_upper_global, '
+            'bb_lower_short, bb_lower_medium, bb_lower_long, bb_lower_global'
+        )
+        vals = (
+            timestamp_ms, source, current_price, position, balance,
+            first_ask_price, first_bid_price,
+            tp.get('bid_spread'), tp.get('ask_spread'), tp.get('profit_spread'),
+            tp.get('base_size'), tp.get('max_position'), tp.get('web_depth'), tp.get('trend_strength'),
+            mi.get('bb_upper'), mi.get('bb_lower'), mi.get('bb_middle'), mi.get('bb_position'),
+            str(pred.timestamp) if pred and pred.timestamp else None,
+            pred.current_price if pred else None,
+            pred.volatility_score_short if pred else None,
+            pred.volatility_score_medium if pred else None,
+            pred.volatility_score_long if pred else None,
+            pred.volatility_score_global if pred else None,
+            pred.trend_strength_short if pred else None,
+            pred.trend_strength_medium if pred else None,
+            pred.trend_strength_long if pred else None,
+            pred.trend_strength_global if pred else None,
+            pred.atr_short if pred else None,
+            pred.atr_medium if pred else None,
+            pred.atr_long if pred else None,
+            pred.atr_global if pred else None,
+            pred.resistance_short if pred else None,
+            pred.resistance_medium if pred else None,
+            pred.resistance_long if pred else None,
+            pred.resistance_global if pred else None,
+            pred.support_short if pred else None,
+            pred.support_medium if pred else None,
+            pred.support_long if pred else None,
+            pred.support_global if pred else None,
+            pred.bb_upper_short if pred else None,
+            pred.bb_upper_medium if pred else None,
+            pred.bb_upper_long if pred else None,
+            pred.bb_upper_global if pred else None,
+            pred.bb_lower_short if pred else None,
+            pred.bb_lower_medium if pred else None,
+            pred.bb_lower_long if pred else None,
+            pred.bb_lower_global if pred else None,
+        )
+        placeholders = ', '.join(['?'] * len(vals))
+        self.cursor.execute(f"INSERT INTO candle_snapshots ({cols}) VALUES ({placeholders})", vals)
+        self.conn.commit()
 
     @try_exc_regular
     def get_total_orders_value_usdt(self):

@@ -2044,6 +2044,20 @@ class MarketMakingSimulator:
                 message += f"\nclean_balance: {balance}\nposition: {self.position.total_size}\n\n"
                 self.print(message)
                 self.print(self.unpack_prediction(prediction))
+                if hasattr(self.client, 'database') and self.client.database:
+                    owc = self.order_web_counter
+                    self.client.database.insert_candle_snapshot(
+                        timestamp_ms=int(candle.timestamp.timestamp() * 1000) if hasattr(candle.timestamp, 'timestamp') else int(candle.timestamp),
+                        source='simulator',
+                        current_price=prediction.current_price,
+                        position=self.position.total_size,
+                        balance=balance,
+                        first_ask_price=owc.first_ask_price,
+                        first_bid_price=owc.first_bid_price,
+                        trading_params=owc.trade_params,
+                        market_indicators={'bb_upper': owc.bb_upper, 'bb_lower': owc.bb_lower, 'bb_middle': owc.bb_middle, 'bb_position': owc.bb_position},
+                        prediction=prediction,
+                    )
                 # if self.last_executed_order:
                 #     self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
                 # else:

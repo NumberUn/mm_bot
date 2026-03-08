@@ -1146,6 +1146,20 @@ class MMBot:
             message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
         message += f"\nclean_balance: {clean_balance}\nposition: {position}\n\n"
         self.print(message)
+        if hasattr(self.client, 'database') and self.client.database:
+            owc = self.order_web_counter
+            self.client.database.insert_candle_snapshot(
+                timestamp_ms=int(time.time() * 1000),
+                source='real',
+                current_price=current_price,
+                position=position,
+                balance=clean_balance,
+                first_ask_price=owc.first_ask_price,
+                first_bid_price=owc.first_bid_price,
+                trading_params=owc.trade_params,
+                market_indicators={'bb_upper': owc.bb_upper, 'bb_lower': owc.bb_lower, 'bb_middle': owc.bb_middle, 'bb_position': owc.bb_position},
+                prediction=self.prediction,
+            )
         if trend_regime != self.trend_regime:
             cancel_orders = self.bid_orders + self.ask_orders
             if len(cancel_orders) > 0:
