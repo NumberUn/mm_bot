@@ -139,6 +139,40 @@ class PredictionResult:
     bb_lower_long: Optional[float] = None
     bb_lower_global: Optional[float] = None
 
+    def to_dict(self) -> dict:
+        return {
+            'timestamp': str(self.timestamp) if self.timestamp else None,
+            'current_price': self.current_price,
+            'volatility_score_short': self.volatility_score_short,
+            'volatility_score_medium': self.volatility_score_medium,
+            'volatility_score_long': self.volatility_score_long,
+            'volatility_score_global': self.volatility_score_global,
+            'trend_strength_short': self.trend_strength_short,
+            'trend_strength_medium': self.trend_strength_medium,
+            'trend_strength_long': self.trend_strength_long,
+            'trend_strength_global': self.trend_strength_global,
+            'atr_short': self.atr_short,
+            'atr_medium': self.atr_medium,
+            'atr_long': self.atr_long,
+            'atr_global': self.atr_global,
+            'resistance_short': self.resistance_short,
+            'resistance_medium': self.resistance_medium,
+            'resistance_long': self.resistance_long,
+            'resistance_global': self.resistance_global,
+            'support_short': self.support_short,
+            'support_medium': self.support_medium,
+            'support_long': self.support_long,
+            'support_global': self.support_global,
+            'bb_upper_short': self.bb_upper_short,
+            'bb_upper_medium': self.bb_upper_medium,
+            'bb_upper_long': self.bb_upper_long,
+            'bb_upper_global': self.bb_upper_global,
+            'bb_lower_short': self.bb_lower_short,
+            'bb_lower_medium': self.bb_lower_medium,
+            'bb_lower_long': self.bb_lower_long,
+            'bb_lower_global': self.bb_lower_global,
+        }
+
 class OrderStatus:
     NEW = 'New'
     PROCESSING = 'Processing'

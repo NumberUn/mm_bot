@@ -126,6 +126,23 @@ class OrderWebCounter:
         """Get current trading parameters"""
         return self.trade_params
 
+    def get_diagnostics(self, prediction=None) -> dict:
+        """Snapshot of all internal state for diagnostic comparison."""
+        diag = {
+            'first_ask_price': self.first_ask_price,
+            'first_bid_price': self.first_bid_price,
+            'market_indicators': {
+                'bb_upper': self.bb_upper,
+                'bb_lower': self.bb_lower,
+                'bb_middle': self.bb_middle,
+                'bb_position': self.bb_position,
+            },
+            'trading_parameters': {k: v for k, v in self.trade_params.items()} if self.trade_params else {},
+        }
+        if prediction is not None:
+            diag['prediction'] = prediction.to_dict()
+        return diag
+
     def calculate_trading_parameters(self, 
             current_price: float, 
             prediction: PredictionResult,

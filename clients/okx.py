@@ -1271,8 +1271,11 @@ class OKXClient:
                         self.print(f"expect price is 0 for order {result['client_id']}")
                         # self.print(f"{self.bot.sent_orders_exp_px=}")
                         expect_price = result['expect_price']
+                    deal_diagnostics = None
+                    if self.bot and hasattr(self.bot, 'simulator') and self.bot.simulator:
+                        deal_diagnostics = self.bot.simulator._get_deal_diagnostics()
                     loop.create_task(
-                        self.database.insert_deal(result, self.position, self.get_balance(), expect_price, ping, reason))
+                        self.database.insert_deal(result, self.position, self.get_balance(), expect_price, ping, reason, diagnostics=deal_diagnostics))
                     await asyncio.sleep(0)
                     if self.bot and result['status'] == OrderStatus.FULLY_EXECUTED:
                         self.bot.last_sent_order = result if result['order_type'] == 'limit' else None
@@ -1902,7 +1905,7 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=0.5, start_date='2026-03-08 06:00:00')
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=0.5, start_date='2026-03-08 12:00:00')
     while True:
         time.sleep(1)
         # client.close_position()

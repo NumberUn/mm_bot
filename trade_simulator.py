@@ -563,6 +563,32 @@ class MarketMakingSimulator:
         message += f"ATR global: {prediction.atr_global}\n\n"
         return message
 
+    def _get_deal_diagnostics(self) -> dict:
+        """Build diagnostics snapshot from current order_web_counter state."""
+        return self.order_web_counter.get_diagnostics(prediction=self.prediction)
+
+    def _format_diagnostics_log(self) -> str:
+        """Format diagnostics as a compact multi-line string for offline log."""
+        owc = self.order_web_counter
+        pred = self.prediction
+        tp = owc.trade_params or {}
+        lines = ["  DIAG:"]
+        lines.append(f"    first_ask={owc.first_ask_price:.2f} first_bid={owc.first_bid_price:.2f}")
+        lines.append(f"    bb_upper={owc.bb_upper:.2f} bb_lower={owc.bb_lower:.2f} bb_mid={owc.bb_middle:.2f} bb_pos={owc.bb_position:.6f}")
+        if tp:
+            lines.append(f"    bid_sp={tp.get('bid_spread', 0):.8f} ask_sp={tp.get('ask_spread', 0):.8f} profit_sp={tp.get('profit_spread', 0):.8f}")
+            lines.append(f"    base_sz={tp.get('base_size', 0):.6f} max_pos={tp.get('max_position', 0):.6f} trend={tp.get('trend_strength', 0):.6f} depth={tp.get('web_depth', 0)}")
+        if pred:
+            lines.append(f"    pred_ts={pred.timestamp} cur_px={pred.current_price}")
+            lines.append(f"    vol_s={pred.volatility_score_short:.6f} vol_m={pred.volatility_score_medium:.6f} vol_l={pred.volatility_score_long:.6f} vol_g={pred.volatility_score_global:.6f}")
+            lines.append(f"    trend_s={pred.trend_strength_short:.6f} trend_m={pred.trend_strength_medium:.6f} trend_l={pred.trend_strength_long:.6f} trend_g={pred.trend_strength_global:.6f}")
+            lines.append(f"    res_s={pred.resistance_short:.2f} res_m={pred.resistance_medium:.2f} res_l={pred.resistance_long:.2f} res_g={pred.resistance_global:.2f}")
+            lines.append(f"    sup_s={pred.support_short:.2f} sup_m={pred.support_medium:.2f} sup_l={pred.support_long:.2f} sup_g={pred.support_global:.2f}")
+            lines.append(f"    atr_s={pred.atr_short:.2f} atr_m={pred.atr_medium:.2f} atr_l={pred.atr_long:.2f} atr_g={pred.atr_global:.2f}")
+            lines.append(f"    bb_up_s={pred.bb_upper_short:.2f} bb_up_m={pred.bb_upper_medium:.2f} bb_up_l={pred.bb_upper_long:.2f} bb_up_g={pred.bb_upper_global:.2f}")
+            lines.append(f"    bb_lo_s={pred.bb_lower_short:.2f} bb_lo_m={pred.bb_lower_medium:.2f} bb_lo_l={pred.bb_lower_long:.2f} bb_lo_g={pred.bb_lower_global:.2f}")
+        return "\n".join(lines)
+
     def should_order_execute(self, order: Order, current_price: float) -> tuple[bool, float]:
         """Check if order should execute and return execution price"""
         if order.is_algo_order and order.trigger_price:
@@ -829,6 +855,7 @@ class MarketMakingSimulator:
                 self.print(message)
                 # Insert simulator deal into database for comparison with real deals
                 if hasattr(self.client, 'database') and self.client.database:
+                    diag = self._get_deal_diagnostics()
                     self.client.database.insert_simulator_deal(
                         timestamp_ms=int(execution_time.timestamp() * 1000),
                         price=execution_price,
@@ -839,7 +866,8 @@ class MarketMakingSimulator:
                         avg_entry_price=self.position.avg_entry_price,
                         realized_pnl=self.position.realized_pnl,
                         balance=balance,
-                        fees=fees
+                        fees=fees,
+                        diagnostics=diag
                     )
             else:
                 to_print = f"Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')} "
@@ -847,6 +875,7 @@ class MarketMakingSimulator:
                 to_print += f"AvPx {round(self.position.avg_entry_price, 3)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
                 to_print += f" i {candle_index} vol {int(self.volume)}"
                 self.print(to_print)
+                self.print(self._format_diagnostics_log())
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance, candle_index)
             self.bid_orders.remove(order)
@@ -914,6 +943,7 @@ class MarketMakingSimulator:
                 self.print(message)
                 # Insert simulator deal into database for comparison with real deals
                 if hasattr(self.client, 'database') and self.client.database:
+                    diag = self._get_deal_diagnostics()
                     self.client.database.insert_simulator_deal(
                         timestamp_ms=int(execution_time.timestamp() * 1000),
                         price=execution_price,
@@ -924,7 +954,8 @@ class MarketMakingSimulator:
                         avg_entry_price=self.position.avg_entry_price,
                         realized_pnl=self.position.realized_pnl,
                         balance=balance,
-                        fees=fees
+                        fees=fees,
+                        diagnostics=diag
                     )
             else:
                 to_print = f"Dt {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M')} "
@@ -932,6 +963,7 @@ class MarketMakingSimulator:
                 to_print += f"AvPx {round(self.position.avg_entry_price, 3)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
                 to_print += f" i {candle_index} vol {int(self.volume)}"
                 self.print(to_print)
+                self.print(self._format_diagnostics_log())
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance, candle_index)
             self.ask_orders.remove(order)
@@ -1089,6 +1121,7 @@ class MarketMakingSimulator:
             # If position was long, closing = sell; if short, closing = buy
             close_side = 'sell' if position.total_size > 0 else 'buy'
             if hasattr(self.client, 'database') and self.client.database:
+                diag = self._get_deal_diagnostics()
                 self.client.database.insert_simulator_deal(
                     timestamp_ms=int(exit_time.timestamp() * 1000),
                     price=exit_price,
@@ -1099,11 +1132,13 @@ class MarketMakingSimulator:
                     avg_entry_price=position.avg_entry_price,
                     realized_pnl=pnl - fees,
                     balance=self.balance,
-                    fees=fees
+                    fees=fees,
+                    diagnostics=diag
                 )
         else:
             message = f"{reason} \n{datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} \n sz {round(position.total_size, 5)} \n pnl {round(pnl, 2)} \n fee {round(fees, 2)} \n bal {int(self.balance)} \n px {round(exit_price, 2)} \n avpx {round(position.avg_entry_price, 2)} \n vol {int(self.volume)}"
             self.print(message)
+            self.print(self._format_diagnostics_log())
         
         
         # # Circuit breaker - stop trading if losses exceed 50% of starting balance
@@ -2734,10 +2769,10 @@ if __name__ == "__main__":
     # last_executed_order = None
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
-                                    start_balance=5855.23, 
+                                    start_balance=15901.93, 
                                     lite_mode=False,
-                                    start_position=-0.0107, #-0.0697,
-                                    start_pos_price=67908.7, #99833.25,
+                                    start_position=-0.1512, #-0.0697,
+                                    start_pos_price=67174.51, #99833.25,
                                     last_executed_order=None, #last_executed_order,
                                     source_name=config['SETTINGS']['SEC_CANDLES'])
 

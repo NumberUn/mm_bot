@@ -3,6 +3,7 @@ import time
 import inspect
 import datetime
 import threading
+import json
 from core.wrappers import try_exc_regular, try_exc_async
 from core.telegram import Telegram, TG_Groups
 import asyncio
@@ -79,11 +80,16 @@ class Database:
     @try_exc_regular
     def insert_simulator_deal(self, timestamp_ms: int, price: float, size: float, side: str,
                               order_type: str, position_after: float, avg_entry_price: float,
-                              realized_pnl: float, balance: float, fees: float):
+                              realized_pnl: float, balance: float, fees: float,
+                              diagnostics: dict = None):
         """Insert a simulator deal for later comparison with real deals."""
-        columns = 'timestamp, price, size, side, order_type, position_after, avg_entry_price, realized_pnl, balance, fees'
-        values = f"{timestamp_ms}, {price}, {size}, '{side}', '{order_type}', {position_after}, {avg_entry_price}, {realized_pnl}, {balance}, {fees}"
-        self.cursor.execute(f"INSERT INTO simulator_deals ({columns}) VALUES ({values})")
+        diag_json = json.dumps(diagnostics) if diagnostics else None
+        columns = 'timestamp, price, size, side, order_type, position_after, avg_entry_price, realized_pnl, balance, fees, diagnostics'
+        self.cursor.execute(
+            f"INSERT INTO simulator_deals ({columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (timestamp_ms, price, size, side, order_type, position_after, avg_entry_price,
+             realized_pnl, balance, fees, diag_json)
+        )
         self.conn.commit()
 
     @try_exc_regular
@@ -93,7 +99,7 @@ class Database:
         return self.cursor.fetchall()
 
     @try_exc_async
-    async def insert_deal(self, order_result, position, balance, target_price, ping, reason='Unknown'):
+    async def insert_deal(self, order_result, position, balance, target_price, ping, reason='Unknown', diagnostics: dict = None):
         timestamp = int(time.time() * 1000)
         side = order_result['side']
         price = order_result['factual_price']
@@ -106,13 +112,17 @@ class Database:
         profit = self.get_profit(price, entry_price, position, side)
         if order_type == 'limit' and reason == 'Unknown':
             if profit != 0:
-                reason = 'limit closing' 
+                reason = 'limit closing'
             elif profit == 0:
                 reason = 'limit order'
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
-        columns = 'timestamp, price, size, side, expect_price, order_id, profit, client_id, order_type, reason, balance, position_after, avg_entry_price'
-        values = f"{timestamp}, {price}, {size}, '{side}', {target_price}, '{order_id}', {profit}, '{client_id}', '{order_type}', '{reason}', {balance}, {position['amount']}, {entry_price}"
-        self.cursor.execute(f"INSERT INTO {table_name} ({columns}) VALUES ({values})")
+        diag_json = json.dumps(diagnostics) if diagnostics else None
+        columns = 'timestamp, price, size, side, expect_price, order_id, profit, client_id, order_type, reason, balance, position_after, avg_entry_price, diagnostics'
+        self.cursor.execute(
+            f"INSERT INTO {table_name} ({columns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (timestamp, price, size, side, target_price, order_id, profit, client_id,
+             order_type, reason, balance, position['amount'], entry_price, diag_json)
+        )
         # hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp, position)
         self.conn.commit()
         if side == 'buy':
@@ -236,12 +246,13 @@ class Database:
                         'reason TEXT',       # 9 - reason for the deal
                         'balance REAL',      # 10
                         'position_after REAL', # 11
-                        'avg_entry_price REAL' # 12
-                        ] 
+                        'avg_entry_price REAL', # 12
+                        'diagnostics TEXT'   # 13 - JSON blob with prediction/params/indicators
+                        ]
                         # 'market TEXT']     # 7
         self.create_table("buy_deals", ", ".join(deal_columns))
         self.create_table("sell_deals", ", ".join(deal_columns))
-    
+
         # Simulator deals table for comparing with real deals
         sim_deal_columns = ['timestamp INTEGER',      # 0 - execution timestamp in ms
                            'price REAL',              # 1 - execution price
@@ -252,9 +263,21 @@ class Database:
                            'avg_entry_price REAL',    # 6 - average entry price after execution
                            'realized_pnl REAL',       # 7 - realized PnL from this order
                            'balance REAL',            # 8 - balance after execution
-                           'fees REAL'               # 9 - fees paid
+                           'fees REAL',              # 9 - fees paid
+                           'diagnostics TEXT'         # 10 - JSON blob with prediction/params/indicators
                            ]
         self.create_table("simulator_deals", ", ".join(sim_deal_columns))
+        self._migrate_diagnostics_column()
+
+    @try_exc_regular
+    def _migrate_diagnostics_column(self):
+        """Add diagnostics column to existing tables if missing."""
+        for table in ('buy_deals', 'sell_deals', 'simulator_deals'):
+            try:
+                self.cursor.execute(f"ALTER TABLE {table} ADD COLUMN diagnostics TEXT")
+                self.conn.commit()
+            except sqlite3.OperationalError:
+                pass
 
     @try_exc_regular
     def get_total_orders_value_usdt(self):
