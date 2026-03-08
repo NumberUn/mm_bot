@@ -411,12 +411,17 @@ class MarketMakingSimulator:
             } for threshold in self.trend_thresholds
         }
 
-    def get_stoploss_and_takeprofit(self, prediction: PredictionResult):
+    def get_takeprofit(self, prediction: PredictionResult):
+        atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
+        # atr = prediction.atr_long / current_price
+        takeprofit = atr * float(self.settings['TAKE_PROFIT_MULTIPLIER'])
+        return takeprofit
+    
+    def get_stoploss(self, prediction: PredictionResult):
         atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
         # atr = prediction.atr_long / current_price
         stoploss = atr * float(self.settings['STOP_LOSS_MULTIPLIER'])
-        takeprofit = atr * float(self.settings['TAKE_PROFIT_MULTIPLIER'])
-        return stoploss, takeprofit
+        return stoploss
 
     def _activate_cooldown(self, current_time: pd.Timestamp):
         """Activate cooldown after stop loss to prevent cascading losses during flash crashes."""
@@ -683,7 +688,7 @@ class MarketMakingSimulator:
     def get_max_pos(self):
         return self.balance * self.leverage
 
-    def check_triggers(self, current_price: float, current_time: pd.Timestamp, candle_index: int, prediction: PredictionResult, live_mode: bool = False, df: pd.DataFrame = None):
+    def check_stoploss(self, current_price: float, current_time: pd.Timestamp, candle_index: int, prediction: PredictionResult, live_mode: bool = False, df: pd.DataFrame = None):
         """Check and execute stop losses for open positions"""
         # current_price = float(current_price)
         # Only check if there's an open position
@@ -693,7 +698,7 @@ class MarketMakingSimulator:
         stoploss_treshold = abs(self.position.total_size * current_price) > max_pos * self.stop_loss_min_pos
         if stoploss_treshold:
             avg_entry_price = self.position.avg_entry_price
-            stoploss,_ = self.get_stoploss_and_takeprofit(prediction)
+            stoploss = self.get_stoploss(prediction)
             if stoploss_treshold:
                 if self.position.is_long():
                     stop_loss_price = (1 - stoploss) * avg_entry_price * (1 - self.slippage)
@@ -723,7 +728,7 @@ class MarketMakingSimulator:
         max_pos = self.get_max_pos()
         if abs(self.position.total_size * current_price) <= max_pos * self.take_profit_min_pos:
             return
-        _, takeprofit = self.get_stoploss_and_takeprofit(prediction)
+        takeprofit = self.get_takeprofit(prediction)
         avg_entry_price = self.position.avg_entry_price
         if self.position.is_long():
             take_profit_price = (1 + takeprofit) * avg_entry_price
@@ -1877,46 +1882,50 @@ class MarketMakingSimulator:
         # IF OPEN IS HIGHER THAN CLOSE:
         if candle.open >= candle.close:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
-            self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
-            self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
-            self.check_take_profit(candle.open, candle.timestamp, candle_index, prediction, live_mode)
+            # self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
+            # self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
+            # self.check_take_profit(candle.open, candle.timestamp, candle_index, prediction, live_mode)
 
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
             # LAST MOVE FROM LOW TO CLOSE
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             # SL only at close (real bot checks SL on 1s candle close via manage_stop_loss)
-            self.check_triggers(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         elif candle.open <= candle.close:
-            self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
-            self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
-            self.check_take_profit(candle.open, candle.timestamp, candle_index, prediction, live_mode)
+            # self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
+            # self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
+            # self.check_take_profit(candle.open, candle.timestamp, candle_index, prediction, live_mode)
 
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         # SECOND MOVE FROM LOW TO HIGH (ASKS)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             
             # LAST MOVE FROM HIGH TO CLOSE
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             # SL only at close (real bot checks SL on 1s candle close via manage_stop_loss)
-            self.check_triggers(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
         #     # self.check_bids(candle.low, candle.timestamp)
@@ -2702,10 +2711,10 @@ if __name__ == "__main__":
     # last_executed_order = None
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
-                                    start_balance=100000, 
+                                    start_balance=5855.23, 
                                     lite_mode=False,
-                                    start_position=0, #-0.0697,
-                                    start_pos_price=0, #99833.25,
+                                    start_position=-0.0107, #-0.0697,
+                                    start_pos_price=67908.7, #99833.25,
                                     last_executed_order=None, #last_executed_order,
                                     source_name=config['SETTINGS']['SEC_CANDLES'])
 

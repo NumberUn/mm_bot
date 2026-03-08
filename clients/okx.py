@@ -300,6 +300,7 @@ class OKXClient:
         headers = self.get_private_headers('GET', way)
         resp = requests.get(url=self.BASE_URL + way, headers=headers).json()
         if resp['code'] == '0':
+            self.print(f"get_http_position: {resp}")
             for pos in resp['data']:
                 if self.symbol in pos['instId']:
                     side = 'LONG' if float(pos['pos']) > 0 else 'SHORT'
@@ -1900,7 +1901,7 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=0.3, start_date='2026-03-06 16:00:00')
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=1.2, start_date='2026-03-07 06:00:00')
     while True:
         time.sleep(1)
         # client.close_position()
