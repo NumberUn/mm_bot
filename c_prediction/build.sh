@@ -8,9 +8,10 @@ case "$OS" in
     *)      EXT="so";    EXTRA="-shared" ;;
 esac
 
-# Detect target arch: match the Python interpreter that will load the lib
+# On macOS, explicitly set -arch to match the Python interpreter.
+# On Linux, cc targets the native arch by default — no flag needed.
 ARCH=""
-if command -v python3 &>/dev/null; then
+if [ "$OS" = "Darwin" ] && command -v python3 &>/dev/null; then
     PY_ARCH=$(python3 -c "import platform; print(platform.machine())" 2>/dev/null || true)
     if [ -n "$PY_ARCH" ]; then
         ARCH="-arch ${PY_ARCH}"
