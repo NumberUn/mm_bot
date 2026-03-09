@@ -684,8 +684,8 @@ class OKXClient:
                                 float(candle[4]), 
                                 float(candle[6]), 
                                 float(candle[7])])
-            message = f"Timesframe: {timeframe_str} Timestamp: {candle_obj.timestamp} Open: {candle_obj.open} High: {candle_obj.high} Low: {candle_obj.low} Close: {candle_obj.close} Volume: {candle_obj.volume_coin}"
-            self.print(message)
+            # message = f"Timesframe: {timeframe_str} Timestamp: {candle_obj.timestamp} Open: {candle_obj.open} High: {candle_obj.high} Low: {candle_obj.low} Close: {candle_obj.close} Volume: {candle_obj.volume_coin}"
+            # self.print(message)
             # OKX candle arrays include a "confirm" flag at the end (1 => candle closed).
             # Since we may receive many updates for the *same* candle, only act on close.
             ts_ms = self._to_ms(candle_obj.timestamp)
