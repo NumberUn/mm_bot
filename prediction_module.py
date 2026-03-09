@@ -376,7 +376,7 @@ class PredictionModule:
     def extend_dataframe_with_candle(self, new_candle: Candle, frame: str = 'short') -> pd.DataFrame:
         """Extend the DataFrame with a new candle and calculate indicators efficiently"""
         # Convert new candle to DataFrame row
-        time_start = time.time()
+        # time_start = time.time()
         new_row = pd.DataFrame([{
             'timestamp': self._normalize_timestamp(new_candle.timestamp),
             'open': float(new_candle.open),
@@ -466,7 +466,7 @@ class PredictionModule:
                 self.c_module._lib.pe_update_last_indicators(self.c_module._engine, fi)
             except Exception as exc:
                 self.print(f"C module sync error (frame={frame}): {exc}")
-        self.print(f"Time taken to extend dataframe and sync C module: {time.time() - time_start}")
+        # self.print(f"Time taken to extend dataframe and sync C module: {time.time() - time_start}")
         return self.compute_data_df[frame]
     
     def predict(self, candle: Candle = None) -> PredictionResult:
