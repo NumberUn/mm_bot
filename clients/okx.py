@@ -615,13 +615,13 @@ class OKXClient:
 
             # Close candle when trade is 4ms+ into a new second
             if candle_start_sec > 0 and trade_sec > candle_start_sec and trade_ms_in_sec >= 4:
-                self.print(f"LOCAL candle closed: {datetime.datetime.fromtimestamp(int(self.local_candle[0]) / 1000).isoformat()}")
-                self.print(f"Open: {self.local_candle[1]}")
-                self.print(f"High: {self.local_candle[2]}")
-                self.print(f"Low: {self.local_candle[3]}")
-                self.print(f"Close: {self.local_candle[4]}")  
-                self.print(f"Volume coin: {self.local_candle[5]}")
-                self.print(f"Volume usd: {self.local_candle[6]}\n\n")
+                # self.print(f"LOCAL candle closed: {datetime.datetime.fromtimestamp(int(self.local_candle[0]) / 1000).isoformat()}")
+                # self.print(f"Open: {self.local_candle[1]}")
+                # self.print(f"High: {self.local_candle[2]}")
+                # self.print(f"Low: {self.local_candle[3]}")
+                # self.print(f"Close: {self.local_candle[4]}")  
+                # self.print(f"Volume coin: {self.local_candle[5]}")
+                # self.print(f"Volume usd: {self.local_candle[6]}\n\n")
                 if self.local_candle[5] > 0:
                     candle_obj = Candle([
                         self.local_candle[0],
@@ -794,15 +794,15 @@ class OKXClient:
                             TG_Groups.Alerts
                         )
                     )
-            if timeframe_str == '1s':
-                self.print(f"CANDLE closed: {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
-                self.print(f"Open: {candle_obj.open}")
-                self.print(f"High: {candle_obj.high}")
-                self.print(f"Low: {candle_obj.low}")
-                self.print(f"Close: {candle_obj.close}")
-                self.print(f"Volume coin: {candle_obj.volume_coin}")
-                self.print(f"Volume usd: {candle_obj.volume_usd}\n\n")
-                continue
+            # if timeframe_str == '1s':
+            #     # self.print(f"CANDLE closed: {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
+            #     # self.print(f"Open: {candle_obj.open}")
+            #     # self.print(f"High: {candle_obj.high}")
+            #     # self.print(f"Low: {candle_obj.low}")
+            #     # self.print(f"Close: {candle_obj.close}")
+            #     # self.print(f"Volume coin: {candle_obj.volume_coin}")
+            #     # self.print(f"Volume usd: {candle_obj.volume_usd}\n\n")
+            #     continue
             if self.bot and getattr(self.bot, 'prediction_module', None):
                 frame_name = self.frame_map[int(tf_minutes)]
                 # self.print(f"Time taken before extend dataframe: {time.time() - time_start}")
@@ -930,7 +930,7 @@ class OKXClient:
         # OKX candle channels are like: candle1s, candle3m, candle15m, candle1H, candle1D.
         inst_id = self.instrument['instrument_id']
         wanted_minutes = {
-            int(self.timeframes['second']),
+            # int(self.timeframes['second']),
             int(self.timeframes['short']),
             int(self.timeframes['medium']),
             int(self.timeframes['long']),
