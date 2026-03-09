@@ -1914,10 +1914,10 @@ if __name__ == "__main__":
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
     # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=0.1, start_date='2026-03-09 08:25:00')
-    # client.run_candles_fetching()
+    client.run_candles_fetching()
     while True:
         time.sleep(1)
-        client.close_position()
+        # client.close_position()
 
         # print(client.get_position())
         # print(client.get_balance())
