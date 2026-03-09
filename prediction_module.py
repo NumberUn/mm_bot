@@ -41,7 +41,6 @@ class PredictionModule:
         self.rsi_weights = rsi_weights
         self.lookback_size = self.get_lookback_size_candles()
         self.extremes_calculator = extremes_calculator
-        self._init_c_module(extremes_calculator=extremes_calculator)
         if tests:
             self.compute_data_df = compute_data_df
         else:
@@ -49,6 +48,7 @@ class PredictionModule:
             if self.extremes_calculator:
                 self.extremes = self._initialize_extremes()
         self.last_prediction = None
+        self.c_module = None  # C prediction engine (lazily initialized on first predict)
         self.prediction_history = []
         self.evaluation_history = []  # Store evaluation results
         self.volatility_thresholds = None  # Will be calculated from real data
@@ -64,15 +64,17 @@ class PredictionModule:
         # Where volume_activity ~ (volume_ratio - 1) normalized to ~[-1, 1].
         self.volume_confirmation_alpha = float(settings['VOLUME_CONFIRMATION_ALPHA'])
 
-        # ── C prediction engine (shadow mode: runs in parallel for comparison) ──
-        
-
-    def _init_c_module(self, extremes_calculator=None):
+    def _init_c_module(self):
         """Lazily initialize the C prediction module after extremes are ready."""
+        if self.c_module is not None:
+            return
+        from market_extremes_calculator import MarketExtremesCalculator
+        c_mex = MarketExtremesCalculator()
+        c_mex.extremes = self.extremes_calculator.extremes if self.extremes_calculator else {}
         self.c_module = CPredictionModule(
             compute_data_df=self.compute_data_df,
-            tests=False,
-            extremes_calculator=extremes_calculator,
+            tests=True,
+            extremes_calculator=c_mex,
         )
         self.print("C prediction module initialized successfully")
 
@@ -586,13 +588,9 @@ class PredictionModule:
         self.print(f"Python prediction time: {time.time() - t_py_start}")
         # ── C prediction: run side-by-side and compare ──
         t_c0 = time.time()
+        self._init_c_module()
         c_result = self.c_module.predict_at_index(candle_index)
         self.print(f"C prediction time: {time.time() - t_c0}")
-        # except Exception as exc:
-        #     self.print(f"C predict error: {exc}")
-
-        # self._print_prediction_comparison(result, c_result, candle_index,
-        #                                   py_elapsed_ms, c_elapsed_ms)
         return c_result
     
     def _print_prediction_comparison(self, py: PredictionResult, c,
