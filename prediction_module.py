@@ -64,25 +64,16 @@ class PredictionModule:
         self.volume_confirmation_alpha = float(settings['VOLUME_CONFIRMATION_ALPHA'])
 
         # ── C prediction engine (shadow mode: runs in parallel for comparison) ──
-        self.c_module = None
+        self.c_module = self._init_c_module(extremes_calculator=extremes_calculator)
 
-    def _init_c_module(self):
+    def _init_c_module(self, extremes_calculator=None):
         """Lazily initialize the C prediction module after extremes are ready."""
-        if self.c_module is not None:
-            return
-        try:
-            from market_extremes_calculator import MarketExtremesCalculator
-            c_mex = MarketExtremesCalculator()
-            c_mex.extremes = self.extremes_calculator.extremes if self.extremes_calculator else {}
-            self.c_module = CPredictionModule(
-                compute_data_df=self.compute_data_df,
-                tests=True,
-                extremes_calculator=c_mex,
-            )
-            self.print("C prediction module initialized successfully")
-        except Exception as exc:
-            self.print(f"WARNING: C prediction module init failed: {exc}")
-            self.c_module = None
+        self.c_module = CPredictionModule(
+            compute_data_df=self.compute_data_df,
+            tests=False,
+            extremes_calculator=extremes_calculator,
+        )
+        self.print("C prediction module initialized successfully")
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -517,7 +508,7 @@ class PredictionModule:
     
     def _predict_single_candle(self, candle_index: int) -> PredictionResult:
         """Make prediction for a specific candle using historical data up to that point"""
-        t_py_start = time.perf_counter()
+        t_py_start = time.time()
 
         if candle_index >= len(self.compute_data_df['short']):
             raise ValueError(f"Invalid candle_index: {candle_index} >= {len(self.compute_data_df)}")
@@ -591,23 +582,17 @@ class PredictionModule:
             bb_lower_long=df['long']['bb_lower'].iloc[-1],
             
         )
-        py_elapsed_ms = (time.perf_counter() - t_py_start) * 1000
-
+        self.print(f"Python prediction time: {time.time() - t_py_start}")
         # ── C prediction: run side-by-side and compare ──
-        c_result = None
-        c_elapsed_ms = None
-        try:
-            self._init_c_module()
-            if self.c_module is not None:
-                t_c0 = time.perf_counter()
-                c_result = self.c_module.predict_at_index(candle_index)
-                c_elapsed_ms = (time.perf_counter() - t_c0) * 1000
-        except Exception as exc:
-            self.print(f"C predict error: {exc}")
+        t_c0 = time.time()
+        c_result = self.c_module.predict_at_index(candle_index)
+        self.print(f"C prediction time: {time.time() - t_c0}")
+        # except Exception as exc:
+        #     self.print(f"C predict error: {exc}")
 
-        self._print_prediction_comparison(result, c_result, candle_index,
-                                          py_elapsed_ms, c_elapsed_ms)
-        return result
+        # self._print_prediction_comparison(result, c_result, candle_index,
+        #                                   py_elapsed_ms, c_elapsed_ms)
+        return c_result
     
     def _print_prediction_comparison(self, py: PredictionResult, c,
                                      candle_index: int, py_ms: float, c_ms: float):
