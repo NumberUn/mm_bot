@@ -511,7 +511,7 @@ class PredictionModule:
     
     def _predict_single_candle(self, candle_index: int) -> PredictionResult:
         """Make prediction for a specific candle using historical data up to that point"""
-        t_py_start = time.time()
+        # t_py_start = time.time()
 
         if candle_index >= len(self.compute_data_df['short']):
             raise ValueError(f"Invalid candle_index: {candle_index} >= {len(self.compute_data_df)}")
@@ -585,12 +585,15 @@ class PredictionModule:
             bb_lower_long=df['long']['bb_lower'].iloc[-1],
             
         )
-        self.print(f"Python prediction time: {time.time() - t_py_start}")
+        # self.print(f"Python prediction time: {time.time() - t_py_start}")
         # ── C prediction: run side-by-side and compare ──
-        t_c0 = time.time()
+        # t_c0 = time.time()
         self._init_c_module()
         c_result = self.c_module.predict_at_index(candle_index)
-        self.print(f"C prediction time: {time.time() - t_c0}")
+        # self.print(f"C prediction time: {time.time() - t_c0}")
+        self.print(f"C prediction result: {c_result.to_dict()}")
+        self.print(f"Python prediction result: {result.to_dict()}")
+        self._print_prediction_comparison(result, c_result, candle_index, 0, 0)
         return c_result
     
     def _print_prediction_comparison(self, py: PredictionResult, c,
