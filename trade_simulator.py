@@ -998,18 +998,18 @@ class MarketMakingSimulator:
                 bid_orders=self.bid_orders,
                 ask_orders=self.ask_orders,
                 trend_regime=self.trend_regime)
-            if live_mode:
-                # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
-                message = f"\nTimestamp: {self.prediction.timestamp}\n"
-                message += f"Similar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n"
-                message += f"First ask price: {self.order_web_counter.first_ask_price}\n"
-                message += f"Current price: {execution_price}"
-                if self.order_web_counter.trade_params:
-                    message += f"\nTrade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}"
-                    message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
-                    message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
-                message += f"\nclean_balance: {balance}\nposition: {self.position.total_size}\n\n"
-                self.print(message)
+            # if live_mode:
+            #     # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
+            #     message = f"\nTimestamp: {self.prediction.timestamp}\n"
+            #     message += f"Similar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n"
+            #     message += f"First ask price: {self.order_web_counter.first_ask_price}\n"
+            #     message += f"Current price: {execution_price}"
+            #     if self.order_web_counter.trade_params:
+            #         message += f"\nTrade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}"
+            #         message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
+            #         message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
+            #     message += f"\nclean_balance: {balance}\nposition: {self.position.total_size}\n\n"
+            #     self.print(message)
                 # self.print(f"{order.price=}, {order.size=} {order.order_side=}")
                 # self.print('\n\nNEW ORDER WEB')
                 # for o in self.ask_orders[:3][::-1]:
