@@ -41,6 +41,7 @@ class PredictionModule:
         self.rsi_weights = rsi_weights
         self.lookback_size = self.get_lookback_size_candles()
         self.extremes_calculator = extremes_calculator
+        self._init_c_module(extremes_calculator=extremes_calculator)
         if tests:
             self.compute_data_df = compute_data_df
         else:
@@ -64,7 +65,7 @@ class PredictionModule:
         self.volume_confirmation_alpha = float(settings['VOLUME_CONFIRMATION_ALPHA'])
 
         # ── C prediction engine (shadow mode: runs in parallel for comparison) ──
-        self.c_module = self._init_c_module(extremes_calculator=extremes_calculator)
+        
 
     def _init_c_module(self, extremes_calculator=None):
         """Lazily initialize the C prediction module after extremes are ready."""
