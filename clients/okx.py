@@ -101,6 +101,7 @@ class OKXClient:
                                    'long': int(time.time() * 1000),
                                    'global': int(time.time() * 1000)}
         self._last_ghost_check_mono = time.monotonic()
+        self._last_closed_1s_candle_ts = 0  # ms; prevents closing same candle twice / mid-second
         # --- Streaming aggregation state (SHORT -> MEDIUM/LONG/GLOBAL) ---
         # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
         # Each state tracks one in-progress aggregated candle bucket.
@@ -555,6 +556,47 @@ class OKXClient:
     #         self.telegram.async_send_message(f"Trades count more than 1: {len(obj['data'])}", TG_Groups.Alerts)
     #     return local_candle
 
+    async def _maybe_close_1s_candle_by_time(self):
+        """Close 1s candle when current time is 4ms+ into a new second (handles no-trade seconds)."""
+        if self.local_candle[0] == 0:
+            return
+        candle_ts = int(self.local_candle[0])
+        if candle_ts == self._last_closed_1s_candle_ts:
+            return
+        now_ms = int(time.time() * 1000)
+        now_sec = now_ms // 1000
+        now_ms_in_sec = now_ms % 1000
+        candle_sec = candle_ts // 1000
+        if now_sec <= candle_sec or now_ms_in_sec < 4:
+            return
+        last_close = self.local_candle[4]
+        if self.local_candle[5] > 0:
+            candle_obj = Candle([
+                self.local_candle[0],
+                self.local_candle[1],
+                self.local_candle[2],
+                self.local_candle[3],
+                self.local_candle[4],
+                self.local_candle[5],
+                self.local_candle[6],
+            ])
+            if self.bot and self.bot.ready:
+                await self.bot.count_order_web()
+                if not self.first_count_done:
+                    self.first_count_done = True
+                await self.bot.manage_stop_loss(candle_obj.close)
+                if self.bot.ready and self.bot.prediction:
+                    self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
+            self.last_candle_update['second'] = now_ms
+        self._last_closed_1s_candle_ts = candle_ts
+        self.local_candle[0] = now_sec * 1000
+        self.local_candle[1] = last_close
+        self.local_candle[2] = last_close
+        self.local_candle[3] = last_close
+        self.local_candle[4] = last_close
+        self.local_candle[5] = 0
+        self.local_candle[6] = 0
+
     @try_exc_async
     async def _update_public_trades(self, obj):
         contract_value = self.get_contract_value()
@@ -571,8 +613,8 @@ class OKXClient:
                 self.local_candle[0] = trade_sec * 1000
             candle_start_sec = int(self.local_candle[0] / 1000)
 
-            # Close candle when trade is 40ms+ into a new second
-            if candle_start_sec > 0 and trade_sec > candle_start_sec and trade_ms_in_sec >= 5:
+            # Close candle when trade is 4ms+ into a new second
+            if candle_start_sec > 0 and trade_sec > candle_start_sec and trade_ms_in_sec >= 4:
                 self.print(f"LOCAL candle closed: {datetime.datetime.fromtimestamp(int(self.local_candle[0]) / 1000).isoformat()}")
                 self.print(f"Open: {self.local_candle[1]}")
                 self.print(f"High: {self.local_candle[2]}")
@@ -600,6 +642,7 @@ class OKXClient:
                             self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
                     self.last_candle_update['second'] = int(ts_ms)
 
+                self._last_closed_1s_candle_ts = int(self.local_candle[0])
                 # Reset for new second
                 self.local_candle[0] = trade_sec * 1000
                 self.local_candle[1] = px
@@ -626,6 +669,7 @@ class OKXClient:
 
     @try_exc_async
     async def _update_orderbook(self, obj):
+        await self._maybe_close_1s_candle_by_time()
         orderbook = obj['data'][0]
         # ts_ms = time.time()
         # if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.5:
