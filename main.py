@@ -79,7 +79,7 @@ class MMBot:
         self.cooldown_min_seconds = 180  # 3 minutes minimum cooldown
         self.cooldown_max_seconds = 600  # 10 minutes maximum cooldown
         self.cooldown_volatility_threshold = 2.0  # Wait until ATR < 2x normal
-        self.cooldown_until: float | None = None  # Epoch seconds when min cooldown ends
+        self.cooldown_until: float = 0  # Epoch seconds when min cooldown ends
         self.cooldown_base_atr: float | None = None  # ATR at time of stop loss for comparison
         self.in_cooldown = False
         self.slippage = float(settings['SLIPPAGE'])
@@ -1001,7 +1001,7 @@ class MMBot:
     def _activate_cooldown(self):
         """Activate cooldown after stop loss to prevent cascading losses during flash crashes."""
         self.in_cooldown = True
-        self.cooldown_until = time.time() + self.cooldown_min_seconds
+        self.cooldown_until = float(time.time()) + self.cooldown_min_seconds
         # Store current ATR for volatility-based cooldown extension
         if self.prediction is not None:
             self.cooldown_base_atr = self.prediction.atr_short
@@ -1043,7 +1043,7 @@ class MMBot:
         
         # Cooldown ended
         self.in_cooldown = False
-        self.cooldown_until = None
+        self.cooldown_until = 0
         self.cooldown_base_atr = None
         self.print(f"[COOLDOWN] Ended at {datetime.datetime.fromtimestamp(now).isoformat()}")
         loop = asyncio.get_event_loop()

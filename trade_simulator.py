@@ -1190,7 +1190,8 @@ class MarketMakingSimulator:
                 if reason == "stop_loss" and self.in_cooldown and self.cooldown_until is not None:
                     was_in_cooldown = bot.in_cooldown
                     bot.in_cooldown = True
-                    bot.cooldown_until = self.cooldown_until
+                    # main.py expects cooldown_until as float (epoch seconds), not pd.Timestamp
+                    bot.cooldown_until = float(self.cooldown_until.timestamp())
                     bot.cooldown_base_atr = self.cooldown_base_atr
                     self.print(f"[SYNC] Cooldown synced to {self.cooldown_until}")
                     if not was_in_cooldown:
