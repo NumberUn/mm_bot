@@ -2042,8 +2042,8 @@ class MarketMakingSimulator:
                     message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
                     message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
                 message += f"\nclean_balance: {balance}\nposition: {self.position.total_size}\n\n"
-                self.print(message)
-                self.print(self.unpack_prediction(prediction))
+                # self.print(message)
+                # self.print(self.unpack_prediction(prediction))
                 if hasattr(self.client, 'database') and self.client.database:
                     owc = self.order_web_counter
                     self.client.database.insert_candle_snapshot(
