@@ -1137,29 +1137,15 @@ class MMBot:
             ask_orders=self.ask_orders,
             trend_regime=self.trend_regime
         )
-        message = f"\nTimestamp: {self.prediction.timestamp}\n"
-        message += f"Similar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n"
-        message += f"First ask price: {self.order_web_counter.first_ask_price}"
-        if self.order_web_counter.trade_params:
-            message += f"\nTrade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}"
-            message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
-            message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
-        message += f"\nclean_balance: {clean_balance}\nposition: {position}\n\n"
-        self.print(message)
-        if hasattr(self.client, 'database') and self.client.database:
-            owc = self.order_web_counter
-            self.client.database.insert_candle_snapshot(
-                timestamp_ms=int(time.time() * 1000),
-                source='real',
-                current_price=current_price,
-                position=position,
-                balance=clean_balance,
-                first_ask_price=owc.first_ask_price,
-                first_bid_price=owc.first_bid_price,
-                trading_params=owc.trade_params,
-                market_indicators={'bb_upper': owc.bb_upper, 'bb_lower': owc.bb_lower, 'bb_middle': owc.bb_middle, 'bb_position': owc.bb_position},
-                prediction=self.prediction,
-            )
+        # message = f"\nTimestamp: {self.prediction.timestamp}\n"
+        # message += f"Similar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n"
+        # message += f"First ask price: {self.order_web_counter.first_ask_price}"
+        # if self.order_web_counter.trade_params:
+        #     message += f"\nTrade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}"
+        #     message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
+        #     message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
+        # message += f"\nclean_balance: {clean_balance}\nposition: {position}\n\n"
+        # self.print(message)
         if trend_regime != self.trend_regime:
             cancel_orders = self.bid_orders + self.ask_orders
             if len(cancel_orders) > 0:
@@ -1199,6 +1185,19 @@ class MMBot:
                 self.bid_orders = []
                 self.ask_orders = []
                 self.batch_orders_response = {}
+        if hasattr(self.client, 'database') and self.client.database:
+            owc = self.order_web_counter
+            self.client.database.insert_candle_snapshot(
+                    timestamp_ms=int(time.time() * 1000),
+                    source='real',
+                    current_price=current_price,
+                    position=position,
+                    balance=clean_balance,
+                    first_ask_price=owc.first_ask_price,
+                    first_bid_price=owc.first_bid_price,
+                    trading_params=owc.trade_params,
+                    market_indicators={'bb_upper': owc.bb_upper, 'bb_lower': owc.bb_lower, 'bb_middle': owc.bb_middle, 'bb_position': owc.bb_position},
+                    prediction=self.prediction)
 
     @try_exc_async
     async def close_position(self, orderbook, reason: str = 'Unknown'):
@@ -1327,12 +1326,12 @@ class MMBot:
                                                         'side': side, 
                                                         'client_id': client_id,
                                                         'reduceOnly': True}))
-                self.print(f"Take profit order created/replaced:\n{self.take_profit_order}")
+                # self.print(f"Take profit order created/replaced:\n{self.take_profit_order}")
         else:
             if current_tp_order['client_id'] != None:
                 self.queue.put_nowait(('cancel_order', {'order_id': None, 'client_id': str(current_tp_order['client_id'])}))
                 self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
-                self.print(f"Take profit order cancelled. Position size too low")
+                # self.print(f"Take profit order cancelled. Position size too low")
 
     @try_exc_async
     async def manage_stop_loss(self, current_price):
@@ -1555,7 +1554,7 @@ class MMBot:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
                 # await asyncio.sleep(0.0001)
-            # self.print(f"Got response {request_id} {self.trend_regime=}")
+            self.print(f"Got response {request_id} {self.trend_regime=}")
             # self.print(f"Time: {time.time() - time_start}")
             response_place.extend(data)
             # self.print(f"Response place: {data}")
@@ -1579,7 +1578,7 @@ class MMBot:
                 except:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
-            # self.print(f"Got response {request_id} {self.trend_regime=}")
+            self.print(f"Got response {request_id} {self.trend_regime=}")
             response_change.extend(data)
         # print()
             # self.print(f"Response change: {data}")
