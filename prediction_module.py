@@ -10,7 +10,10 @@ from core.enums import volatility_score_weights, indicator_weights
 import datetime
 import inspect
 import math
+import time
 from core.telegram import Telegram, TG_Groups
+from c_prediction_wrapper import CPredictionModule
+
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -59,6 +62,27 @@ class PredictionModule:
         #   momentum_with_volume = momentum_core * (1 + alpha * tanh(volume_activity))
         # Where volume_activity ~ (volume_ratio - 1) normalized to ~[-1, 1].
         self.volume_confirmation_alpha = float(settings['VOLUME_CONFIRMATION_ALPHA'])
+
+        # ── C prediction engine (shadow mode: runs in parallel for comparison) ──
+        self.c_module = None
+
+    def _init_c_module(self):
+        """Lazily initialize the C prediction module after extremes are ready."""
+        if self.c_module is not None:
+            return
+        try:
+            from market_extremes_calculator import MarketExtremesCalculator
+            c_mex = MarketExtremesCalculator()
+            c_mex.extremes = self.extremes_calculator.extremes if self.extremes_calculator else {}
+            self.c_module = CPredictionModule(
+                compute_data_df=self.compute_data_df,
+                tests=True,
+                extremes_calculator=c_mex,
+            )
+            self.print("C prediction module initialized successfully")
+        except Exception as exc:
+            self.print(f"WARNING: C prediction module init failed: {exc}")
+            self.c_module = None
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -390,8 +414,10 @@ class PredictionModule:
         expected_seconds = _expected_interval_seconds(frame)
         last_index = self.last_index_by_frame.get(frame)
         
+        c_appended = False
         if self.compute_data_df[frame].empty:
             self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
+            c_appended = True
         else:
             new_index = new_row.index[0]
             # Normalize both sides to tz-naive UTC to avoid silent equality failures caused
@@ -422,12 +448,30 @@ class PredictionModule:
             else:
                 # Append new candle
                 self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
+                c_appended = True
             last_index = new_index
         self.compute_data_df[frame] = self.compute_data_df[frame][~self.compute_data_df[frame].index.duplicated(keep='last')]
         self.compute_data_df[frame] = self.compute_data_df[frame].sort_index()
         last_index = self.compute_data_df[frame].index[-1]
         self.last_index_by_frame[frame] = last_index
         self._update_indicators_for_last_row(frame)
+
+        # ── Keep C engine in sync (only when a new candle was actually appended) ──
+        if c_appended and self.c_module is not None:
+            try:
+                fi = ['short', 'medium', 'long', 'global'].index(frame)
+                ts_pd = self._normalize_timestamp(new_candle.timestamp)
+                ts_ms = float(ts_pd.value) / 1e6
+                self.c_module._lib.pe_append_candle(
+                    self.c_module._engine, fi, ts_ms,
+                    float(new_candle.open), float(new_candle.high),
+                    float(new_candle.low), float(new_candle.close),
+                    float(new_candle.volume_coin), float(new_candle.volume_usd),
+                )
+                self.c_module._lib.pe_update_last_indicators(self.c_module._engine, fi)
+            except Exception as exc:
+                self.print(f"C module sync error (frame={frame}): {exc}")
+
         return self.compute_data_df[frame]
     
     def predict(self, candle: Candle = None) -> PredictionResult:
@@ -473,6 +517,8 @@ class PredictionModule:
     
     def _predict_single_candle(self, candle_index: int) -> PredictionResult:
         """Make prediction for a specific candle using historical data up to that point"""
+        t_py_start = time.perf_counter()
+
         if candle_index >= len(self.compute_data_df['short']):
             raise ValueError(f"Invalid candle_index: {candle_index} >= {len(self.compute_data_df)}")
         
@@ -545,8 +591,73 @@ class PredictionModule:
             bb_lower_long=df['long']['bb_lower'].iloc[-1],
             
         )
+        py_elapsed_ms = (time.perf_counter() - t_py_start) * 1000
+
+        # ── C prediction: run side-by-side and compare ──
+        c_result = None
+        c_elapsed_ms = None
+        try:
+            self._init_c_module()
+            if self.c_module is not None:
+                t_c0 = time.perf_counter()
+                c_result = self.c_module.predict_at_index(candle_index)
+                c_elapsed_ms = (time.perf_counter() - t_c0) * 1000
+        except Exception as exc:
+            self.print(f"C predict error: {exc}")
+
+        self._print_prediction_comparison(result, c_result, candle_index,
+                                          py_elapsed_ms, c_elapsed_ms)
         return result
     
+    def _print_prediction_comparison(self, py: PredictionResult, c,
+                                     candle_index: int, py_ms: float, c_ms: float):
+        """Print side-by-side comparison of Python vs C predictions."""
+        fields = [
+            'current_price',
+            'volatility_score_short', 'volatility_score_medium',
+            'volatility_score_long', 'volatility_score_global',
+            'trend_strength_short', 'trend_strength_medium',
+            'trend_strength_long', 'trend_strength_global',
+            'atr_short', 'atr_medium', 'atr_long', 'atr_global',
+            'resistance_short', 'resistance_medium', 'resistance_long', 'resistance_global',
+            'support_short', 'support_medium', 'support_long', 'support_global',
+            'bb_upper_short', 'bb_upper_medium', 'bb_upper_long', 'bb_upper_global',
+            'bb_lower_short', 'bb_lower_medium', 'bb_lower_long', 'bb_lower_global',
+        ]
+
+        self.print(f"\n{'='*100}")
+        self.print(f"PREDICTION COMPARISON  candle_index={candle_index}  ts={py.timestamp}")
+        self.print(f"Python time: {py_ms:.3f} ms  |  C time: {c_ms:.3f} ms  |  Speedup: {py_ms / max(c_ms, 0.001):.0f}x" if c_ms else f"Python time: {py_ms:.3f} ms  |  C: N/A")
+        self.print(f"{'='*100}")
+        self.print(f"{'Field':>28}  {'Python':>16}  {'C':>16}  {'AbsDiff':>12}  {'RelDiff%':>10}")
+        self.print(f"{'-'*100}")
+
+        max_rel = 0.0
+        for f in fields:
+            pv = getattr(py, f, None)
+            cv = getattr(c, f, None) if c else None
+            pv_s = f"{pv:.8f}" if pv is not None and not pd.isna(pv) else "N/A"
+            cv_s = f"{cv:.8f}" if cv is not None and not pd.isna(cv) else "N/A"
+
+            abs_d_s = ""
+            rel_d_s = ""
+            marker = ""
+            if pv is not None and cv is not None and not pd.isna(pv) and not pd.isna(cv):
+                ad = abs(pv - cv)
+                rd = ad / max(abs(pv), 1e-12)
+                abs_d_s = f"{ad:.8f}"
+                rel_d_s = f"{rd * 100:.6f}"
+                if rd > max_rel:
+                    max_rel = rd
+                if rd > 0.01:
+                    marker = " <<<"
+
+            self.print(f"{f:>28}  {pv_s:>16}  {cv_s:>16}  {abs_d_s:>12}  {rel_d_s:>10}{marker}")
+
+        self.print(f"{'-'*100}")
+        self.print(f"Max relative diff: {max_rel * 100:.8f}%")
+        self.print(f"{'='*100}\n")
+
     def predict_latest(self) -> PredictionResult:
         """Get prediction using the current DataFrame (for real-time updates)"""
         return self.predict()  # No candle parameter = latest prediction
