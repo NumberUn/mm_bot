@@ -569,6 +569,7 @@ class OKXClient:
         candle_sec = candle_ts // 1000
         if now_sec <= candle_sec or now_ms_in_sec < 4:
             return
+        self.print(f"LOCAL candle closed via OB: {datetime.datetime.fromtimestamp(int(self.local_candle[0]) / 1000).isoformat()}")
         last_close = self.local_candle[4]
         if self.local_candle[5] > 0:
             candle_obj = Candle([
@@ -581,8 +582,8 @@ class OKXClient:
                 self.local_candle[6],
             ])
             if self.bot and self.bot.ready:
-                await self.bot.count_order_web()
                 if not self.first_count_done:
+                    await self.bot.count_order_web()
                     self.first_count_done = True
                 await self.bot.manage_stop_loss(candle_obj.close)
                 if self.bot.ready and self.bot.prediction:
