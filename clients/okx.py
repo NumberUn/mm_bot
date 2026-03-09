@@ -638,7 +638,7 @@ class OKXClient:
     @try_exc_async
     async def _update_candles(self, obj, loop):
         # last_ts = self.candles[0].timestamp
-        time_start = time.time()
+        # time_start = time.time()
         if not obj['data']:
             # self.print(f"No data in update_candles {obj=}")
             return
@@ -672,7 +672,7 @@ class OKXClient:
             is_closed = str(candle[-1]) == '1'
             if not is_closed:
                 continue
-            self.print(f"Candle received: {time.time() - time_start}")
+            # self.print(f"Candle received: {time.time() - time_start}")
             # if self.bot:
             #     self.bot._check_cooldown()
             timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
@@ -722,12 +722,12 @@ class OKXClient:
                 continue
             if self.bot and getattr(self.bot, 'prediction_module', None):
                 frame_name = self.frame_map[int(tf_minutes)]
-                self.print(f"Time taken before extend dataframe: {time.time() - time_start}")
+                # self.print(f"Time taken before extend dataframe: {time.time() - time_start}")
                 self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name)
-                self.print(f"Time taken after extend dataframe: {time.time() - time_start}")
+                # self.print(f"Time taken after extend dataframe: {time.time() - time_start}")
                 if self.bot.ready:
                     await self.bot.count_order_web()
-                self.print(f"Time taken after count order web: {time.time() - time_start}")
+                # self.print(f"Time taken after count order web: {time.time() - time_start}")
                 if frame_name == 'short':
                     self.bot.append_candle_to_csv(candle_obj)
             self.last_candle_update[timeframe_name] = ts_ms
