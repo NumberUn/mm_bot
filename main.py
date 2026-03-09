@@ -79,7 +79,7 @@ class MMBot:
         self.cooldown_min_seconds = 180  # 3 minutes minimum cooldown
         self.cooldown_max_seconds = 600  # 10 minutes maximum cooldown
         self.cooldown_volatility_threshold = 2.0  # Wait until ATR < 2x normal
-        self.cooldown_until: pd.Timestamp | None = None  # Timestamp when cooldown ends
+        self.cooldown_until: float | None = None  # Epoch seconds when min cooldown ends
         self.cooldown_base_atr: float | None = None  # ATR at time of stop loss for comparison
         self.in_cooldown = False
         self.slippage = float(settings['SLIPPAGE'])
@@ -1001,11 +1001,11 @@ class MMBot:
     def _activate_cooldown(self):
         """Activate cooldown after stop loss to prevent cascading losses during flash crashes."""
         self.in_cooldown = True
-        self.cooldown_until = pd.Timestamp.now() + pd.Timedelta(seconds=self.cooldown_min_seconds)
+        self.cooldown_until = time.time() + self.cooldown_min_seconds
         # Store current ATR for volatility-based cooldown extension
         if self.prediction is not None:
             self.cooldown_base_atr = self.prediction.atr_short
-        self.print(f"[COOLDOWN] Activated until {self.cooldown_until} (min {self.cooldown_min_seconds}s)")
+        self.print(f"[COOLDOWN] Activated until {datetime.datetime.fromtimestamp(self.cooldown_until).isoformat()} (min {self.cooldown_min_seconds}s)")
         # Send notification
         loop = asyncio.get_event_loop()
         loop.create_task(self.telegram.async_send_message(
@@ -1025,10 +1025,10 @@ class MMBot:
         if not self.in_cooldown:
             return False
         
-        current_time = pd.Timestamp.now()
+        now = time.time()
         
         # Check if minimum time has passed
-        if current_time < self.cooldown_until:
+        if now < self.cooldown_until:
             return True  # Still in minimum cooldown
         
         # Minimum time passed - check volatility
@@ -1037,17 +1037,15 @@ class MMBot:
             # If current ATR is still elevated, extend cooldown
             if current_atr > self.cooldown_base_atr * self.cooldown_volatility_threshold:
                 # But don't exceed max cooldown
-                max_cooldown_end = self.cooldown_until + pd.Timedelta(
-                    seconds=self.cooldown_max_seconds - self.cooldown_min_seconds
-                )
-                if current_time < max_cooldown_end:
+                max_cooldown_end = self.cooldown_until + (self.cooldown_max_seconds - self.cooldown_min_seconds)
+                if now < max_cooldown_end:
                     return True  # Extended cooldown due to high volatility
         
         # Cooldown ended
         self.in_cooldown = False
         self.cooldown_until = None
         self.cooldown_base_atr = None
-        self.print(f"[COOLDOWN] Ended at {current_time}")
+        self.print(f"[COOLDOWN] Ended at {datetime.datetime.fromtimestamp(now).isoformat()}")
         loop = asyncio.get_event_loop()
         loop.create_task(self.telegram.async_send_message(
             f"[COOLDOWN] Ended - trading resumed", 

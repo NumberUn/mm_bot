@@ -667,15 +667,12 @@ class OKXClient:
         arg = obj.get('arg') or {}
         channel = arg.get('channel', '')
         # self.print(f"channel: {channel}")
-        if not channel.startswith('candle'):
-            return
         for candle in obj.get('data', []):
-            confirm = candle[-1]
-            is_closed = str(confirm) == '1'
+            is_closed = str(candle[-1]) == '1'
             if not is_closed:
                 continue
-            if self.bot:
-                self.bot._check_cooldown()
+            # if self.bot:
+            #     self.bot._check_cooldown()
             timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
             candle_obj = Candle([int(candle[0]), 
                                 float(candle[1]), 
@@ -694,8 +691,6 @@ class OKXClient:
             timeframe_name = _get_timeframe_name(tf_minutes)
             # Keep 1s candles out of the SHORT-timeframe queue (we don't accumulate them).
             # Only append closed SHORT candles to this queue (main.py uses it for gap handling).
-            if is_closed and tf_minutes == short_minutes:
-                self.candles.append(candle_obj)
                 # self.print(f"Candle closed (appended): {candle_obj.timestamp} tf={timeframe_str}")
                 # self.print(f"Open: {candle_obj.open}")
                 # self.print(f"High: {candle_obj.high}")
@@ -736,6 +731,8 @@ class OKXClient:
                 loop.create_task(
                     self.telegram.balances_and_positions_message(self.all_positions, balance)
                 )
+            if is_closed and tf_minutes == short_minutes:
+                self.candles.append(candle_obj)
   
     @try_exc_async
     async def _update_positions(self, obj):
