@@ -624,26 +624,28 @@ class Database:
         sell_sim_avg_px = (sell_sim_vol / sell_sim_size) if sell_sim_size else 0
 
         # SL/TP stats — real deals (reason column, deduplicate by order_id)
+        # Includes 'Stop loss reached' (manual) and 'Sim stop_loss' (simulator-triggered sync)
         self.cursor.execute(
-            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ? AND reason = 'Stop loss reached'",
+            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ? AND reason IN ('Stop loss reached', 'Sim stop_loss')",
             (start_ts, end_ts),
         )
         sl_buy = self.cursor.fetchone()
         self.cursor.execute(
-            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ? AND reason = 'Stop loss reached'",
+            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ? AND reason IN ('Stop loss reached', 'Sim stop_loss')",
             (start_ts, end_ts),
         )
         sl_sell = self.cursor.fetchone()
         sl_real_n = (sl_buy[0] or 0) + (sl_sell[0] or 0)
         sl_real_vol = (sl_buy[1] or 0) + (sl_sell[1] or 0)
 
+        # Includes 'take_profit' (TP order fill) and 'Sim take_profit' (simulator-triggered sync)
         self.cursor.execute(
-            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ? AND reason = 'take_profit'",
+            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ? AND reason IN ('take_profit', 'Sim take_profit')",
             (start_ts, end_ts),
         )
         tp_buy = self.cursor.fetchone()
         self.cursor.execute(
-            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ? AND reason = 'take_profit'",
+            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ? AND reason IN ('take_profit', 'Sim take_profit')",
             (start_ts, end_ts),
         )
         tp_sell = self.cursor.fetchone()
