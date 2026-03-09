@@ -586,7 +586,7 @@ class OKXClient:
                     await self.bot.count_order_web()
                     self.first_count_done = True
                 await self.bot.manage_stop_loss(candle_obj.close)
-                if self.bot.ready and self.bot.prediction:
+                if self.bot.prediction:
                     self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
             self.last_candle_update['second'] = now_ms
         self._last_closed_1s_candle_ts = candle_ts
@@ -633,13 +633,12 @@ class OKXClient:
                         self.local_candle[5],
                         self.local_candle[6],
                     ])
-                    if self.bot:
-                        if self.bot.ready:
-                            if not self.first_count_done:
-                                await self.bot.count_order_web()
-                                self.first_count_done = True
+                    if self.bot and self.bot.ready:
+                        if not self.first_count_done:
+                            await self.bot.count_order_web()
+                            self.first_count_done = True
                         await self.bot.manage_stop_loss(candle_obj.close)
-                        if self.bot.ready and self.bot.prediction:
+                        if self.bot.prediction:
                             self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
                     self.last_candle_update['second'] = int(ts_ms)
 
