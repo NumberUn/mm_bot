@@ -672,7 +672,7 @@ class OKXClient:
             is_closed = str(candle[-1]) == '1'
             if not is_closed:
                 continue
-            self.print(f"Candle received {datetime.datetime.fromtimestamp(candle[0] / 1000).isoformat()}")
+            self.print(f"Candle received {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
             # if self.bot:
             #     self.bot._check_cooldown()
             timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
