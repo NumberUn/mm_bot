@@ -684,6 +684,8 @@ class OKXClient:
                                 float(candle[4]), 
                                 float(candle[6]), 
                                 float(candle[7])])
+            message = f"Timesframe: {timeframe_str} Timestamp: {candle_obj.timestamp} Open: {candle_obj.open} High: {candle_obj.high} Low: {candle_obj.low} Close: {candle_obj.close} Volume: {candle_obj.volume_coin}"
+            self.print(message)
             # OKX candle arrays include a "confirm" flag at the end (1 => candle closed).
             # Since we may receive many updates for the *same* candle, only act on close.
             ts_ms = self._to_ms(candle_obj.timestamp)
@@ -724,12 +726,12 @@ class OKXClient:
             if self.bot and getattr(self.bot, 'prediction_module', None):
                 frame_name = self.frame_map[int(tf_minutes)]
                 self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name)
-                if self.bot.ready and tf_minutes == int(self.timeframes['short']):
+                if self.bot.ready:
                     await self.bot.count_order_web()
                 if frame_name == 'short':
                     self.bot.append_candle_to_csv(candle_obj)
             self.last_candle_update[timeframe_name] = ts_ms
-            if timeframe_str == '3m' and self.symbol == 'BTC':
+            if self.bot and timeframe_str == '3m' and self.symbol == 'BTC':
                 balance = self.get_balance()
                 loop.create_task(
                     self.telegram.balances_and_positions_message(self.all_positions, balance)
@@ -1867,6 +1869,10 @@ class OKXClient:
             # loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
             # self.print(message)
 
+    def run_candles_fetching(self):
+        loop = asyncio.new_event_loop()
+        self._run_ws('candles', loop, self.WS_CND)
+
 if __name__ == "__main__":
     import configparser
     import sys
@@ -1905,10 +1911,11 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=0.5, start_date='2026-03-08 12:00:00')
+    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=0.1, start_date='2026-03-09 08:25:00')
+    # client.run_candles_fetching()
     while True:
         time.sleep(1)
-        # client.close_position()
+        client.close_position()
 
         # print(client.get_position())
         # print(client.get_balance())
