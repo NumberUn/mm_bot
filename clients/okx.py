@@ -579,7 +579,7 @@ class OKXClient:
                 self.print(f"Low: {self.local_candle[3]}")
                 self.print(f"Close: {self.local_candle[4]}")  
                 self.print(f"Volume coin: {self.local_candle[5]}")
-                self.print(f"Volume usd: {self.local_candle[6]}")
+                self.print(f"Volume usd: {self.local_candle[6]}\n\n")
                 if self.local_candle[5] > 0:
                     candle_obj = Candle([
                         self.local_candle[0],
@@ -713,7 +713,6 @@ class OKXClient:
             is_closed = str(candle[-1]) == '1'
             if not is_closed:
                 continue
-            self.print(f"Candle received {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
             # if self.bot:
             #     self.bot._check_cooldown()
             timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
@@ -752,13 +751,13 @@ class OKXClient:
                         )
                     )
             if timeframe_str == '1s':
-                self.print(f"1s candle closed: {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
+                self.print(f"CANDLE closed: {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
                 self.print(f"Open: {candle_obj.open}")
                 self.print(f"High: {candle_obj.high}")
                 self.print(f"Low: {candle_obj.low}")
                 self.print(f"Close: {candle_obj.close}")
                 self.print(f"Volume coin: {candle_obj.volume_coin}")
-                self.print(f"Volume usd: {candle_obj.volume_usd}")
+                self.print(f"Volume usd: {candle_obj.volume_usd}\n\n")
                 continue
             if self.bot and getattr(self.bot, 'prediction_module', None):
                 frame_name = self.frame_map[int(tf_minutes)]
