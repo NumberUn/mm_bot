@@ -1506,7 +1506,7 @@ class OKXClient:
         wst_private.start()
         wst_trades = threading.Thread(target=self._run_ws, args=['trades', 
                                                             uvloop.new_event_loop(), 
-                                                            self.WS_CND])
+                                                            self.WS_PBL])
         wst_trades.daemon = True
         wst_trades.start()
         wst_candles = threading.Thread(target=self._run_ws, args=['candles', 
@@ -1919,7 +1919,7 @@ class OKXClient:
     def run_candles_fetching(self):
         wst_trades = threading.Thread(target=self._run_ws, args=['trades', 
                                                             uvloop.new_event_loop(), 
-                                                            self.WS_CND])
+                                                            self.WS_PBL])
         wst_trades.daemon = True
         wst_trades.start()
         wst_candles = threading.Thread(target=self._run_ws, args=['candles', 
