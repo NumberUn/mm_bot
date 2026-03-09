@@ -569,7 +569,7 @@ class OKXClient:
         candle_sec = candle_ts // 1000
         if now_sec <= candle_sec or now_ms_in_sec < 4:
             return
-        self.print(f"LOCAL candle closed via OB: {datetime.datetime.fromtimestamp(int(self.local_candle[0]) / 1000).isoformat()}")
+        # self.print(f"LOCAL candle closed via OB: {datetime.datetime.fromtimestamp(int(self.local_candle[0]) / 1000).isoformat()}")
         last_close = self.local_candle[4]
         if self.local_candle[5] > 0:
             candle_obj = Candle([
