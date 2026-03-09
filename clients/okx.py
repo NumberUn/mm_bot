@@ -405,6 +405,8 @@ class OKXClient:
                     # self.candles = self._candles_request([], '1s', int((time.time() - 200) * 1000))
                 elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
+                elif connection_type == 'trades':
+                    await loop.create_task(self._subscribe_public_trades(ws))
                 else:
                     await loop.create_task(self._login(ws))
                     await asyncio.sleep(0.3)
@@ -440,8 +442,8 @@ class OKXClient:
                 await self._update_orderbook(obj)
             elif channel == 'positions':
                 await self._update_positions(obj)
-            # elif channel == 'trades':
-            #     await self._update_public_trades(obj)
+            elif channel == 'trades':
+                await self._update_public_trades(obj)
     
     @try_exc_async
     async def _update_new_candle(self, loop):
@@ -557,11 +559,58 @@ class OKXClient:
     async def _update_public_trades(self, obj):
         contract_value = self.get_contract_value()
         for trade in obj['data']:
-            # self.print(f"public trades ping: {round(ping, 5)}")
             px = float(trade['px'])
-            sz = float(trade['sz'])
-            sz_coin = sz / contract_value
+            sz_coin = float(trade['sz']) / contract_value
             sz_usd = sz_coin * px
+            ts_ms = float(trade.get('ts', time.time() * 1000))
+            trade_sec = int(ts_ms / 1000)
+            trade_ms_in_sec = int(ts_ms) % 1000
+
+            # Init candle timestamp on first trade
+            if self.local_candle[0] == 0:
+                self.local_candle[0] = trade_sec * 1000
+            candle_start_sec = int(self.local_candle[0] / 1000)
+
+            # Close candle when trade is 40ms+ into a new second
+            if candle_start_sec > 0 and trade_sec > candle_start_sec and trade_ms_in_sec >= 5:
+                self.print(f"LOCAL candle closed: {datetime.datetime.fromtimestamp(int(self.local_candle[0]) / 1000).isoformat()}")
+                self.print(f"Open: {self.local_candle[1]}")
+                self.print(f"High: {self.local_candle[2]}")
+                self.print(f"Low: {self.local_candle[3]}")
+                self.print(f"Close: {self.local_candle[4]}")  
+                self.print(f"Volume coin: {self.local_candle[5]}")
+                self.print(f"Volume usd: {self.local_candle[6]}")
+                if self.local_candle[5] > 0:
+                    candle_obj = Candle([
+                        self.local_candle[0],
+                        self.local_candle[1],
+                        self.local_candle[2],
+                        self.local_candle[3],
+                        self.local_candle[4],
+                        self.local_candle[5],
+                        self.local_candle[6],
+                    ])
+                    if self.bot:
+                        if self.bot.ready:
+                            if not self.first_count_done:
+                                await self.bot.count_order_web()
+                                self.first_count_done = True
+                        await self.bot.manage_stop_loss(candle_obj.close)
+                        if self.bot.ready and self.bot.prediction:
+                            self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
+                    self.last_candle_update['second'] = int(ts_ms)
+
+                # Reset for new second
+                self.local_candle[0] = trade_sec * 1000
+                self.local_candle[1] = px
+                self.local_candle[2] = px
+                self.local_candle[3] = px
+                self.local_candle[4] = px
+                self.local_candle[5] = sz_coin
+                self.local_candle[6] = sz_usd
+                continue
+
+            # Normal OHLCV update
             if self.local_candle[5] == 0:
                 self.local_candle[1] = px
                 self.local_candle[2] = px
@@ -571,17 +620,9 @@ class OKXClient:
                     self.local_candle[2] = px
                 if px < self.local_candle[3]:
                     self.local_candle[3] = px
-            self.local_candle[5] += sz
-            self.local_candle[6] += sz_coin
-            self.local_candle[7] += sz_usd
+            self.local_candle[5] += sz_coin
+            self.local_candle[6] += sz_usd
             self.local_candle[4] = px
-            self.local_candle[8] += 1
-            
-        # self.print(f"local candle: {self.local_candle}")
-            
-            # ts_trade = float(trade['ts']) / 1000
-            # self.print(f"public trades ping: {time.time() - ts_trade}\n")
-        # self.print(f"public trades: {obj['data'][0]}")
 
     @try_exc_async
     async def _update_orderbook(self, obj):
@@ -711,14 +752,13 @@ class OKXClient:
                         )
                     )
             if timeframe_str == '1s':
-                if self.bot:
-                    await self.bot.manage_stop_loss(candle_obj.close)
-                    if self.bot.ready and self.bot.prediction:
-                        if not self.first_count_done:
-                            await self.bot.count_order_web()
-                            self.first_count_done = True
-                        self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
-                self.last_candle_update[timeframe_name] = ts_ms
+                self.print(f"1s candle closed: {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
+                self.print(f"Open: {candle_obj.open}")
+                self.print(f"High: {candle_obj.high}")
+                self.print(f"Low: {candle_obj.low}")
+                self.print(f"Close: {candle_obj.close}")
+                self.print(f"Volume coin: {candle_obj.volume_coin}")
+                self.print(f"Volume usd: {candle_obj.volume_usd}")
                 continue
             if self.bot and getattr(self.bot, 'prediction_module', None):
                 frame_name = self.frame_map[int(tf_minutes)]
@@ -1464,6 +1504,11 @@ class OKXClient:
                                                                   self.WS_PRV])
         wst_private.daemon = True
         wst_private.start()
+        wst_trades = threading.Thread(target=self._run_ws, args=['trades', 
+                                                            uvloop.new_event_loop(), 
+                                                            self.WS_CND])
+        wst_trades.daemon = True
+        wst_trades.start()
         wst_candles = threading.Thread(target=self._run_ws, args=['candles', 
                                                                   asyncio.new_event_loop(), 
                                                                   self.WS_CND])
@@ -1872,8 +1917,16 @@ class OKXClient:
             # self.print(message)
 
     def run_candles_fetching(self):
-        loop = asyncio.new_event_loop()
-        self._run_ws('candles', loop, self.WS_CND)
+        wst_trades = threading.Thread(target=self._run_ws, args=['trades', 
+                                                            uvloop.new_event_loop(), 
+                                                            self.WS_CND])
+        wst_trades.daemon = True
+        wst_trades.start()
+        wst_candles = threading.Thread(target=self._run_ws, args=['candles', 
+                                                                  asyncio.new_event_loop(), 
+                                                                  self.WS_CND])
+        wst_candles.daemon = True
+        wst_candles.start()
 
 if __name__ == "__main__":
     import configparser
