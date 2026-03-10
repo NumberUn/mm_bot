@@ -27,13 +27,13 @@ asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
 
 
 class OKXClient:
-    # WS_PBL = "wss://ws.okx.com:8443/ws/v5/public"
-    # WS_PRV = "wss://ws.okx.com:8443/ws/v5/private"
-    # WS_CND = "wss://ws.okx.com:8443/ws/v5/business"
+    WS_PBL = "wss://ws.okx.com:8443/ws/v5/public"
+    WS_PRV = "wss://ws.okx.com:8443/ws/v5/private"
+    WS_CND = "wss://ws.okx.com:8443/ws/v5/business"
     # AWS fallback (OKX docs: use when primary has connectivity issues)
-    WS_PBL = "wss://wsaws.okx.com:8443/ws/v5/public"
-    WS_PRV = "wss://wsaws.okx.com:8443/ws/v5/private"
-    WS_CND = "wss://wsaws.okx.com:8443/ws/v5/business"
+    # WS_PBL = "wss://wsaws.okx.com:8443/ws/v5/public"
+    # WS_PRV = "wss://wsaws.okx.com:8443/ws/v5/private"
+    # WS_CND = "wss://wsaws.okx.com:8443/ws/v5/business"
     BASE_URL = 'https://www.okx.com'
     EXCHANGE_NAME = 'OKX'
 
@@ -106,6 +106,14 @@ class OKXClient:
                                    'global': int(time.time() * 1000)}
         self._last_ghost_check_mono = time.monotonic()
         self._last_closed_1s_candle_ts = 0  # ms; prevents closing same candle twice / mid-second
+        # Same for trade-built 3m/15m/1H (close 4ms after period boundary)
+        self._last_closed_candle_ts = {'short': 0, 'medium': 0, 'long': 0}
+        # Period lengths in ms: 3m, 15m, 1H (built from trades; 1D from WS only)
+        self._trade_period_ms = {
+            'short': int(self.timeframes['short']) * 60 * 1000,
+            'medium': int(self.timeframes['medium']) * 60 * 1000,
+            'long': int(self.timeframes['long']) * 60 * 1000,
+        }
         # --- Streaming aggregation state (SHORT -> MEDIUM/LONG/GLOBAL) ---
         # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
         # Each state tracks one in-progress aggregated candle bucket.
@@ -603,6 +611,104 @@ class OKXClient:
         self.local_candle[6] = 0
 
     @try_exc_async
+    async def _maybe_close_trade_built_candles_by_time(self):
+        """Close 3m/15m/1H candles from trades when current time is 4ms+ into new period (no-trade period)."""
+        now_ms = int(time.time() * 1000)
+        for frame_name in ('short', 'medium', 'long'):
+            lc = self.local_candles[frame_name]
+            if lc[0] == 0:
+                continue
+            if lc[0] == self._last_closed_candle_ts[frame_name]:
+                continue
+            period_ms = self._trade_period_ms[frame_name]
+            candle_sec = lc[0] // 1000
+            now_sec = now_ms // 1000
+            now_ms_in_period = (now_ms % period_ms)
+            candle_period_idx = lc[0] // period_ms
+            now_period_idx = now_ms // period_ms
+            if now_period_idx <= candle_period_idx or now_ms_in_period < 4:
+                continue
+            if lc[5] > 0:
+                candle_obj = Candle([lc[0], lc[1], lc[2], lc[3], lc[4], lc[5], lc[6]])
+                await self._process_closed_trade_candle(frame_name, candle_obj)
+            self._last_closed_candle_ts[frame_name] = lc[0]
+            period_start_ms = (now_period_idx * period_ms)
+            last_close = lc[4]
+            lc[0] = period_start_ms
+            lc[1] = last_close
+            lc[2] = last_close
+            lc[3] = last_close
+            lc[4] = last_close
+            lc[5] = 0
+            lc[6] = 0
+
+    @try_exc_async
+    async def _process_closed_trade_candle(self, frame_name: str, candle_obj: Candle):
+        """Feed closed 3m/15m/1H candle to prediction_module and trigger count_order_web for short."""
+        if not self.bot or not getattr(self.bot, 'prediction_module', None):
+            return
+        self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name)
+        self.last_candle_update[frame_name] = int(candle_obj.timestamp)
+        if self.bot.ready:
+            await self.bot.count_order_web()
+        if frame_name == 'short':
+            self.bot.append_candle_to_csv(candle_obj)
+            self.candles.append(candle_obj)
+        if frame_name == 'short' and self.symbol == 'BTC':
+            balance = self.get_balance()
+            asyncio.create_task(
+                self.telegram.balances_and_positions_message(self.all_positions, balance)
+            )
+
+    def _update_and_maybe_close_trade_built_candle(self, frame_name: str, px: float, sz_coin: float, sz_usd: float, ts_ms: float) -> Candle | None:
+        """Update 3m/15m/1H bucket with trade; close when 4ms+ into new period. Returns closed Candle or None."""
+        lc = self.local_candles[frame_name]
+        period_ms = self._trade_period_ms[frame_name]
+        trade_period_idx = int(ts_ms) // period_ms
+        trade_ms_in_period = int(ts_ms) % period_ms
+
+        if lc[0] == 0:
+            lc[0] = trade_period_idx * period_ms
+        candle_period_idx = lc[0] // period_ms
+
+        # Close when trade is 4ms+ into a new period (same logic as 1s)
+        if candle_period_idx > 0 and trade_period_idx > candle_period_idx and trade_ms_in_period >= 4:
+            self.print(f"LOCAL candle closed: {datetime.datetime.fromtimestamp(int(self.local_candle[0]) / 1000).isoformat()}")
+            self.print(f"Open: {self.local_candle[1]}")
+            self.print(f"High: {self.local_candle[2]}")
+            self.print(f"Low: {self.local_candle[3]}")
+            self.print(f"Close: {self.local_candle[4]}")  
+            self.print(f"Volume coin: {self.local_candle[5]}")
+            self.print(f"Volume usd: {self.local_candle[6]}\n\n")
+            closed = None
+            if lc[5] > 0:
+                closed = Candle([lc[0], lc[1], lc[2], lc[3], lc[4], lc[5], lc[6]])
+            self._last_closed_candle_ts[frame_name] = lc[0]
+            lc[0] = trade_period_idx * period_ms
+            lc[1] = px
+            lc[2] = px
+            lc[3] = px
+            lc[4] = px
+            lc[5] = sz_coin
+            lc[6] = sz_usd
+            return closed
+
+        # Normal OHLCV update
+        if lc[5] == 0:
+            lc[1] = px
+            lc[2] = px
+            lc[3] = px
+        else:
+            if px > lc[2]:
+                lc[2] = px
+            if px < lc[3]:
+                lc[3] = px
+        lc[5] += sz_coin
+        lc[6] += sz_usd
+        lc[4] = px
+        return None
+
+    @try_exc_async
     async def _update_public_trades(self, obj):
         contract_value = self.get_contract_value()
         for trade in obj['data']:
@@ -613,20 +719,19 @@ class OKXClient:
             trade_sec = int(ts_ms / 1000)
             trade_ms_in_sec = int(ts_ms) % 1000
 
-            # Init candle timestamp on first trade
+            # --- 3m/15m/1H: build from trades, close 4ms after period boundary ---
+            for frame_name in ('short', 'medium', 'long'):
+                closed = self._update_and_maybe_close_trade_built_candle(frame_name, px, sz_coin, sz_usd, ts_ms)
+                if closed and self.bot and getattr(self.bot, 'prediction_module', None):
+                    await self._process_closed_trade_candle(frame_name, closed)
+
+            # --- 1s: same logic ---
             if self.local_candle[0] == 0:
                 self.local_candle[0] = trade_sec * 1000
             candle_start_sec = int(self.local_candle[0] / 1000)
 
-            # Close candle when trade is 4ms+ into a new second
+            # Close 1s candle when trade is 4ms+ into a new second
             if candle_start_sec > 0 and trade_sec > candle_start_sec and trade_ms_in_sec >= 4:
-                # self.print(f"LOCAL candle closed: {datetime.datetime.fromtimestamp(int(self.local_candle[0]) / 1000).isoformat()}")
-                # self.print(f"Open: {self.local_candle[1]}")
-                # self.print(f"High: {self.local_candle[2]}")
-                # self.print(f"Low: {self.local_candle[3]}")
-                # self.print(f"Close: {self.local_candle[4]}")  
-                # self.print(f"Volume coin: {self.local_candle[5]}")
-                # self.print(f"Volume usd: {self.local_candle[6]}\n\n")
                 if self.local_candle[5] > 0:
                     candle_obj = Candle([
                         self.local_candle[0],
@@ -674,6 +779,7 @@ class OKXClient:
     @try_exc_async
     async def _update_orderbook(self, obj):
         await self._maybe_close_1s_candle_by_time()
+        await self._maybe_close_trade_built_candles_by_time()
         orderbook = obj['data'][0]
         # ts_ms = time.time()
         # if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.5:
@@ -761,10 +867,17 @@ class OKXClient:
             is_closed = str(candle[-1]) == '1'
             if not is_closed:
                 continue
-            self.print(f"CANDLE closed: {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
             # if self.bot:
             #     self.bot._check_cooldown()
             timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
+            if timeframe_str != '1s':
+                self.print(f"CANDLE closed: {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
+                self.print(f"Open: {candle[1]}")
+                self.print(f"High: {candle[2]}")
+                self.print(f"Low: {candle[3]}")
+                self.print(f"Close: {candle[4]}")  
+                self.print(f"Volume coin: {candle[5]}")
+                self.print(f"Volume usd: {candle[6]}\n\n")
             candle_obj = Candle([int(candle[0]), 
                                 float(candle[1]), 
                                 float(candle[2]), 
@@ -931,11 +1044,12 @@ class OKXClient:
 
     @try_exc_async
     async def _subscribe_candles(self, ws):
-        # Subscribe to all candle streams we need directly (no streaming aggregation).
-        # OKX candle channels are like: candle1s, candle3m, candle15m, candle1H, candle1D.
+        # Subscribe ONLY to daily candles. 3m, 15m, 1H are built from public trades
+        # (same logic as 1s: aggregate trades, close 4ms after period boundary).
+        # Benefits: reliability (few lost trades < lost candle), speed (no 1s WS delay).
         inst_id = self.instrument['instrument_id']
         wanted_minutes = {
-            int(self.timeframes['second']),
+            # int(self.timeframes['second']),
             int(self.timeframes['short']),
             int(self.timeframes['medium']),
             int(self.timeframes['long']),
