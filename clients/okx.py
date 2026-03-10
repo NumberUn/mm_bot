@@ -114,6 +114,8 @@ class OKXClient:
             'medium': int(self.timeframes['medium']) * 60 * 1000,
             'long': int(self.timeframes['long']) * 60 * 1000,
         }
+        # Open price from candle stream for period init (period_ts_ms -> open). Trades build from period start.
+        self._candle_open_cache = {'short': None, 'medium': None, 'long': None}  # (period_ts_ms, open_price)
         # --- Streaming aggregation state (SHORT -> MEDIUM/LONG/GLOBAL) ---
         # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
         # Each state tracks one in-progress aggregated candle bucket.
@@ -634,11 +636,12 @@ class OKXClient:
             self._last_closed_candle_ts[frame_name] = lc[0]
             period_start_ms = (now_period_idx * period_ms)
             last_close = lc[4]
+            open_px = self._get_period_open(frame_name, period_start_ms, last_close)
             lc[0] = period_start_ms
-            lc[1] = last_close
-            lc[2] = last_close
-            lc[3] = last_close
-            lc[4] = last_close
+            lc[1] = open_px
+            lc[2] = open_px
+            lc[3] = open_px
+            lc[4] = open_px
             lc[5] = 0
             lc[6] = 0
 
@@ -660,34 +663,53 @@ class OKXClient:
                 self.telegram.balances_and_positions_message(self.all_positions, balance)
             )
 
+    def _get_period_open(self, frame_name: str, period_start_ms: int, fallback: float) -> float:
+        """Open for period: from candle stream if available, else fallback (prev close or first trade)."""
+        cached = self._candle_open_cache.get(frame_name)
+        if cached and cached[0] == period_start_ms:
+            return cached[1]
+        return fallback
+
     def _update_and_maybe_close_trade_built_candle(self, frame_name: str, px: float, sz_coin: float, sz_usd: float, ts_ms: float) -> Candle | None:
-        """Update 3m/15m/1H bucket with trade; close when 4ms+ into new period. Returns closed Candle or None."""
+        """Update 3m/15m/1H bucket with trade; close when 4ms+ into new period. Returns closed Candle or None.
+        Bucket is initialized with open from candle stream (period start) when available."""
         lc = self.local_candles[frame_name]
         period_ms = self._trade_period_ms[frame_name]
         trade_period_idx = int(ts_ms) // period_ms
         trade_ms_in_period = int(ts_ms) % period_ms
+        period_start_ms = trade_period_idx * period_ms
 
         if lc[0] == 0:
-            lc[0] = trade_period_idx * period_ms
+            lc[0] = period_start_ms
+            open_px = self._get_period_open(frame_name, period_start_ms, px)
+            lc[1] = open_px
+            lc[2] = max(open_px, px)
+            lc[3] = min(open_px, px)
+            lc[4] = px
+            lc[5] = sz_coin
+            lc[6] = sz_usd
+            return None
         candle_period_idx = lc[0] // period_ms
 
         # Close when trade is 4ms+ into a new period (same logic as 1s)
         if candle_period_idx > 0 and trade_period_idx > candle_period_idx and trade_ms_in_period >= 4:
-            self.print(f"LOCAL candle closed: {datetime.datetime.fromtimestamp(int(self.local_candle[0]) / 1000).isoformat()}")
-            self.print(f"Open: {self.local_candle[1]}")
-            self.print(f"High: {self.local_candle[2]}")
-            self.print(f"Low: {self.local_candle[3]}")
-            self.print(f"Close: {self.local_candle[4]}")  
-            self.print(f"Volume coin: {self.local_candle[5]}")
-            self.print(f"Volume usd: {self.local_candle[6]}\n\n")
+            self.print(f"LOCAL candle closed: {datetime.datetime.fromtimestamp(int(lc[0]) / 1000).isoformat()}")
+            self.print(f"Open: {lc[1]}")
+            self.print(f"High: {lc[2]}")
+            self.print(f"Low: {lc[3]}")
+            self.print(f"Close: {lc[4]}")  
+            self.print(f"Volume coin: {lc[5]}")
+            self.print(f"Volume usd: {lc[6]}\n\n")
             closed = None
             if lc[5] > 0:
                 closed = Candle([lc[0], lc[1], lc[2], lc[3], lc[4], lc[5], lc[6]])
             self._last_closed_candle_ts[frame_name] = lc[0]
-            lc[0] = trade_period_idx * period_ms
-            lc[1] = px
-            lc[2] = px
-            lc[3] = px
+            last_close = lc[4]
+            lc[0] = period_start_ms
+            open_px = self._get_period_open(frame_name, period_start_ms, last_close)
+            lc[1] = open_px
+            lc[2] = max(open_px, px)
+            lc[3] = min(open_px, px)
             lc[4] = px
             lc[5] = sz_coin
             lc[6] = sz_usd
@@ -695,9 +717,10 @@ class OKXClient:
 
         # Normal OHLCV update
         if lc[5] == 0:
-            lc[1] = px
-            lc[2] = px
-            lc[3] = px
+            open_px = self._get_period_open(frame_name, lc[0], px)
+            lc[1] = open_px
+            lc[2] = max(open_px, px)
+            lc[3] = min(open_px, px)
         else:
             if px > lc[2]:
                 lc[2] = px
@@ -862,29 +885,40 @@ class OKXClient:
 
         arg = obj.get('arg') or {}
         channel = arg.get('channel', '')
-        # self.print(f"channel: {channel}")
         for candle in obj.get('data', []):
+            timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
+            tf_min = _tf_to_minutes(timeframe_str)
+            tfn = _get_timeframe_name(tf_min)
+            # Store open from candle stream for trade-built init (period start = correct open)
+            if tfn in self._candle_open_cache:
+                self._candle_open_cache[tfn] = (int(candle[0]), float(candle[1]))
             is_closed = str(candle[-1]) == '1'
             if not is_closed:
                 continue
-            # if self.bot:
-            #     self.bot._check_cooldown()
-            timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
+            # short/medium/long: we build from trades (4ms close). Skip WS closed - avoid duplicate.
+            if tfn in self._candle_open_cache:
+                continue
+            # OKX: vol[5]=contracts for SWAP; volCcy[6]/volCcyQuote[7] can be inconsistent.
+            # Use vol (contracts) and convert like trades: volume_coin = vol/contract_value, volume_usd = volume_coin*close
+            cv = self.get_contract_value()
+            vol_contracts = float(candle[5])
+            vol_coin = vol_contracts / cv
+            vol_usd = vol_coin * float(candle[4])
             if timeframe_str != '1s':
                 self.print(f"CANDLE closed: {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
                 self.print(f"Open: {candle[1]}")
                 self.print(f"High: {candle[2]}")
                 self.print(f"Low: {candle[3]}")
                 self.print(f"Close: {candle[4]}")  
-                self.print(f"Volume coin: {candle[5]}")
-                self.print(f"Volume usd: {candle[6]}\n\n")
+                self.print(f"Volume coin: {vol_coin}")
+                self.print(f"Volume usd: {vol_usd}\n\n")
             candle_obj = Candle([int(candle[0]), 
                                 float(candle[1]), 
                                 float(candle[2]), 
                                 float(candle[3]), 
                                 float(candle[4]), 
-                                float(candle[6]), 
-                                float(candle[7])])
+                                vol_coin, 
+                                vol_usd])
             # message = f"Timesframe: {timeframe_str} Timestamp: {candle_obj.timestamp} Open: {candle_obj.open} High: {candle_obj.high} Low: {candle_obj.low} Close: {candle_obj.close} Volume: {candle_obj.volume_coin}"
             # self.print(message)
             # OKX candle arrays include a "confirm" flag at the end (1 => candle closed).
@@ -1044,9 +1078,8 @@ class OKXClient:
 
     @try_exc_async
     async def _subscribe_candles(self, ws):
-        # Subscribe ONLY to daily candles. 3m, 15m, 1H are built from public trades
-        # (same logic as 1s: aggregate trades, close 4ms after period boundary).
-        # Benefits: reliability (few lost trades < lost candle), speed (no 1s WS delay).
+        # Subscribe to 3m, 15m, 1H, 1D. Used for: (1) open price at period start (trade-built init),
+        # (2) closed candles for prediction. Trades build 3m/15m/1H with 4ms-close for speed.
         inst_id = self.instrument['instrument_id']
         wanted_minutes = {
             # int(self.timeframes['second']),
@@ -1588,17 +1621,19 @@ class OKXClient:
                 time.sleep(0.1)
                 return candles
             success = True
+        cv = self.get_contract_value()
         for candle in reversed(data['data']):
-            # Do NOT drop fields. OKX returns (ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm)
-            # and our Candle parser expects the full layout to map volumes correctly.
-            # self.print(datetime.datetime.fromtimestamp(float(candle[0]) / 1000, datetime.timezone.utc))
+            # OKX: vol[5]=contracts for SWAP. Convert like trades for consistency.
+            vol_contracts = float(candle[5])
+            vol_coin = vol_contracts / cv
+            vol_usd = vol_coin * float(candle[4])
             candles.append(Candle([int(candle[0]), 
                                     float(candle[1]), 
                                     float(candle[2]), 
                                     float(candle[3]), 
                                     float(candle[4]), 
-                                    float(candle[6]), 
-                                    float(candle[7])]))
+                                    vol_coin, 
+                                    vol_usd]))
         return candles
 
     # @try_exc_regular
