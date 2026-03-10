@@ -27,9 +27,13 @@ asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
 
 
 class OKXClient:
-    WS_PBL = "wss://ws.okx.com:8443/ws/v5/public"
-    WS_PRV = "wss://ws.okx.com:8443/ws/v5/private"
-    WS_CND = "wss://ws.okx.com:8443/ws/v5/business"
+    # WS_PBL = "wss://ws.okx.com:8443/ws/v5/public"
+    # WS_PRV = "wss://ws.okx.com:8443/ws/v5/private"
+    # WS_CND = "wss://ws.okx.com:8443/ws/v5/business"
+    # AWS fallback (OKX docs: use when primary has connectivity issues)
+    WS_PBL = "wss://wsaws.okx.com:8443/ws/v5/public"
+    WS_PRV = "wss://wsaws.okx.com:8443/ws/v5/private"
+    WS_CND = "wss://wsaws.okx.com:8443/ws/v5/business"
     BASE_URL = 'https://www.okx.com'
     EXCHANGE_NAME = 'OKX'
 
@@ -2009,7 +2013,7 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=0.1, start_date='2026-03-09 08:25:00')
+    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=0.2, start_date='2026-03-09 15:30:00')
     client.run_candles_fetching()
     while True:
         time.sleep(1)
