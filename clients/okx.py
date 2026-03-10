@@ -116,6 +116,8 @@ class OKXClient:
         }
         # Open price from candle stream for period init (period_ts_ms -> open). Trades build from period start.
         self._candle_open_cache = {'short': None, 'medium': None, 'long': None}  # (period_ts_ms, open_price)
+        # Track if bucket was started with cached open (period from start). If not, skip passing to prediction.
+        self._bucket_init_had_cache = {'short': False, 'medium': False, 'long': False}
         # --- Streaming aggregation state (SHORT -> MEDIUM/LONG/GLOBAL) ---
         # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
         # Each state tracks one in-progress aggregated candle bucket.
@@ -630,11 +632,13 @@ class OKXClient:
             now_period_idx = now_ms // period_ms
             if now_period_idx <= candle_period_idx or now_ms_in_period < 4:
                 continue
-            if lc[5] > 0:
+            if lc[5] > 0 and self._bucket_init_had_cache[frame_name]:
                 candle_obj = Candle([lc[0], lc[1], lc[2], lc[3], lc[4], lc[5], lc[6]])
                 await self._process_closed_trade_candle(frame_name, candle_obj)
             self._last_closed_candle_ts[frame_name] = lc[0]
             period_start_ms = (now_period_idx * period_ms)
+            cached = self._candle_open_cache.get(frame_name)
+            self._bucket_init_had_cache[frame_name] = bool(cached and cached[0] == period_start_ms)
             last_close = lc[4]
             open_px = self._get_period_open(frame_name, period_start_ms, last_close)
             lc[0] = period_start_ms
@@ -653,6 +657,7 @@ class OKXClient:
         self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name)
         self.last_candle_update[frame_name] = int(candle_obj.timestamp)
         if self.bot.ready:
+            self.print(f"Counting order web for {frame_name} using LOCAL closed candle")
             await self.bot.count_order_web()
         if frame_name == 'short':
             self.bot.append_candle_to_csv(candle_obj)
@@ -681,6 +686,9 @@ class OKXClient:
 
         if lc[0] == 0:
             lc[0] = period_start_ms
+            cached = self._candle_open_cache.get(frame_name)
+            had_cache = bool(cached and cached[0] == period_start_ms)
+            self._bucket_init_had_cache[frame_name] = had_cache
             open_px = self._get_period_open(frame_name, period_start_ms, px)
             lc[1] = open_px
             lc[2] = max(open_px, px)
@@ -693,19 +701,21 @@ class OKXClient:
 
         # Close when trade is 4ms+ into a new period (same logic as 1s)
         if candle_period_idx > 0 and trade_period_idx > candle_period_idx and trade_ms_in_period >= 4:
-            self.print(f"LOCAL candle closed: {datetime.datetime.fromtimestamp(int(lc[0]) / 1000).isoformat()}")
-            self.print(f"Open: {lc[1]}")
-            self.print(f"High: {lc[2]}")
-            self.print(f"Low: {lc[3]}")
-            self.print(f"Close: {lc[4]}")  
-            self.print(f"Volume coin: {lc[5]}")
-            self.print(f"Volume usd: {lc[6]}\n\n")
+            # self.print(f"LOCAL candle closed: {datetime.datetime.fromtimestamp(int(lc[0]) / 1000).isoformat()}")
+            # self.print(f"Open: {lc[1]}")
+            # self.print(f"High: {lc[2]}")
+            # self.print(f"Low: {lc[3]}")
+            # self.print(f"Close: {lc[4]}")  
+            # self.print(f"Volume coin: {lc[5]}")
+            # self.print(f"Volume usd: {lc[6]}\n\n")
             closed = None
-            if lc[5] > 0:
+            if lc[5] > 0 and self._bucket_init_had_cache[frame_name]:
                 closed = Candle([lc[0], lc[1], lc[2], lc[3], lc[4], lc[5], lc[6]])
             self._last_closed_candle_ts[frame_name] = lc[0]
             last_close = lc[4]
             lc[0] = period_start_ms
+            cached = self._candle_open_cache.get(frame_name)
+            self._bucket_init_had_cache[frame_name] = bool(cached and cached[0] == period_start_ms)
             open_px = self._get_period_open(frame_name, period_start_ms, last_close)
             lc[1] = open_px
             lc[2] = max(open_px, px)
@@ -896,23 +906,23 @@ class OKXClient:
             if not is_closed:
                 continue
             # short/medium/long: we build from trades (4ms close). Skip WS closed - avoid duplicate.
-
+            if tfn in self._candle_open_cache:
+                continue
             # OKX: vol[5]=contracts for SWAP; volCcy[6]/volCcyQuote[7] can be inconsistent.
             # Use vol (contracts) and convert like trades: volume_coin = vol/contract_value, volume_usd = volume_coin*close
             cv = self.get_contract_value()
             vol_contracts = float(candle[5])
             vol_coin = vol_contracts / cv
             vol_usd = vol_coin * float(candle[4])
-            if timeframe_str != '1s':
-                self.print(f"CANDLE closed: {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
-                self.print(f"Open: {candle[1]}")
-                self.print(f"High: {candle[2]}")
-                self.print(f"Low: {candle[3]}")
-                self.print(f"Close: {candle[4]}")  
-                self.print(f"Volume coin: {vol_coin}")
-                self.print(f"Volume usd: {vol_usd}\n\n")
-            if tfn in self._candle_open_cache:
-                continue
+            # if timeframe_str != '1s':
+            #     self.print(f"CANDLE closed: {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
+            #     self.print(f"Open: {candle[1]}")
+            #     self.print(f"High: {candle[2]}")
+            #     self.print(f"Low: {candle[3]}")
+            #     self.print(f"Close: {candle[4]}")  
+            #     self.print(f"Volume coin: {vol_coin}")
+            #     self.print(f"Volume usd: {vol_usd}\n\n")
+
             candle_obj = Candle([int(candle[0]), 
                                 float(candle[1]), 
                                 float(candle[2]), 
@@ -962,6 +972,7 @@ class OKXClient:
                 self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name)
                 # self.print(f"Time taken after extend dataframe: {time.time() - time_start}")
                 if self.bot.ready:
+                    self.print(f"Counting order web for {frame_name} using WS closed candle")
                     await self.bot.count_order_web()
                 # self.print(f"Time taken after count order web: {time.time() - time_start}")
                 if frame_name == 'short':
