@@ -896,8 +896,7 @@ class OKXClient:
             if not is_closed:
                 continue
             # short/medium/long: we build from trades (4ms close). Skip WS closed - avoid duplicate.
-            if tfn in self._candle_open_cache:
-                continue
+
             # OKX: vol[5]=contracts for SWAP; volCcy[6]/volCcyQuote[7] can be inconsistent.
             # Use vol (contracts) and convert like trades: volume_coin = vol/contract_value, volume_usd = volume_coin*close
             cv = self.get_contract_value()
@@ -912,6 +911,8 @@ class OKXClient:
                 self.print(f"Close: {candle[4]}")  
                 self.print(f"Volume coin: {vol_coin}")
                 self.print(f"Volume usd: {vol_usd}\n\n")
+            if tfn in self._candle_open_cache:
+                continue
             candle_obj = Candle([int(candle[0]), 
                                 float(candle[1]), 
                                 float(candle[2]), 
