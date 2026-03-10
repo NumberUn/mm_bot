@@ -118,6 +118,10 @@ class OKXClient:
         self._candle_open_cache = {'short': None, 'medium': None, 'long': None}  # (period_ts_ms, open_price)
         # Track if bucket was started with cached open (period from start). If not, skip passing to prediction.
         self._bucket_init_had_cache = {'short': False, 'medium': False, 'long': False}
+        # First trade ts (ms) per bucket - to ensure we didn't join mid-period (incomplete volume).
+        self._bucket_first_trade_ts = {'short': 0, 'medium': 0, 'long': 0}
+        # Max ms from period start for "complete" candle (first trade arrived early enough).
+        self._bucket_complete_threshold_ms = 5000  # 5 sec
         # --- Streaming aggregation state (SHORT -> MEDIUM/LONG/GLOBAL) ---
         # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
         # Each state tracks one in-progress aggregated candle bucket.
@@ -632,11 +636,16 @@ class OKXClient:
             now_period_idx = now_ms // period_ms
             if now_period_idx <= candle_period_idx or now_ms_in_period < 4:
                 continue
-            if lc[5] > 0 and self._bucket_init_had_cache[frame_name]:
+            first_ts = self._bucket_first_trade_ts.get(frame_name, 0)
+            joined_early = (first_ts - lc[0]) < self._bucket_complete_threshold_ms if first_ts else False
+            if lc[5] > 0 and self._bucket_init_had_cache[frame_name] and joined_early:
                 candle_obj = Candle([lc[0], lc[1], lc[2], lc[3], lc[4], lc[5], lc[6]])
                 await self._process_closed_trade_candle(frame_name, candle_obj)
+            elif lc[5] > 0 and (not self._bucket_init_had_cache[frame_name] or not joined_early):
+                self.print(f"[SKIP] LOCAL {frame_name} candle incomplete (by time): had_cache={self._bucket_init_had_cache[frame_name]}, joined_early={joined_early}")
             self._last_closed_candle_ts[frame_name] = lc[0]
             period_start_ms = (now_period_idx * period_ms)
+            self._bucket_first_trade_ts[frame_name] = 0  # Will be set when first trade arrives
             cached = self._candle_open_cache.get(frame_name)
             self._bucket_init_had_cache[frame_name] = bool(cached and cached[0] == period_start_ms)
             last_close = lc[4]
@@ -686,6 +695,7 @@ class OKXClient:
 
         if lc[0] == 0:
             lc[0] = period_start_ms
+            self._bucket_first_trade_ts[frame_name] = ts_ms
             cached = self._candle_open_cache.get(frame_name)
             had_cache = bool(cached and cached[0] == period_start_ms)
             self._bucket_init_had_cache[frame_name] = had_cache
@@ -709,11 +719,16 @@ class OKXClient:
             # self.print(f"Volume coin: {lc[5]}")
             # self.print(f"Volume usd: {lc[6]}\n\n")
             closed = None
-            if lc[5] > 0 and self._bucket_init_had_cache[frame_name]:
+            first_ts = self._bucket_first_trade_ts.get(frame_name, 0)
+            joined_early = (first_ts - lc[0]) < self._bucket_complete_threshold_ms if first_ts else False
+            if lc[5] > 0 and self._bucket_init_had_cache[frame_name] and joined_early:
                 closed = Candle([lc[0], lc[1], lc[2], lc[3], lc[4], lc[5], lc[6]])
+            elif lc[5] > 0 and (not self._bucket_init_had_cache[frame_name] or not joined_early):
+                self.print(f"[SKIP] LOCAL {frame_name} candle incomplete: had_cache={self._bucket_init_had_cache[frame_name]}, joined_early={joined_early}")
             self._last_closed_candle_ts[frame_name] = lc[0]
             last_close = lc[4]
             lc[0] = period_start_ms
+            self._bucket_first_trade_ts[frame_name] = ts_ms
             cached = self._candle_open_cache.get(frame_name)
             self._bucket_init_had_cache[frame_name] = bool(cached and cached[0] == period_start_ms)
             open_px = self._get_period_open(frame_name, period_start_ms, last_close)
@@ -727,6 +742,7 @@ class OKXClient:
 
         # Normal OHLCV update
         if lc[5] == 0:
+            self._bucket_first_trade_ts[frame_name] = ts_ms  # First trade for this bucket
             open_px = self._get_period_open(frame_name, lc[0], px)
             lc[1] = open_px
             lc[2] = max(open_px, px)
