@@ -878,7 +878,8 @@ class MarketMakingSimulator:
                 self.print(self._format_diagnostics_log())
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance, candle_index)
-            self.bid_orders.remove(order)
+            if order in self.bid_orders:
+                self.bid_orders.remove(order)
 
             # Calculate stop loss based on average entry price (2x ATR below avg entry)
             
@@ -966,7 +967,8 @@ class MarketMakingSimulator:
                 self.print(self._format_diagnostics_log())
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance, candle_index)
-            self.ask_orders.remove(order)
+            if order in self.ask_orders:
+                self.ask_orders.remove(order)
             # Calculate stop loss based on average entry price (2x ATR above avg entry)
         order.executed = True
         self.last_executed_order = order if order.order_subtype.startswith('limit') else None

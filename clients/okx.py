@@ -761,6 +761,7 @@ class OKXClient:
             is_closed = str(candle[-1]) == '1'
             if not is_closed:
                 continue
+            self.print(f"CANDLE closed: {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
             # if self.bot:
             #     self.bot._check_cooldown()
             timeframe_str = channel.split('candle')[1]  # e.g. '1s', '3m'
@@ -934,7 +935,7 @@ class OKXClient:
         # OKX candle channels are like: candle1s, candle3m, candle15m, candle1H, candle1D.
         inst_id = self.instrument['instrument_id']
         wanted_minutes = {
-            # int(self.timeframes['second']),
+            int(self.timeframes['second']),
             int(self.timeframes['short']),
             int(self.timeframes['medium']),
             int(self.timeframes['long']),
