@@ -110,6 +110,11 @@ class MMBot:
     def _prepare_short_df(self, df: pd.DataFrame) -> pd.DataFrame:
         """Ensure short timeframe dataframe is clean and compatible with downstream aggregation."""
         df = df[df.index.notna()].sort_index()
+        # Remove duplicate timestamps (keep last occurrence) - critical for correct aggregation
+        dup_count = df.index.duplicated(keep='last').sum()
+        if dup_count > 0:
+            self.print(f"Removed {dup_count} duplicate timestamps from historical data")
+            df = df[~df.index.duplicated(keep='last')]
         # Ensure required columns exist
         for col in ['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']:
             if col not in df.columns:
@@ -147,7 +152,14 @@ class MMBot:
         # Ensure index is datetime-like (required by downstream aggregation)
         if not isinstance(df.index, pd.DatetimeIndex):
             df.index = pd.to_datetime(df.index, errors='coerce')
-        return self._prepare_short_df(df)
+        valid_idx = df.index.dropna()
+        was_unsorted = len(valid_idx) > 1 and not valid_idx.is_monotonic_increasing
+        clean_df = self._prepare_short_df(df)
+        # If file was unsorted (e.g. from append bug), rewrite with sorted data
+        if was_unsorted:
+            self.print(f"CSV was unsorted, rewriting with {len(clean_df)} candles in correct order")
+            clean_df.to_csv(csv_path, index=True)
+        return clean_df
     
     def _convert_candle_timestamp(self, candle: Candle) -> pd.Timestamp:
         ts_raw = candle.timestamp
@@ -191,12 +203,8 @@ class MMBot:
         if len(combined_df) > max_candles:
             combined_df = combined_df.iloc[-max_candles:]
         
-        # Save
-        # Check if file exists to determine if we need headers
-        file_exists = os.path.exists(csv_path)
-        with open(csv_path, 'a') as file:
-            file.write(new_df.to_csv(index=True, header=not file_exists))
-        # combined_df.to_csv(csv_path, index=True)
+        # Write FULL sorted merged data (overwrite) - never append, or gaps/old data end up at file tail
+        combined_df.to_csv(csv_path, index=True)
         return combined_df
 
     def _get_last_candle_timestamp(self, csv_path: str) -> pd.Timestamp:
@@ -327,9 +335,11 @@ class MMBot:
                     start_ms=target_start_ms, end_ms=start_fetch_end,
                     dataframe=dataframe
                 )
+                if combined_df is not None:
+                    dataframe = combined_df  # Use merged result for next fetch
             
             if end_gap_seconds > 0:
-                # Fetch gap at end: from last candle to now
+                # Fetch gap at end: from last candle to now (use dataframe with any prior gap data)
                 end_fetch_start = int(last_ts.timestamp() * 1000)
                 days_to_fetch = end_gap_seconds / (24 * 60 * 60) + 0.01
                 self.print(f"Fetching END gap: {days_to_fetch:.2f} days")
@@ -471,11 +481,12 @@ class MMBot:
                 combined_df = combined_df.sort_index()
             else:
                 combined_df = df_new
-            # Check if file exists to determine if we need headers
-            file_exists = os.path.exists(csv_path)
-            with open(csv_path, 'a') as file:
-                file.write(df_new.to_csv(index=True, header=not file_exists))
-                self.print(f"Saved {len(combined_df)} candles to CSV")
+            # Trim to max size
+            if len(combined_df) > max_candles:
+                combined_df = combined_df.iloc[-max_candles:]
+            # Write FULL sorted merged data (overwrite) - never append, or gap/old data ends up unsorted at file tail
+            combined_df.to_csv(csv_path, index=True)
+            self.print(f"Saved {len(combined_df)} candles to CSV")
             return combined_df
     
     def _fetch_gap_candles(self, gap_start: pd.Timestamp, gap_end: pd.Timestamp) -> list:

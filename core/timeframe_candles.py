@@ -40,6 +40,10 @@ def build_timeframe_ohlcv_dataframes_from_short_timeframe(
         raise KeyError(f"short_timeframe_ohlcv missing required columns: {missing_columns}")
 
     short_timeframe_ohlcv = short_timeframe_ohlcv.sort_index()
+    # Deduplicate by timestamp (keep last) - safety net for upstream data with duplicates
+    dup_count = short_timeframe_ohlcv.index.duplicated(keep='last').sum()
+    if dup_count > 0:
+        short_timeframe_ohlcv = short_timeframe_ohlcv[~short_timeframe_ohlcv.index.duplicated(keep='last')]
 
     # Ensure volume_usd exists (needed downstream). If not provided by the exchange,
     # compute a reasonable approximation on the base timeframe.

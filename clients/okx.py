@@ -660,11 +660,11 @@ class OKXClient:
         if frame_name == 'short':
             self.bot.append_candle_to_csv(candle_obj)
             self.candles.append(candle_obj)
-        if frame_name == 'short' and self.symbol == 'BTC':
-            balance = self.get_balance()
-            asyncio.create_task(
-                self.telegram.balances_and_positions_message(self.all_positions, balance)
-            )
+            if self.symbol == 'BTC':
+                balance = self.get_balance()
+                asyncio.create_task(
+                    self.telegram.balances_and_positions_message(self.all_positions, balance)
+                )
 
     def _get_period_open(self, frame_name: str, period_start_ms: int, fallback: float) -> float:
         """Open for period: from candle stream if available, else fallback (prev close or first trade)."""
