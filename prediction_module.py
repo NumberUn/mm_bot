@@ -425,13 +425,17 @@ class PredictionModule:
             delta_seconds = (new_index_naive - last_index_naive).total_seconds()
 
             if delta_seconds == 0:
-                # Same-timestamp update (e.g. OKX live candle refinement before close)
-                self.compute_data_df[frame].loc[last_index, new_row.columns] = new_row.iloc[0]
+                # Full replacement: drop old row, insert new (avoids partial overwrite / reference issues)
+                df = self.compute_data_df[frame]
+                df = df.drop(index=last_index, errors='ignore')
+                self.compute_data_df[frame] = pd.concat([df, new_row], copy=False).sort_index()
             elif delta_seconds == -expected_seconds and new_index_naive in self.compute_data_df[frame].index:
-                # OKX late revision: final confirmed close for the candle one step behind current
-                # (arrives after the next candle was already appended). Apply OHLC in-place, then
-                # refresh the current last row's derived indicators so they pick up the corrected close.
-                self.compute_data_df[frame].loc[new_index, new_row.columns] = new_row.iloc[0]
+                # OKX late revision: final confirmed close for the candle one step behind current.
+                # Full replacement (drop + insert) to avoid partial overwrite.
+                df = self.compute_data_df[frame]
+                idx_to_drop = new_index if new_index in df.index else new_index_naive
+                df = df.drop(index=idx_to_drop, errors='ignore')
+                self.compute_data_df[frame] = pd.concat([df, new_row], copy=False).sort_index()
                 self._update_indicators_for_last_row(frame)
                 return self.compute_data_df[frame]
             elif delta_seconds != expected_seconds:

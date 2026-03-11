@@ -625,8 +625,6 @@ class OKXClient:
             if lc[0] == self._last_closed_candle_ts[frame_name]:
                 continue
             period_ms = self._trade_period_ms[frame_name]
-            candle_sec = lc[0] // 1000
-            now_sec = now_ms // 1000
             now_ms_in_period = (now_ms % period_ms)
             candle_period_idx = lc[0] // period_ms
             now_period_idx = now_ms // period_ms
@@ -652,22 +650,22 @@ class OKXClient:
         """Feed closed 3m/15m/1H candle to prediction_module and trigger count_order_web for short."""
         if not self.bot or not getattr(self.bot, 'prediction_module', None):
             return
-        ts_ms = int(candle_obj.timestamp)
-        if ts_ms == self.last_candle_update.get(frame_name):
-            return  # Already processed (duplicate)
+        # ts_ms = int(candle_obj.timestamp)
+        # if ts_ms == self.last_candle_update.get(frame_name):
+        #     return  # Already processed (duplicate)
         self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name)
-        self.last_candle_update[frame_name] = int(candle_obj.timestamp)
+        # self.last_candle_update[frame_name] = int(candle_obj.timestamp)
         if self.bot.ready:
             self.print(f"Counting order web for {frame_name} using LOCAL closed candle")
             await self.bot.count_order_web()
-        if frame_name == 'short':
-            self.bot.append_candle_to_csv(candle_obj)
-            self.candles.append(candle_obj)
-            if self.symbol == 'BTC':
-                balance = self.get_balance()
-                asyncio.create_task(
-                    self.telegram.balances_and_positions_message(self.all_positions, balance)
-                )
+        # if frame_name == 'short':
+        #     self.bot.append_candle_to_csv(candle_obj)
+        #     self.candles.append(candle_obj)
+        #     if self.symbol == 'BTC':
+        #         balance = self.get_balance()
+        #         asyncio.create_task(
+        #             self.telegram.balances_and_positions_message(self.all_positions, balance)
+        #         )
 
     def _get_period_open(self, frame_name: str, period_start_ms: int, fallback: float) -> float:
         """Open for period: from candle stream if available, else fallback (prev close or first trade)."""
@@ -937,8 +935,8 @@ class OKXClient:
             short_minutes = int(self.timeframes['short'])
             timeframe_name = _get_timeframe_name(tf_minutes)
             # Skip duplicate: OKX may push same closed candle multiple times
-            if ts_ms == self.last_candle_update.get(timeframe_name):
-                continue
+            # if ts_ms == self.last_candle_update.get(timeframe_name):
+            #     continue
             # Keep 1s candles out of the SHORT-timeframe queue (we don't accumulate them).
             # Only append closed SHORT candles to this queue (main.py uses it for gap handling).
                 # self.print(f"Candle closed (appended): {candle_obj.timestamp} tf={timeframe_str}")
@@ -978,7 +976,7 @@ class OKXClient:
                 # self.print(f"Time taken after count order web: {time.time() - time_start}")
                 if frame_name == 'short':
                     self.bot.append_candle_to_csv(candle_obj)
-            self.last_candle_update[timeframe_name] = ts_ms
+            # self.last_candle_update[timeframe_name] = ts_ms
             if self.bot and timeframe_str == '3m' and self.symbol == 'BTC':
                 balance = self.get_balance()
                 loop.create_task(
@@ -2176,7 +2174,7 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=1, start_date='2026-03-10 10:09:00')
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=0.3, start_date='2026-03-11 08:09:00')
     # client.run_candles_fetching()
     while True:
         time.sleep(1)

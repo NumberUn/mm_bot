@@ -579,15 +579,53 @@ class MMBot:
         csv_path = self._historical_csv_path()
         candle_ts = self._convert_candle_timestamp(candle)
         last_ts = self._get_last_candle_timestamp(csv_path)
+        new_row = pd.DataFrame({
+            'open': [float(candle.open)],
+            'high': [float(candle.high)],
+            'low': [float(candle.low)],
+            'close': [float(candle.close)],
+            'volume_coin': [float(candle.volume_coin)],
+            'volume_usd': [float(candle.volume_usd)]
+        }, index=[candle_ts])
+        new_row_csv = new_row.to_csv(index=True, header=False)
+
         if last_ts is not None and pd.notna(last_ts):
             gap_seconds = (candle_ts - last_ts).total_seconds()
-            # Skip duplicate or out-of-order: same or older timestamp
-            if gap_seconds <= 0:
+            if gap_seconds < 0:
+                return  # Older timestamp - skip
+            if gap_seconds == 0:
+                # Same timestamp - replace last line instead of appending
+                with open(csv_path, 'r+') as f:
+                    f.seek(0, 2)
+                    end_pos = f.tell()
+                    if end_pos == 0:
+                        f.write(new_row.to_csv(index=True, header=True))
+                        return
+                    chunk_size = min(8192, end_pos)
+                    f.seek(end_pos - chunk_size)
+                    chunk = f.read()
+                    last_nl = chunk.rfind('\n')
+                    if last_nl >= 0:
+                        second_last_nl = chunk.rfind('\n', 0, last_nl)
+                        if second_last_nl >= 0:
+                            truncate_at = end_pos - len(chunk) + second_last_nl + 1
+                            f.truncate(truncate_at)
+                            f.write(new_row_csv)
+                        else:
+                            # Chunk has only one line; fallback: read all, replace last, write
+                            f.seek(0)
+                            lines = f.readlines()
+                            if len(lines) >= 1:
+                                lines[-1] = new_row_csv if new_row_csv.endswith('\n') else new_row_csv + '\n'
+                                f.seek(0)
+                                f.truncate(0)
+                                f.writelines(lines)
+                    else:
+                        f.truncate(0)
+                        f.write(new_row.to_csv(index=True, header=True))
                 return
             short_minutes = int(settings['SHORT_TIMEFRAME'])
             expected_step = 1.0 if short_minutes == 0 else float(short_minutes * 60)
-            # Only treat as a "gap" if we missed at least one whole candle interval.
-            # Normal next candle for 3m is exactly 180s and should be appended.
             if gap_seconds > expected_step * 1.5:
                 if self.ready:
                     self.prediction_module.compute_data_df['short'] = self.update_historical_csv_from_api(self.prediction_module.compute_data_df['short'])
@@ -596,22 +634,10 @@ class MMBot:
                 self.telegram.send_message(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
                 self.print(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
                 return
-        # Use file locking to prevent race conditions
-        # Check if file exists to determine if we need headers
+        # Append new row (next candle)
         file_exists = os.path.exists(csv_path)
         with open(csv_path, 'a') as file:
-            new_row = pd.DataFrame({
-                'open': [float(candle.open)],
-                'high': [float(candle.high)],
-                'low': [float(candle.low)],
-                'close': [float(candle.close)],
-                'volume_coin': [float(candle.volume_coin)],
-                'volume_usd': [float(candle.volume_usd)]
-            }, index=[candle_ts])
-            
-            # Fast append - no full file read needed
             file.write(new_row.to_csv(index=True, header=not file_exists))
-    
     
     def fill_csv_gaps(self, gaps: list[tuple[pd.Timestamp, pd.Timestamp]]) -> tuple[bool, list]:
         """
@@ -778,9 +804,9 @@ class MMBot:
                 if hasattr(self, 'client') and self.client:
                     self.client.candles.append(candle)
                 
-                # Use predict() to incrementally update indicators
-                # This maintains the indicator state without full recalculation
-                self.prediction_module.predict(candle)
+                # Extend dataframe and predict to incrementally update indicators
+                self.prediction_module.extend_dataframe_with_candle(candle, frame='short')
+                self.prediction_module._predict_single_candle(len(self.prediction_module.compute_data_df['short']) - 1)
             
             self.print(f"Incrementally filled {len(gap_candles_sorted)} candles")
             return True
@@ -874,7 +900,8 @@ class MMBot:
             
             # Now process the current candle (should be exactly one SHORT_TIMEFRAME step after last_candle_ts)
             if diff == expected_gap_seconds:
-                self.prediction_module.predict(candle)
+                self.prediction_module.extend_dataframe_with_candle(candle, frame='short')
+                self.prediction_module._predict_single_candle(len(self.prediction_module.compute_data_df['short']) - 1)
                 # self.client.candles.remove(candle)
                 last_candle_ts = candle_ts
                 processed_count += 1
@@ -1077,11 +1104,11 @@ class MMBot:
         if self._check_cooldown():
             # Still update prediction for monitoring, but don't create orders
             df = self.prediction_module.compute_data_df
-            self.prediction = self.prediction_module.predict(len(df['short']) - 1)
+            self.prediction = self.prediction_module._predict_single_candle(len(df['short']) - 1)
             return
             
         df = self.prediction_module.compute_data_df
-        self.prediction = self.prediction_module.predict(len(df['short']) - 1)
+        self.prediction = self.prediction_module._predict_single_candle(len(df['short']) - 1)
 
         def _fmt_num(x: float) -> str:
             # Human-readable floats (no scientific notation)
@@ -1767,7 +1794,7 @@ class MMBot:
         # Step 4: Calculate indicators (with missed candle update if > 1s)
         self.run_modules()
         df = self.prediction_module.compute_data_df
-        self.prediction = self.prediction_module.predict(len(df['short']) - 1)
+        self.prediction = self.prediction_module._predict_single_candle(len(df['short']) - 1)
         # time.sleep(3)
         orders = self.client._get_all_orders()
         num_orders = len(orders)
