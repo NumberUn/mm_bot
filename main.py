@@ -581,6 +581,9 @@ class MMBot:
         last_ts = self._get_last_candle_timestamp(csv_path)
         if last_ts is not None and pd.notna(last_ts):
             gap_seconds = (candle_ts - last_ts).total_seconds()
+            # Skip duplicate or out-of-order: same or older timestamp
+            if gap_seconds <= 0:
+                return
             short_minutes = int(settings['SHORT_TIMEFRAME'])
             expected_step = 1.0 if short_minutes == 0 else float(short_minutes * 60)
             # Only treat as a "gap" if we missed at least one whole candle interval.
@@ -590,6 +593,7 @@ class MMBot:
                     self.prediction_module.compute_data_df['short'] = self.update_historical_csv_from_api(self.prediction_module.compute_data_df['short'])
                 else:
                     self.historical_df = self.update_historical_csv_from_api(self.historical_df)
+                self.telegram.send_message(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
                 self.print(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
                 return
         # Use file locking to prevent race conditions
@@ -1169,7 +1173,7 @@ class MMBot:
         # self.print(f"----- CURRENT PRICE: {self.prediction.current_price} -----")
         # for o in bid_orders[:3]:
         #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|plc:{o.placed}|cl.id:{o.client_id}|ord.id:{o.order_id}")
-        # self.print(f"{self.unpack_prediction(self.prediction)}")
+        self.print(f"{self.unpack_prediction(self.prediction)}\n")
         # if bid_orders == self.bid_orders and ask_orders == self.ask_orders:
         #     self.print(f"No changes in order web {self.trend_regime=}")
         #     return

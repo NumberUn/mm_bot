@@ -652,6 +652,9 @@ class OKXClient:
         """Feed closed 3m/15m/1H candle to prediction_module and trigger count_order_web for short."""
         if not self.bot or not getattr(self.bot, 'prediction_module', None):
             return
+        ts_ms = int(candle_obj.timestamp)
+        if ts_ms == self.last_candle_update.get(frame_name):
+            return  # Already processed (duplicate)
         self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name)
         self.last_candle_update[frame_name] = int(candle_obj.timestamp)
         if self.bot.ready:
@@ -933,6 +936,9 @@ class OKXClient:
             tf_minutes = _tf_to_minutes(timeframe_str)
             short_minutes = int(self.timeframes['short'])
             timeframe_name = _get_timeframe_name(tf_minutes)
+            # Skip duplicate: OKX may push same closed candle multiple times
+            if ts_ms == self.last_candle_update.get(timeframe_name):
+                continue
             # Keep 1s candles out of the SHORT-timeframe queue (we don't accumulate them).
             # Only append closed SHORT candles to this queue (main.py uses it for gap handling).
                 # self.print(f"Candle closed (appended): {candle_obj.timestamp} tf={timeframe_str}")
@@ -2170,8 +2176,8 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=0.2, start_date='2026-03-09 15:30:00')
-    client.run_candles_fetching()
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=1, start_date='2026-03-10 10:09:00')
+    # client.run_candles_fetching()
     while True:
         time.sleep(1)
         # client.close_position()

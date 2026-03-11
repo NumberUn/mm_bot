@@ -2362,12 +2362,18 @@ def compute_predictions(to_compute: list[int],
     
     # Group indices by day for batch processing
     indices_by_date = {}
+    skipped_na = 0
     for abs_idx in to_compute:
         ts = compute_data_df['short'].index[abs_idx]
+        if pd.isna(ts):
+            skipped_na += 1
+            continue
         date = ts.date()
         if date not in indices_by_date:
             indices_by_date[date] = []
         indices_by_date[date].append(abs_idx)
+    if skipped_na:
+        print(f"Skipped {skipped_na} indices with NaT timestamps")
     
     # Sort dates
     sorted_dates = sorted(indices_by_date.keys())
@@ -2786,7 +2792,7 @@ if __name__ == "__main__":
     # last_executed_order = None
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
-                                    start_balance=15536.55, 
+                                    start_balance=15582.85, 
                                     lite_mode=False,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,
