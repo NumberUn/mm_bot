@@ -802,8 +802,10 @@ class MMBot:
                     if duplicates_removed > 0:
                         self.print(f"Removed {duplicates_removed} duplicate candles")
                     
-                    # Save updated dataframe
-                    df.to_csv(csv_path)
+                    # Save only OHLCV columns (never persist indicators to CSV)
+                    ohlcv_cols = ['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']
+                    df_save = df[[c for c in ohlcv_cols if c in df.columns]].copy()
+                    df_save.to_csv(csv_path, index=True)
                     self.print(f"Saved updated CSV with {len(df)} candles")
                     self.print(f"Returning {len(fetched_candles_list)} candles for incremental processing")
                     return True, fetched_candles_list

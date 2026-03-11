@@ -2732,16 +2732,24 @@ def run_simulation(simulator: MarketMakingSimulator,
     return simulator.get_results()
 
 def build_dataframe_from_csv_source(compute_source_name: str) -> dict[str, pd.DataFrame]:
+    from core.timeframe_candles import REQUIRED_OHLCV_COLUMNS, OPTIONAL_VOLUME_USD_COLUMN
     compute_data = pd.read_csv(compute_source_name, index_col=0, parse_dates=True)
     if not isinstance(compute_data.index, pd.DatetimeIndex):
         compute_data.index = pd.to_datetime(compute_data.index)
+    # Strip to OHLCV only (never persist indicators to CSV)
+    ohlcv_cols = list(REQUIRED_OHLCV_COLUMNS) + [OPTIONAL_VOLUME_USD_COLUMN]
+    has_extra_cols = any(c not in ohlcv_cols for c in compute_data.columns)
+    compute_data = compute_data[[c for c in ohlcv_cols if c in compute_data.columns]].copy()
     # Remove duplicate timestamps (keep last occurrence) before processing
     duplicates = compute_data.index.duplicated().sum()
+    needs_rewrite = duplicates > 0 or has_extra_cols
     if duplicates > 0:
         print(f"WARNING: Found {duplicates} duplicate timestamps in compute_data, removing (keeping last)")
         compute_data = compute_data[~compute_data.index.duplicated(keep='last')]
         compute_data = compute_data.sort_index()
-        # Rewrite the file with fixed data
+    if has_extra_cols:
+        print(f"WARNING: CSV had indicator columns, stripped to OHLCV only")
+    if needs_rewrite:
         compute_data.to_csv(compute_source_name, index=True)
         print(f"Fixed data saved back to: {compute_source_name}")
     return compute_data
