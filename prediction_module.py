@@ -527,21 +527,11 @@ class PredictionModule:
         # Calculate the slice to get the correct historical window
         # We need lookback_size candles of history + 1 current candle = lookback_size + 1 total
         # Use timestamp-based slicing to ensure we get the correct time window even if candles are missing
-        # current_timestamp = self.compute_data_df['short'].index[candle_index]
-        # expected_interval = pd.Timedelta(minutes=self.timeframe)
-        # # Calculate the start timestamp based on the expected time window
-        # start_timestamp = current_timestamp - (expected_interval * self.lookback_size)
+        current_timestamp = self.compute_data_df['short'].index[candle_index]
+        expected_interval = pd.Timedelta(minutes=self.timeframe)
+        # Calculate the start timestamp based on the expected time window
+        start_timestamp = current_timestamp - (expected_interval * self.lookback_size)
         
-        # Find the index range that covers this time window.
-        # For higher-timeframe frames (medium/long/global), a candle with open time T
-        # covers the window [T, T + frame_tf). Its LAST constituent short candle has
-        # open time T + frame_tf - short_tf.  We must not include a higher-tf candle
-        # until all its short candles have been processed, i.e. until:
-        #   T + frame_tf - short_tf <= current_timestamp
-        #   => T <= current_timestamp - (frame_tf - short_tf)
-        # This prevents lookahead bias: a pre-built 15-min candle constructed from
-        # short candles 18:00–18:12 must NOT appear at prediction time 18:06, because
-        # 18:09 and 18:12 are still in the future at that point.
         df = {}
         for frame in self.compute_data_df.keys():
             frame_tf = self.frame_timeframes.get(frame, self.timeframe)
