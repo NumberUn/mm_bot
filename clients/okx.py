@@ -1634,6 +1634,9 @@ class OKXClient:
             success = True
         cv = self.get_contract_value()
         for candle in reversed(data['data']):
+            # OKX confirm: last element. 0=uncompleted, 1=completed. Skip forming candles.
+            if str(candle[-1]) != '1':
+                continue
             # OKX: vol[5]=contracts for SWAP. Convert like trades for consistency.
             vol_contracts = float(candle[5])
             vol_coin = vol_contracts / cv

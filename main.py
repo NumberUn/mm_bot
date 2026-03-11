@@ -175,10 +175,16 @@ class MMBot:
         except (ValueError, TypeError):
             return pd.to_datetime(ts_raw)
     
-    def _save_candles_to_csv(self, candles: list, csv_path: str, max_candles: int, dataframe: pd.DataFrame) -> pd.DataFrame:
-        """Save candles to CSV, merging with existing data. Uses file locking."""
-        # for c in candles:
-        #     self.append_candle_to_csv(c)
+    def _save_candles_to_csv(self, candles: list, csv_path: str, max_candles: int, dataframe: pd.DataFrame,
+                             timeframe: int = None) -> pd.DataFrame:
+        """Save candles to CSV, merging with existing data. Uses file locking.
+        If timeframe is provided, drops the last candle if its period is still open."""
+        if timeframe is not None and candles:
+            now_ms = int(time.time() * 1000)
+            tf_ms = 1000 if timeframe == 0 else int(timeframe) * 60_000
+            last_ts_ms = int(candles[-1].timestamp)
+            if last_ts_ms + tf_ms > now_ms:
+                candles = candles[:-1]
         new_candles = []
         for c in candles:
             new_candles.append({
@@ -449,7 +455,7 @@ class MMBot:
                 # Save checkpoint every 100 batches to prevent data loss
                 if batch_count % 100 == 0:
                     self.client.candles.extend(all_candles)
-                    self._save_candles_to_csv(all_candles, csv_path, max_candles, dataframe)
+                    self._save_candles_to_csv(all_candles, csv_path, max_candles, dataframe, timeframe=timeframe)
                     self.print(f"  Checkpoint saved at batch {batch_count}")
             
             after += step_in_ms
@@ -457,21 +463,31 @@ class MMBot:
         
         self.print(f"Fetched {batch_count} batches, {len(all_candles)} candles total")
         
+        # Fallback: drop last candle if its period is still open (API may omit confirm in some responses)
+        candles_to_save = all_candles
+        if all_candles:
+            now_ms = int(time.time() * 1000)
+            tf_ms = 1000 if timeframe == 0 else int(timeframe) * 60_000
+            last_ts_ms = int(all_candles[-1].timestamp)
+            if last_ts_ms + tf_ms > now_ms:
+                candles_to_save = all_candles[:-1]
+                self.print(f"Dropped last candle (still forming): {self._convert_candle_timestamp(all_candles[-1])}")
+        
         # Final save - merge all collected candles with existing CSV
         # OPTIMIZED: Convert candles to DataFrame in bulk instead of one-by-one
-        if all_candles:
-            # Add all candles to client.candles list at once (faster than append in loop)
-            self.client.candles.extend(all_candles)
+        if candles_to_save:
+            # Add only completed candles to client.candles
+            self.client.candles.extend(candles_to_save)
             
             # Convert candles to DataFrame rows in bulk using list comprehensions (faster than append in loop)
             df_new = pd.DataFrame({
-                'timestamp': [self._convert_candle_timestamp(c) for c in all_candles],
-                'open': [float(c.open) for c in all_candles],
-                'high': [float(c.high) for c in all_candles],
-                'low': [float(c.low) for c in all_candles],
-                'close': [float(c.close) for c in all_candles],
-                'volume_coin': [float(c.volume_coin) for c in all_candles],
-                'volume_usd': [float(c.volume_usd) for c in all_candles]
+                'timestamp': [self._convert_candle_timestamp(c) for c in candles_to_save],
+                'open': [float(c.open) for c in candles_to_save],
+                'high': [float(c.high) for c in candles_to_save],
+                'low': [float(c.low) for c in candles_to_save],
+                'close': [float(c.close) for c in candles_to_save],
+                'volume_coin': [float(c.volume_coin) for c in candles_to_save],
+                'volume_usd': [float(c.volume_usd) for c in candles_to_save]
             })
             df_new.set_index('timestamp', inplace=True)
             df_new.sort_index(inplace=True)

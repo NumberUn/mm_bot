@@ -123,6 +123,15 @@ def _load_lib():
     lib.pe_update_last_indicators.argtypes = [ctypes.c_void_p, ctypes.c_int]
     lib.pe_update_last_indicators.restype = None
 
+    # pe_replace_last_candle
+    lib.pe_replace_last_candle.argtypes = [
+        ctypes.c_void_p, ctypes.c_int,
+        ctypes.c_double, ctypes.c_double, ctypes.c_double,
+        ctypes.c_double, ctypes.c_double,
+        ctypes.c_double, ctypes.c_double,
+    ]
+    lib.pe_replace_last_candle.restype = ctypes.c_int
+
     # pe_predict
     lib.pe_predict.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.POINTER(PEResult)]
     lib.pe_predict.restype = ctypes.c_int
@@ -447,9 +456,10 @@ class CPredictionModule:
 
             if delta_sec == 0:
                 self.compute_data_df[frame].loc[last_index, new_row.columns] = new_row.iloc[0]
-                # In-place update in C: remove last and re-append
-                # For simplicity, we just update the Python DF; C side doesn't need update
-                # because the live sim re-predicts anyway after count_order_web
+                # Replace last candle in C engine (forming → closed) so prediction uses correct data
+                self._lib.pe_replace_last_candle(
+                    self._engine, fi, ts_ms, o, h, l, c, vc, vu
+                )
                 return self.compute_data_df[frame]
             elif delta_sec == -expected_sec and new_idx_naive in df.index:
                 self.compute_data_df[frame].loc[new_idx, new_row.columns] = new_row.iloc[0]

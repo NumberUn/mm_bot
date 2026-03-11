@@ -119,6 +119,10 @@ int  pe_append_candle(PEEngine *e, int fi,
 
 void pe_update_last_indicators(PEEngine *e, int fi);
 
+int  pe_replace_last_candle(PEEngine *e, int fi,
+                            double ts, double o, double h, double l, double c,
+                            double vc, double vu);
+
 int  pe_predict(PEEngine *e, int candle_idx, PEResult *out);
 
 int  pe_frame_len(const PEEngine *e, int fi);

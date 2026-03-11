@@ -806,6 +806,25 @@ int pe_append_candle(PEEngine *e, int fi,
     return 0;
 }
 
+/* Replace last candle (e.g. forming → closed) and recompute indicators */
+int pe_replace_last_candle(PEEngine *e, int fi,
+                           double ts, double o, double h, double l, double c,
+                           double vc, double vu) {
+    if (fi < 0 || fi >= PE_NUM_FRAMES) return -1;
+    PEFrame *f = &e->frames[fi];
+    if (f->len < 1) return -2;
+    int i = f->len - 1;
+    f->ts[i]       = ts;
+    f->open[i]     = o;
+    f->high[i]     = h;
+    f->low[i]      = l;
+    f->close[i]    = c;
+    f->vol_coin[i] = vc;
+    f->vol_usd[i]  = vu;
+    pe_update_last_indicators(e, fi);
+    return 0;
+}
+
 int pe_frame_len(const PEEngine *e, int fi) {
     if (fi < 0 || fi >= PE_NUM_FRAMES) return 0;
     return e->frames[fi].len;
