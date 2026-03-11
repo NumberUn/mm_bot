@@ -900,10 +900,10 @@ class OKXClient:
             if not is_closed:
                 continue
             # short/medium/long: first candle ONLY from WS; after that use LOCAL only (skip WS - arrives later, stale cache risk).
-            # if tfn in self._first_candle_ws_processed:
-            #     if self._first_candle_ws_processed[tfn]:
-            #         continue  # First already processed, skip WS
-            #     self._first_candle_ws_processed[tfn] = True  # Process this first candle from WS
+            if tfn in self._first_candle_ws_processed:
+                # if self._first_candle_ws_processed[tfn]:
+                #     continue  # First already processed, skip WS
+                self._first_candle_ws_processed[tfn] = True  # Process this first candle from WS
             # OKX: vol[5]=contracts for SWAP; volCcy[6]/volCcyQuote[7] can be inconsistent.
             # Use vol (contracts) and convert like trades: volume_coin = vol/contract_value, volume_usd = volume_coin*close
             cv = self.get_contract_value()
