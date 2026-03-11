@@ -569,14 +569,23 @@ class MMBot:
             traceback.print_exc()
             return []
     
+    def _sanitize_csv_line(self, s: str) -> str:
+        """Remove null bytes and leading/trailing garbage to prevent corrupted CSV output."""
+        if not s or not isinstance(s, str):
+            return ''
+        s = s.replace('\x00', '').strip()
+        if not s.endswith('\n'):
+            s += '\n'
+        return s
+
     def append_candle_to_csv(self, candle: Candle):
         """
         Called on each candle update to append to CSV and maintain 2-week window.
         Pops oldest candle to maintain size.
         Uses file locking to prevent race conditions.
         """
-        # Don't append if historical data is not ready yet
         csv_path = self._historical_csv_path()
+        lock_path = csv_path + '.lock'
         candle_ts = self._convert_candle_timestamp(candle)
         last_ts = self._get_last_candle_timestamp(csv_path)
         new_row = pd.DataFrame({
@@ -587,7 +596,8 @@ class MMBot:
             'volume_coin': [float(candle.volume_coin)],
             'volume_usd': [float(candle.volume_usd)]
         }, index=[candle_ts])
-        new_row_csv = new_row.to_csv(index=True, header=False)
+        raw_csv = new_row.to_csv(index=True, header=False)
+        new_row_csv = self._sanitize_csv_line(raw_csv)
 
         if last_ts is not None and pd.notna(last_ts):
             gap_seconds = (candle_ts - last_ts).total_seconds()
@@ -595,34 +605,39 @@ class MMBot:
                 return  # Older timestamp - skip
             if gap_seconds == 0:
                 # Same timestamp - replace last line instead of appending
-                with open(csv_path, 'r+') as f:
-                    f.seek(0, 2)
-                    end_pos = f.tell()
-                    if end_pos == 0:
-                        f.write(new_row.to_csv(index=True, header=True))
-                        return
-                    chunk_size = min(8192, end_pos)
-                    f.seek(end_pos - chunk_size)
-                    chunk = f.read()
-                    last_nl = chunk.rfind('\n')
-                    if last_nl >= 0:
-                        second_last_nl = chunk.rfind('\n', 0, last_nl)
-                        if second_last_nl >= 0:
-                            truncate_at = end_pos - len(chunk) + second_last_nl + 1
-                            f.truncate(truncate_at)
-                            f.write(new_row_csv)
-                        else:
-                            # Chunk has only one line; fallback: read all, replace last, write
-                            f.seek(0)
-                            lines = f.readlines()
-                            if len(lines) >= 1:
-                                lines[-1] = new_row_csv if new_row_csv.endswith('\n') else new_row_csv + '\n'
-                                f.seek(0)
+                with open(lock_path, 'w') as lock_file:
+                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+                    try:
+                        with open(csv_path, 'r+') as f:
+                            f.seek(0, 2)
+                            end_pos = f.tell()
+                            if end_pos == 0:
+                                f.write(self._sanitize_csv_line(new_row.to_csv(index=True, header=True)))
+                                return
+                            chunk_size = min(8192, end_pos)
+                            f.seek(end_pos - chunk_size)
+                            chunk = f.read()
+                            last_nl = chunk.rfind('\n')
+                            if last_nl >= 0:
+                                second_last_nl = chunk.rfind('\n', 0, last_nl)
+                                if second_last_nl >= 0:
+                                    truncate_at = end_pos - len(chunk) + second_last_nl + 1
+                                    f.truncate(truncate_at)
+                                    f.write(new_row_csv)
+                                else:
+                                    # Chunk has only one line; fallback: read all, replace last, write
+                                    f.seek(0)
+                                    lines = f.readlines()
+                                    if len(lines) >= 1:
+                                        lines[-1] = new_row_csv
+                                        f.seek(0)
+                                        f.truncate(0)
+                                        f.writelines(lines)
+                            else:
                                 f.truncate(0)
-                                f.writelines(lines)
-                    else:
-                        f.truncate(0)
-                        f.write(new_row.to_csv(index=True, header=True))
+                                f.write(self._sanitize_csv_line(new_row.to_csv(index=True, header=True)))
+                    finally:
+                        fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
                 return
             short_minutes = int(settings['SHORT_TIMEFRAME'])
             expected_step = 1.0 if short_minutes == 0 else float(short_minutes * 60)
@@ -636,8 +651,14 @@ class MMBot:
                 return
         # Append new row (next candle)
         file_exists = os.path.exists(csv_path)
-        with open(csv_path, 'a') as file:
-            file.write(new_row.to_csv(index=True, header=not file_exists))
+        append_csv = self._sanitize_csv_line(new_row.to_csv(index=True, header=not file_exists))
+        with open(lock_path, 'w') as lock_file:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+            try:
+                with open(csv_path, 'a') as file:
+                    file.write(append_csv)
+            finally:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
     
     def fill_csv_gaps(self, gaps: list[tuple[pd.Timestamp, pd.Timestamp]]) -> tuple[bool, list]:
         """
@@ -968,6 +989,7 @@ class MMBot:
         )
         short_df = self.prediction_module.compute_data_df['short']
         self._check_time_gaps_df(short_df, label="candles_df_short")
+        self.print(f"Short dataframe:\n{short_df.tail(5)}")
         # Kick one initial order-web calculation using the last fully-built SHORT candle.
         # NOTE: Candle expects a list-like payload [ts_ms, o, h, l, c, volume_coin, volume_usd].
         # ts = short_df.index[-1]
