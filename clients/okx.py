@@ -604,7 +604,7 @@ class OKXClient:
                 await self.bot.manage_stop_loss(candle_obj.close)
                 if self.bot.prediction:
                     self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
-            self.last_candle_update['second'] = now_ms
+            # self.last_candle_update['second'] = now_ms
         self._last_closed_1s_candle_ts = candle_ts
         self.local_candle[0] = now_sec * 1000
         self.local_candle[1] = last_close
@@ -776,7 +776,7 @@ class OKXClient:
                         await self.bot.manage_stop_loss(candle_obj.close)
                         if self.bot.prediction:
                             self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
-                    self.last_candle_update['second'] = int(ts_ms)
+                    # self.last_candle_update['second'] = int(ts_ms)
 
                 self._last_closed_1s_candle_ts = int(self.local_candle[0])
                 # Reset for new second
@@ -947,15 +947,15 @@ class OKXClient:
                 # self.print(f"Volume coin: {candle_obj.volume_coin}")
                 # self.print(f"Volume usd: {candle_obj.volume_usd}")
             # Basic liveness alert
+
             expected_ms = 1000 if timeframe_str == '1s' else (int(tf_minutes) * 60_000 if tf_minutes else 60_000)
-            if is_closed:
-                if ts_ms - self.last_candle_update[timeframe_name] > int(expected_ms):
-                    loop.create_task(
-                        self.telegram.async_send_message(
-                            f"Candles pause ({timeframe_str}): {(ts_ms - self.last_candle_update[timeframe_name]) / 1000:.1f} sec",
-                            TG_Groups.Alerts
-                        )
-                    )
+            if ts_ms - self.last_candle_update[timeframe_name] > int(expected_ms):
+                loop.create_task(
+                    self.telegram.async_send_message(
+                        f"Candles pause ({timeframe_str}): {(ts_ms - self.last_candle_update[timeframe_name]) / 1000:.1f} sec",
+                        TG_Groups.Alerts))
+            self.last_candle_update[timeframe_name] = ts_ms
+            
             # if timeframe_str == '1s':
             #     # self.print(f"CANDLE closed: {datetime.datetime.fromtimestamp(int(candle[0]) / 1000).isoformat()}")
             #     # self.print(f"Open: {candle_obj.open}")
@@ -976,7 +976,6 @@ class OKXClient:
                 # self.print(f"Time taken after count order web: {time.time() - time_start}")
                 if frame_name == 'short':
                     self.bot.append_candle_to_csv(candle_obj)
-            # self.last_candle_update[timeframe_name] = ts_ms
             if self.bot and timeframe_str == '3m' and self.symbol == 'BTC':
                 balance = self.get_balance()
                 loop.create_task(

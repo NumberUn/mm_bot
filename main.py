@@ -87,6 +87,12 @@ class MMBot:
     # =========================================================================
     # HISTORICAL CANDLES CSV MANAGEMENT (2-week rolling window)
     # =========================================================================
+
+    _CSV_OHLCV_COLS = ['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']
+
+    def _df_for_csv(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Return dataframe with only OHLCV columns for CSV persistence (no indicators, no volume alias)."""
+        return df[[c for c in self._CSV_OHLCV_COLS if c in df.columns]].copy()
   
     def _historical_csv_path(self) -> str:
         """Get path to historical candles CSV file."""
@@ -116,13 +122,11 @@ class MMBot:
             self.print(f"Removed {dup_count} duplicate timestamps from historical data")
             df = df[~df.index.duplicated(keep='last')]
         # Ensure required columns exist
-        for col in ['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']:
+        for col in self._CSV_OHLCV_COLS:
             if col not in df.columns:
                 self.print(f"Column {col} not found in dataframe")
                 raise ValueError(f"Column {col} not found in dataframe")
-        # `core.timeframe_candles` expects a `volume` column; we use coin volume as base volume.
-        df = df[['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']].copy()
-        df['volume'] = df['volume_coin']
+        df = df[self._CSV_OHLCV_COLS].copy()
         return df
 
     def load_and_check_historical_csv(self) -> pd.DataFrame:
@@ -158,7 +162,7 @@ class MMBot:
         # If file was unsorted (e.g. from append bug), rewrite with sorted data
         if was_unsorted:
             self.print(f"CSV was unsorted, rewriting with {len(clean_df)} candles in correct order")
-            clean_df.to_csv(csv_path, index=True)
+            self._df_for_csv(clean_df).to_csv(csv_path, index=True)
         return clean_df
     
     def _convert_candle_timestamp(self, candle: Candle) -> pd.Timestamp:
@@ -210,7 +214,7 @@ class MMBot:
             combined_df = combined_df.iloc[-max_candles:]
         
         # Write FULL sorted merged data (overwrite) - never append, or gaps/old data end up at file tail
-        combined_df.to_csv(csv_path, index=True)
+        self._df_for_csv(combined_df).to_csv(csv_path, index=True)
         return combined_df
 
     def _get_last_candle_timestamp(self, csv_path: str) -> pd.Timestamp:
@@ -326,8 +330,8 @@ class MMBot:
                 self.print(f"Trimming {excess_hours:.1f}h of excess old data from start")
                 dataframe = dataframe[dataframe.index >= two_weeks_ago]
                 self.print(f"After trim: {len(dataframe)} candles")
-                # Save trimmed dataframe back to CSV
-                dataframe.to_csv(csv_path, index=True)
+                # Save trimmed dataframe back to CSV (OHLCV only)
+                self._df_for_csv(dataframe).to_csv(csv_path, index=True)
                 self.print(f"Saved trimmed CSV: {len(dataframe)} candles")
             
             # Fetch only the gaps, not the whole 14 days
@@ -501,7 +505,7 @@ class MMBot:
             if len(combined_df) > max_candles:
                 combined_df = combined_df.iloc[-max_candles:]
             # Write FULL sorted merged data (overwrite) - never append, or gap/old data ends up unsorted at file tail
-            combined_df.to_csv(csv_path, index=True)
+            self._df_for_csv(combined_df).to_csv(csv_path, index=True)
             self.print(f"Saved {len(combined_df)} candles to CSV")
             return combined_df
     
@@ -803,9 +807,7 @@ class MMBot:
                         self.print(f"Removed {duplicates_removed} duplicate candles")
                     
                     # Save only OHLCV columns (never persist indicators to CSV)
-                    ohlcv_cols = ['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']
-                    df_save = df[[c for c in ohlcv_cols if c in df.columns]].copy()
-                    df_save.to_csv(csv_path, index=True)
+                    self._df_for_csv(df).to_csv(csv_path, index=True)
                     self.print(f"Saved updated CSV with {len(df)} candles")
                     self.print(f"Returning {len(fetched_candles_list)} candles for incremental processing")
                     return True, fetched_candles_list
