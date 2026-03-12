@@ -599,8 +599,8 @@ class OKXClient:
             ])
             if self.bot and self.bot.ready:
                 if not self.first_count_done:
-                    await self.bot.count_order_web()
-                    self.first_count_done = True
+                    if await self.bot.count_order_web():
+                        self.first_count_done = True
                 await self.bot.manage_stop_loss(candle_obj.close)
                 if self.bot.prediction:
                     self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
@@ -771,8 +771,8 @@ class OKXClient:
                     ])
                     if self.bot and self.bot.ready:
                         if not self.first_count_done:
-                            await self.bot.count_order_web()
-                            self.first_count_done = True
+                            if await self.bot.count_order_web():
+                                self.first_count_done = True
                         await self.bot.manage_stop_loss(candle_obj.close)
                         if self.bot.prediction:
                             self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
@@ -805,10 +805,9 @@ class OKXClient:
 
     @try_exc_async
     async def _update_orderbook(self, obj):
-        # Place orders immediately on first OB update after bot.ready (don't wait for 3m candle)
         if self.bot and self.bot.ready and not self.first_count_done:
-            await self.bot.count_order_web()
-            self.first_count_done = True
+            if await self.bot.count_order_web():
+                self.first_count_done = True
         await self._maybe_close_1s_candle_by_time()
         await self._maybe_close_trade_built_candles_by_time()
         orderbook = obj['data'][0]
