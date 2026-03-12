@@ -958,8 +958,6 @@ class MMBot:
         Step 4: Calculate indicators. If it takes > 1 second, 
         update with missed candles up to current moment.
         """
-        # Calculate indicators
-        extremes_calc = MarketExtremesCalculator()
         short_timeframe_minutes = int(settings['SHORT_TIMEFRAME'])
         candles_by_timeframe_group = build_timeframe_ohlcv_dataframes_from_short_timeframe(
             short_timeframe_ohlcv=self.historical_short_df,
@@ -971,6 +969,28 @@ class MMBot:
                 'global': int(settings['GLOBAL_TIMEFRAME']),
             },
         )
+
+        # Compute extremes on data ending before today to match backtest logic.
+        # The backtest excludes current-day candles from extremes calculation,
+        # so the live sim must do the same for indicator parity.
+        today_start = pd.Timestamp.now(tz='UTC').tz_localize(None).normalize()
+        extremes_data = {}
+        for frame in candles_by_timeframe_group.keys():
+            mask = candles_by_timeframe_group[frame].index < today_start
+            extremes_data[frame] = candles_by_timeframe_group[frame][mask].copy()
+
+        extremes_pm = PredictionModule(
+            compute_data_df=extremes_data, tests=True, extremes_calculator=None
+        )
+        for frame in extremes_pm.compute_data_df.keys():
+            extremes_pm.compute_data_df[frame] = extremes_pm._add_technical_indicators(
+                extremes_pm.compute_data_df[frame].copy(), frame
+            )
+
+        extremes_calc = MarketExtremesCalculator()
+        extremes_calc.fetch_and_calculate_extremes(extremes_pm.compute_data_df)
+        self.print(f"Extremes computed on data before {today_start} ({len(extremes_data['short'])} short candles)")
+
         self.prediction_module = PredictionModule(
             compute_data_df=candles_by_timeframe_group,
             extremes_calculator=extremes_calc

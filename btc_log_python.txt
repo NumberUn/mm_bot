@@ -1,0 +1,1678 @@
+Progress: 0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 1.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 2.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 3.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 4.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 5.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+03-12 13:37:08.9421 trade_simulator 966 Dt 2026-03-12 10:15 CurPx 69666.7 sz -0.0017 Pos -0.0018 AvPx 69675.889 Bal 15479.54 limit pnl: 0  i 699 vol 118
+03-12 13:37:08.9431 trade_simulator 967   DIAG:
+    first_ask=69666.74 first_bid=69433.14
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.287214
+    bid_sp=0.00537666 ask_sp=0.00133412 profit_sp=0.00339384
+    base_sz=0.000889 max_pos=0.004447 trend=-0.178092 depth=5
+    pred_ts=2026-03-12T09:15:00 cur_px=69620.3
+    vol_s=0.548459 vol_m=0.352465 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.910761 trend_m=-1.214129 trend_l=-1.037795 trend_g=1.532582
+    res_s=70112.10 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=85.92 atr_m=203.13 atr_l=619.34 atr_g=3105.47
+    bb_up_s=69973.77 bb_up_m=70668.08 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69323.60 bb_lo_m=68953.72 bb_lo_l=68936.91 bb_lo_g=64230.51
+Progress: 6.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 1 Volume: $0.00 PnL: $0.00
+Fees: $0.02
+Progress: 7.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 1 Volume: $0.00 PnL: $0.00
+Fees: $0.02
+03-12 13:37:08.9613 trade_simulator 966 Dt 2026-03-12 10:18 CurPx 69591.5 sz -0.0014 Pos -0.0032 AvPx 69638.969 Bal 15479.52 limit pnl: 0  i 879 vol 215
+03-12 13:37:08.9621 trade_simulator 967   DIAG:
+    first_ask=69591.49 first_bid=69381.71
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.254791
+    bid_sp=0.00466728 ask_sp=0.00136584 profit_sp=0.00341687
+    base_sz=0.000890 max_pos=0.004452 trend=-0.248582 depth=5
+    pred_ts=2026-03-12T09:18:00 cur_px=69544.0
+    vol_s=0.550917 vol_m=0.352465 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.583180 trend_m=-1.224327 trend_l=-1.043554 trend_g=1.530539
+    res_s=70112.10 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=86.41 atr_m=203.13 atr_l=619.34 atr_g=3105.47
+    bb_up_s=69971.93 bb_up_m=70668.08 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69329.08 bb_lo_m=68953.72 bb_lo_l=68936.91 bb_lo_g=64230.51
+Progress: 8.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 2 Volume: $0.00 PnL: $0.00
+Fees: $0.04
+Progress: 9.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 2 Volume: $0.00 PnL: $0.00
+Fees: $0.04
+Progress: 10.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 2 Volume: $0.00 PnL: $0.00
+Fees: $0.04
+Progress: 11.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 2 Volume: $0.00 PnL: $0.00
+Fees: $0.04
+Progress: 12.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 2 Volume: $0.00 PnL: $0.00
+Fees: $0.04
+03-12 13:37:09.0407 trade_simulator 966 Dt 2026-03-12 10:28 CurPx 69707.4 sz -0.001 Pos -0.0042 AvPx 69655.262 Bal 15479.50 limit pnl: 0  i 1526 vol 285
+03-12 13:37:09.0415 trade_simulator 967   DIAG:
+    first_ask=69707.42 first_bid=69511.78
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.298984
+    bid_sp=0.00391169 ask_sp=0.00170633 profit_sp=0.00342375
+    base_sz=0.000889 max_pos=0.004445 trend=-0.360788 depth=5
+    pred_ts=2026-03-12T09:27:00 cur_px=69648.0
+    vol_s=0.551025 vol_m=0.360962 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.090148 trend_m=-1.291944 trend_l=-1.035704 trend_g=1.533323
+    res_s=70112.10 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=86.71 atr_m=205.46 atr_l=619.34 atr_g=3105.47
+    bb_up_s=69971.40 bb_up_m=70626.15 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69344.78 bb_lo_m=68959.77 bb_lo_l=68936.91 bb_lo_g=64230.51
+Progress: 13.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 3 Volume: $0.00 PnL: $0.00
+Fees: $0.06
+03-12 13:37:09.0508 trade_simulator 877 Dt 2026-03-12 10:30 CurPx 69692.7 sz 0.001 Pos -0.0032 AvPx 69655.262 Bal 15479.45 limit pnl: 0  i 1599 vol 355
+03-12 13:37:09.0512 trade_simulator 878   DIAG:
+    first_ask=69895.37 first_bid=69692.72
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.361662
+    bid_sp=0.00294516 ask_sp=0.00286189 profit_sp=0.00348763
+    base_sz=0.000887 max_pos=0.004436 trend=-0.262448 depth=5
+    pred_ts=2026-03-12T09:30:00 cur_px=69795.5
+    vol_s=0.561508 vol_m=0.360962 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.533764 trend_m=-1.272224 trend_l=-1.024571 trend_g=1.537273
+    res_s=70112.10 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=88.52 atr_m=205.46 atr_l=619.34 atr_g=3105.47
+    bb_up_s=69974.78 bb_up_m=70626.15 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69352.33 bb_lo_m=68959.77 bb_lo_l=68936.91 bb_lo_g=64230.51
+Progress: 14.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 4 Volume: $69.69 PnL: $-0.04
+Fees: $0.07
+03-12 13:37:09.0615 trade_simulator 966 Dt 2026-03-12 10:31 CurPx 69768.8 sz -0.001 Pos -0.0042 AvPx 69682.295 Bal 15479.44 limit pnl: 0  i 1678 vol 425
+03-12 13:37:09.0622 trade_simulator 967   DIAG:
+    first_ask=69768.76 first_bid=69567.82
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.317979
+    bid_sp=0.00358377 ask_sp=0.00218278 profit_sp=0.00349277
+    base_sz=0.000888 max_pos=0.004442 trend=-0.262448 depth=5
+    pred_ts=2026-03-12T09:30:00 cur_px=69795.5
+    vol_s=0.561508 vol_m=0.360962 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.533764 trend_m=-1.272224 trend_l=-1.024571 trend_g=1.537273
+    res_s=70112.10 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=88.52 atr_m=205.46 atr_l=619.34 atr_g=3105.47
+    bb_up_s=69974.78 bb_up_m=70626.15 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69352.33 bb_lo_m=68959.77 bb_lo_l=68936.91 bb_lo_g=64230.51
+Progress: 15.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 5 Volume: $69.69 PnL: $-0.04
+Fees: $0.09
+Progress: 16.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 5 Volume: $69.69 PnL: $-0.04
+Fees: $0.09
+Progress: 17.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 5 Volume: $69.69 PnL: $-0.04
+Fees: $0.09
+03-12 13:37:09.1175 trade_simulator 877 Dt 2026-03-12 10:39 CurPx 69826.2 sz 0.001 Pos -0.0032 AvPx 69682.295 Bal 15479.28 limit pnl: 0  i 2139 vol 494
+03-12 13:37:09.1179 trade_simulator 878   DIAG:
+    first_ask=70047.78 first_bid=69826.24
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.412145
+    bid_sp=0.00251899 ask_sp=0.00381849 profit_sp=0.00353356
+    base_sz=0.000886 max_pos=0.004428 trend=-0.169534 depth=5
+    pred_ts=2026-03-12T09:39:00 cur_px=69914.3
+    vol_s=0.566387 vol_m=0.360962 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.959606 trend_m=-1.256340 trend_l=-1.015603 trend_g=1.540454
+    res_s=70112.10 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=89.84 atr_m=205.46 atr_l=619.34 atr_g=3105.47
+    bb_up_s=69983.06 bb_up_m=70626.15 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69383.05 bb_lo_m=68959.77 bb_lo_l=68936.91 bb_lo_g=64230.51
+Progress: 18.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 6 Volume: $139.52 PnL: $-0.18
+Fees: $0.10
+Progress: 19.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 6 Volume: $139.52 PnL: $-0.18
+Fees: $0.10
+03-12 13:37:09.1396 trade_simulator 877 Dt 2026-03-12 10:42 CurPx 70170.9 sz 0.0014 Pos -0.0018 AvPx 69682.295 Bal 15478.58 limit pnl: 0  i 2319 vol 593
+03-12 13:37:09.1400 trade_simulator 878   DIAG:
+    first_ask=70456.17 first_bid=70170.89
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.547656
+    bid_sp=0.00177452 ask_sp=0.00634945 profit_sp=0.00372184
+    base_sz=0.000882 max_pos=0.004408 trend=0.066357 depth=5
+    pred_ts=2026-03-12T09:42:00 cur_px=70233.2
+    vol_s=0.597369 vol_m=0.384468 vol_l=0.449318 vol_g=0.421521
+    trend_s=1.325074 trend_m=-0.645680 trend_l=-0.991532 trend_g=1.548992
+    res_s=70298.00 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=95.05 atr_m=216.24 atr_l=619.34 atr_g=3105.47
+    bb_up_s=70022.20 bb_up_m=70604.04 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69369.73 bb_lo_m=68970.46 bb_lo_l=68936.91 bb_lo_g=64230.51
+03-12 13:37:09.1405 trade_simulator 877 Dt 2026-03-12 10:42 CurPx 70089.5 sz 0.0017 Pos -0.0001 AvPx 69682.295 Bal 15477.86 limit pnl: 0  i 2319 vol 712
+03-12 13:37:09.1409 trade_simulator 878   DIAG:
+    first_ask=70343.21 first_bid=70089.54
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.521183
+    bid_sp=0.00231881 ask_sp=0.00491108 profit_sp=0.00372514
+    base_sz=0.000882 max_pos=0.004412 trend=0.066357 depth=5
+    pred_ts=2026-03-12T09:42:00 cur_px=70233.2
+    vol_s=0.597369 vol_m=0.384468 vol_l=0.449318 vol_g=0.421521
+    trend_s=1.325074 trend_m=-0.645680 trend_l=-0.991532 trend_g=1.548992
+    res_s=70298.00 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=95.05 atr_m=216.24 atr_l=619.34 atr_g=3105.47
+    bb_up_s=70022.20 bb_up_m=70604.04 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69369.73 bb_lo_m=68970.46 bb_lo_l=68936.91 bb_lo_g=64230.51
+03-12 13:37:09.1414 trade_simulator 877 Dt 2026-03-12 10:42 CurPx 69975.7 sz 0.0017 Pos 0.0017 AvPx 69975.7 Bal 15477.84 limit pnl: 0  i 2319 vol 831
+03-12 13:37:09.1418 trade_simulator 878   DIAG:
+    first_ask=70212.85 first_bid=69975.70
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.486593
+    bid_sp=0.00324723 ask_sp=0.00351969 profit_sp=0.00372947
+    base_sz=0.000883 max_pos=0.004417 trend=0.066357 depth=5
+    pred_ts=2026-03-12T09:42:00 cur_px=70233.2
+    vol_s=0.597369 vol_m=0.384468 vol_l=0.449318 vol_g=0.421521
+    trend_s=1.325074 trend_m=-0.645680 trend_l=-0.991532 trend_g=1.548992
+    res_s=70298.00 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=95.05 atr_m=216.24 atr_l=619.34 atr_g=3105.47
+    bb_up_s=70022.20 bb_up_m=70604.04 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69369.73 bb_lo_m=68970.46 bb_lo_l=68936.91 bb_lo_g=64230.51
+Progress: 20.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 9 Volume: $356.91 PnL: $-1.56
+Fees: $0.17
+03-12 13:37:09.1533 trade_simulator 966 Dt 2026-03-12 10:44 CurPx 70061.9 sz -0.0017 Pos 0.0 AvPx 0.0 Bal 15477.96 limit pnl: 0  i 2440 vol 950
+03-12 13:37:09.1540 trade_simulator 967   DIAG:
+    first_ask=70061.94 first_bid=69815.80
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.438236
+    bid_sp=0.00457027 ask_sp=0.00246474 profit_sp=0.00373553
+    base_sz=0.000885 max_pos=0.004424 trend=0.066357 depth=5
+    pred_ts=2026-03-12T09:42:00 cur_px=70233.2
+    vol_s=0.597369 vol_m=0.384468 vol_l=0.449318 vol_g=0.421521
+    trend_s=1.325074 trend_m=-0.645680 trend_l=-0.991532 trend_g=1.548992
+    res_s=70298.00 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=95.05 atr_m=216.24 atr_l=619.34 atr_g=3105.47
+    bb_up_s=70022.20 bb_up_m=70604.04 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69369.73 bb_lo_m=68970.46 bb_lo_l=68936.91 bb_lo_g=64230.51
+03-12 13:37:09.1553 trade_simulator 966 Dt 2026-03-12 10:44 CurPx 70182.0 sz -0.0017 Pos -0.0017 AvPx 70182.0 Bal 15477.93 limit pnl: 0  i 2445 vol 1069
+03-12 13:37:09.1561 trade_simulator 967   DIAG:
+    first_ask=70181.97 first_bid=69945.25
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.474865
+    bid_sp=0.00332993 ask_sp=0.00342746 profit_sp=0.00373094
+    base_sz=0.000884 max_pos=0.004418 trend=0.066357 depth=5
+    pred_ts=2026-03-12T09:42:00 cur_px=70233.2
+    vol_s=0.597369 vol_m=0.384468 vol_l=0.449318 vol_g=0.421521
+    trend_s=1.325074 trend_m=-0.645680 trend_l=-0.991532 trend_g=1.548992
+    res_s=70298.00 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=95.05 atr_m=216.24 atr_l=619.34 atr_g=3105.47
+    bb_up_s=70022.20 bb_up_m=70604.04 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69369.73 bb_lo_m=68970.46 bb_lo_l=68936.91 bb_lo_g=64230.51
+03-12 13:37:09.1616 trade_simulator 966 Dt 2026-03-12 10:45 CurPx 69991.1 sz -0.0014 Pos -0.0031 AvPx 70095.787 Bal 15477.92 limit pnl: 0  i 2499 vol 1167
+03-12 13:37:09.1623 trade_simulator 967   DIAG:
+    first_ask=69991.08 first_bid=69740.75
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.397314
+    bid_sp=0.00396840 ask_sp=0.00319630 profit_sp=0.00405046
+    base_sz=0.000886 max_pos=0.004430 trend=-0.113488 depth=5
+    pred_ts=2026-03-12T09:45:00 cur_px=69879.4
+    vol_s=0.643272 vol_m=0.384468 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.541190 trend_m=-0.692986 trend_l=-1.018238 trend_g=1.539519
+    res_s=70368.50 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=102.93 atr_m=216.24 atr_l=619.34 atr_g=3105.47
+    bb_up_s=70025.12 bb_up_m=70604.04 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69382.06 bb_lo_m=68970.46 bb_lo_l=68936.91 bb_lo_g=64230.51
+03-12 13:37:09.1631 trade_simulator 966 Dt 2026-03-12 10:45 CurPx 70146.9 sz -0.001 Pos -0.0041 AvPx 70108.254 Bal 15477.90 limit pnl: 0  i 2499 vol 1237
+03-12 13:37:09.1639 trade_simulator 967   DIAG:
+    first_ask=70146.89 first_bid=69887.91
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.444780
+    bid_sp=0.00294873 ask_sp=0.00445177 profit_sp=0.00404400
+    base_sz=0.000885 max_pos=0.004423 trend=-0.113488 depth=5
+    pred_ts=2026-03-12T09:45:00 cur_px=69879.4
+    vol_s=0.643272 vol_m=0.384468 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.541190 trend_m=-0.692986 trend_l=-1.018238 trend_g=1.539519
+    res_s=70368.50 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=102.93 atr_m=216.24 atr_l=619.34 atr_g=3105.47
+    bb_up_s=70025.12 bb_up_m=70604.04 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69382.06 bb_lo_m=68970.46 bb_lo_l=68936.91 bb_lo_g=64230.51
+03-12 13:37:09.1657 trade_simulator 966 Dt 2026-03-12 10:45 CurPx 70352.9 sz -0.001 Pos -0.0051 AvPx 70156.224 Bal 15476.89 limit pnl: -1  i 2508 vol 1308
+03-12 13:37:09.1665 trade_simulator 967   DIAG:
+    first_ask=70352.88 first_bid=70067.73
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.510985
+    bid_sp=0.00225728 ask_sp=0.00587294 profit_sp=0.00403501
+    base_sz=0.000883 max_pos=0.004413 trend=-0.113488 depth=5
+    pred_ts=2026-03-12T09:45:00 cur_px=69879.4
+    vol_s=0.643272 vol_m=0.384468 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.541190 trend_m=-0.692986 trend_l=-1.018238 trend_g=1.539519
+    res_s=70368.50 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=102.93 atr_m=216.24 atr_l=619.34 atr_g=3105.47
+    bb_up_s=70025.12 bb_up_m=70604.04 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69382.06 bb_lo_m=68970.46 bb_lo_l=68936.91 bb_lo_g=64230.51
+03-12 13:37:09.1676 trade_simulator 877 Dt 2026-03-12 10:45 CurPx 70296.1 sz 0.0008 Pos -0.0043 AvPx 70156.224 Bal 15477.76 limit pnl: 0  i 2513 vol 1364
+03-12 13:37:09.1680 trade_simulator 878   DIAG:
+    first_ask=70626.79 first_bid=70296.12
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.598521
+    bid_sp=0.00161406 ask_sp=0.00778628 profit_sp=0.00402320
+    base_sz=0.000880 max_pos=0.004400 trend=-0.113488 depth=5
+    pred_ts=2026-03-12T09:45:00 cur_px=69879.4
+    vol_s=0.643272 vol_m=0.384468 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.541190 trend_m=-0.692986 trend_l=-1.018238 trend_g=1.539519
+    res_s=70368.50 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=102.93 atr_m=216.24 atr_l=619.34 atr_g=3105.47
+    bb_up_s=70025.12 bb_up_m=70604.04 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69382.06 bb_lo_m=68970.46 bb_lo_l=68936.91 bb_lo_g=64230.51
+Progress: 21.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 15 Volume: $532.25 PnL: $-1.52
+Fees: $0.27
+03-12 13:37:09.1738 trade_simulator 877 Dt 2026-03-12 10:46 CurPx 70229.9 sz 0.0011 Pos -0.0032 AvPx 70156.224 Bal 15477.67 limit pnl: 0  i 2558 vol 1441
+03-12 13:37:09.1742 trade_simulator 878   DIAG:
+    first_ask=70535.89 first_bid=70229.87
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.574385
+    bid_sp=0.00188423 ask_sp=0.00682223 profit_sp=0.00402645
+    base_sz=0.000881 max_pos=0.004404 trend=-0.113488 depth=5
+    pred_ts=2026-03-12T09:45:00 cur_px=69879.4
+    vol_s=0.643272 vol_m=0.384468 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.541190 trend_m=-0.692986 trend_l=-1.018238 trend_g=1.539519
+    res_s=70368.50 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=102.93 atr_m=216.24 atr_l=619.34 atr_g=3105.47
+    bb_up_s=70025.12 bb_up_m=70604.04 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69382.06 bb_lo_m=68970.46 bb_lo_l=68936.91 bb_lo_g=64230.51
+03-12 13:37:09.1781 trade_simulator 877 Dt 2026-03-12 10:46 CurPx 70148.5 sz 0.0014 Pos -0.0018 AvPx 70156.224 Bal 15477.66 limit pnl: 0  i 2587 vol 1539
+03-12 13:37:09.1786 trade_simulator 878   DIAG:
+    first_ask=70428.16 first_bid=70148.45
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.546254
+    bid_sp=0.00231951 ask_sp=0.00564612 profit_sp=0.00403025
+    base_sz=0.000882 max_pos=0.004408 trend=-0.113488 depth=5
+    pred_ts=2026-03-12T09:45:00 cur_px=69879.4
+    vol_s=0.643272 vol_m=0.384468 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.541190 trend_m=-0.692986 trend_l=-1.018238 trend_g=1.539519
+    res_s=70368.50 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=102.93 atr_m=216.24 atr_l=619.34 atr_g=3105.47
+    bb_up_s=70025.12 bb_up_m=70604.04 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69382.06 bb_lo_m=68970.46 bb_lo_l=68936.91 bb_lo_g=64230.51
+03-12 13:37:09.1826 trade_simulator 877 Dt 2026-03-12 10:47 CurPx 70040.2 sz 0.0017 Pos -0.0001 AvPx 70156.224 Bal 15477.83 limit pnl: 0  i 2628 vol 1658
+03-12 13:37:09.1830 trade_simulator 878   DIAG:
+    first_ask=70299.05 first_bid=70040.19
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.511664
+    bid_sp=0.00308806 ask_sp=0.00429243 profit_sp=0.00403492
+    base_sz=0.000883 max_pos=0.004413 trend=-0.113488 depth=5
+    pred_ts=2026-03-12T09:45:00 cur_px=69879.4
+    vol_s=0.643272 vol_m=0.384468 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.541190 trend_m=-0.692986 trend_l=-1.018238 trend_g=1.539519
+    res_s=70368.50 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=102.93 atr_m=216.24 atr_l=619.34 atr_g=3105.47
+    bb_up_s=70025.12 bb_up_m=70604.04 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69382.06 bb_lo_m=68970.46 bb_lo_l=68936.91 bb_lo_g=64230.51
+Progress: 22.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 18 Volume: $826.78 PnL: $-1.40
+Fees: $0.33
+03-12 13:37:09.1855 trade_simulator 877 Dt 2026-03-12 10:47 CurPx 69885.3 sz 0.0017 Pos 0.0017 AvPx 69885.3 Bal 15477.81 limit pnl: 0  i 2654 vol 1777
+03-12 13:37:09.1859 trade_simulator 878   DIAG:
+    first_ask=70144.96 first_bid=69885.33
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.465644
+    bid_sp=0.00442232 ask_sp=0.00299142 profit_sp=0.00404116
+    base_sz=0.000884 max_pos=0.004420 trend=-0.113488 depth=5
+    pred_ts=2026-03-12T09:45:00 cur_px=69879.4
+    vol_s=0.643272 vol_m=0.384468 vol_l=0.449318 vol_g=0.421521
+    trend_s=0.541190 trend_m=-0.692986 trend_l=-1.018238 trend_g=1.539519
+    res_s=70368.50 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=102.93 atr_m=216.24 atr_l=619.34 atr_g=3105.47
+    bb_up_s=70025.12 bb_up_m=70604.04 bb_up_l=71236.25 bb_up_g=71480.80
+    bb_lo_s=69382.06 bb_lo_m=68970.46 bb_lo_l=68936.91 bb_lo_g=64230.51
+Progress: 23.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 19 Volume: $826.78 PnL: $-1.40
+Fees: $0.36
+Progress: 24.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 19 Volume: $826.78 PnL: $-1.40
+Fees: $0.36
+Progress: 25.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 19 Volume: $826.78 PnL: $-1.40
+Fees: $0.36
+Progress: 26.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 19 Volume: $826.78 PnL: $-1.40
+Fees: $0.36
+Progress: 27.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 19 Volume: $826.78 PnL: $-1.40
+Fees: $0.36
+Progress: 28.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 19 Volume: $826.78 PnL: $-1.40
+Fees: $0.36
+03-12 13:37:09.2535 trade_simulator 966 Dt 2026-03-12 11:00 CurPx 70026.3 sz -0.0017 Pos 0.0 AvPx 0.0 Bal 15478.02 limit pnl: 0  i 3419 vol 1896
+03-12 13:37:09.2543 trade_simulator 967   DIAG:
+    first_ask=70026.26 first_bid=69720.92
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.431692
+    bid_sp=0.00684336 ask_sp=0.00188563 profit_sp=0.00412374
+    base_sz=0.000885 max_pos=0.004425 trend=-0.234456 depth=5
+    pred_ts=2026-03-12T10:00:00 cur_px=69960.3
+    vol_s=0.635557 vol_m=0.400287 vol_l=0.452636 vol_g=0.421521
+    trend_s=0.761128 trend_m=-1.170785 trend_l=-1.149492 trend_g=1.541685
+    res_s=70368.50 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=104.91 atr_m=222.66 atr_l=622.90 atr_g=3105.47
+    bb_up_s=70048.86 bb_up_m=70543.33 bb_up_l=71180.61 bb_up_g=71480.80
+    bb_lo_s=69439.79 bb_lo_m=68998.62 bb_lo_l=68946.65 bb_lo_g=64230.51
+Progress: 29.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 20 Volume: $945.83 PnL: $-1.16
+Fees: $0.38
+Progress: 30.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 20 Volume: $945.83 PnL: $-1.16
+Fees: $0.38
+Progress: 31.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 20 Volume: $945.83 PnL: $-1.16
+Fees: $0.38
+03-12 13:37:09.2805 trade_simulator 966 Dt 2026-03-12 11:06 CurPx 69926.6 sz -0.0017 Pos -0.0017 AvPx 69926.6 Bal 15478.00 limit pnl: 0  i 3759 vol 2015
+03-12 13:37:09.2812 trade_simulator 967   DIAG:
+    first_ask=69926.62 first_bid=69646.08
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.384396
+    bid_sp=0.00581031 ask_sp=0.00222240 profit_sp=0.00418694
+    base_sz=0.000886 max_pos=0.004432 trend=-0.206650 depth=5
+    pred_ts=2026-03-12T10:06:00 cur_px=69849.0
+    vol_s=0.635548 vol_m=0.400287 vol_l=0.452636 vol_g=0.421521
+    trend_s=0.936450 trend_m=-1.185670 trend_l=-1.157896 trend_g=1.538705
+    res_s=70368.50 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=106.35 atr_m=222.66 atr_l=622.90 atr_g=3105.47
+    bb_up_s=70049.14 bb_up_m=70543.33 bb_up_l=71180.61 bb_up_g=71480.80
+    bb_lo_s=69471.90 bb_lo_m=68998.62 bb_lo_l=68946.65 bb_lo_g=64230.51
+Progress: 32.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 33.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 34.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 35.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 36.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 37.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 38.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 39.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 40.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 41.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 42.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 43.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 44.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 45.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 46.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+Progress: 47.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $945.83 PnL: $-1.16
+Fees: $0.40
+03-12 13:37:09.4569 trade_simulator 877 Dt 2026-03-12 11:39 CurPx 70296.2 sz 0.0017 Pos 0.0 AvPx 0.0 Bal 15477.35 limit pnl: 0  i 5739 vol 2135
+03-12 13:37:09.4574 trade_simulator 878   DIAG:
+    first_ask=70577.28 first_bid=70296.20
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.612714
+    bid_sp=0.00256024 ask_sp=0.00542648 profit_sp=0.00426333
+    base_sz=0.000880 max_pos=0.004398 trend=-0.114757 depth=5
+    pred_ts=2026-03-12T10:39:00 cur_px=70386.3
+    vol_s=0.607711 vol_m=0.401969 vol_l=0.452636 vol_g=0.421521
+    trend_s=0.586157 trend_m=-0.606171 trend_l=-1.117326 trend_g=1.553091
+    res_s=70434.40 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=109.12 atr_m=218.36 atr_l=622.90 atr_g=3105.47
+    bb_up_s=70194.72 bb_up_m=70441.15 bb_up_l=71180.61 bb_up_g=71480.80
+    bb_lo_s=69521.63 bb_lo_m=69052.02 bb_lo_l=68946.65 bb_lo_g=64230.51
+Progress: 48.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 22 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.43
+Progress: 49.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 22 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.43
+Progress: 50.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 22 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.43
+03-12 13:37:09.4848 trade_simulator 877 Dt 2026-03-12 11:45 CurPx 70345.2 sz 0.0017 Pos 0.0017 AvPx 70345.2 Bal 15477.32 limit pnl: 0  i 6099 vol 2254
+03-12 13:37:09.4853 trade_simulator 878   DIAG:
+    first_ask=70620.16 first_bid=70345.19
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.637615
+    bid_sp=0.00283078 ask_sp=0.00497571 profit_sp=0.00433363
+    base_sz=0.000879 max_pos=0.004394 trend=-0.029078 depth=5
+    pred_ts=2026-03-12T10:45:00 cur_px=70444.9
+    vol_s=0.610396 vol_m=0.410428 vol_l=0.452636 vol_g=0.421521
+    trend_s=0.468383 trend_m=-0.176683 trend_l=-1.112901 trend_g=1.554660
+    res_s=70445.00 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69156.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=111.01 atr_m=220.25 atr_l=622.90 atr_g=3105.47
+    bb_up_s=70262.57 bb_up_m=70441.81 bb_up_l=71180.61 bb_up_g=71480.80
+    bb_lo_s=69501.40 bb_lo_m=69051.66 bb_lo_l=68946.65 bb_lo_g=64230.51
+Progress: 51.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 52.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 53.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 54.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 55.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 56.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 57.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 58.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 59.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 60.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 61.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 62.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 63.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 64.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 65.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 66.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 67.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 68.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 69.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 70.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 71.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+Progress: 72.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.45
+03-12 13:37:09.7088 trade_simulator 877 Dt 2026-03-12 12:27 CurPx 70399.5 sz 0.0014 Pos 0.0031 AvPx 70369.723 Bal 15477.30 limit pnl: 0  i 8620 vol 2353
+03-12 13:37:09.7092 trade_simulator 878   DIAG:
+    first_ask=70674.37 first_bid=70399.52
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.662771
+    bid_sp=0.00296650 ask_sp=0.00483018 profit_sp=0.00448809
+    base_sz=0.000878 max_pos=0.004390 trend=0.107122 depth=5
+    pred_ts=2026-03-12T11:27:00 cur_px=70504.1
+    vol_s=0.578653 vol_m=0.433328 vol_l=0.457192 vol_g=0.421521
+    trend_s=0.327295 trend_m=0.013312 trend_l=-0.779755 trend_g=1.556245
+    res_s=70626.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69218.60 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=115.07 atr_m=223.96 atr_l=628.23 atr_g=3105.47
+    bb_up_s=70590.33 bb_up_m=70460.30 bb_up_l=71158.79 bb_up_g=71480.80
+    bb_lo_s=69459.10 bb_lo_m=69040.86 bb_lo_l=68953.07 bb_lo_g=64230.51
+Progress: 73.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 24 Volume: $1,065.33 PnL: $-1.78
+Fees: $0.47
+03-12 13:37:09.7343 trade_simulator 966 Dt 2026-03-12 12:30 CurPx 70569.8 sz -0.0013 Pos 0.0018 AvPx 70369.723 Bal 15477.55 limit pnl: 0  i 8821 vol 2444
+03-12 13:37:09.7350 trade_simulator 967   DIAG:
+    first_ask=70569.81 first_bid=70295.52
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.635533
+    bid_sp=0.00410228 ask_sp=0.00368560 profit_sp=0.00449894
+    base_sz=0.000879 max_pos=0.004394 trend=0.084888 depth=5
+    pred_ts=2026-03-12T11:30:00 cur_px=70440.0
+    vol_s=0.576294 vol_m=0.433328 vol_l=0.457192 vol_g=0.421521
+    trend_s=0.237034 trend_m=0.004737 trend_l=-0.784596 trend_g=1.554529
+    res_s=70626.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69287.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=115.24 atr_m=223.96 atr_l=628.23 atr_g=3105.47
+    bb_up_s=70608.02 bb_up_m=70460.30 bb_up_l=71158.79 bb_up_g=71480.80
+    bb_lo_s=69462.22 bb_lo_m=69040.86 bb_lo_l=68953.07 bb_lo_g=64230.51
+03-12 13:37:09.7382 trade_simulator 877 Dt 2026-03-12 12:30 CurPx 70471.0 sz 0.0014 Pos 0.0032 AvPx 70414.031 Bal 15477.53 limit pnl: 0  i 8851 vol 2543
+03-12 13:37:09.7386 trade_simulator 878   DIAG:
+    first_ask=70741.44 first_bid=70470.97
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.690690
+    bid_sp=0.00280078 ask_sp=0.00486433 profit_sp=0.00449067
+    base_sz=0.000877 max_pos=0.004386 trend=0.084888 depth=5
+    pred_ts=2026-03-12T11:30:00 cur_px=70440.0
+    vol_s=0.576294 vol_m=0.433328 vol_l=0.457192 vol_g=0.421521
+    trend_s=0.237034 trend_m=0.004737 trend_l=-0.784596 trend_g=1.554529
+    res_s=70626.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69287.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=115.24 atr_m=223.96 atr_l=628.23 atr_g=3105.47
+    bb_up_s=70608.02 bb_up_m=70460.30 bb_up_l=71158.79 bb_up_g=71480.80
+    bb_lo_s=69462.22 bb_lo_m=69040.86 bb_lo_l=68953.07 bb_lo_g=64230.51
+Progress: 74.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 26 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.51
+Progress: 75.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 26 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.51
+Progress: 76.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 26 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.51
+Progress: 77.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 26 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.51
+Progress: 78.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 26 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.51
+03-12 13:37:09.7976 trade_simulator 877 Dt 2026-03-12 12:39 CurPx 70620.1 sz 0.001 Pos 0.0042 AvPx 70463.095 Bal 15477.51 limit pnl: 0  i 9339 vol 2614
+03-12 13:37:09.7980 trade_simulator 878   DIAG:
+    first_ask=70874.72 first_bid=70620.15
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.743849
+    bid_sp=0.00211472 ask_sp=0.00508722 profit_sp=0.00447552
+    base_sz=0.000876 max_pos=0.004379 trend=0.281732 depth=5
+    pred_ts=2026-03-12T11:39:00 cur_px=70694.9
+    vol_s=0.565704 vol_m=0.433328 vol_l=0.457192 vol_g=0.421521
+    trend_s=1.138116 trend_m=0.038837 trend_l=-0.765347 trend_g=1.561354
+    res_s=70713.20 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69325.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=115.05 atr_m=223.96 atr_l=628.23 atr_g=3105.47
+    bb_up_s=70684.63 bb_up_m=70460.30 bb_up_l=71158.79 bb_up_g=71480.80
+    bb_lo_s=69467.27 bb_lo_m=69040.86 bb_lo_l=68953.07 bb_lo_g=64230.51
+Progress: 79.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 80.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 81.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 82.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 83.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 84.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 85.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 86.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 87.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 88.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 89.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 90.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 91.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 92.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 93.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 94.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 95.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 96.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 97.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 98.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+Progress: 99.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $1,157.07 PnL: $-1.52
+Fees: $0.52
+
+        PERFORMANCE SUMMARY
+        
+        Start Date: 2026-03-12 09:03:22
+        End Date: 2026-03-12 12:22:53
+        
+        Starting Balance: $15,479.56
+        Final Balance: $15,477.21
+        Total Return: -0.02%
+        Max Drawdown: 0.02%
+        
+        Significant Trades (>$0.01): 26
+        Winning Trades: 5
+        Losing Trades: 21
+        Win Rate: 19.23%
+        
+        Average Win: $0.33
+        Average Loss: $-0.17
+        Profit Factor: 0.4444 (if avg_loss != 0)
+
+        TRADING STATS
+        
+        Stop Losses: 0  | Vol: 0  | PnL: 0
+        Take Profits: 0  | Vol: 0  | PnL: 0
+        Timeout Closes: 0  | Vol: 0  | PnL: 0
+        Trend Limit: 0  | Vol: 0  | PnL: 0
+        Trend Trigger Close: 0  | Vol: 0  | PnL: 0
+        Trend Trigger Open: 0  | Vol: 0  | PnL: 0
+        Limit Orders: 27  | Vol: 1157  | PnL: -1
+        Fees Paid: 0
+        Total Vol, $: 2614
+        
+Report saved to: trading_performances/pars_backtest/pars_backtest_report_1773319030.pdf
+Monthly returns exported to: trading_performances/pars_backtest/monthly_returns.json
+=== ENHANCED MARKET MAKING SIMULATION RESULTS ===
+Starting Balance: $15,479.56
+Final Balance: $15,477.21
+Total P&L: $-2.35
+Total Trades: 27
+Win Rate: 18.52%
+Average Win: $0.33
+Average Loss: $-0.17
+Max Drawdown: 0.02%
+Sharpe Ratio: -0.218
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+
+
+
+# ANALYSIS
+
+(venv) (base) botnet@MacBook-Air-Botnet mm_position_bot % python3 compare_deals.py                 
+================================================================================
+DEAL COMPARISON: Log (offline) vs simulator_deals (live) vs Real
+================================================================================
+
+  Log (offline sim): 27 deals
+    Period: 2026-03-12 10:15:00 .. 2026-03-12 12:39:00
+    Buy: 15  |  Sell: 12
+    Volume: $2,614.27
+    By type: {'limit': 27}
+
+  simulator_deals (live sim): 36 deals
+    Period: 2026-03-12 10:15:32 .. 2026-03-12 13:24:01
+    Buy: 16  |  Sell: 20
+    Volume: $1,354.65
+    By type: {'limit': 34, 'stop_loss': 2}
+
+  Real (buy+sell_deals): 46 deals
+    Period: 2026-03-12 10:15:32 .. 2026-03-12 13:24:00
+    Buy: 20  |  Sell: 26
+    Volume: $1,607.59
+    By type: {'limit': 44, 'market': 2}
+
+================================================================================
+MATCHING (relative tolerances: price ±0.05%, size ±10%, time ±5s sim/real, ±120s log/DB)
+================================================================================
+
+1. SIMULATOR_DEALS (live) vs REAL (buy+sell_deals)
+  Sim (36) vs Real (46)
+    Matched: 14
+    38.9% of Sim matched
+    30.4% of Real matched
+    By type: limit: 12/34, stop_loss: 2/2
+    Match quality (matched pairs):
+      Timestamp: avg 0.7s, max 1.1s
+      Price: avg 0.0109%, max 0.0447%
+      Size: avg 0.00%, max 0.00%
+    Sample unmatched from Sim (first 5):
+      2026-03-12 10:32:36 sell px=69793.9 sz=0.0001 type=limit
+      2026-03-12 10:51:01 buy  px=70128.0 sz=0.0006 type=limit
+      2026-03-12 10:51:01 buy  px=69981.8 sz=0.0005 type=limit
+      2026-03-12 10:54:01 buy  px=70066.9 sz=0.0005 type=limit
+      2026-03-12 10:57:19 sell px=69932.6 sz=0.0003 type=limit
+
+2. LOG (offline) vs SIMULATOR_DEALS (live)
+  Log (27) vs Sim (36)
+    Matched: 0
+    0.0% of Log matched
+    0.0% of Sim matched
+    Sample unmatched from Log (first 5):
+      2026-03-12 10:15:00 sell px=69666.7 sz=0.0017 type=limit
+      2026-03-12 10:18:00 sell px=69591.5 sz=0.0014 type=limit
+      2026-03-12 10:28:00 sell px=69707.4 sz=0.0010 type=limit
+      2026-03-12 10:30:00 buy  px=69692.7 sz=0.0010 type=limit
+      2026-03-12 10:31:00 sell px=69768.8 sz=0.0010 type=limit
+
+3. LOG (offline) vs REAL (buy+sell_deals)
+  Log (27) vs Real (46)
+    Matched: 0
+    0.0% of Log matched
+    0.0% of Real matched
+    Sample unmatched from Log (first 5):
+      2026-03-12 10:15:00 sell px=69666.7 sz=0.0017 type=limit
+      2026-03-12 10:18:00 sell px=69591.5 sz=0.0014 type=limit
+      2026-03-12 10:28:00 sell px=69707.4 sz=0.0010 type=limit
+      2026-03-12 10:30:00 buy  px=69692.7 sz=0.0010 type=limit
+      2026-03-12 10:31:00 sell px=69768.8 sz=0.0010 type=limit
+
+================================================================================
+SUBSEQUENCE ANALYSIS (direction + type ordering)
+================================================================================
+
+  Subsequence analysis: Sim (36 deals) vs Real (46 deals)
+    LCS length: 34
+    LCS / max(len): 73.9%
+    LCS / min(len): 94.4%
+    Direction-only LCS: 36 / max 46 = 78.3%
+    First divergence at deal #7:
+          [6] Sim: ('sell', 'limit')  |  Real: ('sell', 'limit')
+      >>> [7] Sim: ('buy', 'stop_loss')  |  Real: ('buy', 'market')
+          [8] Sim: ('buy', 'limit')  |  Real: ('buy', 'limit')
+          [9] Sim: ('buy', 'limit')  |  Real: ('buy', 'limit')
+
+  Subsequence analysis: Log (27 deals) vs Sim (36 deals)
+    LCS length: 22
+    LCS / max(len): 61.1%
+    LCS / min(len): 81.5%
+    Direction-only LCS: 24 / max 36 = 66.7%
+    First divergence at deal #1:
+      >>> [1] Log: ('sell', 'limit')  |  Sim: ('buy', 'limit')
+          [2] Log: ('sell', 'limit')  |  Sim: ('sell', 'limit')
+          [3] Log: ('sell', 'limit')  |  Sim: ('sell', 'limit')
+
+  Subsequence analysis: Log (27 deals) vs Real (46 deals)
+    LCS length: 24
+    LCS / max(len): 52.2%
+    LCS / min(len): 88.9%
+    Direction-only LCS: 25 / max 46 = 54.3%
+    First divergence at deal #1:
+      >>> [1] Log: ('sell', 'limit')  |  Real: ('buy', 'limit')
+          [2] Log: ('sell', 'limit')  |  Real: ('sell', 'limit')
+          [3] Log: ('sell', 'limit')  |  Real: ('sell', 'limit')
+
+================================================================================
+DETAILED: First 15 sim deals vs real deals (side by side)
+================================================================================
+  [OK  ] Sim: 2026-03-12 10:15:32 buy  px=69621.9    sz=0.0006 limit
+         Real: 2026-03-12 10:15:32 buy  px=69621.9    sz=0.0006 limit (limit closing)
+         Δt=0.6s  Δpx=0.0000%  Δsz=0.00%
+
+  [OK  ] Sim: 2026-03-12 10:21:39 sell px=69587.5    sz=0.0005 limit
+         Real: 2026-03-12 10:21:39 sell px=69587.5    sz=0.0005 limit (limit order)
+         Δt=0.5s  Δpx=0.0000%  Δsz=0.00%
+
+  [OK  ] Sim: 2026-03-12 10:25:45 sell px=69674.8    sz=0.0005 limit
+         Real: 2026-03-12 10:25:45 sell px=69672.7    sz=0.0005 limit (limit order)
+         Δt=0.7s  Δpx=0.0030%  Δsz=0.00%
+
+  [OK  ] Sim: 2026-03-12 10:30:17 sell px=69712.9    sz=0.0004 limit
+         Real: 2026-03-12 10:30:17 sell px=69712.9    sz=0.0004 limit (limit order)
+         Δt=0.7s  Δpx=0.0000%  Δsz=0.00%
+
+  [MISS] Sim: 2026-03-12 10:32:36 sell px=69793.9    sz=0.0001 limit
+         Real: 2026-03-12 10:32:36 sell px=69791.7    sz=0.0002 limit (limit order)
+         Δt=0.4s  Δpx=0.0032%  Δsz=66.67%
+
+  [OK  ] Sim: 2026-03-12 10:40:15 sell px=69841.9    sz=0.0001 limit
+         Real: 2026-03-12 10:40:14 sell px=69841.9    sz=0.0001 limit (limit order)
+         Δt=0.5s  Δpx=0.0000%  Δsz=0.00%
+
+  [OK  ] Sim: 2026-03-12 10:44:02 buy  px=70050.0    sz=0.0021 stop_loss
+         Real: 2026-03-12 10:44:03 buy  px=70064.4    sz=0.0021 market (Stop loss reached)
+         Δt=1.1s  Δpx=0.0206%  Δsz=0.00%
+
+  [MISS] Sim: 2026-03-12 10:51:01 buy  px=70128.0    sz=0.0006 limit
+         Real: 2026-03-12 10:51:00 buy  px=69930.0    sz=0.0006 limit (limit closing)
+         Δt=1.0s  Δpx=0.2827%  Δsz=0.00%
+
+  [MISS] Sim: 2026-03-12 10:51:01 buy  px=69981.8    sz=0.0005 limit
+         Real: 2026-03-12 10:51:00 buy  px=69933.5    sz=0.0005 limit (limit order)
+         Δt=0.3s  Δpx=0.0690%  Δsz=0.00%
+
+  [MISS] Sim: 2026-03-12 10:54:01 buy  px=70066.9    sz=0.0005 limit
+         Real: 2026-03-12 10:54:00 buy  px=69958.0    sz=0.0003 limit (limit order)
+         Δt=1.0s  Δpx=0.1555%  Δsz=50.00%
+
+  [MISS] Sim: 2026-03-12 10:57:19 sell px=69932.6    sz=0.0003 limit
+         Real: 2026-03-12 10:54:00 buy  px=69958.0    sz=0.0002 limit (limit order)
+         Δt=198.9s  Δpx=0.0363%  Δsz=40.00%
+
+  [MISS] Sim: 2026-03-12 11:00:14 sell px=69992.7    sz=0.0006 limit
+         Real: 2026-03-12 10:54:01 buy  px=69962.9    sz=0.0003 limit (limit order)
+         Δt=372.7s  Δpx=0.0426%  Δsz=66.67%
+
+  [MISS] Sim: 2026-03-12 11:06:01 sell px=69994.9    sz=0.0006 limit
+         Real: 2026-03-12 10:57:18 sell px=69931.0    sz=0.0004 limit (limit closing)
+         Δt=522.3s  Δpx=0.0913%  Δsz=40.00%
+
+  [MISS] Sim: 2026-03-12 11:18:01 sell px=69922.4    sz=0.0006 limit
+         Real: 2026-03-12 11:00:14 sell px=69990.7    sz=0.0006 limit (limit closing)
+         Δt=1066.2s  Δpx=0.0976%  Δsz=0.00%
+
+  [MISS] Sim: 2026-03-12 11:20:23 sell px=70018.3    sz=0.0005 limit
+         Real: 2026-03-12 11:06:00 sell px=69991.7    sz=0.0006 limit (limit closing)
+         Δt=862.7s  Δpx=0.0380%  Δsz=18.18%
+
+================================================================================
+(venv) (base) botnet@MacBook-Air-Botnet mm_position_bot % python3 compare_deals_indicators.py      
+==========================================================================================
+INDICATOR COMPARISON: Log (offline) vs Simulator_deals (live)
+==========================================================================================
+Log: 27 deals | Sim: 36 deals
+
+------------------------------------------------------------------------------------------
+Deal #1  Log: 2026-03-12 10:15:00 sell px=69666.7 sz=0.0017 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #2  Log: 2026-03-12 10:18:00 sell px=69591.5 sz=0.0014 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #3  Log: 2026-03-12 10:28:00 sell px=69707.4 sz=0.0010 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #4  Log: 2026-03-12 10:30:00 buy  px=69692.7 sz=0.0010 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #5  Log: 2026-03-12 10:31:00 sell px=69768.8 sz=0.0010 limit
+           Sim: 2026-03-12 10:30:17 sell px=69712.9 sz=0.0004 limit
+           Δt=43.0s  MATCHED
+           Indicator deltas (|diff|>0.5%):
+             bb_pos: Log=0.3180 Sim=0.3266  Δ=-2.66%
+             vol_s: Log=0.5615 Sim=0.5510  Δ=+1.88%
+             trend_s: Log=0.5338 Sim=0.0864  Δ=+144.30%
+             trend_m: Log=-1.2722 Sim=-1.2970  Δ=+1.93%
+             trend_l: Log=-1.0246 Sim=-1.0465  Δ=+2.12%
+             atr_s: Log=88.5200 Sim=86.7117  Δ=+2.06%
+
+------------------------------------------------------------------------------------------
+Deal #6  Log: 2026-03-12 10:39:00 buy  px=69826.2 sz=0.0010 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #7  Log: 2026-03-12 10:42:00 buy  px=70170.9 sz=0.0014 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #8  Log: 2026-03-12 10:42:00 buy  px=70089.5 sz=0.0017 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #9  Log: 2026-03-12 10:42:00 buy  px=69975.7 sz=0.0017 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #10  Log: 2026-03-12 10:44:00 sell px=70061.9 sz=0.0017 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #11  Log: 2026-03-12 10:44:00 sell px=70182.0 sz=0.0017 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #12  Log: 2026-03-12 10:45:00 sell px=69991.1 sz=0.0014 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #13  Log: 2026-03-12 10:45:00 sell px=70146.9 sz=0.0010 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #14  Log: 2026-03-12 10:45:00 sell px=70352.9 sz=0.0010 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #15  Log: 2026-03-12 10:45:00 buy  px=70296.1 sz=0.0008 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #16  Log: 2026-03-12 10:46:00 buy  px=70229.9 sz=0.0011 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #17  Log: 2026-03-12 10:46:00 buy  px=70148.5 sz=0.0014 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #18  Log: 2026-03-12 10:47:00 buy  px=70040.2 sz=0.0017 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #19  Log: 2026-03-12 10:47:00 buy  px=69885.3 sz=0.0017 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #20  Log: 2026-03-12 11:00:00 sell px=70026.3 sz=0.0017 limit
+           Sim: 2026-03-12 11:00:14 sell px=69992.7 sz=0.0006 limit
+           Δt=14.0s  MATCHED
+           Indicator deltas (|diff|>0.5%):
+             bb_pos: Log=0.4317 Sim=0.4446  Δ=-2.95%
+             vol_s: Log=0.6356 Sim=0.6817  Δ=-7.01%
+             vol_m: Log=0.4003 Sim=0.3845  Δ=+4.03%
+             vol_l: Log=0.4526 Sim=0.4493  Δ=+0.74%
+             trend_s: Log=0.7611 Sim=0.6315  Δ=+18.62%
+             trend_m: Log=-1.1708 Sim=-0.6912  Δ=-51.51%
+             trend_l: Log=-1.1495 Sim=-1.0252  Δ=-11.43%
+             atr_s: Log=104.9100 Sim=111.6650  Δ=-6.24%
+             atr_m: Log=222.6600 Sim=216.2354  Δ=+2.93%
+             atr_l: Log=622.9000 Sim=619.3437  Δ=+0.57%
+
+------------------------------------------------------------------------------------------
+Deal #21  Log: 2026-03-12 11:06:00 sell px=69926.6 sz=0.0017 limit
+           Sim: 2026-03-12 11:06:01 sell px=69994.9 sz=0.0006 limit
+           Δt=1.0s  MATCHED
+           Indicator deltas (|diff|>0.5%):
+             bb_pos: Log=0.3844 Sim=0.4124  Δ=-7.03%
+             vol_s: Log=0.6355 Sim=0.6739  Δ=-5.86%
+             vol_m: Log=0.4003 Sim=0.3845  Δ=+4.03%
+             vol_l: Log=0.4526 Sim=0.4493  Δ=+0.74%
+             trend_s: Log=0.9365 Sim=0.7591  Δ=+20.92%
+             trend_m: Log=-1.1857 Sim=-0.6932  Δ=-52.42%
+             trend_l: Log=-1.1579 Sim=-1.0264  Δ=-12.04%
+             atr_s: Log=106.3500 Sim=112.1450  Δ=-5.30%
+             atr_m: Log=222.6600 Sim=216.2354  Δ=+2.93%
+             atr_l: Log=622.9000 Sim=619.3437  Δ=+0.57%
+
+------------------------------------------------------------------------------------------
+Deal #22  Log: 2026-03-12 11:39:00 buy  px=70296.2 sz=0.0017 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #23  Log: 2026-03-12 11:45:00 buy  px=70345.2 sz=0.0017 limit
+           Sim: NO MATCH (no sim deal with same side+type within 2min)
+           Log has DIAG, Sim has no diagnostics in DB
+
+------------------------------------------------------------------------------------------
+Deal #24  Log: 2026-03-12 12:27:00 buy  px=70399.5 sz=0.0014 limit
+           Sim: 2026-03-12 12:27:27 buy  px=70340.1 sz=0.0005 limit
+           Δt=27.0s  MATCHED
+           Indicator deltas (|diff|>0.5%):
+             bb_pos: Log=0.6628 Sim=0.6273  Δ=+5.50%
+             vol_s: Log=0.5787 Sim=0.5842  Δ=-0.96%
+             vol_m: Log=0.4333 Sim=0.4159  Δ=+4.10%
+             trend_s: Log=0.3273 Sim=0.2717  Δ=+18.58%
+             trend_m: Log=0.0133 Sim=-0.1466  Δ=+200.00%
+             trend_l: Log=-0.7798 Sim=-0.7968  Δ=+2.16%
+             atr_s: Log=115.0700 Sim=118.2533  Δ=-2.73%
+             atr_m: Log=223.9600 Sim=220.4292  Δ=+1.59%
+
+------------------------------------------------------------------------------------------
+Deal #25  Log: 2026-03-12 12:30:00 sell px=70569.8 sz=0.0013 limit
+           Sim: 2026-03-12 12:30:30 sell px=70572.1 sz=0.0006 limit
+           Δt=30.0s  MATCHED
+           Indicator deltas (|diff|>0.5%):
+             bb_pos: Log=0.6355 Sim=0.6071  Δ=+4.57%
+             vol_s: Log=0.5763 Sim=0.5813  Δ=-0.86%
+             vol_m: Log=0.4333 Sim=0.4224  Δ=+2.56%
+             trend_s: Log=0.2370 Sim=0.2461  Δ=-3.76%
+             trend_m: Log=0.0047 Sim=0.0165  Δ=-110.66%
+             trend_l: Log=-0.7846 Sim=-0.8004  Δ=+1.99%
+             atr_s: Log=115.2400 Sim=118.3700  Δ=-2.68%
+             atr_m: Log=223.9600 Sim=221.0396  Δ=+1.31%
+
+==========================================================================================
+SUMMARY: 6/27 Log deals matched to Sim (22.2%)
+==========================================================================================

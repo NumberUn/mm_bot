@@ -2800,10 +2800,10 @@ if __name__ == "__main__":
     # last_executed_order = None
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
-                                    start_balance=15478.75, 
+                                    start_balance=15479.56, 
                                     lite_mode=False,
-                                    start_position=0.0197, #-0.0697,
-                                    start_pos_price=70516.29, #99833.25,
+                                    start_position=-0.0001, #-0.0697,
+                                    start_pos_price=69832.1, #99833.25,
                                     last_executed_order=None, #last_executed_order,
                                     source_name=config['SETTINGS']['SEC_CANDLES'])
 
