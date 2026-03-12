@@ -805,6 +805,10 @@ class OKXClient:
 
     @try_exc_async
     async def _update_orderbook(self, obj):
+        # Place orders immediately on first OB update after bot.ready (don't wait for 3m candle)
+        if self.bot and self.bot.ready and not self.first_count_done:
+            await self.bot.count_order_web()
+            self.first_count_done = True
         await self._maybe_close_1s_candle_by_time()
         await self._maybe_close_trade_built_candles_by_time()
         orderbook = obj['data'][0]

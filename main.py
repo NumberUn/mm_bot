@@ -666,7 +666,7 @@ class MMBot:
                     self.prediction_module.compute_data_df['short'] = self.update_historical_csv_from_api(self.prediction_module.compute_data_df['short'])
                 else:
                     self.historical_df = self.update_historical_csv_from_api(self.historical_df)
-                self.telegram.send_message(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
+                self.telegram.send_message(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV", TG_Groups.Alerts)
                 self.print(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
                 return
         # Append new row (next candle)

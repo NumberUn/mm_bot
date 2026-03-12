@@ -429,6 +429,20 @@ class PredictionModule:
                 df = self.compute_data_df[frame]
                 df = df.drop(index=last_index, errors='ignore')
                 self.compute_data_df[frame] = pd.concat([df, new_row], copy=False).sort_index()
+                # Sync C engine: replace last candle so prediction uses correct OHLCV
+                if self.c_module is not None:
+                    try:
+                        fi = ['short', 'medium', 'long', 'global'].index(frame)
+                        ts_pd = self._normalize_timestamp(new_candle.timestamp)
+                        ts_ms = float(ts_pd.value) / 1e6
+                        self.c_module._lib.pe_replace_last_candle(
+                            self.c_module._engine, fi, ts_ms,
+                            float(new_candle.open), float(new_candle.high),
+                            float(new_candle.low), float(new_candle.close),
+                            float(new_candle.volume_coin), float(new_candle.volume_usd),
+                        )
+                    except Exception as exc:
+                        self.print(f"C module replace sync error (frame={frame}): {exc}")
             elif delta_seconds == -expected_seconds and new_index_naive in self.compute_data_df[frame].index:
                 # OKX late revision: final confirmed close for the candle one step behind current.
                 # Full replacement (drop + insert) to avoid partial overwrite.
