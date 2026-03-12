@@ -527,58 +527,58 @@ class PredictionModule:
         # Calculate the slice to get the correct historical window
         # We need lookback_size candles of history + 1 current candle = lookback_size + 1 total
         # Use timestamp-based slicing to ensure we get the correct time window even if candles are missing
-        current_timestamp = self.compute_data_df['short'].index[candle_index]
-        expected_interval = pd.Timedelta(minutes=self.timeframe)
-        # Calculate the start timestamp based on the expected time window
-        start_timestamp = current_timestamp - (expected_interval * self.lookback_size)
+        # current_timestamp = self.compute_data_df['short'].index[candle_index]
+        # expected_interval = pd.Timedelta(minutes=self.timeframe)
+        # # Calculate the start timestamp based on the expected time window
+        # start_timestamp = current_timestamp - (expected_interval * self.lookback_size)
         
-        df = {}
-        for frame in self.compute_data_df.keys():
-            frame_tf = self.frame_timeframes.get(frame, self.timeframe)
-            # upper_bound is inclusive; for short frame this equals current_timestamp.
-            upper_bound = current_timestamp - pd.Timedelta(minutes=(frame_tf - self.timeframe))
-            mask = (self.compute_data_df[frame].index >= start_timestamp) & (self.compute_data_df[frame].index <= upper_bound)
-            df[frame] = self.compute_data_df[frame][mask].copy()
+        # df = {}
+        # for frame in self.compute_data_df.keys():
+        #     frame_tf = self.frame_timeframes.get(frame, self.timeframe)
+        #     # upper_bound is inclusive; for short frame this equals current_timestamp.
+        #     upper_bound = current_timestamp - pd.Timedelta(minutes=(frame_tf - self.timeframe))
+        #     mask = (self.compute_data_df[frame].index >= start_timestamp) & (self.compute_data_df[frame].index <= upper_bound)
+        #     df[frame] = self.compute_data_df[frame][mask].copy()
 
-        relative_candle_index = len(df['short']) - 1  # Current candle is always the last in the slice
-        volatility_scores = self.calculate_volatility_score(df, relative_candle_index)
-        trend_strengths = self.calculate_trend_strength(df, relative_candle_index)
-        price_targets = self.calculate_price_targets(df, relative_candle_index)
+        # relative_candle_index = len(df['short']) - 1  # Current candle is always the last in the slice
+        # volatility_scores = self.calculate_volatility_score(df, relative_candle_index)
+        # trend_strengths = self.calculate_trend_strength(df, relative_candle_index)
+        # price_targets = self.calculate_price_targets(df, relative_candle_index)
         
-        # Get timestamp for this candle
-        current_timestamp = df['short'].index[relative_candle_index]
-        result = PredictionResult(
-            timestamp=current_timestamp,
-            current_price=df['short']['close'].iloc[-1],
-            volatility_score_long=volatility_scores['long'],
-            volatility_score_short=volatility_scores['short'],
-            volatility_score_medium=volatility_scores['medium'],
-            volatility_score_global=volatility_scores['global'],
-            trend_strength_long=trend_strengths['long'],
-            trend_strength_short=trend_strengths['short'],
-            trend_strength_medium=trend_strengths['medium'],
-            trend_strength_global=trend_strengths['global'],
-            resistance_global=price_targets['global']['resistance'],
-            resistance_short=price_targets['short']['resistance'],
-            resistance_medium=price_targets['medium']['resistance'],
-            resistance_long=price_targets['long']['resistance'],
-            support_global=price_targets['global']['support'],
-            support_short=price_targets['short']['support'],
-            support_medium=price_targets['medium']['support'],
-            support_long=price_targets['long']['support'],
-            atr_global=df['global']['atr'].iloc[-1],
-            atr_long=df['long']['atr'].iloc[-1],
-            atr_short=df['short']['atr'].iloc[-1],
-            atr_medium=df['medium']['atr'].iloc[-1],
-            bb_upper_global=df['global']['bb_upper'].iloc[-1],
-            bb_upper_short=df['short']['bb_upper'].iloc[-1],
-            bb_upper_medium=df['medium']['bb_upper'].iloc[-1],
-            bb_upper_long=df['long']['bb_upper'].iloc[-1],
-            bb_lower_global=df['global']['bb_lower'].iloc[-1],
-            bb_lower_short=df['short']['bb_lower'].iloc[-1],
-            bb_lower_medium=df['medium']['bb_lower'].iloc[-1],
-            bb_lower_long=df['long']['bb_lower'].iloc[-1])
-        return result
+        # # Get timestamp for this candle
+        # current_timestamp = df['short'].index[relative_candle_index]
+        # result = PredictionResult(
+        #     timestamp=current_timestamp,
+        #     current_price=df['short']['close'].iloc[-1],
+        #     volatility_score_long=volatility_scores['long'],
+        #     volatility_score_short=volatility_scores['short'],
+        #     volatility_score_medium=volatility_scores['medium'],
+        #     volatility_score_global=volatility_scores['global'],
+        #     trend_strength_long=trend_strengths['long'],
+        #     trend_strength_short=trend_strengths['short'],
+        #     trend_strength_medium=trend_strengths['medium'],
+        #     trend_strength_global=trend_strengths['global'],
+        #     resistance_global=price_targets['global']['resistance'],
+        #     resistance_short=price_targets['short']['resistance'],
+        #     resistance_medium=price_targets['medium']['resistance'],
+        #     resistance_long=price_targets['long']['resistance'],
+        #     support_global=price_targets['global']['support'],
+        #     support_short=price_targets['short']['support'],
+        #     support_medium=price_targets['medium']['support'],
+        #     support_long=price_targets['long']['support'],
+        #     atr_global=df['global']['atr'].iloc[-1],
+        #     atr_long=df['long']['atr'].iloc[-1],
+        #     atr_short=df['short']['atr'].iloc[-1],
+        #     atr_medium=df['medium']['atr'].iloc[-1],
+        #     bb_upper_global=df['global']['bb_upper'].iloc[-1],
+        #     bb_upper_short=df['short']['bb_upper'].iloc[-1],
+        #     bb_upper_medium=df['medium']['bb_upper'].iloc[-1],
+        #     bb_upper_long=df['long']['bb_upper'].iloc[-1],
+        #     bb_lower_global=df['global']['bb_lower'].iloc[-1],
+        #     bb_lower_short=df['short']['bb_lower'].iloc[-1],
+        #     bb_lower_medium=df['medium']['bb_lower'].iloc[-1],
+        #     bb_lower_long=df['long']['bb_lower'].iloc[-1])
+        # return result
         # )
         # self.print(f"Python prediction time: {time.time() - t_py_start}")
         # ── C prediction: run side-by-side and compare ──

@@ -1,1191 +1,1747 @@
-See the caveats in the documentation: https://pandas.pydata.org/pandas-docs/stable/user_guide/indexing.html#returning-a-view-versus-a-copy
-
-  df = df[['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']].copy()
-03-11 12:42:57.5036 okx 1167 orders_processing_loop started
-03-11 12:43:07.5014 main 1813 === Starting client with historical data ready ===
-03-11 12:43:07.5424 prediction_module 199 All indicators added to dataframe
-03-11 12:43:07.5495 prediction_module 199 All indicators added to dataframe
-03-11 12:43:07.5541 prediction_module 199 All indicators added to dataframe
-03-11 12:43:07.5580 prediction_module 199 All indicators added to dataframe
-03-11 12:43:07.5856 market_extremes_calculator 249 === MARKET EXTREMES SUMMARY ===
-03-11 12:43:07.5857 market_extremes_calculator 252 
-ROC:
-03-11 12:43:07.5858 market_extremes_calculator 262   Weighted Range: [-0.10002804910855506, 0.07586065065214795]
-03-11 12:43:07.5859 market_extremes_calculator 263   Weighted Mean±Std: -0.016133433316955933 ± 0.04300624172166982
-03-11 12:43:07.5859 market_extremes_calculator 271   short: [-0.015945040815716294, 0.021241400220261327]
-03-11 12:43:07.5860 market_extremes_calculator 271   medium: [-0.03040430792803779, 0.04547328139753413]
-03-11 12:43:07.5861 market_extremes_calculator 271   long: [-0.06093662860665119, 0.06635268996151518]
-03-11 12:43:07.5861 market_extremes_calculator 271   global: [-0.2728260050126408, 0.05029434935961981]
-03-11 12:43:07.5861 market_extremes_calculator 252 
-MOMENTUM:
-03-11 12:43:07.5862 market_extremes_calculator 262   Weighted Range: [-8515.912, 5422.498999999998]
-03-11 12:43:07.5862 market_extremes_calculator 263   Weighted Mean±Std: -1622.296681076152 ± 3525.633044203547
-03-11 12:43:07.5863 market_extremes_calculator 271   short: [-1111.0, 1429.199999999997]
-03-11 12:43:07.5864 market_extremes_calculator 271   medium: [-2052.320000000001, 3002.140000000003]
-03-11 12:43:07.5864 market_extremes_calculator 271   long: [-4317.5, 4337.9000000000015]
-03-11 12:43:07.5865 market_extremes_calculator 271   global: [-25980.394999999993, 4314.5]
-03-11 12:43:07.5865 market_extremes_calculator 252 
-VOLUME_FACTOR:
-03-11 12:43:07.5865 market_extremes_calculator 262   Weighted Range: [-0.4976732744486976, 0.3646383748536476]
-03-11 12:43:07.5866 market_extremes_calculator 263   Weighted Mean±Std: -0.19068926495410493 ± 0.2526367065114572
-03-11 12:43:07.5866 market_extremes_calculator 271   short: [-0.769672681536915, 1.9784147516076036]
-03-11 12:43:07.5867 market_extremes_calculator 271   medium: [-0.7770297425268043, 2.074774222233699]
-03-11 12:43:07.5868 market_extremes_calculator 271   long: [-0.7190984599566798, 1.6925348264840476]
-03-11 12:43:07.5868 market_extremes_calculator 271   global: [-0.6310507085556375, 0.6920418132959556]
-03-11 12:43:07.5868 market_extremes_calculator 252 
-ACCELERATION:
-03-11 12:43:07.5869 market_extremes_calculator 262   Weighted Range: [-3.747651944443831, 3.834444027772341]
-03-11 12:43:07.5869 market_extremes_calculator 263   Weighted Mean±Std: 0.7418207799133179 ± 2.7371588884479743
-03-11 12:43:07.5870 market_extremes_calculator 271   short: [-0.7652361111102436, 0.7553888888925924]
-03-11 12:43:07.5871 market_extremes_calculator 271   medium: [-1.9428819444425243, 1.8665711805563647]
-03-11 12:43:07.5871 market_extremes_calculator 271   long: [-4.029861111107493, 3.761024305551473]
-03-11 12:43:07.5872 market_extremes_calculator 271   global: [-31.355611111104004, 32.245888888889375]
-03-11 12:43:07.5872 market_extremes_calculator 252 
-MACD_HIST_TREND:
-03-11 12:43:07.5873 market_extremes_calculator 271   short: [-6.087311789610334, 6.1940607455418055]
-03-11 12:43:07.5873 market_extremes_calculator 271   medium: [-16.496887383582347, 15.18553646931511]
-03-11 12:43:07.5874 market_extremes_calculator 271   long: [-30.52765731642876, 30.517458122337825]
-03-11 12:43:07.5874 market_extremes_calculator 271   global: [-181.91618128233682, 218.0515846189517]
-03-11 12:43:07.5875 market_extremes_calculator 252 
-MACD_MOMENTUM:
-03-11 12:43:07.5875 market_extremes_calculator 271   short: [-5.99870711855445, 4.983382178293567]
-03-11 12:43:07.5876 market_extremes_calculator 271   medium: [-7.579138902808151, 4.548993754930677]
-03-11 12:43:07.5876 market_extremes_calculator 271   long: [-9.237859473983157, 4.4511810157431695]
-03-11 12:43:07.5877 market_extremes_calculator 271   global: [-13.44656972692445, 1.2601452058410434]
-03-11 12:43:07.5877 market_extremes_calculator 252 
-RSI_LEVEL:
-03-11 12:43:07.5877 market_extremes_calculator 262   Weighted Range: [-10.285422398215278, 4.317513688902372]
-03-11 12:43:07.5878 market_extremes_calculator 263   Weighted Mean±Std: -1.8286827661714766 ± 4.6378799420365615
-03-11 12:43:07.5878 market_extremes_calculator 271   short: [-11.759720959937184, 13.793385915229315]
-03-11 12:43:07.5879 market_extremes_calculator 271   medium: [-14.56501852634422, 15.403487587416528]
-03-11 12:43:07.5880 market_extremes_calculator 271   long: [-18.33643712553959, 16.349229579143213]
-03-11 12:43:07.5880 market_extremes_calculator 271   global: [-21.156367560552617, 7.047270096916095]
-03-11 12:43:07.5881 market_extremes_calculator 252 
-PRICE_VS_SMA:
-03-11 12:43:07.5881 market_extremes_calculator 262   Weighted Range: [-0.0643682359446038, 0.04882728320886395]
-03-11 12:43:07.5881 market_extremes_calculator 263   Weighted Mean±Std: -0.008385292981100703 ± 0.025806957761485547
-03-11 12:43:07.5882 market_extremes_calculator 271   short: [-0.009510982889493307, 0.01154562850749331]
-03-11 12:43:07.5883 market_extremes_calculator 271   medium: [-0.018339553000644427, 0.024561033516370425]
-03-11 12:43:07.5883 market_extremes_calculator 271   long: [-0.034914095442726376, 0.040696191880613616]
-03-11 12:43:07.5884 market_extremes_calculator 271   global: [-0.17369288844878183, 0.04647173958433011]
-03-11 12:43:07.5885 market_extremes_calculator 64 Calculated extremes for 8 indicator groups
-03-11 12:43:13.7739 main 979 Running modules. len(self.client.candles)=163798
-03-11 12:43:13.7742 main 979 Order web counter initialized
-03-11 12:43:13.7749 trade_simulator 380 Order web counter initialized (live mode)
-03-11 12:43:14.4068 main 1027 [GAPS] candles_df_short: no gaps; rows=72480 range=2025-10-11 12:42:00→2026-03-11 12:39:00
-03-11 12:43:14.4528 main 979 Short dataframe:
-                        open     high      low    close  volume_coin    volume_usd           sma  ...         atr    volume_sma  volume_ratio  momentum       roc  support  resistance
-timestamp                                                                                         ...                                                                                 
-2026-03-11 12:27:00  69348.4  69398.1  69331.1  69398.1     230.7990  1.601701e+07  69439.311667  ...   95.938333  1.404278e+07      1.140587    -105.7 -0.001521  68944.4     69760.0
-2026-03-11 12:30:00  69398.1  69750.0  69285.2  69320.9    2103.7798  1.458359e+08  69436.276667  ...  102.151667  1.629080e+07      8.952042    -182.1 -0.002620  68944.4     69760.0
-2026-03-11 12:33:00  69320.9  69321.0  69185.7  69241.9     368.1194  2.548929e+07  69431.783333  ...  103.736667  1.664096e+07      1.531719    -269.6 -0.003878  68944.4     69760.0
-2026-03-11 12:36:00  69241.8  69320.2  69232.5  69260.0     296.9424  2.056623e+07  69429.915000  ...  102.186667  1.636471e+07      1.256743    -112.1 -0.001616  68944.4     69760.0
-2026-03-11 12:39:00  69260.0  69360.0  69260.0  69277.6     154.1668  1.068031e+07  69425.556667  ...   99.770000  1.621446e+07      0.658690    -261.5 -0.003760  68944.4     69760.0
-
-[5 rows x 24 columns]
-03-11 12:43:14.4776 c_prediction_wrapper 238 CPredictionModule initialized: short=72480, medium=14495, long=3623, global=150, lookback=72000
-03-11 12:43:14.4777 prediction_module 79 C prediction module initialized successfully
-
-
-
-03-11 12:45:00.8298 okx 974 Counting order web for medium using WS closed candle
-03-11 12:45:00.8301 main 1183 
-Prediction: 2026-03-11 12:39:00
-Current price: 69277.6
-Volatility score long: 0.5093075439457788
-Volatility score short: 0.5443836249656475
-Volatility score medium: 0.408766500056173
-Volatility score global: 0.4224283711307959
-Trend strength long: 0.342896346968358
-Trend strength short: -0.2724822018126411
-Trend strength medium: -0.6121055689225233
-Trend strength global: 1.4660648202879811
-Resistance long: 71755.2
-Resistance short: 70004.4
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71318.01588885623
-BB upper short: 69745.92177271792
-BB upper medium: 70141.00398951254
-BB upper global: 71476.46767087169
-BB lower long: 68122.71744447699
-BB lower short: 69105.19156061568
-BB lower medium: 69205.3335104874
-BB lower global: 64232.43899579499
-ATR long: 672.8249999999989
-ATR short: 99.76999999999971
-ATR medium: 222.6520833333334
-ATR global: 3132.4166666666674
-
-
-
-03-11 12:45:00.8371 main 1597 Got response JEeD self.trend_regime=False
-03-11 12:45:00.8741 okx 974 Counting order web for short using WS closed candle
-03-11 12:45:00.8744 main 1183 
-Prediction: 2026-03-11 12:42:00
-Current price: 69223.3
-Volatility score long: 0.5093075439457788
-Volatility score short: 0.551759996397844
-Volatility score medium: 0.4277431791652329
-Volatility score global: 0.4224283711307959
-Trend strength long: 0.33877613774415916
-Trend strength short: -0.39983188801372277
-Trend strength medium: -0.47061635981916544
-Trend strength global: 1.4646109223550816
-Resistance long: 71755.2
-Resistance short: 70004.4
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71318.01588885623
-BB upper short: 69743.4970591218
-BB upper medium: 70145.2532459729
-BB upper global: 71476.46767087169
-BB lower long: 68122.71744447699
-BB lower short: 69097.13960754486
-BB lower medium: 69177.26342069374
-BB lower global: 64232.43899579499
-ATR long: 672.8249999999989
-ATR short: 101.32166666666623
-ATR medium: 230.0354166666666
-ATR global: 3132.4166666666674
-
-
-
-03-11 12:45:00.8806 main 1597 Got response HQkY self.trend_regime=False
-
-
-
-03-11 12:48:00.0447 okx 659 Counting order web for short using LOCAL closed candle
-03-11 12:48:00.0450 main 1183 
-Prediction: 2026-03-11 12:45:00
-Current price: 69156.7
-Volatility score long: 0.5093075439457788
-Volatility score short: 0.5471499892284682
-Volatility score medium: 0.4277431791652329
-Volatility score global: 0.4224283711307959
-Trend strength long: 0.333722621458125
-Trend strength short: -0.900444364496919
-Trend strength medium: -0.4795305044398264
-Trend strength global: 1.4628276884263318
-Resistance long: 71755.2
-Resistance short: 70004.4
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71318.01588885623
-BB upper short: 69736.14681200412
-BB upper medium: 70145.2532459729
-BB upper global: 71476.46767087169
-BB lower long: 68122.71744447699
-BB lower short: 69087.81985466252
-BB lower medium: 69177.26342069374
-BB lower global: 64232.43899579499
-ATR long: 672.8249999999989
-ATR short: 100.6383333333329
-ATR medium: 230.0354166666666
-ATR global: 3132.4166666666674
-
-
-
-03-11 12:48:00.0513 main 1597 Got response LMjB self.trend_regime=False
-03-11 12:48:00.9993 okx 974 Counting order web for short using WS closed candle
-03-11 12:48:00.9997 main 1183 
-Prediction: 2026-03-11 12:45:00
-Current price: 69156.7
-Volatility score long: 0.5093075439457788
-Volatility score short: 0.5471499892284682
-Volatility score medium: 0.4277431791652329
-Volatility score global: 0.4224283711307959
-Trend strength long: 0.333722621458125
-Trend strength short: -0.900444364496919
-Trend strength medium: -0.4795305044398264
-Trend strength global: 1.4628276884263318
-Resistance long: 71755.2
-Resistance short: 70004.4
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71318.01588885623
-BB upper short: 69736.14681200412
-BB upper medium: 70145.2532459729
-BB upper global: 71476.46767087169
-BB lower long: 68122.71744447699
-BB lower short: 69087.81985466252
-BB lower medium: 69177.26342069374
-BB lower global: 64232.43899579499
-ATR long: 672.8249999999989
-ATR short: 100.6383333333329
-ATR medium: 230.0354166666666
-ATR global: 3132.4166666666674
-
-
-
-03-11 12:48:01.0066 main 1597 Got response yYDG self.trend_regime=False
-03-11 12:48:37.0881 okx 1497 order={'instType': 'SWAP', 'instId': 'BTC-USDT-SWAP', 'tgtCcy': '', 'ccy': 'USDT', 'tradeQuoteCcy': '', 'ordId': '3379961451443429382', 'clOrdId': '8364309619049', 'algoClOrdId': '', 'algoId': '', 'tag': '', 'px': '69223.6', 'sz': '0.05', 'notionalUsd': '34.611453882000006', 'ordType': 'limit', 'side': 'sell', 'posSide': 'net', 'tdMode': 'cross', 'accFillSz': '0.05', 'fillNotionalUsd': '34.611453882000006', 'avgPx': '69223.6', 'state': 'filled', 'lever': '10', 'pnl': '0', 'feeCcy': 'USDT', 'fee': '-0.00692236', 'rebateCcy': 'USDT', 'rebate': '0', 'category': 'normal', 'uTime': '1773233317085', 'cTime': '1773233100833', 'source': '', 'reduceOnly': 'false', 'cancelSource': '', 'quickMgnType': '', 'stpId': '', 'stpMode': 'cancel_maker', 'attachAlgoClOrdId': '', 'lastPx': '69223.6', 'isTpLimit': 'false', 'slTriggerPx': '', 'slTriggerPxType': '', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'slOrdPx': '', 'fillPx': '69223.6', 'tradeId': '2378293424', 'fillSz': '0.05', 'fillTime': '1773233317083', 'fillPnl': '0', 'fillFee': '-0.00692236', 'fillFeeCcy': 'USDT', 'execType': 'M', 'fillPxVol': '', 'fillPxUsd': '', 'fillMarkVol': '', 'fillFwdPx': '', 'fillMarkPx': '69196.5', 'fillIdxPx': '69227.7', 'amendSource': '', 'reqId': '', 'amendResult': '', 'code': '0', 'msg': '', 'pxType': '', 'pxUsd': '', 'pxVol': '', 'linkedAlgoOrd': {'algoId': ''}, 'attachAlgoOrds': []}
-03-11 12:48:37.0883 okx 1499 update executed order:
-    datetime_exchange: 2026-03-11 12:48:37.085000+00:00
-    timestamp: 1970-01-01 00:29:33.233317085
-    timestamp_ms: 1773233317.085
-    local_timestamp: 2026-03-11 12:48:37.088036
-    order_id: 3379961451443429382
-    status: Fully Executed
-    side: sell
-    market: BTC-USDT-SWAP
-    expect_price: 69223.6
-    expect_amount_coin: 0.0005
-    expect_amount_usd: 34.6118
-    factual_price: 69223.6
-    factual_amount_coin: 0.0005
-    factual_amount_usd: 34.6118
-    factual_fee: 0.00019999999999999998
-    client_id: 8364309619049
-    order_type: limit
-
-03-11 12:48:37.0883 okx 1486 reason: Unknown
-03-11 12:48:37.0884 okx 1487 tp_cl_id: None
-03-11 12:48:37.0884 okx 1488 client_id_int: 8364309619049
-03-11 12:48:37.0885 okx 1521 expect price is 0 for order 8364309619049
-03-11 12:48:37.0967 main 1544 Order fully executed: {'datetime_exchange': datetime.datetime(2026, 3, 11, 12, 48, 37, 85000, tzinfo=datetime.timezone.utc), 'timestamp': Timestamp('1970-01-01 00:29:33.233317085'), 'timestamp_ms': 1773233317.085, 'local_timestamp': Timestamp('2026-03-11 12:48:37.088036'), 'order_id': '3379961451443429382', 'status': 'Fully Executed', 'side': 'sell', 'market': 'BTC-USDT-SWAP', 'expect_price': 69223.6, 'expect_amount_coin': 0.0005, 'expect_amount_usd': 34.6118, 'factual_price': 69223.6, 'factual_amount_coin': 0.0005, 'factual_amount_usd': 34.6118, 'factual_fee': 0.00019999999999999998, 'client_id': '8364309619049', 'order_type': 'limit'}
-03-11 12:48:37.0969 main 1183 
-Prediction: 2026-03-11 12:45:00
-Current price: 69156.7
-Volatility score long: 0.5093075439457788
-Volatility score short: 0.5471499892284682
-Volatility score medium: 0.4277431791652329
-Volatility score global: 0.4224283711307959
-Trend strength long: 0.333722621458125
-Trend strength short: -0.900444364496919
-Trend strength medium: -0.4795305044398264
-Trend strength global: 1.4628276884263318
-Resistance long: 71755.2
-Resistance short: 70004.4
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71318.01588885623
-BB upper short: 69736.14681200412
-BB upper medium: 70145.2532459729
-BB upper global: 71476.46767087169
-BB lower long: 68122.71744447699
-BB lower short: 69087.81985466252
-BB lower medium: 69177.26342069374
-BB lower global: 64232.43899579499
-ATR long: 672.8249999999989
-ATR short: 100.6383333333329
-ATR medium: 230.0354166666666
-ATR global: 3132.4166666666674
-
-
-
-03-11 12:48:37.1028 main 1597 Got response IWLC self.trend_regime=False
-03-11 12:48:37.1093 main 1597 Got response kmnV self.trend_regime=False
-03-11 12:48:38.0067 trade_simulator 944 SIMULATOR:
-Executed order: limit
-Datetime: 2026-03-11 12:48:37
-Price, USD: 69223.6
-Size, coin: -0.0005
-Size, USD: 34.61
-Deals P&L, USD: -0.01
-Balance, USD: 5831.53
-Position, coin: -0.001
-Position AvPx, USD: 69265.674432
-
-03-11 12:51:00.0270 okx 659 Counting order web for short using LOCAL closed candle
-03-11 12:51:00.0273 main 1183 
-Prediction: 2026-03-11 12:48:00
-Current price: 69254.1
-Volatility score long: 0.5093075439457788
-Volatility score short: 0.5440682330048572
-Volatility score medium: 0.4277431791652329
-Volatility score global: 0.4224283711307959
-Trend strength long: 0.34111319932989265
-Trend strength short: -0.56822426623416
-Trend strength medium: -0.466493902547148
-Trend strength global: 1.4654356011089178
-Resistance long: 71755.2
-Resistance short: 70004.4
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71318.01588885623
-BB upper short: 69729.0807104617
-BB upper medium: 70145.2532459729
-BB upper global: 71476.46767087169
-BB lower long: 68122.71744447699
-BB lower short: 69083.35595620498
-BB lower medium: 69177.26342069374
-BB lower global: 64232.43899579499
-ATR long: 672.8249999999989
-ATR short: 100.19999999999952
-ATR medium: 230.0354166666666
-ATR global: 3132.4166666666674
-
-
-
-03-11 12:51:00.0337 main 1597 Got response mNPQ self.trend_regime=False
-03-11 12:51:00.2990 okx 974 Counting order web for short using WS closed candle
-03-11 12:51:00.2993 main 1183 
-Prediction: 2026-03-11 12:48:00
-Current price: 69254.1
-Volatility score long: 0.5093075439457788
-Volatility score short: 0.5440682330048572
-Volatility score medium: 0.4277431791652329
-Volatility score global: 0.4224283711307959
-Trend strength long: 0.34111319932989265
-Trend strength short: -0.56822426623416
-Trend strength medium: -0.466493902547148
-Trend strength global: 1.4654356011089178
-Resistance long: 71755.2
-Resistance short: 70004.4
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71318.01588885623
-BB upper short: 69729.0807104617
-BB upper medium: 70145.2532459729
-BB upper global: 71476.46767087169
-BB lower long: 68122.71744447699
-BB lower short: 69083.35595620498
-BB lower medium: 69177.26342069374
-BB lower global: 64232.43899579499
-ATR long: 672.8249999999989
-ATR short: 100.19999999999952
-ATR medium: 230.0354166666666
-ATR global: 3132.4166666666674
-
-
-
-03-11 12:51:00.3059 main 1597 Got response URwn self.trend_regime=False
-
-03-11 12:54:00.0348 okx 659 Counting order web for short using LOCAL closed candle
-03-11 12:54:00.0351 main 1183 
-Prediction: 2026-03-11 12:51:00
-Current price: 69260.7
-Volatility score long: 0.5093075439457788
-Volatility score short: 0.5423663736974356
-Volatility score medium: 0.4277431791652329
-Volatility score global: 0.4224283711307959
-Trend strength long: 0.34161399824112054
-Trend strength short: -0.2948192420874813
-Trend strength medium: -0.46561051884600263
-Trend strength global: 1.4656123179847398
-Resistance long: 71755.2
-Resistance short: 70004.4
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71318.01588885623
-BB upper short: 69722.63660045598
-BB upper medium: 70145.2532459729
-BB upper global: 71476.46767087169
-BB lower long: 68122.71744447699
-BB lower short: 69079.16006621071
-BB lower medium: 69177.26342069374
-BB lower global: 64232.43899579499
-ATR long: 672.8249999999989
-ATR short: 100.06999999999947
-ATR medium: 230.0354166666666
-ATR global: 3132.4166666666674
-
-
-
-03-11 12:54:00.0418 main 1597 Got response cDdC self.trend_regime=False
-03-11 12:54:00.6696 okx 974 Counting order web for short using WS closed candle
-03-11 12:54:00.6699 main 1183 
-Prediction: 2026-03-11 12:51:00
-Current price: 69260.7
-Volatility score long: 0.5093075439457788
-Volatility score short: 0.5423663736974356
-Volatility score medium: 0.4277431791652329
-Volatility score global: 0.4224283711307959
-Trend strength long: 0.34161399824112054
-Trend strength short: -0.2948192420874813
-Trend strength medium: -0.46561051884600263
-Trend strength global: 1.4656123179847398
-Resistance long: 71755.2
-Resistance short: 70004.4
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71318.01588885623
-BB upper short: 69722.63660045598
-BB upper medium: 70145.2532459729
-BB upper global: 71476.46767087169
-BB lower long: 68122.71744447699
-BB lower short: 69079.16006621071
-BB lower medium: 69177.26342069374
-BB lower global: 64232.43899579499
-ATR long: 672.8249999999989
-ATR short: 100.06999999999947
-ATR medium: 230.0354166666666
-ATR global: 3132.4166666666674
-
-
-
-03-11 12:54:00.6762 main 1597 Got response nabi self.trend_regime=False
-03-11 12:55:12.7841 okx 1497 order={'instType': 'SWAP', 'instId': 'BTC-USDT-SWAP', 'tgtCcy': '', 'ccy': 'USDT', 'tradeQuoteCcy': '', 'ordId': '3379961451443429383', 'clOrdId': '7062146651178', 'algoClOrdId': '', 'algoId': '', 'tag': '', 'px': '69355.8', 'sz': '0.05', 'notionalUsd': '34.67790000000001', 'ordType': 'limit', 'side': 'sell', 'posSide': 'net', 'tdMode': 'cross', 'accFillSz': '0.05', 'fillNotionalUsd': '34.67790000000001', 'avgPx': '69355.8', 'state': 'filled', 'lever': '10', 'pnl': '0', 'feeCcy': 'USDT', 'fee': '-0.00693558', 'rebateCcy': 'USDT', 'rebate': '0', 'category': 'normal', 'uTime': '1773233712781', 'cTime': '1773233100833', 'source': '', 'reduceOnly': 'false', 'cancelSource': '', 'quickMgnType': '', 'stpId': '', 'stpMode': 'cancel_maker', 'attachAlgoClOrdId': '', 'lastPx': '69355.8', 'isTpLimit': 'false', 'slTriggerPx': '', 'slTriggerPxType': '', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'slOrdPx': '', 'fillPx': '69355.8', 'tradeId': '2378310065', 'fillSz': '0.05', 'fillTime': '1773233712777', 'fillPnl': '0', 'fillFee': '-0.00693558', 'fillFeeCcy': 'USDT', 'execType': 'M', 'fillPxVol': '', 'fillPxUsd': '', 'fillMarkVol': '', 'fillFwdPx': '', 'fillMarkPx': '69341.5', 'fillIdxPx': '69374.3', 'amendSource': '', 'reqId': '', 'amendResult': '', 'code': '0', 'msg': '', 'pxType': '', 'pxUsd': '', 'pxVol': '', 'linkedAlgoOrd': {'algoId': ''}, 'attachAlgoOrds': []}
-03-11 12:55:12.7842 okx 1499 update executed order:
-    datetime_exchange: 2026-03-11 12:55:12.781000+00:00
-    timestamp: 1970-01-01 00:29:33.233712781
-    timestamp_ms: 1773233712.781
-    local_timestamp: 2026-03-11 12:55:12.783982
-    order_id: 3379961451443429383
-    status: Fully Executed
-    side: sell
-    market: BTC-USDT-SWAP
-    expect_price: 69355.8
-    expect_amount_coin: 0.0005
-    expect_amount_usd: 34.6779
-    factual_price: 69355.8
-    factual_amount_coin: 0.0005
-    factual_amount_usd: 34.6779
-    factual_fee: 0.0002
-    client_id: 7062146651178
-    order_type: limit
-
-03-11 12:55:12.7843 okx 1486 reason: Unknown
-03-11 12:55:12.7843 okx 1487 tp_cl_id: None
-03-11 12:55:12.7844 okx 1488 client_id_int: 7062146651178
-03-11 12:55:12.7844 okx 1521 expect price is 0 for order 7062146651178
-03-11 12:55:12.7907 main 1544 Order fully executed: {'datetime_exchange': datetime.datetime(2026, 3, 11, 12, 55, 12, 781000, tzinfo=datetime.timezone.utc), 'timestamp': Timestamp('1970-01-01 00:29:33.233712781'), 'timestamp_ms': 1773233712.781, 'local_timestamp': Timestamp('2026-03-11 12:55:12.783982'), 'order_id': '3379961451443429383', 'status': 'Fully Executed', 'side': 'sell', 'market': 'BTC-USDT-SWAP', 'expect_price': 69355.8, 'expect_amount_coin': 0.0005, 'expect_amount_usd': 34.6779, 'factual_price': 69355.8, 'factual_amount_coin': 0.0005, 'factual_amount_usd': 34.6779, 'factual_fee': 0.0002, 'client_id': '7062146651178', 'order_type': 'limit'}
-03-11 12:55:12.7910 main 1183 
-Prediction: 2026-03-11 12:51:00
-Current price: 69260.7
-Volatility score long: 0.5093075439457788
-Volatility score short: 0.5423663736974356
-Volatility score medium: 0.4277431791652329
-Volatility score global: 0.4224283711307959
-Trend strength long: 0.34161399824112054
-Trend strength short: -0.2948192420874813
-Trend strength medium: -0.46561051884600263
-Trend strength global: 1.4656123179847398
-Resistance long: 71755.2
-Resistance short: 70004.4
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71318.01588885623
-BB upper short: 69722.63660045598
-BB upper medium: 70145.2532459729
-BB upper global: 71476.46767087169
-BB lower long: 68122.71744447699
-BB lower short: 69079.16006621071
-BB lower medium: 69177.26342069374
-BB lower global: 64232.43899579499
-ATR long: 672.8249999999989
-ATR short: 100.06999999999947
-ATR medium: 230.0354166666666
-ATR global: 3132.4166666666674
-
-
-
-03-11 12:55:12.7974 main 1597 Got response ZXVJ self.trend_regime=False
-03-11 12:55:12.8041 main 1597 Got response NYWJ self.trend_regime=False
-03-11 12:55:13.0068 trade_simulator 944 SIMULATOR:
-Executed order: limit
-Datetime: 2026-03-11 12:55:12
-Price, USD: 69352.4
-Size, coin: -0.0005
-Size, USD: 34.68
-Deals P&L, USD: -0.01
-Balance, USD: 5831.52
-Position, coin: -0.0015
-Position AvPx, USD: 69294.582955
-
-03-11 12:55:13.8541 okx 1363 cancelled 1 ghost orders
-03-11 12:55:13.8611 okx 1928 batch orders cancelled: [{'ts': '1773233713857', 'ordId': '3379968708126220288', 'clOrdId': '1588869044567', 'sCode': '0', 'sMsg': ''}]
-03-11 12:57:00.1377 okx 659 Counting order web for short using LOCAL closed candle
-03-11 12:57:00.1380 main 1183 
-Prediction: 2026-03-11 12:54:00
-Current price: 69320.9
-Volatility score long: 0.5093075439457788
-Volatility score short: 0.5393751415074822
-Volatility score medium: 0.4277431791652329
-Volatility score global: 0.4224283711307959
-Trend strength long: 0.34618189134050814
-Trend strength short: 0.25745512811051363
-Trend strength medium: -0.4575529887234243
-Trend strength global: 1.4672241900945104
-Resistance long: 71755.2
-Resistance short: 70004.4
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71318.01588885623
-BB upper short: 69721.214478611
-BB upper medium: 70145.2532459729
-BB upper global: 71476.46767087169
-BB lower long: 68122.71744447699
-BB lower short: 69076.71218805567
-BB lower medium: 69177.26342069374
-BB lower global: 64232.43899579499
-ATR long: 672.8249999999989
-ATR short: 99.64999999999951
-ATR medium: 230.0354166666666
-ATR global: 3132.4166666666674
-
-
-
-03-11 12:57:00.1447 main 1597 Got response JcFF self.trend_regime=False
-03-11 12:57:00.7674 okx 974 Counting order web for short using WS closed candle
-03-11 12:57:00.7677 main 1183 
-Prediction: 2026-03-11 12:54:00
-Current price: 69320.9
-Volatility score long: 0.5093075439457788
-Volatility score short: 0.5393751415074822
-Volatility score medium: 0.4277431791652329
-Volatility score global: 0.4224283711307959
-Trend strength long: 0.34618189134050814
-Trend strength short: 0.25745512811051363
-Trend strength medium: -0.4575529887234243
-Trend strength global: 1.4672241900945104
-Resistance long: 71755.2
-Resistance short: 70004.4
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71318.01588885623
-BB upper short: 69721.214478611
-BB upper medium: 70145.2532459729
-BB upper global: 71476.46767087169
-BB lower long: 68122.71744447699
-BB lower short: 69076.71218805567
-BB lower medium: 69177.26342069374
-BB lower global: 64232.43899579499
-ATR long: 672.8249999999989
-ATR short: 99.64999999999951
-ATR medium: 230.0354166666666
-ATR global: 3132.4166666666674
-
-
-
-03-11 12:57:00.7758 main 1597 Got response oFoy self.trend_regime=False
-^Z
-[7]+  Stopped                 python3 -m nuitka --run main.py config_btc.ini
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ ^C
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ ^C
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ ^C
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ ^C
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ 
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ 
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ 
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ git stash
-Saved working directory and index state WIP on master: bd58f15 candles fixed
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ git pull origin main
-remote: Enumerating objects: 15, done.
-remote: Counting objects: 100% (15/15), done.
-remote: Compressing objects: 100% (3/3), done.
-remote: Total 9 (delta 6), reused 9 (delta 6), pack-reused 0 (from 0)
-Unpacking objects: 100% (9/9), 98.49 KiB | 1018.00 KiB/s, done.
-From https://github.com/NumberUn/mm_bot
- * branch            main       -> FETCH_HEAD
-   bd58f15..5910e4e  main       -> origin/main
-Updating bd58f15..5910e4e
-Fast-forward
- c_prediction/libprediction.dylib                                       | Bin 34272 -> 21560 bytes
- prediction_module.py                                                   | 114 ++++++++++++++++++++++++++++++++++++++++++++++++++---------------------------------------------------
- trading_performances/pars_backtest/pars_backtest_report_1773232813.pdf | Bin 0 -> 114314 bytes
- trading_performances/pars_backtest/pars_backtest_report_1773233325.pdf | Bin 0 -> 114314 bytes
- 4 files changed, 57 insertions(+), 57 deletions(-)
- create mode 100644 trading_performances/pars_backtest/pars_backtest_report_1773232813.pdf
- create mode 100644 trading_performances/pars_backtest/pars_backtest_report_1773233325.pdf
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ tmux at
-no sessions
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ python3 -m nuitka --run main.py config_btc.ini
-Nuitka-Options: Used command line options:
-Nuitka-Options:   --run main.py config_btc.ini
-Nuitka-Options:WARNING: You did not specify to follow or include anything but main program. Check options and make sure that is intended.
-Nuitka: Starting Python compilation with:
-Nuitka:   Version '2.8.4' on Python 3.12 (flavor 'Debian Python') commercial grade 'not installed'.
-Nuitka: Completed Python level compilation and optimization.    
-Nuitka: Generating source code for C backend compiler.
-Nuitka: Running data composer tool for optimal constant value handling.      
-Nuitka: Running C compilation via Scons.
-Nuitka-Scons: Backend C compiler: gcc (gcc 13).
-Nuitka-Scons: Backend C linking with 6 files (no progress information available for this stage).
-Nuitka-Scons:WARNING: You are not using ccache, re-compilation of identical code will be slower than necessary. Use your OS package manager to install it.
-Nuitka: Keeping build directory 'main.build'.
-Nuitka: Successfully created 'main.bin'.
-Nuitka: Launching 'main.bin'.
-03-11 12:59:26.9206 okx 44 OKXClient initialization started
-03-11 12:59:26.9670 okx 263 get_http_balance: {'code': '0', 'data': [{'adjEq': '', 'availEq': '', 'borrowFroz': '', 'delta': '', 'deltaLever': '', 'deltaNeutralStatus': '', 'details': [{'accAvgPx': '', 'autoLendAmt': '0', 'autoLendMtAmt': '0', 'autoLendStatus': 'unsupported', 'autoStakingStatus': 'unsupported', 'availBal': '5818.250776927621', 'availEq': '5818.250776927621', 'borrowFroz': '', 'cashBal': '5831.524152909439', 'ccy': 'USDT', 'clSpotInUseAmt': '', 'colBorrAutoConversion': '0', 'colRes': '0', 'collateralEnabled': False, 'collateralRestrict': False, 'crossLiab': '', 'disEq': '0', 'eq': '5831.489062227621', 'eqUsd': '5831.72232179011', 'fixedBal': '0', 'frozenBal': '13.2382853', 'frpType': '0', 'imr': '13.176699', 'interest': '', 'isoEq': '0', 'isoLiab': '', 'isoUpl': '0', 'liab': '', 'maxLoan': '', 'maxSpotInUse': '', 'mgnRatio': '9839.210098301235', 'mmr': '0.5268198399999999', 'notionalLever': '0.0190190599376058', 'openAvgPx': '', 'ordFrozen': '2.085755', 'rewardBal': '0', 'smtSyncEq': '0', 'spotBal': '', 'spotCopyTradingEq': '0', 'spotInUseAmt': '', 'spotIsoBal': '0', 'spotUpl': '', 'spotUplRatio': '', 'stgyEq': '0', 'totalPnl': '', 'totalPnlRatio': '', 'twap': '0', 'uTime': '1773233712781', 'upl': '-0.0350906818181742', 'uplLiab': ''}], 'imr': '', 'isoEq': '0', 'mgnRatio': '', 'mmr': '', 'notionalUsd': '', 'notionalUsdForBorrow': '', 'notionalUsdForFutures': '', 'notionalUsdForOption': '', 'notionalUsdForSwap': '', 'ordFroz': '', 'totalEq': '5831.72232179011', 'uTime': '1773233966960', 'upl': ''}], 'msg': ''}
-03-11 12:59:27.0234 okx 303 Instrument: BTC-USDT-SWAP
-03-11 12:59:27.0719 okx 60 Position: {'side': 'SHORT', 'amount_usd': -110.91387637759999, 'amount': -0.0016, 'entry_price': 69296.46832386364, 'pnl': 0.035092085445446924, 'timestamp': 1773233967071, 'last_entry_price': 0, 'last_timestamp': 0, 'top_pnl': 0, 'last_change_time': 1773233712781}
-03-11 12:59:27.1179 okx 1670 Cancelling 11 orders
-03-11 12:59:27.3104 okx 128 OKXClient initialization completed
-DEBUGGING: sell deal price is smaller than buy deal price
-(1773233712784, 69355.8, 0.0005, 'sell', 69355.8, '3379961451443429383', 0.0, '7062146651178', 'limit', 'limit order', 5831.474107807621, -0.0016, 69269.49938016529, '{"first_ask_price": 69352.35067718173, "first_bid_price": 69158.2218262377, "market_indicators": {"bb_upper": 71755.2, "bb_lower": 68944.4, "bb_middle": 70349.79999999999, "bb_position": 0.11253024050092593}, "trading_parameters": {"bid_spread": 0.0029592012140302075, "ask_spread": 0.002646542041352189, "profit_spread": 0.003973284994231917, "base_size": 0.0003367873220160605, "web_depth": 5, "trend_strength": 0.23732088485234326, "max_position": 0.0016839366100803025, "params_changed": true}, "prediction": {"timestamp": "2026-03-11 12:51:00", "current_price": 69260.7, "volatility_score_short": 0.5423663736974356, "volatility_score_medium": 0.4277431791652329, "volatility_score_long": 0.5093075439457788, "volatility_score_global": 0.4224283711307959, "trend_strength_short": -0.2948192420874813, "trend_strength_medium": -0.46561051884600263, "trend_strength_long": 0.34161399824112054, "trend_strength_global": 1.4656123179847398, "atr_short": 100.06999999999947, "atr_medium": 230.0354166666666, "atr_long": 672.8249999999989, "atr_global": 3132.4166666666674, "resistance_short": 70004.4, "resistance_medium": 71755.2, "resistance_long": 71755.2, "resistance_global": 97900.0, "support_short": 68944.4, "support_medium": 68944.4, "support_long": 65566.9, "support_global": 59909.0, "bb_upper_short": 69722.63660045598, "bb_upper_medium": 70145.2532459729, "bb_upper_long": 71318.01588885623, "bb_upper_global": 71476.46767087169, "bb_lower_short": 69079.16006621071, "bb_lower_medium": 69177.26342069374, "bb_lower_long": 68122.71744447699, "bb_lower_global": 64232.43899579499}}')
-(1773232202023, 69487.7, 0.002, 'buy', 69519.2, '3379931292216631296', -0.004972299217899378, '2748934046691', 'market', 'Stop loss reached', 5831.7394588716215, 0.002, 69142.18636363637, '{"first_ask_price": 0, "first_bid_price": 0, "market_indicators": {"bb_upper": 71755.2, "bb_lower": 68944.4, "bb_middle": 70349.79999999999, "bb_position": 0.18094492671125847}, "trading_parameters": {"bid_spread": 0.0019979274145384006, "ask_spread": 0.0035276128528541994, "profit_spread": 0.0037907709770156144, "base_size": 0.0003359002380171294, "web_depth": 5, "trend_strength": 0.2568250797105299, "max_position": 0.001679501190085647, "params_changed": true}, "prediction": {"timestamp": "2026-03-11 12:27:00", "current_price": 69398.1, "volatility_score_short": 0.527840368560267, "volatility_score_medium": 0.408766500056173, "volatility_score_long": 0.5093075439457788, "volatility_score_global": 0.4224283711307959, "trend_strength_short": -0.05710188817928453, "trend_strength_medium": -0.5953184353100623, "trend_strength_long": 0.35203983096045843, "trend_strength_global": 1.46930562668871, "atr_short": 95.7383333333329, "atr_medium": 222.6520833333334, "atr_long": 672.8249999999989, "atr_global": 3132.4166666666674, "resistance_short": 70004.4, "resistance_medium": 71755.2, "resistance_long": 71755.2, "resistance_global": 97900.0, "support_short": 68944.4, "support_medium": 68944.4, "support_long": 65566.9, "support_global": 59909.0, "bb_upper_short": 69752.37390497755, "bb_upper_medium": 70141.00398951257, "bb_upper_long": 71318.01588885623, "bb_upper_global": 71476.46767087169, "bb_lower_short": 69125.59276168913, "bb_lower_medium": 69205.33351048743, "bb_lower_long": 68122.71744447699, "bb_lower_global": 64232.43899579499}}')
-03-11 12:59:27.3116 main 38 Last executed order: 
-                            OrderType.ASK 
-                            69355.8 
-                            0.0005 
-                            7062146651178
-                            3379961451443429383
-03-11 12:59:27.3117 main 38 Order subtype: limit
-03-11 12:59:27.3118 main 1813 === Fetching historical data BEFORE starting client ===
-03-11 12:59:27.3118 main 873 === Initializing Historical Data ===
-/home/ubuntu/algobot/main.py:124: FutureWarning: ChainedAssignmentError: behaviour will change in pandas 3.0!
-You are setting values through chained assignment. Currently this works in certain cases, but when using Copy-on-Write (which will become the default behaviour in pandas 3.0) this will never work to update the original DataFrame or Series, because the intermediate object on which we are setting values will behave as a copy.
-A typical example is when you are setting values in a column of a DataFrame, like:
-
-df["col"][row_indexer] = value
-
-Use `df.loc[row_indexer, "col"] = values` instead, to perform the assignment in a single step and ensure this keeps updating the original `df`.
-
-See the caveats in the documentation: https://pandas.pydata.org/pandas-docs/stable/user_guide/indexing.html#returning-a-view-versus-a-copy
-
-  df = df[['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']].copy()
-03-11 12:59:27.3922 main 274 CSV has ~72485 candles. Gaps: -0.2h at start, 0.1h at end
-03-11 12:59:27.3923 main 274 Trimming 0.2h of excess old data from start
-03-11 12:59:27.3933 main 274 After trim: 72480 candles
-03-11 12:59:27.8533 main 274 Saved trimmed CSV: 72480 candles
-03-11 12:59:27.8534 main 274 Fetching END gap: 0.01 days
-03-11 12:59:27.8535 main 399 Fetching candles: timeframe=3 days=0.01
-03-11 12:59:27.8539 main 399   Fetching from 2026-03-11 12:54:00 to 2026-03-11 12:59:27.387000 (~1 batches)
-03-11 12:59:27.8992 main 399   Batch fetched 2026-03-10 22:00:00 - 2026-03-11 12:54:00
-03-11 12:59:27.9993 main 399 Fetched 1 batches, 299 candles total
-03-11 12:59:28.4776 main 399 Saved 72480 candles to CSV
-03-11 12:59:28.4798 main 274 Total: 72480 candles in historical_candles_BTC_3m.csv
-/home/ubuntu/algobot/main.py:124: FutureWarning: ChainedAssignmentError: behaviour will change in pandas 3.0!
-You are setting values through chained assignment. Currently this works in certain cases, but when using Copy-on-Write (which will become the default behaviour in pandas 3.0) this will never work to update the original DataFrame or Series, because the intermediate object on which we are setting values will behave as a copy.
-A typical example is when you are setting values in a column of a DataFrame, like:
-
-df["col"][row_indexer] = value
-
-Use `df.loc[row_indexer, "col"] = values` instead, to perform the assignment in a single step and ensure this keeps updating the original `df`.
-
-See the caveats in the documentation: https://pandas.pydata.org/pandas-docs/stable/user_guide/indexing.html#returning-a-view-versus-a-copy
-
-  df = df[['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']].copy()
-03-11 12:59:28.5724 okx 1167 orders_processing_loop started
-03-11 12:59:38.5634 main 1813 === Starting client with historical data ready ===
-03-11 12:59:38.6011 prediction_module 199 All indicators added to dataframe
-03-11 12:59:38.6081 prediction_module 199 All indicators added to dataframe
-03-11 12:59:38.6129 prediction_module 199 All indicators added to dataframe
-03-11 12:59:38.6167 prediction_module 199 All indicators added to dataframe
-03-11 12:59:38.6440 market_extremes_calculator 249 === MARKET EXTREMES SUMMARY ===
-03-11 12:59:38.6440 market_extremes_calculator 252 
-ROC:
-03-11 12:59:38.6441 market_extremes_calculator 262   Weighted Range: [-0.10002804910855506, 0.07586065065214795]
-03-11 12:59:38.6442 market_extremes_calculator 263   Weighted Mean±Std: -0.01613623624068899 ± 0.04300642605560572
-03-11 12:59:38.6442 market_extremes_calculator 271   short: [-0.015945040815716294, 0.021241400220261327]
-03-11 12:59:38.6443 market_extremes_calculator 271   medium: [-0.03040430792803779, 0.04547328139753413]
-03-11 12:59:38.6444 market_extremes_calculator 271   long: [-0.06093662860665119, 0.06635268996151518]
-03-11 12:59:38.6444 market_extremes_calculator 271   global: [-0.2728260050126408, 0.05029434935961981]
-03-11 12:59:38.6444 market_extremes_calculator 252 
-MOMENTUM:
-03-11 12:59:38.6445 market_extremes_calculator 262   Weighted Range: [-8515.912, 5422.498999999998]
-03-11 12:59:38.6445 market_extremes_calculator 263   Weighted Mean±Std: -1622.4876400657904 ± 3525.6468945593974
-03-11 12:59:38.6446 market_extremes_calculator 271   short: [-1111.0, 1429.199999999997]
-03-11 12:59:38.6446 market_extremes_calculator 271   medium: [-2052.320000000001, 3002.140000000003]
-03-11 12:59:38.6447 market_extremes_calculator 271   long: [-4317.5, 4337.9000000000015]
-03-11 12:59:38.6448 market_extremes_calculator 271   global: [-25980.394999999993, 4314.5]
-03-11 12:59:38.6448 market_extremes_calculator 252 
-VOLUME_FACTOR:
-03-11 12:59:38.6448 market_extremes_calculator 262   Weighted Range: [-0.49767327444869747, 0.36463837485364764]
-03-11 12:59:38.6449 market_extremes_calculator 263   Weighted Mean±Std: -0.19068926495410476 ± 0.25263670651145725
-03-11 12:59:38.6450 market_extremes_calculator 271   short: [-0.769672681536915, 1.9699424258428317]
-03-11 12:59:38.6450 market_extremes_calculator 271   medium: [-0.7770297425268045, 2.082910613565046]
-03-11 12:59:38.6451 market_extremes_calculator 271   long: [-0.7190984599566796, 1.6925348264840476]
-03-11 12:59:38.6451 market_extremes_calculator 271   global: [-0.6310507085556375, 0.6920418132959556]
-03-11 12:59:38.6452 market_extremes_calculator 252 
-ACCELERATION:
-03-11 12:59:38.6452 market_extremes_calculator 262   Weighted Range: [-3.7476519444435614, 3.8344440277756147]
-03-11 12:59:38.6453 market_extremes_calculator 263   Weighted Mean±Std: 0.7418207799141854 ± 2.7371588884481333
-03-11 12:59:38.6453 market_extremes_calculator 271   short: [-0.763763888887388, 0.7553888888927742]
-03-11 12:59:38.6454 market_extremes_calculator 271   medium: [-1.9428819444461622, 1.8665711805552734]
-03-11 12:59:38.6455 market_extremes_calculator 271   long: [-4.029861111107493, 3.761024305551473]
-03-11 12:59:38.6455 market_extremes_calculator 271   global: [-31.355611111104004, 32.245888888889375]
-03-11 12:59:38.6455 market_extremes_calculator 252 
-MACD_HIST_TREND:
-03-11 12:59:38.6456 market_extremes_calculator 271   short: [-6.087311789610334, 6.1940607455418055]
-03-11 12:59:38.6457 market_extremes_calculator 271   medium: [-16.496887383582347, 15.18553646931511]
-03-11 12:59:38.6457 market_extremes_calculator 271   long: [-30.52765731642876, 30.517458122337825]
-03-11 12:59:38.6458 market_extremes_calculator 271   global: [-181.91618128233682, 218.0515846189517]
-03-11 12:59:38.6458 market_extremes_calculator 252 
-MACD_MOMENTUM:
-03-11 12:59:38.6459 market_extremes_calculator 271   short: [-5.99870711855445, 4.983382178293567]
-03-11 12:59:38.6460 market_extremes_calculator 271   medium: [-7.5270773100504655, 4.548993754930677]
-03-11 12:59:38.6460 market_extremes_calculator 271   long: [-9.237859473983157, 4.4511810157431695]
-03-11 12:59:38.6461 market_extremes_calculator 271   global: [-13.44656972692445, 1.2601452058410434]
-03-11 12:59:38.6461 market_extremes_calculator 252 
-RSI_LEVEL:
-03-11 12:59:38.6462 market_extremes_calculator 262   Weighted Range: [-10.285422398215278, 4.317513688902372]
-03-11 12:59:38.6462 market_extremes_calculator 263   Weighted Mean±Std: -1.8286827661714766 ± 4.6378799420365615
-03-11 12:59:38.6463 market_extremes_calculator 271   short: [-11.759720959937184, 13.793385915229315]
-03-11 12:59:38.6463 market_extremes_calculator 271   medium: [-14.56501852634422, 15.403487587416528]
-03-11 12:59:38.6464 market_extremes_calculator 271   long: [-18.33643712553959, 16.349229579143213]
-03-11 12:59:38.6464 market_extremes_calculator 271   global: [-21.156367560552617, 7.047270096916095]
-03-11 12:59:38.6465 market_extremes_calculator 252 
-PRICE_VS_SMA:
-03-11 12:59:38.6465 market_extremes_calculator 262   Weighted Range: [-0.06436823594460381, 0.04882728320886396]
-03-11 12:59:38.6466 market_extremes_calculator 263   Weighted Mean±Std: -0.008387207040269013 ± 0.02580671032191554
-03-11 12:59:38.6466 market_extremes_calculator 271   short: [-0.009510982889493307, 0.01154562850749331]
-03-11 12:59:38.6467 market_extremes_calculator 271   medium: [-0.018339553000644427, 0.024561033516370234]
-03-11 12:59:38.6467 market_extremes_calculator 271   long: [-0.034914095442726376, 0.040696191880613616]
-03-11 12:59:38.6468 market_extremes_calculator 271   global: [-0.17369288844878183, 0.04647173958433011]
-03-11 12:59:38.6469 market_extremes_calculator 64 Calculated extremes for 8 indicator groups
-03-11 12:59:38.6597 main 979 Running modules. len(self.client.candles)=299
-03-11 12:59:38.6600 main 979 Order web counter initialized
-03-11 12:59:38.6607 trade_simulator 380 Order web counter initialized (live mode)
-03-11 12:59:39.2994 main 1027 [GAPS] candles_df_short: no gaps; rows=72480 range=2025-10-11 12:57:00→2026-03-11 12:54:00
-03-11 12:59:39.3108 main 979 Short dataframe:
-                        open     high      low    close  volume_coin    volume_usd           sma  ...         atr    volume_sma  volume_ratio  momentum       roc  support  resistance
-timestamp                                                                                         ...                                                                                 
-2026-03-11 12:42:00  69277.5  69277.5  69142.3  69223.3     288.4325  1.996625e+07  69420.318333  ...  101.321667  1.645116e+07      1.213668    -314.3 -0.004520  68944.4     69760.0
-2026-03-11 12:45:00  69223.3  69223.3  69107.3  69156.7     405.9905  2.807696e+07  69411.983333  ...  100.638333  1.673692e+07      1.677547    -500.1 -0.007179  68944.4     69760.0
-2026-03-11 12:48:00  69156.6  69283.7  69150.0  69254.1     143.5022  9.938116e+06  69406.218333  ...  100.200000  1.647013e+07      0.603403    -345.9 -0.004970  68944.4     69750.0
-2026-03-11 12:51:00  69254.1  69283.7  69234.3  69260.7      90.8509  6.292397e+06  69400.898333  ...  100.070000  1.647728e+07      0.381883    -319.2 -0.004588  68944.4     69750.0
-2026-03-11 12:54:00  69260.6  69370.3  69230.0  69320.9     165.6221  1.148107e+07  69398.963333  ...   99.650000  1.655201e+07      0.693636    -116.1 -0.001672  68944.4     69750.0
-
-[5 rows x 24 columns]
-Traceback (most recent call last):
-  File "/home/ubuntu/algobot/core/wrappers.py", line 19, in wrapper
-    result = func(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^^^
-  File "/home/ubuntu/algobot/main.py", line 1835, in run
-    self.prediction = self.prediction_module._predict_single_candle(len(df['short']) - 1)
-  File "/home/ubuntu/algobot/prediction_module.py", line 549, in _predict_single_candle
-    upper_bound = current_timestamp - pd.Timedelta(minutes=(frame_tf - self.timeframe))
-                  ^^^^^^^^^^^^^^^^^
-UnboundLocalError: cannot access local variable 'current_timestamp' where it is not associated with a value
-
-^Z
-[8]+  Stopped                 python3 -m nuitka --run main.py config_btc.ini
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ ^C
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ ^C
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ ^C
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ 
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ 
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ 
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ git stash
-Saved working directory and index state WIP on master: 5910e4e candles fixed
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ git pull origin main
-remote: Enumerating objects: 5, done.
-remote: Counting objects: 100% (5/5), done.
-remote: Compressing objects: 100% (1/1), done.
-remote: Total 3 (delta 2), reused 3 (delta 2), pack-reused 0 (from 0)
-Unpacking objects: 100% (3/3), 316 bytes | 316.00 KiB/s, done.
-From https://github.com/NumberUn/mm_bot
- * branch            main       -> FETCH_HEAD
-   5910e4e..9f2f7ad  main       -> origin/main
-Updating 5910e4e..9f2f7ad
-Fast-forward
- prediction_module.py | 20 +++++---------------
- 1 file changed, 5 insertions(+), 15 deletions(-)
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ sudo killall -9 python3 
-python3: no process found
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ 
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ 
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ 
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ 
-(venv) ubuntu@ip-172-31-16-218:~/algobot$ python3 -m nuitka --run main.py config_btc.ini
-Nuitka-Options: Used command line options:
-Nuitka-Options:   --run main.py config_btc.ini
-Nuitka-Options:WARNING: You did not specify to follow or include anything but main program. Check options and make sure that is intended.
-Nuitka: Starting Python compilation with:
-Nuitka:   Version '2.8.4' on Python 3.12 (flavor 'Debian Python') commercial grade 'not installed'.
-Nuitka: Completed Python level compilation and optimization.    
-Nuitka: Generating source code for C backend compiler.
-Nuitka: Running data composer tool for optimal constant value handling.      
-Nuitka: Running C compilation via Scons.
-Nuitka-Scons: Backend C compiler: gcc (gcc 13).
-Nuitka-Scons: Backend C linking with 6 files (no progress information available for this stage).
-Nuitka-Scons:WARNING: You are not using ccache, re-compilation of identical code will be slower than necessary. Use your OS package manager to install it.
-Nuitka: Keeping build directory 'main.build'.
-Nuitka: Successfully created 'main.bin'.
-Nuitka: Launching 'main.bin'.
-03-11 13:01:08.4860 okx 44 OKXClient initialization started
-03-11 13:01:08.5323 okx 263 get_http_balance: {'code': '0', 'data': [{'adjEq': '', 'availEq': '', 'borrowFroz': '', 'delta': '', 'deltaLever': '', 'deltaNeutralStatus': '', 'details': [{'accAvgPx': '', 'autoLendAmt': '0', 'autoLendMtAmt': '0', 'autoLendStatus': 'unsupported', 'autoStakingStatus': 'unsupported', 'availBal': '5820.416070227621', 'availEq': '5820.416070227621', 'borrowFroz': '', 'cashBal': '5831.524152909439', 'ccy': 'USDT', 'clSpotInUseAmt': '', 'colBorrAutoConversion': '0', 'colRes': '0', 'collateralEnabled': False, 'collateralRestrict': False, 'crossLiab': '', 'disEq': '0', 'eq': '5831.505382227621', 'eqUsd': '5831.855272550555', 'fixedBal': '0', 'frozenBal': '11.089312', 'frpType': '0', 'imr': '11.089312', 'interest': '', 'isoEq': '0', 'isoLiab': '', 'isoUpl': '0', 'liab': '', 'maxLoan': '', 'maxSpotInUse': '', 'mgnRatio': '11685.937639228396', 'mmr': '0.44357248', 'notionalLever': '0.0190162081197701', 'openAvgPx': '', 'ordFrozen': '0', 'rewardBal': '0', 'smtSyncEq': '0', 'spotBal': '', 'spotCopyTradingEq': '0', 'spotInUseAmt': '', 'spotIsoBal': '0', 'spotUpl': '', 'spotUplRatio': '', 'stgyEq': '0', 'totalPnl': '', 'totalPnlRatio': '', 'twap': '0', 'uTime': '1773233712781', 'upl': '-0.0187706818181789', 'uplLiab': ''}], 'imr': '', 'isoEq': '0', 'mgnRatio': '', 'mmr': '', 'notionalUsd': '', 'notionalUsdForBorrow': '', 'notionalUsdForFutures': '', 'notionalUsdForOption': '', 'notionalUsdForSwap': '', 'ordFroz': '', 'totalEq': '5831.855272550555', 'uTime': '1773234068526', 'upl': ''}], 'msg': ''}
-03-11 13:01:08.5907 okx 303 Instrument: BTC-USDT-SWAP
-03-11 13:01:08.6343 okx 60 Position: {'side': 'SHORT', 'amount_usd': -110.8973734432, 'amount': -0.0016, 'entry_price': 69296.46832386364, 'pnl': 0.016371664059087947, 'timestamp': 1773234068633, 'last_entry_price': 0, 'last_timestamp': 0, 'top_pnl': 0, 'last_change_time': 1773233712781}
-03-11 13:01:08.6781 okx 1670 Cancelling 0 orders
-03-11 13:01:08.7239 okx 128 OKXClient initialization completed
-DEBUGGING: sell deal price is smaller than buy deal price
-(1773233712784, 69355.8, 0.0005, 'sell', 69355.8, '3379961451443429383', 0.0, '7062146651178', 'limit', 'limit order', 5831.474107807621, -0.0016, 69269.49938016529, '{"first_ask_price": 69352.35067718173, "first_bid_price": 69158.2218262377, "market_indicators": {"bb_upper": 71755.2, "bb_lower": 68944.4, "bb_middle": 70349.79999999999, "bb_position": 0.11253024050092593}, "trading_parameters": {"bid_spread": 0.0029592012140302075, "ask_spread": 0.002646542041352189, "profit_spread": 0.003973284994231917, "base_size": 0.0003367873220160605, "web_depth": 5, "trend_strength": 0.23732088485234326, "max_position": 0.0016839366100803025, "params_changed": true}, "prediction": {"timestamp": "2026-03-11 12:51:00", "current_price": 69260.7, "volatility_score_short": 0.5423663736974356, "volatility_score_medium": 0.4277431791652329, "volatility_score_long": 0.5093075439457788, "volatility_score_global": 0.4224283711307959, "trend_strength_short": -0.2948192420874813, "trend_strength_medium": -0.46561051884600263, "trend_strength_long": 0.34161399824112054, "trend_strength_global": 1.4656123179847398, "atr_short": 100.06999999999947, "atr_medium": 230.0354166666666, "atr_long": 672.8249999999989, "atr_global": 3132.4166666666674, "resistance_short": 70004.4, "resistance_medium": 71755.2, "resistance_long": 71755.2, "resistance_global": 97900.0, "support_short": 68944.4, "support_medium": 68944.4, "support_long": 65566.9, "support_global": 59909.0, "bb_upper_short": 69722.63660045598, "bb_upper_medium": 70145.2532459729, "bb_upper_long": 71318.01588885623, "bb_upper_global": 71476.46767087169, "bb_lower_short": 69079.16006621071, "bb_lower_medium": 69177.26342069374, "bb_lower_long": 68122.71744447699, "bb_lower_global": 64232.43899579499}}')
-(1773232202023, 69487.7, 0.002, 'buy', 69519.2, '3379931292216631296', -0.004972299217899378, '2748934046691', 'market', 'Stop loss reached', 5831.7394588716215, 0.002, 69142.18636363637, '{"first_ask_price": 0, "first_bid_price": 0, "market_indicators": {"bb_upper": 71755.2, "bb_lower": 68944.4, "bb_middle": 70349.79999999999, "bb_position": 0.18094492671125847}, "trading_parameters": {"bid_spread": 0.0019979274145384006, "ask_spread": 0.0035276128528541994, "profit_spread": 0.0037907709770156144, "base_size": 0.0003359002380171294, "web_depth": 5, "trend_strength": 0.2568250797105299, "max_position": 0.001679501190085647, "params_changed": true}, "prediction": {"timestamp": "2026-03-11 12:27:00", "current_price": 69398.1, "volatility_score_short": 0.527840368560267, "volatility_score_medium": 0.408766500056173, "volatility_score_long": 0.5093075439457788, "volatility_score_global": 0.4224283711307959, "trend_strength_short": -0.05710188817928453, "trend_strength_medium": -0.5953184353100623, "trend_strength_long": 0.35203983096045843, "trend_strength_global": 1.46930562668871, "atr_short": 95.7383333333329, "atr_medium": 222.6520833333334, "atr_long": 672.8249999999989, "atr_global": 3132.4166666666674, "resistance_short": 70004.4, "resistance_medium": 71755.2, "resistance_long": 71755.2, "resistance_global": 97900.0, "support_short": 68944.4, "support_medium": 68944.4, "support_long": 65566.9, "support_global": 59909.0, "bb_upper_short": 69752.37390497755, "bb_upper_medium": 70141.00398951257, "bb_upper_long": 71318.01588885623, "bb_upper_global": 71476.46767087169, "bb_lower_short": 69125.59276168913, "bb_lower_medium": 69205.33351048743, "bb_lower_long": 68122.71744447699, "bb_lower_global": 64232.43899579499}}')
-03-11 13:01:08.7252 main 38 Last executed order: 
-                            OrderType.ASK 
-                            69355.8 
-                            0.0005 
-                            7062146651178
-                            3379961451443429383
-03-11 13:01:08.7253 main 38 Order subtype: limit
-03-11 13:01:08.7254 main 1813 === Fetching historical data BEFORE starting client ===
-03-11 13:01:08.7254 main 873 === Initializing Historical Data ===
-/home/ubuntu/algobot/main.py:124: FutureWarning: ChainedAssignmentError: behaviour will change in pandas 3.0!
-You are setting values through chained assignment. Currently this works in certain cases, but when using Copy-on-Write (which will become the default behaviour in pandas 3.0) this will never work to update the original DataFrame or Series, because the intermediate object on which we are setting values will behave as a copy.
-A typical example is when you are setting values in a column of a DataFrame, like:
-
-df["col"][row_indexer] = value
-
-Use `df.loc[row_indexer, "col"] = values` instead, to perform the assignment in a single step and ensure this keeps updating the original `df`.
-
-See the caveats in the documentation: https://pandas.pydata.org/pandas-docs/stable/user_guide/indexing.html#returning-a-view-versus-a-copy
-
-  df = df[['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']].copy()
-03-11 13:01:08.8084 main 274 CSV has ~72480 candles. Gaps: -0.0h at start, 0.1h at end
-03-11 13:01:08.8085 main 274 Trimming 0.0h of excess old data from start
-03-11 13:01:08.8098 main 274 After trim: 72479 candles
-03-11 13:01:09.2705 main 274 Saved trimmed CSV: 72479 candles
-03-11 13:01:09.2706 main 274 Fetching END gap: 0.01 days
-03-11 13:01:09.2706 main 399 Fetching candles: timeframe=3 days=0.01
-03-11 13:01:09.2710 main 399   Fetching from 2026-03-11 12:54:00 to 2026-03-11 13:01:08.803000 (~1 batches)
-03-11 13:01:09.3189 main 399   Batch fetched 2026-03-10 22:03:00 - 2026-03-11 12:57:00
-03-11 13:01:09.4190 main 399 Fetched 1 batches, 299 candles total
-03-11 13:01:09.8941 main 399 Saved 72480 candles to CSV
-03-11 13:01:09.8962 main 274 Total: 72480 candles in historical_candles_BTC_3m.csv
-/home/ubuntu/algobot/main.py:124: FutureWarning: ChainedAssignmentError: behaviour will change in pandas 3.0!
-You are setting values through chained assignment. Currently this works in certain cases, but when using Copy-on-Write (which will become the default behaviour in pandas 3.0) this will never work to update the original DataFrame or Series, because the intermediate object on which we are setting values will behave as a copy.
-A typical example is when you are setting values in a column of a DataFrame, like:
-
-df["col"][row_indexer] = value
-
-Use `df.loc[row_indexer, "col"] = values` instead, to perform the assignment in a single step and ensure this keeps updating the original `df`.
-
-See the caveats in the documentation: https://pandas.pydata.org/pandas-docs/stable/user_guide/indexing.html#returning-a-view-versus-a-copy
-
-  df = df[['open', 'high', 'low', 'close', 'volume_coin', 'volume_usd']].copy()
-03-11 13:01:09.9938 okx 1167 orders_processing_loop started
-03-11 13:01:19.9788 main 1813 === Starting client with historical data ready ===
-03-11 13:01:20.0181 prediction_module 199 All indicators added to dataframe
-03-11 13:01:20.0253 prediction_module 199 All indicators added to dataframe
-03-11 13:01:20.0300 prediction_module 199 All indicators added to dataframe
-03-11 13:01:20.0340 prediction_module 199 All indicators added to dataframe
-03-11 13:01:20.0612 market_extremes_calculator 249 === MARKET EXTREMES SUMMARY ===
-03-11 13:01:20.0612 market_extremes_calculator 252 
-ROC:
-03-11 13:01:20.0613 market_extremes_calculator 262   Weighted Range: [-0.10002804910855506, 0.07586065065214795]
-03-11 13:01:20.0614 market_extremes_calculator 263   Weighted Mean±Std: -0.016136069740009532 ± 0.04300740331059289
-03-11 13:01:20.0614 market_extremes_calculator 271   short: [-0.015945040815716294, 0.021241400220261327]
-03-11 13:01:20.0615 market_extremes_calculator 271   medium: [-0.03040430792803779, 0.04547328139753413]
-03-11 13:01:20.0615 market_extremes_calculator 271   long: [-0.06093662860665119, 0.06635268996151518]
-03-11 13:01:20.0616 market_extremes_calculator 271   global: [-0.2728260050126408, 0.05029434935961981]
-03-11 13:01:20.0616 market_extremes_calculator 252 
-MOMENTUM:
-03-11 13:01:20.0617 market_extremes_calculator 262   Weighted Range: [-8515.912, 5422.498999999998]
-03-11 13:01:20.0617 market_extremes_calculator 263   Weighted Mean±Std: -1622.4767896669816 ± 3525.7171368630416
-03-11 13:01:20.0618 market_extremes_calculator 271   short: [-1111.0, 1429.199999999997]
-03-11 13:01:20.0618 market_extremes_calculator 271   medium: [-2052.320000000001, 3002.140000000003]
-03-11 13:01:20.0619 market_extremes_calculator 271   long: [-4317.5, 4337.9000000000015]
-03-11 13:01:20.0619 market_extremes_calculator 271   global: [-25980.394999999993, 4314.5]
-03-11 13:01:20.0620 market_extremes_calculator 252 
-VOLUME_FACTOR:
-03-11 13:01:20.0620 market_extremes_calculator 262   Weighted Range: [-0.49767327444869747, 0.36463837485364764]
-03-11 13:01:20.0620 market_extremes_calculator 263   Weighted Mean±Std: -0.19068926495410476 ± 0.25263670651145725
-03-11 13:01:20.0621 market_extremes_calculator 271   short: [-0.7696726815369149, 1.9699424258428317]
-03-11 13:01:20.0622 market_extremes_calculator 271   medium: [-0.7770297425268045, 2.082910613565046]
-03-11 13:01:20.0622 market_extremes_calculator 271   long: [-0.7190984599566796, 1.6925348264840476]
-03-11 13:01:20.0623 market_extremes_calculator 271   global: [-0.6310507085556375, 0.6920418132959556]
-03-11 13:01:20.0623 market_extremes_calculator 252 
-ACCELERATION:
-03-11 13:01:20.0624 market_extremes_calculator 262   Weighted Range: [-3.7476519444457006, 3.8344440277733884]
-03-11 13:01:20.0624 market_extremes_calculator 263   Weighted Mean±Std: 0.7418207799141364 ± 2.7371588884477664
-03-11 13:01:20.0625 market_extremes_calculator 271   short: [-0.7637638888870242, 0.7553888888889544]
-03-11 13:01:20.0625 market_extremes_calculator 271   medium: [-1.9428819444441614, 1.8665711805536362]
-03-11 13:01:20.0626 market_extremes_calculator 271   long: [-4.029861111107493, 3.761024305551473]
-03-11 13:01:20.0626 market_extremes_calculator 271   global: [-31.355611111104004, 32.245888888889375]
-03-11 13:01:20.0627 market_extremes_calculator 252 
-MACD_HIST_TREND:
-03-11 13:01:20.0627 market_extremes_calculator 271   short: [-6.087311789610334, 6.1940607455418055]
-03-11 13:01:20.0628 market_extremes_calculator 271   medium: [-16.496887383582347, 15.18553646931511]
-03-11 13:01:20.0628 market_extremes_calculator 271   long: [-30.52765731642876, 30.517458122337825]
-03-11 13:01:20.0629 market_extremes_calculator 271   global: [-181.91618128233682, 218.0515846189517]
-03-11 13:01:20.0629 market_extremes_calculator 252 
-MACD_MOMENTUM:
-03-11 13:01:20.0630 market_extremes_calculator 271   short: [-5.99870711855445, 4.983382178293567]
-03-11 13:01:20.0630 market_extremes_calculator 271   medium: [-7.484124605076833, 4.548993754930677]
-03-11 13:01:20.0631 market_extremes_calculator 271   long: [-9.237859473983157, 4.4511810157431695]
-03-11 13:01:20.0632 market_extremes_calculator 271   global: [-13.44656972692445, 1.2601452058410434]
-03-11 13:01:20.0632 market_extremes_calculator 252 
-RSI_LEVEL:
-03-11 13:01:20.0632 market_extremes_calculator 262   Weighted Range: [-10.285422398215278, 4.317513688902372]
-03-11 13:01:20.0633 market_extremes_calculator 263   Weighted Mean±Std: -1.8286827661714766 ± 4.6378799420365615
-03-11 13:01:20.0633 market_extremes_calculator 271   short: [-11.759720959937184, 13.793385915229315]
-03-11 13:01:20.0634 market_extremes_calculator 271   medium: [-14.56501852634422, 15.403487587416528]
-03-11 13:01:20.0635 market_extremes_calculator 271   long: [-18.33643712553959, 16.349229579143213]
-03-11 13:01:20.0635 market_extremes_calculator 271   global: [-21.156367560552617, 7.047270096916095]
-03-11 13:01:20.0635 market_extremes_calculator 252 
-PRICE_VS_SMA:
-03-11 13:01:20.0636 market_extremes_calculator 262   Weighted Range: [-0.06436823594460381, 0.04882728320886395]
-03-11 13:01:20.0636 market_extremes_calculator 263   Weighted Mean±Std: -0.008382973489942266 ± 0.025804303126650687
-03-11 13:01:20.0637 market_extremes_calculator 271   short: [-0.00951098288949309, 0.01154562850749331]
-03-11 13:01:20.0637 market_extremes_calculator 271   medium: [-0.018339553000644427, 0.024561033516370234]
-03-11 13:01:20.0638 market_extremes_calculator 271   long: [-0.034914095442726376, 0.040696191880613616]
-03-11 13:01:20.0639 market_extremes_calculator 271   global: [-0.17369288844878183, 0.04647173958433011]
-03-11 13:01:20.0640 market_extremes_calculator 64 Calculated extremes for 8 indicator groups
-03-11 13:01:20.0759 main 979 Running modules. len(self.client.candles)=299
-03-11 13:01:20.0762 main 979 Order web counter initialized
-03-11 13:01:20.0769 trade_simulator 380 Order web counter initialized (live mode)
-03-11 13:01:20.7329 main 1027 [GAPS] candles_df_short: no gaps; rows=72480 range=2025-10-11 13:00:00→2026-03-11 12:57:00
-03-11 13:01:20.7445 main 979 Short dataframe:
-                        open     high      low    close  volume_coin    volume_usd           sma  ...         atr    volume_sma  volume_ratio  momentum       roc  support  resistance
-timestamp                                                                                         ...                                                                                 
-2026-03-11 12:45:00  69223.3  69223.3  69107.3  69156.7     405.9905  2.807696e+07  69411.983333  ...  100.638333  1.673692e+07      1.677547    -500.1 -0.007179  68944.4     69760.0
-2026-03-11 12:48:00  69156.6  69283.7  69150.0  69254.1     143.5022  9.938116e+06  69406.218333  ...  100.200000  1.647013e+07      0.603403    -345.9 -0.004970  68944.4     69750.0
-2026-03-11 12:51:00  69254.1  69283.7  69234.3  69260.7      90.8509  6.292397e+06  69400.898333  ...  100.070000  1.647728e+07      0.381883    -319.2 -0.004588  68944.4     69750.0
-2026-03-11 12:54:00  69260.6  69370.3  69230.0  69320.9     165.6221  1.148107e+07  69398.963333  ...   99.650000  1.655201e+07      0.693636    -116.1 -0.001672  68944.4     69750.0
-2026-03-11 12:57:00  69320.9  69359.3  69299.1  69321.5     156.2977  1.083479e+07  69397.023333  ...   99.386667  1.643641e+07      0.659195    -116.4 -0.001676  68944.4     69750.0
-
-[5 rows x 24 columns]
-
-
-
-
-03-11 13:03:00.2790 okx 974 Counting order web for short using WS closed candle
-03-11 13:03:00.2922 main 1183 
-Prediction: 2026-03-11 13:00:00
-Current price: 69313.7
-Volatility score long: 0.5102027765306641
-Volatility score short: 0.5339681050030315
-Volatility score medium: 0.4302130884808662
-Volatility score global: 0.422428371130796
-Trend strength long: 0.1889464814447448
-Trend strength short: 0.23324365160737548
-Trend strength medium: -0.5966633025425399
-Trend strength global: 1.4674230633545606
-Resistance long: 71755.2
-Resistance short: 69912.9
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71276.82805707591
-BB upper short: 69718.33114773584
-BB upper medium: 70130.40093431927
-BB upper global: 71476.4676708692
-BB lower long: 68214.00944292409
-BB lower short: 69071.77885226418
-BB lower medium: 69163.8782323474
-BB lower global: 64232.438995797456
-ATR long: 677.3729166666657
-ATR short: 98.89833333333276
-ATR medium: 228.25208333333316
-ATR global: 3132.4166666666674
-
-
-
-03-11 13:03:00.3003 main 1597 Got response WiLj self.trend_regime=False
-
-03-11 13:05:18.9563 okx 1497 order={'instType': 'SWAP', 'instId': 'BTC-USDT-SWAP', 'tgtCcy': '', 'ccy': 'USDT', 'tradeQuoteCcy': '', 'ordId': '3379997672211259400', 'clOrdId': '2827061415069', 'algoClOrdId': '', 'algoId': '', 'tag': '', 'px': '69426.4', 'sz': '0.02', 'notionalUsd': '13.8858354112', 'ordType': 'limit', 'side': 'sell', 'posSide': 'net', 'tdMode': 'cross', 'accFillSz': '0.02', 'fillNotionalUsd': '13.8858354112', 'avgPx': '69426.4', 'state': 'filled', 'lever': '10', 'pnl': '0', 'feeCcy': 'USDT', 'fee': '-0.002777056', 'rebateCcy': 'USDT', 'rebate': '0', 'category': 'normal', 'uTime': '1773234318953', 'cTime': '1773234180296', 'source': '', 'reduceOnly': 'false', 'cancelSource': '', 'quickMgnType': '', 'stpId': '', 'stpMode': 'cancel_maker', 'attachAlgoClOrdId': '', 'lastPx': '69426.4', 'isTpLimit': 'false', 'slTriggerPx': '', 'slTriggerPxType': '', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'slOrdPx': '', 'fillPx': '69426.4', 'tradeId': '2378335210', 'fillSz': '0.02', 'fillTime': '1773234318953', 'fillPnl': '0', 'fillFee': '-0.002777056', 'fillFeeCcy': 'USDT', 'execType': 'M', 'fillPxVol': '', 'fillPxUsd': '', 'fillMarkVol': '', 'fillFwdPx': '', 'fillMarkPx': '69422.7', 'fillIdxPx': '69455.4', 'amendSource': '', 'reqId': '', 'amendResult': '', 'code': '0', 'msg': '', 'pxType': '', 'pxUsd': '', 'pxVol': '', 'linkedAlgoOrd': {'algoId': ''}, 'attachAlgoOrds': []}
-03-11 13:05:18.9564 okx 1499 update executed order:
-    datetime_exchange: 2026-03-11 13:05:18.953000+00:00
-    timestamp: 1970-01-01 00:29:33.234318953
-    timestamp_ms: 1773234318.953
-    local_timestamp: 2026-03-11 13:05:18.956130
-    order_id: 3379997672211259400
-    status: Fully Executed
-    side: sell
-    market: BTC-USDT-SWAP
-    expect_price: 69426.4
-    expect_amount_coin: 0.0002
-    expect_amount_usd: 13.88528
-    factual_price: 69426.4
-    factual_amount_coin: 0.0002
-    factual_amount_usd: 13.88528
-    factual_fee: 0.0002
-    client_id: 2827061415069
-    order_type: limit
-
-03-11 13:05:18.9565 okx 1486 reason: Unknown
-03-11 13:05:18.9565 okx 1487 tp_cl_id: 2363406614327
-03-11 13:05:18.9566 okx 1488 client_id_int: 2827061415069
-03-11 13:05:18.9566 okx 1521 expect price is 0 for order 2827061415069
-03-11 13:05:18.9654 main 1544 Order fully executed: {'datetime_exchange': datetime.datetime(2026, 3, 11, 13, 5, 18, 953000, tzinfo=datetime.timezone.utc), 'timestamp': Timestamp('1970-01-01 00:29:33.234318953'), 'timestamp_ms': 1773234318.953, 'local_timestamp': Timestamp('2026-03-11 13:05:18.956130'), 'order_id': '3379997672211259400', 'status': 'Fully Executed', 'side': 'sell', 'market': 'BTC-USDT-SWAP', 'expect_price': 69426.4, 'expect_amount_coin': 0.0002, 'expect_amount_usd': 13.88528, 'factual_price': 69426.4, 'factual_amount_coin': 0.0002, 'factual_amount_usd': 13.88528, 'factual_fee': 0.0002, 'client_id': '2827061415069', 'order_type': 'limit'}
-03-11 13:05:18.9657 main 1183 
-Prediction: 2026-03-11 13:00:00
-Current price: 69313.7
-Volatility score long: 0.5102027765306641
-Volatility score short: 0.5339681050030315
-Volatility score medium: 0.4302130884808662
-Volatility score global: 0.422428371130796
-Trend strength long: 0.1889464814447448
-Trend strength short: 0.23324365160737548
-Trend strength medium: -0.5966633025425399
-Trend strength global: 1.4674230633545606
-Resistance long: 71755.2
-Resistance short: 69912.9
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71276.82805707591
-BB upper short: 69718.33114773584
-BB upper medium: 70130.40093431927
-BB upper global: 71476.4676708692
-BB lower long: 68214.00944292409
-BB lower short: 69071.77885226418
-BB lower medium: 69163.8782323474
-BB lower global: 64232.438995797456
-ATR long: 677.3729166666657
-ATR short: 98.89833333333276
-ATR medium: 228.25208333333316
-ATR global: 3132.4166666666674
-
-
-
-03-11 13:05:18.9728 main 1597 Got response CjbE self.trend_regime=False
-03-11 13:05:18.9801 main 1597 Got response xHlk self.trend_regime=False
-03-11 13:05:19.0162 trade_simulator 944 SIMULATOR:
-Executed order: limit
-Datetime: 2026-03-11 13:05:18
-Price, USD: 69426.4
-Size, coin: -0.0002
-Size, USD: 13.89
-Deals P&L, USD: -0.0
-Balance, USD: 5831.52
-Position, coin: -0.0018
-Position AvPx, USD: 69310.905177
-
-03-11 13:06:00.0158 okx 659 Counting order web for short using LOCAL closed candle
-03-11 13:06:00.0291 main 1183 
-Prediction: 2026-03-11 13:03:00
-Current price: 69406.8
-Volatility score long: 0.5102027765306641
-Volatility score short: 0.538426362052784
-Volatility score medium: 0.4302130884808662
-Volatility score global: 0.422428371130796
-Trend strength long: 0.19600824378921325
-Trend strength short: 0.22765331860409002
-Trend strength medium: -0.5841997124299974
-Trend strength global: 1.4699158423150203
-Resistance long: 71755.2
-Resistance short: 69912.9
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71276.82805707591
-BB upper short: 69716.14620774773
-BB upper medium: 70130.40093431927
-BB upper global: 71476.4676708692
-BB lower long: 68214.00944292409
-BB lower short: 69071.32379225227
-BB lower medium: 69163.8782323474
-BB lower global: 64232.438995797456
-ATR long: 677.3729166666657
-ATR short: 99.86999999999946
-ATR medium: 228.25208333333316
-ATR global: 3132.4166666666674
-
-
-
-03-11 13:06:00.0398 main 1597 Got response IagE self.trend_regime=False
-03-11 13:06:00.0419 okx 659 Counting order web for short using LOCAL closed candle
-03-11 13:06:00.0545 main 1183 
-Prediction: 2026-03-11 13:03:00
-Current price: 69406.8
-Volatility score long: 0.5102027765306641
-Volatility score short: 0.538426362052784
-Volatility score medium: 0.4302130884808662
-Volatility score global: 0.422428371130796
-Trend strength long: 0.19600824378921325
-Trend strength short: 0.22765331860409002
-Trend strength medium: -0.5841997124299974
-Trend strength global: 1.4699158423150203
-Resistance long: 71755.2
-Resistance short: 69912.9
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71276.82805707591
-BB upper short: 69716.14620774773
-BB upper medium: 70130.40093431927
-BB upper global: 71476.4676708692
-BB lower long: 68214.00944292409
-BB lower short: 69071.32379225227
-BB lower medium: 69163.8782323474
-BB lower global: 64232.438995797456
-ATR long: 677.3729166666657
-ATR short: 99.86999999999946
-ATR medium: 228.25208333333316
-ATR global: 3132.4166666666674
-
-
-
-03-11 13:06:00.0671 main 1597 Got response czYs self.trend_regime=False
-03-11 13:06:00.3450 okx 974 Counting order web for short using WS closed candle
-03-11 13:06:00.3574 main 1183 
-Prediction: 2026-03-11 13:03:00
-Current price: 69406.8
-Volatility score long: 0.5102027765306641
-Volatility score short: 0.538426362052784
-Volatility score medium: 0.4302130884808662
-Volatility score global: 0.422428371130796
-Trend strength long: 0.19600824378921325
-Trend strength short: 0.22765072255550683
-Trend strength medium: -0.5841997124299974
-Trend strength global: 1.4699158423150203
-Resistance long: 71755.2
-Resistance short: 69912.9
-Resistance medium: 71755.2
-Resistance global: 97900.0
-Support long: 65566.9
-Support short: 68944.4
-Support medium: 68944.4
-Support global: 59909.0
-BB upper long: 71276.82805707591
-BB upper short: 69716.14620774773
-BB upper medium: 70130.40093431927
-BB upper global: 71476.4676708692
-BB lower long: 68214.00944292409
-BB lower short: 69071.32379225227
-BB lower medium: 69163.8782323474
-BB lower global: 64232.438995797456
-ATR long: 677.3729166666657
-ATR short: 99.86999999999946
-ATR medium: 228.25208333333316
-ATR global: 3132.4166666666674
-
-
-
-03-11 13:06:00.3649 main 1597 Got response XHYM self.trend_regime=False
-
+Saved/updated 762070 predictions to pred_cache_BTC_3-15-60-1440.db
+Progress: 0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+03-12 08:21:07.9387 trade_simulator 966 Dt 2026-03-11 21:24 CurPx 70429.5 sz -0.0003 Pos 0.0194 AvPx 70516.29 Bal 15477.72 limit pnl: -1  i 351 vol 21
+03-12 08:21:07.9398 trade_simulator 967   DIAG:
+    first_ask=70429.50 first_bid=69885.63
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.610674
+    bid_sp=0.01409093 ask_sp=0.00136414 profit_sp=0.00507366
+    base_sz=0.000880 max_pos=0.004399 trend=0.189368 depth=5
+    pred_ts=2026-03-11T20:24:00 cur_px=70381.5
+    vol_s=0.387118 vol_m=0.648836 vol_l=0.504117 vol_g=0.422428
+    trend_s=-1.660635 trend_m=0.934599 trend_l=-0.033698 trend_g=1.498197
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69618.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=129.85 atr_m=377.15 atr_l=688.30 atr_g=3132.42
+    bb_up_s=70957.85 bb_up_m=71205.44 bb_up_l=71363.41 bb_up_g=71476.47
+    bb_lo_s=70282.34 bb_lo_m=68939.46 bb_lo_l=68614.94 bb_lo_g=64232.44
+Progress: 1.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 1 Volume: $21.13 PnL: $-0.03
+Fees: $0.00
+Progress: 2.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 1 Volume: $21.13 PnL: $-0.03
+Fees: $0.00
+03-12 08:21:08.0383 trade_simulator 966 Dt 2026-03-11 21:36 CurPx 70481.0 sz -0.0003 Pos 0.0191 AvPx 70516.29 Bal 15478.70 limit pnl: 0  i 1101 vol 42
+03-12 08:21:08.0390 trade_simulator 967   DIAG:
+    first_ask=70481.00 first_bid=70188.51
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.627927
+    bid_sp=0.00663411 ask_sp=0.00167276 profit_sp=0.00459511
+    base_sz=0.000879 max_pos=0.004396 trend=0.529721 depth=5
+    pred_ts=2026-03-11T20:36:00 cur_px=70422.1
+    vol_s=0.361254 vol_m=0.641488 vol_l=0.504117 vol_g=0.422428
+    trend_s=-0.276783 trend_m=1.183763 trend_l=-0.030629 trend_g=1.499284
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69618.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=117.67 atr_m=376.79 atr_l=688.30 atr_g=3132.42
+    bb_up_s=70853.99 bb_up_m=71214.49 bb_up_l=71363.41 bb_up_g=71476.47
+    bb_lo_s=70315.63 bb_lo_m=68969.15 bb_lo_l=68614.94 bb_lo_g=64232.44
+Progress: 3.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 2 Volume: $42.27 PnL: $-0.04
+Fees: $0.01
+Progress: 4.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 2 Volume: $42.27 PnL: $-0.04
+Fees: $0.01
+Progress: 5.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 2 Volume: $42.27 PnL: $-0.04
+Fees: $0.01
+Progress: 6.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 2 Volume: $42.27 PnL: $-0.04
+Fees: $0.01
+03-12 08:21:08.1980 trade_simulator 966 Dt 2026-03-11 21:58 CurPx 70646.4 sz -0.0003 Pos 0.0188 AvPx 70516.29 Bal 15480.74 limit pnl: 2  i 2443 vol 63
+03-12 08:21:08.1987 trade_simulator 967   DIAG:
+    first_ask=70646.39 first_bid=70403.79
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.698636
+    bid_sp=0.00523346 ask_sp=0.00164013 profit_sp=0.00413048
+    base_sz=0.000877 max_pos=0.004386 trend=0.473835 depth=5
+    pred_ts=2026-03-11T20:57:00 cur_px=70588.5
+    vol_s=0.347104 vol_m=0.624066 vol_l=0.501432 vol_g=0.422428
+    trend_s=-0.448463 trend_m=0.967330 trend_l=0.059849 trend_g=1.503740
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69618.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=106.02 atr_m=373.69 atr_l=686.54 atr_g=3132.42
+    bb_up_s=70777.97 bb_up_m=71249.98 bb_up_l=71371.50 bb_up_g=71476.47
+    bb_lo_s=70328.71 bb_lo_m=69009.62 bb_lo_l=68676.67 bb_lo_g=64232.44
+03-12 08:21:08.2077 trade_simulator 966 Dt 2026-03-11 22:00 CurPx 70639.7 sz -0.0003 Pos 0.0185 AvPx 70516.29 Bal 15480.77 limit pnl: 2  i 2511 vol 84
+03-12 08:21:08.2084 trade_simulator 967   DIAG:
+    first_ask=70639.67 first_bid=70381.19
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.695916
+    bid_sp=0.00569287 ask_sp=0.00163118 profit_sp=0.00418053
+    base_sz=0.000877 max_pos=0.004386 trend=0.436843 depth=5
+    pred_ts=2026-03-11T21:00:00 cur_px=70582.1
+    vol_s=0.354507 vol_m=0.624066 vol_l=0.501432 vol_g=0.422428
+    trend_s=-0.631338 trend_m=0.966478 trend_l=0.059365 trend_g=1.503568
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69618.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=107.30 atr_m=373.69 atr_l=686.54 atr_g=3132.42
+    bb_up_s=70768.27 bb_up_m=71249.98 bb_up_l=71371.50 bb_up_g=71476.47
+    bb_lo_s=70332.38 bb_lo_m=69009.62 bb_lo_l=68676.67 bb_lo_g=64232.44
+03-12 08:21:08.2115 trade_simulator 966 Dt 2026-03-11 22:00 CurPx 70700.2 sz -0.0003 Pos 0.0182 AvPx 70516.29 Bal 15481.82 limit pnl: 3  i 2530 vol 105
+03-12 08:21:08.2122 trade_simulator 967   DIAG:
+    first_ask=70700.18 first_bid=70460.04
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.720393
+    bid_sp=0.00508661 ask_sp=0.00171222 profit_sp=0.00417712
+    base_sz=0.000876 max_pos=0.004382 trend=0.436843 depth=5
+    pred_ts=2026-03-11T21:00:00 cur_px=70582.1
+    vol_s=0.354507 vol_m=0.624066 vol_l=0.501432 vol_g=0.422428
+    trend_s=-0.631338 trend_m=0.966478 trend_l=0.059365 trend_g=1.503568
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69618.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=107.30 atr_m=373.69 atr_l=686.54 atr_g=3132.42
+    bb_up_s=70768.27 bb_up_m=71249.98 bb_up_l=71371.50 bb_up_g=71476.47
+    bb_lo_s=70332.38 bb_lo_m=69009.62 bb_lo_l=68676.67 bb_lo_g=64232.44
+03-12 08:21:08.2138 trade_simulator 966 Dt 2026-03-11 22:00 CurPx 70763.8 sz -0.0003 Pos 0.0179 AvPx 70516.29 Bal 15482.89 limit pnl: 4  i 2537 vol 127
+03-12 08:21:08.2145 trade_simulator 967   DIAG:
+    first_ask=70763.77 first_bid=70542.26
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.746101
+    bid_sp=0.00446801 ask_sp=0.00179827 profit_sp=0.00417354
+    base_sz=0.000876 max_pos=0.004379 trend=0.436843 depth=5
+    pred_ts=2026-03-11T21:00:00 cur_px=70582.1
+    vol_s=0.354507 vol_m=0.624066 vol_l=0.501432 vol_g=0.422428
+    trend_s=-0.631338 trend_m=0.966478 trend_l=0.059365 trend_g=1.503568
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69618.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=107.30 atr_m=373.69 atr_l=686.54 atr_g=3132.42
+    bb_up_s=70768.27 bb_up_m=71249.98 bb_up_l=71371.50 bb_up_g=71476.47
+    bb_lo_s=70332.38 bb_lo_m=69009.62 bb_lo_l=68676.67 bb_lo_g=64232.44
+Progress: 7.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 6 Volume: $127.10 PnL: $0.17
+Fees: $0.03
+03-12 08:21:08.2758 trade_simulator 966 Dt 2026-03-11 22:09 CurPx 70657.7 sz -0.0003 Pos 0.0176 AvPx 70516.29 Bal 15480.93 limit pnl: 2  i 3051 vol 148
+03-12 08:21:08.2765 trade_simulator 967   DIAG:
+    first_ask=70657.70 first_bid=70434.42
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.701398
+    bid_sp=0.00454939 ask_sp=0.00177621 profit_sp=0.00412601
+    base_sz=0.000877 max_pos=0.004385 trend=0.508751 depth=5
+    pred_ts=2026-03-11T21:09:00 cur_px=70595.0
+    vol_s=0.359677 vol_m=0.624066 vol_l=0.501432 vol_g=0.422428
+    trend_s=-0.275996 trend_m=0.968194 trend_l=0.060340 trend_g=1.503914
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69618.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=105.92 atr_m=373.69 atr_l=686.54 atr_g=3132.42
+    bb_up_s=70754.43 bb_up_m=71249.98 bb_up_l=71371.50 bb_up_g=71476.47
+    bb_lo_s=70339.31 bb_lo_m=69009.62 bb_lo_l=68676.67 bb_lo_g=64232.44
+Progress: 8.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 7 Volume: $148.30 PnL: $0.21
+Fees: $0.03
+03-12 08:21:08.2987 trade_simulator 966 Dt 2026-03-11 22:12 CurPx 70556.2 sz -0.0003 Pos 0.0173 AvPx 70516.29 Bal 15478.94 limit pnl: 0  i 3231 vol 169
+03-12 08:21:08.2994 trade_simulator 967   DIAG:
+    first_ask=70556.24 first_bid=70245.17
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.662516
+    bid_sp=0.00732816 ask_sp=0.00149599 profit_sp=0.00415418
+    base_sz=0.000878 max_pos=0.004391 trend=0.328082 depth=5
+    pred_ts=2026-03-11T21:12:00 cur_px=70503.5
+    vol_s=0.364850 vol_m=0.624562 vol_l=0.501432 vol_g=0.422428
+    trend_s=-1.145958 trend_m=0.953126 trend_l=0.053427 trend_g=1.501464
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69618.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=106.50 atr_m=377.78 atr_l=686.54 atr_g=3132.42
+    bb_up_s=70745.66 bb_up_m=71260.60 bb_up_l=71371.50 bb_up_g=71476.47
+    bb_lo_s=70340.70 bb_lo_m=69040.34 bb_lo_l=68676.67 bb_lo_g=64232.44
+Progress: 9.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 8 Volume: $169.46 PnL: $0.22
+Fees: $0.03
+Progress: 10.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 8 Volume: $169.46 PnL: $0.22
+Fees: $0.03
+Progress: 11.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 8 Volume: $169.46 PnL: $0.22
+Fees: $0.03
+Progress: 12.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 8 Volume: $169.46 PnL: $0.22
+Fees: $0.03
+03-12 08:21:08.5145 trade_simulator 966 Dt 2026-03-11 22:42 CurPx 70557.9 sz -0.0003 Pos 0.017 AvPx 70516.29 Bal 15478.95 limit pnl: 0  i 5031 vol 190
+03-12 08:21:08.5154 trade_simulator 967   DIAG:
+    first_ask=70557.87 first_bid=70333.58
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.664089
+    bid_sp=0.00492502 ask_sp=0.00143724 profit_sp=0.00357242
+    base_sz=0.000878 max_pos=0.004391 trend=0.455079 depth=5
+    pred_ts=2026-03-11T21:42:00 cur_px=70507.2
+    vol_s=0.345505 vol_m=0.606541 vol_l=0.501432 vol_g=0.422428
+    trend_s=-0.185465 trend_m=0.692250 trend_l=0.053707 trend_g=1.501563
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69835.20 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=91.59 atr_m=374.31 atr_l=686.54 atr_g=3132.42
+    bb_up_s=70694.51 bb_up_m=71277.76 bb_up_l=71371.50 bb_up_g=71476.47
+    bb_lo_s=70362.16 bb_lo_m=69105.47 bb_lo_l=68676.67 bb_lo_g=64232.44
+Progress: 13.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 9 Volume: $190.63 PnL: $0.24
+Fees: $0.04
+Progress: 14.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 9 Volume: $190.63 PnL: $0.24
+Fees: $0.04
+03-12 08:21:08.6173 trade_simulator 966 Dt 2026-03-11 22:55 CurPx 70729.6 sz -0.0003 Pos 0.0167 AvPx 70516.29 Bal 15482.01 limit pnl: 3  i 5824 vol 211
+03-12 08:21:08.6181 trade_simulator 967   DIAG:
+    first_ask=70729.63 first_bid=70558.30
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.734331
+    bid_sp=0.00323171 ask_sp=0.00161689 profit_sp=0.00345194
+    base_sz=0.000876 max_pos=0.004380 trend=0.501544 depth=5
+    pred_ts=2026-03-11T21:54:00 cur_px=70672.5
+    vol_s=0.348666 vol_m=0.606541 vol_l=0.501432 vol_g=0.422428
+    trend_s=-0.006890 trend_m=0.714225 trend_l=0.066195 trend_g=1.505989
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70119.40 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=88.71 atr_m=374.31 atr_l=686.54 atr_g=3132.42
+    bb_up_s=70704.73 bb_up_m=71277.76 bb_up_l=71371.50 bb_up_g=71476.47
+    bb_lo_s=70358.52 bb_lo_m=69105.47 bb_lo_l=68676.67 bb_lo_g=64232.44
+Progress: 15.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 10 Volume: $211.85 PnL: $0.30
+Fees: $0.04
+03-12 08:21:08.6580 trade_simulator 966 Dt 2026-03-11 23:00 CurPx 70758.4 sz -0.0003 Pos 0.0164 AvPx 70516.29 Bal 15482.08 limit pnl: 3  i 6157 vol 233
+03-12 08:21:08.6588 trade_simulator 967   DIAG:
+    first_ask=70758.38 first_bid=70632.67
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.742022
+    bid_sp=0.00163892 ask_sp=0.00191754 profit_sp=0.00348295
+    base_sz=0.000876 max_pos=0.004379 trend=0.855761 depth=5
+    pred_ts=2026-03-11T22:00:00 cur_px=70690.6
+    vol_s=0.359248 vol_m=0.595708 vol_l=0.498364 vol_g=0.422428
+    trend_s=1.183600 trend_m=0.917623 trend_l=0.252401 trend_g=1.506473
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70119.40 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=89.53 atr_m=371.18 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70718.98 bb_up_m=71290.58 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70354.93 bb_lo_m=69145.27 bb_lo_l=68743.98 bb_lo_g=64232.44
+Progress: 16.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 11 Volume: $233.08 PnL: $0.37
+Fees: $0.05
+Progress: 17.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 11 Volume: $233.08 PnL: $0.37
+Fees: $0.05
+03-12 08:21:08.7468 trade_simulator 966 Dt 2026-03-11 23:13 CurPx 70836.4 sz -0.0003 Pos 0.0161 AvPx 70516.29 Bal 15484.17 limit pnl: 5  i 6903 vol 254
+03-12 08:21:08.7475 trade_simulator 967   DIAG:
+    first_ask=70836.36 first_bid=70717.36
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.773892
+    bid_sp=0.00136324 ask_sp=0.00199981 profit_sp=0.00343237
+    base_sz=0.000875 max_pos=0.004375 trend=0.742966 depth=5
+    pred_ts=2026-03-11T22:12:00 cur_px=70765.6
+    vol_s=0.369753 vol_m=0.595254 vol_l=0.498364 vol_g=0.422428
+    trend_s=0.744592 trend_m=0.808116 trend_l=0.258064 trend_g=1.508481
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70240.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=88.33 atr_m=374.69 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70746.37 bb_up_m=71305.83 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70358.87 bb_lo_m=69184.00 bb_lo_l=68743.98 bb_lo_g=64232.44
+03-12 08:21:08.7500 trade_simulator 966 Dt 2026-03-11 23:13 CurPx 70908.1 sz -0.0003 Pos 0.0158 AvPx 70516.29 Bal 15485.28 limit pnl: 6  i 6917 vol 275
+03-12 08:21:08.7507 trade_simulator 967   DIAG:
+    first_ask=70908.14 first_bid=70788.82
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.803977
+    bid_sp=0.00134326 ask_sp=0.00202550 profit_sp=0.00342894
+    base_sz=0.000874 max_pos=0.004370 trend=0.742966 depth=5
+    pred_ts=2026-03-11T22:12:00 cur_px=70765.6
+    vol_s=0.369753 vol_m=0.595254 vol_l=0.498364 vol_g=0.422428
+    trend_s=0.744592 trend_m=0.808116 trend_l=0.258064 trend_g=1.508481
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70240.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=88.33 atr_m=374.69 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70746.37 bb_up_m=71305.83 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70358.87 bb_lo_m=69184.00 bb_lo_l=68743.98 bb_lo_g=64232.44
+03-12 08:21:08.7511 trade_simulator 1142 take_profit 
+2026-03-11 23:13:27 
+ sz 0.0158 
+ pnl 5.42 
+ fee 0.56 
+ bal 15484 
+ px 70859.64 
+ avpx 70516.29 
+ vol 1395
+03-12 08:21:08.7514 trade_simulator 1143   DIAG:
+    first_ask=70980.85 first_bid=70861.18
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.834445
+    bid_sp=0.00132328 ask_sp=0.00205193 profit_sp=0.00342547
+    base_sz=0.000873 max_pos=0.004366 trend=0.742966 depth=5
+    pred_ts=2026-03-11T22:12:00 cur_px=70765.6
+    vol_s=0.369753 vol_m=0.595254 vol_l=0.498364 vol_g=0.422428
+    trend_s=0.744592 trend_m=0.808116 trend_l=0.258064 trend_g=1.508481
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70240.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=88.33 atr_m=374.69 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70746.37 bb_up_m=71305.83 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70358.87 bb_lo_m=69184.00 bb_lo_l=68743.98 bb_lo_g=64232.44
+03-12 08:21:08.7555 trade_simulator 877 Dt 2026-03-11 23:14 CurPx 70744.4 sz 0.0017 Pos 0.0017 AvPx 70744.4 Bal 15484.12 limit pnl: 0  i 6966 vol 1515
+03-12 08:21:08.7559 trade_simulator 878   DIAG:
+    first_ask=71074.74 first_bid=70744.37
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.773892
+    bid_sp=0.00060000 ask_sp=0.00873694 profit_sp=0.00343237
+    base_sz=0.000875 max_pos=0.004376 trend=0.742966 depth=5
+    pred_ts=2026-03-11T22:12:00 cur_px=70765.6
+    vol_s=0.369753 vol_m=0.595254 vol_l=0.498364 vol_g=0.422428
+    trend_s=0.744592 trend_m=0.808116 trend_l=0.258064 trend_g=1.508481
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70240.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=88.33 atr_m=374.69 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70746.37 bb_up_m=71305.83 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70358.87 bb_lo_m=69184.00 bb_lo_l=68743.98 bb_lo_g=64232.44
+03-12 08:21:08.7659 trade_simulator 877 Dt 2026-03-11 23:16 CurPx 70699.9 sz 0.0014 Pos 0.0031 AvPx 70724.303 Bal 15484.10 limit pnl: 0  i 7076 vol 1614
+03-12 08:21:08.7664 trade_simulator 878   DIAG:
+    first_ask=70956.79 first_bid=70699.88
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.754982
+    bid_sp=0.00060000 ask_sp=0.00666532 profit_sp=0.00342792
+    base_sz=0.000876 max_pos=0.004379 trend=0.722369 depth=5
+    pred_ts=2026-03-11T22:15:00 cur_px=70721.1
+    vol_s=0.372903 vol_m=0.595254 vol_l=0.498364 vol_g=0.422428
+    trend_s=0.656065 trend_m=0.802205 trend_l=0.254704 trend_g=1.507290
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70240.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=88.16 atr_m=374.69 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70752.83 bb_up_m=71305.83 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70362.64 bb_lo_m=69184.00 bb_lo_l=68743.98 bb_lo_g=64232.44
+03-12 08:21:08.7678 trade_simulator 877 Dt 2026-03-11 23:16 CurPx 70678.7 sz 0.001 Pos 0.0041 AvPx 70713.18 Bal 15484.09 limit pnl: 0  i 7084 vol 1685
+03-12 08:21:08.7682 trade_simulator 878   DIAG:
+    first_ask=70889.06 first_bid=70678.69
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.745974
+    bid_sp=0.00060000 ask_sp=0.00535110 profit_sp=0.00342895
+    base_sz=0.000876 max_pos=0.004380 trend=0.722369 depth=5
+    pred_ts=2026-03-11T22:15:00 cur_px=70721.1
+    vol_s=0.372903 vol_m=0.595254 vol_l=0.498364 vol_g=0.422428
+    trend_s=0.656065 trend_m=0.802205 trend_l=0.254704 trend_g=1.507290
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70240.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=88.16 atr_m=374.69 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70752.83 bb_up_m=71305.83 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70362.64 bb_lo_m=69184.00 bb_lo_l=68743.98 bb_lo_g=64232.44
+Progress: 18.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 16 Volume: $275.60 PnL: $0.59
+Fees: $0.67
+03-12 08:21:08.8050 trade_simulator 877 Dt 2026-03-11 23:21 CurPx 70539.2 sz 0.0007 Pos 0.0048 AvPx 70687.808 Bal 15484.08 limit pnl: 0  i 7390 vol 1734
+03-12 08:21:08.8054 trade_simulator 878   DIAG:
+    first_ask=70726.19 first_bid=70539.21
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.693664
+    bid_sp=0.00106535 ask_sp=0.00423352 profit_sp=0.00347941
+    base_sz=0.000878 max_pos=0.004388 trend=0.638337 depth=5
+    pred_ts=2026-03-11T22:21:00 cur_px=70576.8
+    vol_s=0.385288 vol_m=0.595254 vol_l=0.498364 vol_g=0.422428
+    trend_s=0.282801 trend_m=0.783037 trend_l=0.243808 trend_g=1.503426
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70293.40 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=89.30 atr_m=374.69 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70754.41 bb_up_m=71305.83 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70370.36 bb_lo_m=69184.00 bb_lo_l=68743.98 bb_lo_g=64232.44
+Progress: 19.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 17 Volume: $275.60 PnL: $0.59
+Fees: $0.68
+Progress: 20.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 17 Volume: $275.60 PnL: $0.59
+Fees: $0.68
+03-12 08:21:08.8878 trade_simulator 966 Dt 2026-03-11 23:33 CurPx 70401.7 sz -0.0016 Pos 0.0032 AvPx 70687.808 Bal 15483.60 limit pnl: 0  i 8091 vol 1847
+03-12 08:21:08.8885 trade_simulator 967   DIAG:
+    first_ask=70401.69 first_bid=70199.91
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.577402
+    bid_sp=0.00293841 ask_sp=0.00280173 profit_sp=0.00354459
+    base_sz=0.000881 max_pos=0.004405 trend=0.407939 depth=5
+    pred_ts=2026-03-11T22:33:00 cur_px=70303.2
+    vol_s=0.405799 vol_m=0.595596 vol_l=0.498364 vol_g=0.422428
+    trend_s=-0.560902 trend_m=0.571188 trend_l=0.223149 trend_g=1.496101
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70288.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=90.62 atr_m=378.86 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70761.68 bb_up_m=71302.99 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70349.12 bb_lo_m=69227.90 bb_lo_l=68743.98 bb_lo_g=64232.44
+03-12 08:21:08.9026 trade_simulator 877 Dt 2026-03-11 23:34 CurPx 70325.8 sz 0.001 Pos 0.0042 AvPx 70601.616 Bal 15482.58 limit pnl: -1  i 8209 vol 1917
+03-12 08:21:08.9030 trade_simulator 878   DIAG:
+    first_ask=70530.21 first_bid=70325.79
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.619258
+    bid_sp=0.00215651 ask_sp=0.00365070 profit_sp=0.00353963
+    base_sz=0.000880 max_pos=0.004399 trend=0.407939 depth=5
+    pred_ts=2026-03-11T22:33:00 cur_px=70303.2
+    vol_s=0.405799 vol_m=0.595596 vol_l=0.498364 vol_g=0.422428
+    trend_s=-0.560902 trend_m=0.571188 trend_l=0.223149 trend_g=1.496101
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70288.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=90.62 atr_m=378.86 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70761.68 bb_up_m=71302.99 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70349.12 bb_lo_m=69227.90 bb_lo_l=68743.98 bb_lo_g=64232.44
+Progress: 21.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 19 Volume: $388.24 PnL: $0.13
+Fees: $0.72
+Progress: 22.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 19 Volume: $388.24 PnL: $0.13
+Fees: $0.72
+03-12 08:21:08.9737 trade_simulator 877 Dt 2026-03-11 23:45 CurPx 70339.6 sz 0.0007 Pos 0.0049 AvPx 70564.185 Bal 15482.57 limit pnl: -1  i 8811 vol 1966
+03-12 08:21:08.9741 trade_simulator 878   DIAG:
+    first_ask=70542.31 first_bid=70339.60
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.630774
+    bid_sp=0.00253301 ask_sp=0.00322349 profit_sp=0.00356391
+    base_sz=0.000879 max_pos=0.004397 trend=0.371254 depth=5
+    pred_ts=2026-03-11T22:45:00 cur_px=70428.8
+    vol_s=0.423663 vol_m=0.589149 vol_l=0.498364 vol_g=0.422428
+    trend_s=-0.427582 trend_m=0.301825 trend_l=0.232633 trend_g=1.499464
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70250.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=91.27 atr_m=378.63 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70765.58 bb_up_m=71301.36 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70304.84 bb_lo_m=69257.42 bb_lo_l=68743.98 bb_lo_g=64232.44
+03-12 08:21:08.9957 trade_simulator 966 Dt 2026-03-11 23:48 CurPx 70437.8 sz -0.0017 Pos 0.0032 AvPx 70564.185 Bal 15483.34 limit pnl: 0  i 8990 vol 2086
+03-12 08:21:08.9964 trade_simulator 967   DIAG:
+    first_ask=70437.83 first_bid=70231.92
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.592870
+    bid_sp=0.00306178 ask_sp=0.00279315 profit_sp=0.00356843
+    base_sz=0.000881 max_pos=0.004403 trend=0.371254 depth=5
+    pred_ts=2026-03-11T22:48:00 cur_px=70399.4
+    vol_s=0.432115 vol_m=0.589149 vol_l=0.498364 vol_g=0.422428
+    trend_s=-0.535058 trend_m=0.297922 trend_l=0.230413 trend_g=1.498676
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70250.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=92.33 atr_m=378.63 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70761.93 bb_up_m=71301.36 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70300.07 bb_lo_m=69257.42 bb_lo_l=68743.98 bb_lo_g=64232.44
+Progress: 23.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 21 Volume: $507.99 PnL: $-0.09
+Fees: $0.75
+03-12 08:21:09.0393 trade_simulator 966 Dt 2026-03-11 23:54 CurPx 70351.8 sz -0.0014 Pos 0.0018 AvPx 70564.185 Bal 15483.02 limit pnl: 0  i 9351 vol 2184
+03-12 08:21:09.0400 trade_simulator 967   DIAG:
+    first_ask=70351.83 first_bid=70133.06
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.552203
+    bid_sp=0.00315573 ask_sp=0.00307293 profit_sp=0.00364206
+    base_sz=0.000882 max_pos=0.004408 trend=0.306519 depth=5
+    pred_ts=2026-03-11T22:54:00 cur_px=70243.9
+    vol_s=0.442642 vol_m=0.589149 vol_l=0.498364 vol_g=0.422428
+    trend_s=-0.691189 trend_m=0.277276 trend_l=0.218671 trend_g=1.494513
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70183.90 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=93.03 atr_m=378.63 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70764.25 bb_up_m=71301.36 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70276.76 bb_lo_m=69257.42 bb_lo_l=68743.98 bb_lo_g=64232.44
+03-12 08:21:09.0428 trade_simulator 877 Dt 2026-03-11 23:54 CurPx 70271.6 sz 0.0014 Pos 0.0032 AvPx 70436.179 Bal 15483.00 limit pnl: 0  i 9378 vol 2283
+03-12 08:21:09.0432 trade_simulator 878   DIAG:
+    first_ask=70495.97 first_bid=70271.63
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.598054
+    bid_sp=0.00227914 ask_sp=0.00409845 profit_sp=0.00363647
+    base_sz=0.000880 max_pos=0.004402 trend=0.306519 depth=5
+    pred_ts=2026-03-11T22:54:00 cur_px=70243.9
+    vol_s=0.442642 vol_m=0.589149 vol_l=0.498364 vol_g=0.422428
+    trend_s=-0.691189 trend_m=0.277276 trend_l=0.218671 trend_g=1.494513
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70183.90 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=93.03 atr_m=378.63 atr_l=684.09 atr_g=3132.42
+    bb_up_s=70764.25 bb_up_m=71301.36 bb_up_l=71380.05 bb_up_g=71476.47
+    bb_lo_s=70276.76 bb_lo_m=69257.42 bb_lo_l=68743.98 bb_lo_g=64232.44
+Progress: 24.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 23 Volume: $606.48 PnL: $-0.38
+Fees: $0.79
+03-12 08:21:09.0825 trade_simulator 877 Dt 2026-03-12 00:00 CurPx 70363.7 sz 0.001 Pos 0.0042 AvPx 70418.922 Bal 15482.98 limit pnl: 0  i 9711 vol 2353
+03-12 08:21:09.0829 trade_simulator 878   DIAG:
+    first_ask=70572.78 first_bid=70363.67
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.633961
+    bid_sp=0.00206223 ask_sp=0.00387528 profit_sp=0.00362860
+    base_sz=0.000879 max_pos=0.004396 trend=0.421332 depth=5
+    pred_ts=2026-03-11T23:00:00 cur_px=70436.3
+    vol_s=0.449599 vol_m=0.587483 vol_l=0.501464 vol_g=0.422428
+    trend_s=-0.107363 trend_m=0.432019 trend_l=0.099621 trend_g=1.499664
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70183.90 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=92.94 atr_m=381.54 atr_l=690.22 atr_g=3132.42
+    bb_up_s=70763.13 bb_up_m=71296.24 bb_up_l=71345.26 bb_up_g=71476.47
+    bb_lo_s=70266.49 bb_lo_m=69293.43 bb_lo_l=68850.87 bb_lo_g=64232.44
+Progress: 25.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 24 Volume: $606.48 PnL: $-0.38
+Fees: $0.81
+Progress: 26.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 24 Volume: $606.48 PnL: $-0.38
+Fees: $0.81
+03-12 08:21:09.1521 trade_simulator 877 Dt 2026-03-12 00:09 CurPx 70360.4 sz 0.0007 Pos 0.0049 AvPx 70410.562 Bal 15482.97 limit pnl: 0  i 10299 vol 2402
+03-12 08:21:09.1525 trade_simulator 878   DIAG:
+    first_ask=70560.82 first_bid=70360.43
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.633663
+    bid_sp=0.00213443 ask_sp=0.00355572 profit_sp=0.00364301
+    base_sz=0.000879 max_pos=0.004396 trend=0.469047 depth=5
+    pred_ts=2026-03-11T23:09:00 cur_px=70435.6
+    vol_s=0.462119 vol_m=0.587483 vol_l=0.501464 vol_g=0.422428
+    trend_s=0.131438 trend_m=0.431926 trend_l=0.099569 trend_g=1.499646
+    res_s=71297.70 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70183.90 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=93.31 atr_m=381.54 atr_l=690.22 atr_g=3132.42
+    bb_up_s=70763.37 bb_up_m=71296.24 bb_up_l=71345.26 bb_up_g=71476.47
+    bb_lo_s=70262.27 bb_lo_m=69293.43 bb_lo_l=68850.87 bb_lo_g=64232.44
+Progress: 27.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 25 Volume: $606.48 PnL: $-0.38
+Fees: $0.82
+Progress: 28.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 25 Volume: $606.48 PnL: $-0.38
+Fees: $0.82
+Progress: 29.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 25 Volume: $606.48 PnL: $-0.38
+Fees: $0.82
+03-12 08:21:09.3164 trade_simulator 877 Dt 2026-03-12 00:33 CurPx 70246.9 sz 0.0007 Pos 0.0056 AvPx 70390.104 Bal 15482.96 limit pnl: 0  i 11692 vol 2452
+03-12 08:21:09.3168 trade_simulator 878   DIAG:
+    first_ask=70459.44 first_bid=70246.87
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.598819
+    bid_sp=0.00303421 ask_sp=0.00300892 profit_sp=0.00373970
+    base_sz=0.000880 max_pos=0.004401 trend=0.393743 depth=5
+    pred_ts=2026-03-11T23:33:00 cur_px=70353.6
+    vol_s=0.498523 vol_m=0.573497 vol_l=0.501464 vol_g=0.422428
+    trend_s=-0.527276 trend_m=0.668100 trend_l=0.093380 trend_g=1.497450
+    res_s=70957.10 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70183.90 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=95.67 atr_m=380.17 atr_l=690.22 atr_g=3132.42
+    bb_up_s=70776.76 bb_up_m=71274.68 bb_up_l=71345.26 bb_up_g=71476.47
+    bb_lo_s=70225.44 bb_lo_m=69387.29 bb_lo_l=68850.87 bb_lo_g=64232.44
+03-12 08:21:09.3382 trade_simulator 966 Dt 2026-03-12 00:35 CurPx 70337.3 sz -0.0003 Pos 0.0053 AvPx 70390.104 Bal 15482.94 limit pnl: 0  i 11867 vol 2473
+03-12 08:21:09.3389 trade_simulator 967   DIAG:
+    first_ask=70337.35 first_bid=70117.62
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.553478
+    bid_sp=0.00368085 ask_sp=0.00257513 profit_sp=0.00374538
+    base_sz=0.000882 max_pos=0.004408 trend=0.393743 depth=5
+    pred_ts=2026-03-11T23:33:00 cur_px=70353.6
+    vol_s=0.498523 vol_m=0.573497 vol_l=0.501464 vol_g=0.422428
+    trend_s=-0.527276 trend_m=0.668100 trend_l=0.093380 trend_g=1.497450
+    res_s=70957.10 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70183.90 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=95.67 atr_m=380.17 atr_l=690.22 atr_g=3132.42
+    bb_up_s=70776.76 bb_up_m=71274.68 bb_up_l=71345.26 bb_up_g=71476.47
+    bb_lo_s=70225.44 bb_lo_m=69387.29 bb_lo_l=68850.87 bb_lo_g=64232.44
+Progress: 30.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 27 Volume: $627.58 PnL: $-0.40
+Fees: $0.83
+03-12 08:21:09.3823 trade_simulator 966 Dt 2026-03-12 00:42 CurPx 70295.8 sz -0.0003 Pos 0.005 AvPx 70390.104 Bal 15482.91 limit pnl: 0  i 12231 vol 2494
+03-12 08:21:09.3830 trade_simulator 967   DIAG:
+    first_ask=70295.77 first_bid=70068.38
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.535036
+    bid_sp=0.00384938 ask_sp=0.00262863 profit_sp=0.00385131
+    base_sz=0.000882 max_pos=0.004411 trend=0.392236 depth=5
+    pred_ts=2026-03-11T23:42:00 cur_px=70203.5
+    vol_s=0.517201 vol_m=0.569590 vol_l=0.501464 vol_g=0.422428
+    trend_s=-0.513899 trend_m=0.670447 trend_l=0.082052 trend_g=1.493431
+    res_s=70933.80 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70160.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=98.32 atr_m=381.44 atr_l=690.22 atr_g=3132.42
+    bb_up_s=70783.82 bb_up_m=71252.93 bb_up_l=71345.26 bb_up_g=71476.47
+    bb_lo_s=70199.54 bb_lo_m=69441.71 bb_lo_l=68850.87 bb_lo_g=64232.44
+Progress: 31.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 28 Volume: $648.67 PnL: $-0.43
+Fees: $0.83
+03-12 08:21:09.4011 trade_simulator 877 Dt 2026-03-12 00:44 CurPx 70177.0 sz 0.0003 Pos 0.0053 AvPx 70378.042 Bal 15481.91 limit pnl: -1  i 12382 vol 2515
+03-12 08:21:09.4015 trade_simulator 878   DIAG:
+    first_ask=70398.57 first_bid=70177.01
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.574257
+    bid_sp=0.00337961 ask_sp=0.00292383 profit_sp=0.00384625
+    base_sz=0.000881 max_pos=0.004405 trend=0.392236 depth=5
+    pred_ts=2026-03-11T23:42:00 cur_px=70203.5
+    vol_s=0.517201 vol_m=0.569590 vol_l=0.501464 vol_g=0.422428
+    trend_s=-0.513899 trend_m=0.670447 trend_l=0.082052 trend_g=1.493431
+    res_s=70933.80 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70160.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=98.32 atr_m=381.44 atr_l=690.22 atr_g=3132.42
+    bb_up_s=70783.82 bb_up_m=71252.93 bb_up_l=71345.26 bb_up_g=71476.47
+    bb_lo_s=70199.54 bb_lo_m=69441.71 bb_lo_l=68850.87 bb_lo_g=64232.44
+03-12 08:21:09.4059 trade_simulator 966 Dt 2026-03-12 00:45 CurPx 70193.9 sz -0.001 Pos 0.0043 AvPx 70378.042 Bal 15482.71 limit pnl: 0  i 12411 vol 2585
+03-12 08:21:09.4066 trade_simulator 967   DIAG:
+    first_ask=70193.86 first_bid=69951.97
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.494625
+    bid_sp=0.00446248 ask_sp=0.00243780 profit_sp=0.00394466
+    base_sz=0.000883 max_pos=0.004417 trend=0.373667 depth=5
+    pred_ts=2026-03-11T23:45:00 cur_px=70108.4
+    vol_s=0.529962 vol_m=0.569590 vol_l=0.501464 vol_g=0.422428
+    trend_s=-0.575870 trend_m=0.657833 trend_l=0.074875 trend_g=1.490885
+    res_s=70933.80 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70083.90 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=100.57 atr_m=381.44 atr_l=690.22 atr_g=3132.42
+    bb_up_s=70793.79 bb_up_m=71252.93 bb_up_l=71345.26 bb_up_g=71476.47
+    bb_lo_s=70176.88 bb_lo_m=69441.71 bb_lo_l=68850.87 bb_lo_g=64232.44
+03-12 08:21:09.4283 trade_simulator 877 Dt 2026-03-12 00:48 CurPx 70116.6 sz 0.0007 Pos 0.005 AvPx 70341.44 Bal 15481.70 limit pnl: -1  i 12591 vol 2634
+03-12 08:21:09.4287 trade_simulator 878   DIAG:
+    first_ask=70344.85 first_bid=70116.60
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.546892
+    bid_sp=0.00326930 ask_sp=0.00323084 profit_sp=0.00403049
+    base_sz=0.000882 max_pos=0.004409 trend=0.430979 depth=5
+    pred_ts=2026-03-11T23:48:00 cur_px=70231.4
+    vol_s=0.543018 vol_m=0.569590 vol_l=0.501464 vol_g=0.422428
+    trend_s=-0.329245 trend_m=0.674148 trend_l=0.084158 trend_g=1.494178
+    res_s=70933.80 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70080.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=102.93 atr_m=381.44 atr_l=690.22 atr_g=3132.42
+    bb_up_s=70795.92 bb_up_m=71252.93 bb_up_l=71345.26 bb_up_g=71476.47
+    bb_lo_s=70165.42 bb_lo_m=69441.71 bb_lo_l=68850.87 bb_lo_g=64232.44
+Progress: 32.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 31 Volume: $718.86 PnL: $-0.61
+Fees: $0.86
+03-12 08:21:09.4475 trade_simulator 966 Dt 2026-03-12 00:50 CurPx 70211.5 sz -0.0007 Pos 0.0043 AvPx 70341.44 Bal 15482.60 limit pnl: 0  i 12745 vol 2683
+03-12 08:21:09.4482 trade_simulator 967   DIAG:
+    first_ask=70211.48 first_bid=69977.85
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.498109
+    bid_sp=0.00395778 ask_sp=0.00270631 profit_sp=0.00403708
+    base_sz=0.000883 max_pos=0.004416 trend=0.430979 depth=5
+    pred_ts=2026-03-11T23:48:00 cur_px=70231.4
+    vol_s=0.543018 vol_m=0.569590 vol_l=0.501464 vol_g=0.422428
+    trend_s=-0.329245 trend_m=0.674148 trend_l=0.084158 trend_g=1.494178
+    res_s=70933.80 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70080.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=102.93 atr_m=381.44 atr_l=690.22 atr_g=3132.42
+    bb_up_s=70795.92 bb_up_m=71252.93 bb_up_l=71345.26 bb_up_g=71476.47
+    bb_lo_s=70165.42 bb_lo_m=69441.71 bb_lo_l=68850.87 bb_lo_g=64232.44
+Progress: 33.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 32 Volume: $768.01 PnL: $-0.70
+Fees: $0.87
+Progress: 34.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 32 Volume: $768.01 PnL: $-0.70
+Fees: $0.87
+Progress: 35.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 32 Volume: $768.01 PnL: $-0.70
+Fees: $0.87
+Progress: 36.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 32 Volume: $768.01 PnL: $-0.70
+Fees: $0.87
+03-12 08:21:09.6277 trade_simulator 877 Dt 2026-03-12 01:16 CurPx 70167.8 sz 0.0007 Pos 0.005 AvPx 70317.13 Bal 15482.59 limit pnl: 0  i 14271 vol 2732
+03-12 08:21:09.6282 trade_simulator 878   DIAG:
+    first_ask=70375.29 first_bid=70167.76
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.558365
+    bid_sp=0.00258016 ask_sp=0.00332749 profit_sp=0.00384367
+    base_sz=0.000881 max_pos=0.004407 trend=0.508475 depth=5
+    pred_ts=2026-03-12T00:15:00 cur_px=70258.4
+    vol_s=0.524152 vol_m=0.549494 vol_l=0.501007 vol_g=0.421521
+    trend_s=-0.604739 trend_m=1.104934 trend_l=0.123587 trend_g=1.549667
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70080.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=98.20 atr_m=374.95 atr_l=691.55 atr_g=3105.47
+    bb_up_s=70785.83 bb_up_m=71143.73 bb_up_l=71275.53 bb_up_g=71480.80
+    bb_lo_s=70059.59 bb_lo_m=69638.54 bb_lo_l=68994.10 bb_lo_g=64230.51
+03-12 08:21:09.6382 trade_simulator 966 Dt 2026-03-12 01:17 CurPx 70267.9 sz -0.0007 Pos 0.0043 AvPx 70317.13 Bal 15482.54 limit pnl: 0  i 14350 vol 2782
+03-12 08:21:09.6389 trade_simulator 967   DIAG:
+    first_ask=70267.94 first_bid=70060.43
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.519866
+    bid_sp=0.00306032 ask_sp=0.00285435 profit_sp=0.00384863
+    base_sz=0.000883 max_pos=0.004413 trend=0.508475 depth=5
+    pred_ts=2026-03-12T00:15:00 cur_px=70258.4
+    vol_s=0.524152 vol_m=0.549494 vol_l=0.501007 vol_g=0.421521
+    trend_s=-0.604739 trend_m=1.104934 trend_l=0.123587 trend_g=1.549667
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70080.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=98.20 atr_m=374.95 atr_l=691.55 atr_g=3105.47
+    bb_up_s=70785.83 bb_up_m=71143.73 bb_up_l=71275.53 bb_up_g=71480.80
+    bb_lo_s=70059.59 bb_lo_m=69638.54 bb_lo_l=68994.10 bb_lo_g=64230.51
+03-12 08:21:09.6677 trade_simulator 877 Dt 2026-03-12 01:21 CurPx 70181.8 sz 0.0007 Pos 0.005 AvPx 70298.184 Bal 15482.54 limit pnl: 0  i 14592 vol 2831
+03-12 08:21:09.6681 trade_simulator 878   DIAG:
+    first_ask=70386.69 first_bid=70181.77
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.560490
+    bid_sp=0.00232349 ask_sp=0.00350925 profit_sp=0.00390719
+    base_sz=0.000881 max_pos=0.004407 trend=0.557027 depth=5
+    pred_ts=2026-03-12T00:21:00 cur_px=70263.4
+    vol_s=0.533399 vol_m=0.549494 vol_l=0.501007 vol_g=0.421521
+    trend_s=-0.363598 trend_m=1.105597 trend_l=0.123965 trend_g=1.549801
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70080.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=99.83 atr_m=374.95 atr_l=691.55 atr_g=3105.47
+    bb_up_s=70780.92 bb_up_m=71143.73 bb_up_l=71275.53 bb_up_g=71480.80
+    bb_lo_s=70045.34 bb_lo_m=69638.54 bb_lo_l=68994.10 bb_lo_g=64230.51
+Progress: 37.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 35 Volume: $817.20 PnL: $-0.74
+Fees: $0.90
+Progress: 38.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 35 Volume: $817.20 PnL: $-0.74
+Fees: $0.90
+Progress: 39.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 35 Volume: $817.20 PnL: $-0.74
+Fees: $0.90
+Progress: 40.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 35 Volume: $817.20 PnL: $-0.74
+Fees: $0.90
+Progress: 41.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 35 Volume: $817.20 PnL: $-0.74
+Fees: $0.90
+Progress: 42.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 35 Volume: $817.20 PnL: $-0.74
+Fees: $0.90
+03-12 08:21:09.9419 trade_simulator 966 Dt 2026-03-12 02:00 CurPx 70098.2 sz -0.0007 Pos 0.0043 AvPx 70298.184 Bal 15482.39 limit pnl: 0  i 16911 vol 2880
+03-12 08:21:09.9427 trade_simulator 967   DIAG:
+    first_ask=70098.16 first_bid=69802.90
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.463009
+    bid_sp=0.00659956 ask_sp=0.00183220 profit_sp=0.00386273
+    base_sz=0.000884 max_pos=0.004421 trend=0.108065 depth=5
+    pred_ts=2026-03-12T01:00:00 cur_px=70034.0
+    vol_s=0.517115 vol_m=0.515350 vol_l=0.489847 vol_g=0.421521
+    trend_s=-1.485026 trend_m=0.712135 trend_l=-0.233416 trend_g=1.543658
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70020.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=98.37 atr_m=360.57 atr_l=677.31 atr_g=3105.47
+    bb_up_s=70647.64 bb_up_m=70961.65 bb_up_l=71257.35 bb_up_g=71480.80
+    bb_lo_s=69993.43 bb_lo_m=69932.63 bb_lo_l=69056.69 bb_lo_g=64230.51
+03-12 08:21:09.9456 trade_simulator 966 Dt 2026-03-12 02:00 CurPx 70172.0 sz -0.0011 Pos 0.0032 AvPx 70298.184 Bal 15482.23 limit pnl: 0  i 16928 vol 2957
+03-12 08:21:09.9464 trade_simulator 967   DIAG:
+    first_ask=70172.00 first_bid=69896.05
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.490290
+    bid_sp=0.00576751 ask_sp=0.00210568 profit_sp=0.00385919
+    base_sz=0.000883 max_pos=0.004417 trend=0.108065 depth=5
+    pred_ts=2026-03-12T01:00:00 cur_px=70034.0
+    vol_s=0.517115 vol_m=0.515350 vol_l=0.489847 vol_g=0.421521
+    trend_s=-1.485026 trend_m=0.712135 trend_l=-0.233416 trend_g=1.543658
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=70020.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=98.37 atr_m=360.57 atr_l=677.31 atr_g=3105.47
+    bb_up_s=70647.64 bb_up_m=70961.65 bb_up_l=71257.35 bb_up_g=71480.80
+    bb_lo_s=69993.43 bb_lo_m=69932.63 bb_lo_l=69056.69 bb_lo_g=64230.51
+Progress: 43.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 37 Volume: $943.46 PnL: $-1.02
+Fees: $0.93
+03-12 08:21:09.9662 trade_simulator 966 Dt 2026-03-12 02:03 CurPx 69930.3 sz -0.0014 Pos 0.0018 AvPx 70298.184 Bal 15481.70 limit pnl: 0  i 17091 vol 3055
+03-12 08:21:09.9669 trade_simulator 967   DIAG:
+    first_ask=69930.30 first_bid=69630.98
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.391748
+    bid_sp=0.00673640 ask_sp=0.00183199 profit_sp=0.00398411
+    base_sz=0.000886 max_pos=0.004432 trend=0.049361 depth=5
+    pred_ts=2026-03-12T01:03:00 cur_px=69866.3
+    vol_s=0.530890 vol_m=0.515350 vol_l=0.489847 vol_g=0.421521
+    trend_s=-1.724157 trend_m=0.689922 trend_l=-0.246061 trend_g=1.539168
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69820.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=101.22 atr_m=360.57 atr_l=677.31 atr_g=3105.47
+    bb_up_s=70641.59 bb_up_m=70961.65 bb_up_l=71257.35 bb_up_g=71480.80
+    bb_lo_s=69972.63 bb_lo_m=69932.63 bb_lo_l=69056.69 bb_lo_g=64230.51
+03-12 08:21:09.9677 trade_simulator 966 Dt 2026-03-12 02:03 CurPx 70014.8 sz -0.0017 Pos 0.0001 AvPx 70298.184 Bal 15481.19 limit pnl: 0  i 17091 vol 3174
+03-12 08:21:09.9684 trade_simulator 967   DIAG:
+    first_ask=70014.81 first_bid=69747.38
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.418944
+    bid_sp=0.00523152 ask_sp=0.00241686 profit_sp=0.00398046
+    base_sz=0.000886 max_pos=0.004428 trend=0.049361 depth=5
+    pred_ts=2026-03-12T01:03:00 cur_px=69866.3
+    vol_s=0.530890 vol_m=0.515350 vol_l=0.489847 vol_g=0.421521
+    trend_s=-1.724157 trend_m=0.689922 trend_l=-0.246061 trend_g=1.539168
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69820.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=101.22 atr_m=360.57 atr_l=677.31 atr_g=3105.47
+    bb_up_s=70641.59 bb_up_m=70961.65 bb_up_l=71257.35 bb_up_g=71480.80
+    bb_lo_s=69972.63 bb_lo_m=69932.63 bb_lo_l=69056.69 bb_lo_g=64230.51
+03-12 08:21:09.9795 trade_simulator 877 Dt 2026-03-12 02:05 CurPx 69882.9 sz 0.0017 Pos 0.0017 AvPx 69882.9 Bal 15481.17 limit pnl: 0  i 17239 vol 3293
+03-12 08:21:09.9799 trade_simulator 878   DIAG:
+    first_ask=70134.66 first_bid=69882.92
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.454851
+    bid_sp=0.00376730 ask_sp=0.00342396 profit_sp=0.00397566
+    base_sz=0.000884 max_pos=0.004422 trend=0.049361 depth=5
+    pred_ts=2026-03-12T01:03:00 cur_px=69866.3
+    vol_s=0.530890 vol_m=0.515350 vol_l=0.489847 vol_g=0.421521
+    trend_s=-1.724157 trend_m=0.689922 trend_l=-0.246061 trend_g=1.539168
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69820.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=101.22 atr_m=360.57 atr_l=677.31 atr_g=3105.47
+    bb_up_s=70641.59 bb_up_m=70961.65 bb_up_l=71257.35 bb_up_g=71480.80
+    bb_lo_s=69972.63 bb_lo_m=69932.63 bb_lo_l=69056.69 bb_lo_g=64230.51
+Progress: 44.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 40 Volume: $1,160.38 PnL: $-2.01
+Fees: $0.99
+03-12 08:21:09.9998 trade_simulator 966 Dt 2026-03-12 02:09 CurPx 69961.3 sz -0.0017 Pos 0.0 AvPx 0.0 Bal 15481.28 limit pnl: 0  i 17462 vol 3412
+03-12 08:21:10.0005 trade_simulator 967   DIAG:
+    first_ask=69961.33 first_bid=69691.78
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.396082
+    bid_sp=0.00528709 ask_sp=0.00242801 profit_sp=0.00406303
+    base_sz=0.000886 max_pos=0.004431 trend=0.080743 depth=5
+    pred_ts=2026-03-12T01:09:00 cur_px=69876.5
+    vol_s=0.538368 vol_m=0.515350 vol_l=0.489847 vol_g=0.421521
+    trend_s=-1.570558 trend_m=0.691273 trend_l=-0.245292 trend_g=1.539441
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69820.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=103.24 atr_m=360.57 atr_l=677.31 atr_g=3105.47
+    bb_up_s=70618.19 bb_up_m=70961.65 bb_up_l=71257.35 bb_up_g=71480.80
+    bb_lo_s=69945.51 bb_lo_m=69932.63 bb_lo_l=69056.69 bb_lo_g=64230.51
+Progress: 45.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 41 Volume: $1,279.32 PnL: $-1.88
+Fees: $1.02
+Progress: 46.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 41 Volume: $1,279.32 PnL: $-1.88
+Fees: $1.02
+03-12 08:21:10.0841 trade_simulator 966 Dt 2026-03-12 02:28 CurPx 69948.8 sz -0.0017 Pos -0.0017 AvPx 69948.8 Bal 15481.25 limit pnl: 0  i 18613 vol 3531
+03-12 08:21:10.0849 trade_simulator 967   DIAG:
+    first_ask=69948.76 first_bid=69700.93
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.392343
+    bid_sp=0.00477396 ask_sp=0.00232029 profit_sp=0.00379510
+    base_sz=0.000886 max_pos=0.004432 trend=-0.113094 depth=5
+    pred_ts=2026-03-12T01:27:00 cur_px=69867.7
+    vol_s=0.497868 vol_m=0.486055 vol_l=0.489847 vol_g=0.421521
+    trend_s=-1.064085 trend_m=-0.488135 trend_l=-0.245956 trend_g=1.539206
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69820.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=96.42 atr_m=344.32 atr_l=677.31 atr_g=3105.47
+    bb_up_s=70528.87 bb_up_m=70972.69 bb_up_l=71257.35 bb_up_g=71480.80
+    bb_lo_s=69891.43 bb_lo_m=69910.59 bb_lo_l=69056.69 bb_lo_g=64230.51
+Progress: 47.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 42 Volume: $1,279.32 PnL: $-1.88
+Fees: $1.04
+Progress: 48.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 42 Volume: $1,279.32 PnL: $-1.88
+Fees: $1.04
+Progress: 49.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 42 Volume: $1,279.32 PnL: $-1.88
+Fees: $1.04
+Progress: 50.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 42 Volume: $1,279.32 PnL: $-1.88
+Fees: $1.04
+Progress: 51.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 42 Volume: $1,279.32 PnL: $-1.88
+Fees: $1.04
+Progress: 52.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 42 Volume: $1,279.32 PnL: $-1.88
+Fees: $1.04
+Progress: 53.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 42 Volume: $1,279.32 PnL: $-1.88
+Fees: $1.04
+Progress: 54.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 42 Volume: $1,279.32 PnL: $-1.88
+Fees: $1.04
+03-12 08:21:10.3249 trade_simulator 966 Dt 2026-03-12 03:15 CurPx 69768.6 sz -0.0014 Pos -0.0031 AvPx 69867.419 Bal 15481.23 limit pnl: 0  i 21435 vol 3628
+03-12 08:21:10.3256 trade_simulator 967   DIAG:
+    first_ask=69768.62 first_bid=69540.50
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.321463
+    bid_sp=0.00460258 ask_sp=0.00194304 profit_sp=0.00369555
+    base_sz=0.000888 max_pos=0.004442 trend=-0.239290 depth=5
+    pred_ts=2026-03-12T02:15:00 cur_px=69700.9
+    vol_s=0.480836 vol_m=0.426021 vol_l=0.486816 vol_g=0.421521
+    trend_s=-1.197502 trend_m=-0.671749 trend_l=-0.396571 trend_g=1.534740
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69690.60 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=93.67 atr_m=304.03 atr_l=674.36 atr_g=3105.47
+    bb_up_s=70462.94 bb_up_m=71018.05 bb_up_l=71239.67 bb_up_g=71480.80
+    bb_lo_s=69661.09 bb_lo_m=69813.95 bb_lo_l=69098.88 bb_lo_g=64230.51
+03-12 08:21:10.3395 trade_simulator 966 Dt 2026-03-12 03:18 CurPx 69571.9 sz -0.001 Pos -0.0041 AvPx 69795.341 Bal 15481.22 limit pnl: 0  i 21591 vol 3698
+03-12 08:21:10.3402 trade_simulator 967   DIAG:
+    first_ask=69571.91 first_bid=69356.42
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.243063
+    bid_sp=0.00460269 ask_sp=0.00159701 profit_sp=0.00381837
+    base_sz=0.000891 max_pos=0.004454 trend=-0.306445 depth=5
+    pred_ts=2026-03-12T02:18:00 cur_px=69516.4
+    vol_s=0.495253 vol_m=0.426021 vol_l=0.486816 vol_g=0.421521
+    trend_s=-1.473434 trend_m=-0.696198 trend_l=-0.410481 trend_g=1.529800
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69485.60 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=96.52 atr_m=304.03 atr_l=674.36 atr_g=3105.47
+    bb_up_s=70465.94 bb_up_m=71018.05 bb_up_l=71239.67 bb_up_g=71480.80
+    bb_lo_s=69630.34 bb_lo_m=69813.95 bb_lo_l=69098.88 bb_lo_g=64230.51
+03-12 08:21:10.3410 trade_simulator 966 Dt 2026-03-12 03:18 CurPx 69642.3 sz -0.001 Pos -0.0051 AvPx 69765.333 Bal 15481.21 limit pnl: 0  i 21591 vol 3767
+03-12 08:21:10.3418 trade_simulator 967   DIAG:
+    first_ask=69642.29 first_bid=69435.36
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.266647
+    bid_sp=0.00392524 ask_sp=0.00202341 profit_sp=0.00381532
+    base_sz=0.000890 max_pos=0.004450 trend=-0.306445 depth=5
+    pred_ts=2026-03-12T02:18:00 cur_px=69516.4
+    vol_s=0.495253 vol_m=0.426021 vol_l=0.486816 vol_g=0.421521
+    trend_s=-1.473434 trend_m=-0.696198 trend_l=-0.410481 trend_g=1.529800
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69485.60 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=96.52 atr_m=304.03 atr_l=674.36 atr_g=3105.47
+    bb_up_s=70465.94 bb_up_m=71018.05 bb_up_l=71239.67 bb_up_g=71480.80
+    bb_lo_s=69630.34 bb_lo_m=69813.95 bb_lo_l=69098.88 bb_lo_g=64230.51
+03-12 08:21:10.3579 trade_simulator 877 Dt 2026-03-12 03:20 CurPx 69525.4 sz 0.0008 Pos -0.0043 AvPx 69765.333 Bal 15482.39 limit pnl: 1  i 21726 vol 3823
+03-12 08:21:10.3583 trade_simulator 878   DIAG:
+    first_ask=69731.60 first_bid=69525.43
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.296562
+    bid_sp=0.00335620 ask_sp=0.00256451 profit_sp=0.00381146
+    base_sz=0.000889 max_pos=0.004446 trend=-0.306445 depth=5
+    pred_ts=2026-03-12T02:18:00 cur_px=69516.4
+    vol_s=0.495253 vol_m=0.426021 vol_l=0.486816 vol_g=0.421521
+    trend_s=-1.473434 trend_m=-0.696198 trend_l=-0.410481 trend_g=1.529800
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69485.60 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=96.52 atr_m=304.03 atr_l=674.36 atr_g=3105.47
+    bb_up_s=70465.94 bb_up_m=71018.05 bb_up_l=71239.67 bb_up_g=71480.80
+    bb_lo_s=69630.34 bb_lo_m=69813.95 bb_lo_l=69098.88 bb_lo_g=64230.51
+Progress: 55.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 46 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.10
+03-12 08:21:10.4079 trade_simulator 966 Dt 2026-03-12 03:27 CurPx 69624.0 sz -0.0007 Pos -0.005 AvPx 69745.547 Bal 15481.38 limit pnl: 0  i 22146 vol 3872
+03-12 08:21:10.4086 trade_simulator 967   DIAG:
+    first_ask=69624.00 first_bid=69417.27
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.263757
+    bid_sp=0.00425011 ask_sp=0.00169326 profit_sp=0.00385424
+    base_sz=0.000890 max_pos=0.004451 trend=-0.422579 depth=5
+    pred_ts=2026-03-12T02:27:00 cur_px=69565.1
+    vol_s=0.499266 vol_m=0.419976 vol_l=0.486816 vol_g=0.421521
+    trend_s=-1.304646 trend_m=-1.301947 trend_l=-0.406810 trend_g=1.531104
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69470.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=97.50 atr_m=299.77 atr_l=674.36 atr_g=3105.47
+    bb_up_s=70458.87 bb_up_m=71041.36 bb_up_l=71239.67 bb_up_g=71480.80
+    bb_lo_s=69562.93 bb_lo_m=69746.99 bb_lo_l=69098.88 bb_lo_g=64230.51
+Progress: 56.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 47 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.11
+03-12 08:21:10.4285 trade_simulator 966 Dt 2026-03-12 03:30 CurPx 69538.0 sz -0.0003 Pos -0.0053 AvPx 69733.799 Bal 15482.37 limit pnl: 1  i 22311 vol 3893
+03-12 08:21:10.4292 trade_simulator 967   DIAG:
+    first_ask=69538.01 first_bid=69340.95
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.228743
+    bid_sp=0.00408018 ask_sp=0.00159206 profit_sp=0.00385604
+    base_sz=0.000891 max_pos=0.004456 trend=-0.402937 depth=5
+    pred_ts=2026-03-12T02:30:00 cur_px=69482.7
+    vol_s=0.498617 vol_m=0.419976 vol_l=0.486816 vol_g=0.421521
+    trend_s=-1.179708 trend_m=-1.312870 trend_l=-0.413022 trend_g=1.528897
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69465.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=97.43 atr_m=299.77 atr_l=674.36 atr_g=3105.47
+    bb_up_s=70461.95 bb_up_m=71041.36 bb_up_l=71239.67 bb_up_g=71480.80
+    bb_lo_s=69534.34 bb_lo_m=69746.99 bb_lo_l=69098.88 bb_lo_g=64230.51
+03-12 08:21:10.4591 trade_simulator 966 Dt 2026-03-12 03:34 CurPx 69503.5 sz -0.0003 Pos -0.0056 AvPx 69721.461 Bal 15482.37 limit pnl: 1  i 22561 vol 3913
+03-12 08:21:10.4599 trade_simulator 967   DIAG:
+    first_ask=69503.50 first_bid=69310.52
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.217439
+    bid_sp=0.00419198 ask_sp=0.00136493 profit_sp=0.00383382
+    base_sz=0.000892 max_pos=0.004458 trend=-0.489353 depth=5
+    pred_ts=2026-03-12T02:33:00 cur_px=69456.1
+    vol_s=0.495459 vol_m=0.419976 vol_l=0.486816 vol_g=0.421521
+    trend_s=-1.603156 trend_m=-1.316396 trend_l=-0.415028 trend_g=1.528185
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69456.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=96.83 atr_m=299.77 atr_l=674.36 atr_g=3105.47
+    bb_up_s=70458.11 bb_up_m=71041.36 bb_up_l=71239.67 bb_up_g=71480.80
+    bb_lo_s=69508.25 bb_lo_m=69746.99 bb_lo_l=69098.88 bb_lo_g=64230.51
+Progress: 57.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $1,119.58 PnL: $5.42
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 49 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.12
+03-12 08:21:10.4827 trade_simulator 1142 take_profit 
+2026-03-12 03:37:26 
+ sz -0.0056 
+ pnl 1.92 
+ fee 0.19 
+ bal 15483 
+ px 69378.18 
+ avpx 69721.46 
+ vol 4302
+03-12 08:21:10.4830 trade_simulator 1143   DIAG:
+    first_ask=69428.26 first_bid=69237.53
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.185272
+    bid_sp=0.00411832 ask_sp=0.00137967 profit_sp=0.00385122
+    base_sz=0.000893 max_pos=0.004463 trend=-0.500089 depth=5
+    pred_ts=2026-03-12T02:36:00 cur_px=69380.4
+    vol_s=0.497069 vol_m=0.419976 vol_l=0.486816 vol_g=0.421521
+    trend_s=-1.632278 trend_m=-1.326431 trend_l=-0.420735 trend_g=1.526158
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69350.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=97.16 atr_m=299.77 atr_l=674.36 atr_g=3105.47
+    bb_up_s=70459.35 bb_up_m=71041.36 bb_up_l=71239.67 bb_up_g=71480.80
+    bb_lo_s=69475.90 bb_lo_m=69746.99 bb_lo_l=69098.88 bb_lo_g=64230.51
+03-12 08:21:10.4865 trade_simulator 966 Dt 2026-03-12 03:38 CurPx 69403.5 sz -0.0017 Pos -0.0017 AvPx 69403.5 Bal 15483.07 limit pnl: 0  i 22793 vol 4420
+03-12 08:21:10.4872 trade_simulator 967   DIAG:
+    first_ask=69403.47 first_bid=69084.03
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.185272
+    bid_sp=0.00854323 ask_sp=0.00066508 profit_sp=0.00385122
+    base_sz=0.000893 max_pos=0.004463 trend=-0.500089 depth=5
+    pred_ts=2026-03-12T02:36:00 cur_px=69380.4
+    vol_s=0.497069 vol_m=0.419976 vol_l=0.486816 vol_g=0.421521
+    trend_s=-1.632278 trend_m=-1.326431 trend_l=-0.420735 trend_g=1.526158
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69350.00 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=97.16 atr_m=299.77 atr_l=674.36 atr_g=3105.47
+    bb_up_s=70459.35 bb_up_m=71041.36 bb_up_l=71239.67 bb_up_g=71480.80
+    bb_lo_s=69475.90 bb_lo_m=69746.99 bb_lo_l=69098.88 bb_lo_g=64230.51
+Progress: 58.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 50 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.34
+03-12 08:21:10.5241 trade_simulator 966 Dt 2026-03-12 03:45 CurPx 69446.2 sz -0.0014 Pos -0.0031 AvPx 69422.784 Bal 15483.05 limit pnl: 0  i 23218 vol 4517
+03-12 08:21:10.5249 trade_simulator 967   DIAG:
+    first_ask=69446.24 first_bid=69194.14
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.200867
+    bid_sp=0.00642369 ask_sp=0.00083951 profit_sp=0.00371416
+    base_sz=0.000892 max_pos=0.004461 trend=-0.486475 depth=5
+    pred_ts=2026-03-12T02:45:00 cur_px=69417.1
+    vol_s=0.480219 vol_m=0.412574 vol_l=0.486816 vol_g=0.421521
+    trend_s=-1.015835 trend_m=-1.769790 trend_l=-0.417968 trend_g=1.527141
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69308.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=93.75 atr_m=294.38 atr_l=674.36 atr_g=3105.47
+    bb_up_s=70459.37 bb_up_m=71059.92 bb_up_l=71239.67 bb_up_g=71480.80
+    bb_lo_s=69395.68 bb_lo_m=69670.98 bb_lo_l=69098.88 bb_lo_g=64230.51
+Progress: 59.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 51 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.36
+03-12 08:21:10.5403 trade_simulator 966 Dt 2026-03-12 03:48 CurPx 69371.6 sz -0.001 Pos -0.0041 AvPx 69410.3 Bal 15483.04 limit pnl: 0  i 23391 vol 4587
+03-12 08:21:10.5410 trade_simulator 967   DIAG:
+    first_ask=69371.57 first_bid=69152.20
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.169719
+    bid_sp=0.00552609 ask_sp=0.00080079 profit_sp=0.00366726
+    base_sz=0.000893 max_pos=0.004466 trend=-0.585461 depth=5
+    pred_ts=2026-03-12T02:48:00 cur_px=69343.8
+    vol_s=0.474509 vol_m=0.412574 vol_l=0.486816 vol_g=0.421521
+    trend_s=-1.486983 trend_m=-1.779510 trend_l=-0.423494 trend_g=1.525178
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69308.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=92.47 atr_m=294.38 atr_l=674.36 atr_g=3105.47
+    bb_up_s=70459.36 bb_up_m=71059.92 bb_up_l=71239.67 bb_up_g=71480.80
+    bb_lo_s=69366.10 bb_lo_m=69670.98 bb_lo_l=69098.88 bb_lo_g=64230.51
+03-12 08:21:10.5418 trade_simulator 966 Dt 2026-03-12 03:48 CurPx 69403.0 sz -0.001 Pos -0.0051 AvPx 69408.869 Bal 15483.03 limit pnl: 0  i 23391 vol 4656
+03-12 08:21:10.5425 trade_simulator 967   DIAG:
+    first_ask=69403.04 first_bid=69202.40
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.181532
+    bid_sp=0.00487805 ask_sp=0.00090645 profit_sp=0.00366579
+    base_sz=0.000893 max_pos=0.004464 trend=-0.585461 depth=5
+    pred_ts=2026-03-12T02:48:00 cur_px=69343.8
+    vol_s=0.474509 vol_m=0.412574 vol_l=0.486816 vol_g=0.421521
+    trend_s=-1.486983 trend_m=-1.779510 trend_l=-0.423494 trend_g=1.525178
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69308.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=92.47 atr_m=294.38 atr_l=674.36 atr_g=3105.47
+    bb_up_s=70459.36 bb_up_m=71059.92 bb_up_l=71239.67 bb_up_g=71480.80
+    bb_lo_s=69366.10 bb_lo_m=69670.98 bb_lo_l=69098.88 bb_lo_g=64230.51
+03-12 08:21:10.5643 trade_simulator 966 Dt 2026-03-12 03:51 CurPx 69218.9 sz -0.0003 Pos -0.0054 AvPx 69398.315 Bal 15483.02 limit pnl: 0  i 23571 vol 4677
+03-12 08:21:10.5650 trade_simulator 967   DIAG:
+    first_ask=69218.91 first_bid=69029.45
+    bb_upper=71297.70 bb_lower=68944.40 bb_mid=70121.05 bb_pos=0.103514
+    bid_sp=0.00458327 ask_sp=0.00089338 profit_sp=0.00372520
+    base_sz=0.000895 max_pos=0.004476 trend=-0.633279 depth=5
+    pred_ts=2026-03-12T02:51:00 cur_px=69188.0
+    vol_s=0.481695 vol_m=0.412574 vol_l=0.486816 vol_g=0.421521
+    trend_s=-1.675516 trend_m=-1.800171 trend_l=-0.435241 trend_g=1.521007
+    res_s=70917.90 res_m=71297.70 res_l=71755.20 res_g=97900.00
+    sup_s=69172.10 sup_m=68944.40 sup_l=65566.90 sup_g=59909.00
+    atr_s=93.72 atr_m=294.38 atr_l=674.36 atr_g=3105.47
+    bb_up_s=70469.09 bb_up_m=71059.92 bb_up_l=71239.67 bb_up_g=71480.80
+    bb_lo_s=69323.16 bb_lo_m=69670.98 bb_lo_l=69098.88 bb_lo_g=64230.51
+Progress: 60.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 61.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 62.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 63.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 64.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 65.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 66.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 67.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 68.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 69.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 70.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 71.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 72.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 73.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 74.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 75.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 76.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 77.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 78.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 79.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 80.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 81.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 82.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 83.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 84.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 85.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 86.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 87.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 88.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 89.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 90.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 91.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 92.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 93.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 94.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 95.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 96.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 97.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 98.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+Progress: 99.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 54 Volume: $1,334.94 PnL: $-1.69
+Fees: $1.39
+
+        PERFORMANCE SUMMARY
+        
+        Start Date: 2026-03-11 20:18:10
+        End Date: 2026-03-12 07:18:13
+        
+        Starting Balance: $15,478.75
+        Final Balance: $15,482.39
+        Total Return: 0.02%
+        Max Drawdown: 0.03%
+        
+        Significant Trades (>$0.01): 47
+        Winning Trades: 16
+        Losing Trades: 31
+        Win Rate: 34.04%
+        
+        Average Win: $1.06
+        Average Loss: $-0.41
+        Profit Factor: 1.3423 (if avg_loss != 0)
+
+        TRADING STATS
+        
+        Stop Losses: 0  | Vol: 0  | PnL: 0
+        Take Profits: 2  | Vol: 1508  | PnL: 7
+        Timeout Closes: 0  | Vol: 0  | PnL: 0
+        Trend Limit: 0  | Vol: 0  | PnL: 0
+        Trend Trigger Close: 0  | Vol: 0  | PnL: 0
+        Trend Trigger Open: 0  | Vol: 0  | PnL: 0
+        Limit Orders: 54  | Vol: 1334  | PnL: -1
+        Fees Paid: 1
+        Total Vol, $: 4677
+        
+Report saved to: trading_performances/pars_backtest/pars_backtest_report_1773300072.pdf
+Monthly returns exported to: trading_performances/pars_backtest/monthly_returns.json
+=== ENHANCED MARKET MAKING SIMULATION RESULTS ===
+Starting Balance: $15,478.75
+Final Balance: $15,482.39
+Total P&L: $3.64
+Total Trades: 56
+Win Rate: 30.36%
+Average Win: $1.00
+Average Loss: $-0.33
+Max Drawdown: 0.03%
+Sharpe Ratio: 0.088
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 2 Volume: $1,508.10 PnL: $7.35
