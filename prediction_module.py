@@ -431,18 +431,15 @@ class PredictionModule:
                 self.compute_data_df[frame] = pd.concat([df, new_row], copy=False).sort_index()
                 # Sync C engine: replace last candle so prediction uses correct OHLCV
                 if self.c_module is not None:
-                    try:
-                        fi = ['short', 'medium', 'long', 'global'].index(frame)
-                        ts_pd = self._normalize_timestamp(new_candle.timestamp)
-                        ts_ms = float(ts_pd.value) / 1e6
-                        self.c_module._lib.pe_replace_last_candle(
-                            self.c_module._engine, fi, ts_ms,
-                            float(new_candle.open), float(new_candle.high),
-                            float(new_candle.low), float(new_candle.close),
-                            float(new_candle.volume_coin), float(new_candle.volume_usd),
-                        )
-                    except Exception as exc:
-                        self.print(f"C module replace sync error (frame={frame}): {exc}")
+                    fi = ['short', 'medium', 'long', 'global'].index(frame)
+                    ts_pd = self._normalize_timestamp(new_candle.timestamp)
+                    ts_ms = float(ts_pd.value) / 1e6
+                    self.c_module._lib.pe_replace_last_candle(
+                        self.c_module._engine, fi, ts_ms,
+                        float(new_candle.open), float(new_candle.high),
+                        float(new_candle.low), float(new_candle.close),
+                        float(new_candle.volume_coin), float(new_candle.volume_usd),
+                    )
             elif delta_seconds == -expected_seconds and new_index_naive in self.compute_data_df[frame].index:
                 # OKX late revision: final confirmed close for the candle one step behind current.
                 # Full replacement (drop + insert) to avoid partial overwrite.
@@ -459,31 +456,29 @@ class PredictionModule:
                 )
                 return self.compute_data_df[frame]
             else:
-                # Append new candle
+                # Append new candle — sync C engine FIRST to avoid race with
+                # concurrent predict calls that read len(df) before C is updated.
+                if self.c_module is not None:
+                    try:
+                        fi = ['short', 'medium', 'long', 'global'].index(frame)
+                        ts_pd = self._normalize_timestamp(new_candle.timestamp)
+                        ts_ms = float(ts_pd.value) / 1e6
+                        self.c_module._lib.pe_append_candle(
+                            self.c_module._engine, fi, ts_ms,
+                            float(new_candle.open), float(new_candle.high),
+                            float(new_candle.low), float(new_candle.close),
+                            float(new_candle.volume_coin), float(new_candle.volume_usd),
+                        )
+                        self.c_module._lib.pe_update_last_indicators(self.c_module._engine, fi)
+                    except Exception as exc:
+                        self.print(f"C module append sync error (frame={frame}): {exc}")
                 self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
-                c_appended = True
             last_index = new_index
         self.compute_data_df[frame] = self.compute_data_df[frame][~self.compute_data_df[frame].index.duplicated(keep='last')]
         self.compute_data_df[frame] = self.compute_data_df[frame].sort_index()
         last_index = self.compute_data_df[frame].index[-1]
         self.last_index_by_frame[frame] = last_index
         self._update_indicators_for_last_row(frame)
-
-        # ── Keep C engine in sync (only when a new candle was actually appended) ──
-        if c_appended and self.c_module is not None:
-            try:
-                fi = ['short', 'medium', 'long', 'global'].index(frame)
-                ts_pd = self._normalize_timestamp(new_candle.timestamp)
-                ts_ms = float(ts_pd.value) / 1e6
-                self.c_module._lib.pe_append_candle(
-                    self.c_module._engine, fi, ts_ms,
-                    float(new_candle.open), float(new_candle.high),
-                    float(new_candle.low), float(new_candle.close),
-                    float(new_candle.volume_coin), float(new_candle.volume_usd),
-                )
-                self.c_module._lib.pe_update_last_indicators(self.c_module._engine, fi)
-            except Exception as exc:
-                self.print(f"C module sync error (frame={frame}): {exc}")
         # self.print(f"Time taken to extend dataframe and sync C module: {time.time() - time_start}")
         return self.compute_data_df[frame]
     
@@ -604,6 +599,11 @@ class PredictionModule:
         # self._print_prediction_comparison(result, c_result, candle_index, 0, 0)
         ### C IMPLEMENTATION PART ###
         self._init_c_module()
+        # Clamp to C engine's actual length to guard against race conditions
+        # where Python DF was updated but C engine hasn't caught up yet.
+        c_len = self.c_module._lib.pe_frame_len(self.c_module._engine, 0)
+        if candle_index >= c_len:
+            candle_index = c_len - 1
         c_result = self.c_module.predict_at_index(candle_index)
         return c_result
     
