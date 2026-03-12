@@ -943,7 +943,7 @@ class MMBot:
             if diff == expected_gap_seconds:
                 self.prediction_module.extend_dataframe_with_candle(candle, frame='short')
                 self.prediction_module._predict_single_candle(len(self.prediction_module.compute_data_df['short']) - 1)
-                # self.client.candles.remove(candle)
+                self.append_candle_to_csv(candle)
                 last_candle_ts = candle_ts
                 processed_count += 1
             else:

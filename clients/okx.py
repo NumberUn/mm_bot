@@ -977,9 +977,9 @@ class OKXClient:
                     self.print(f"Counting order web for {frame_name} using WS closed candle")
                     await self.bot.count_order_web()
                 # self.print(f"Time taken after count order web: {time.time() - time_start}")
-                if frame_name == 'short':
-                    self.bot.append_candle_to_csv(candle_obj)
-                    self.print(f"Candle appended to CSV: {candle_obj.timestamp}")
+            if self.bot and tfn == 'short':
+                self.bot.append_candle_to_csv(candle_obj)
+                self.print(f"Candle appended to CSV: {candle_obj.timestamp}")
             if self.bot and timeframe_str == '3m' and self.symbol == 'BTC':
                 balance = self.get_balance()
                 loop.create_task(
