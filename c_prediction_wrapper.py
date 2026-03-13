@@ -26,6 +26,7 @@ from core.enums import (
     PredictionResult, Candle, indicators_windows,
     macd_weights, rsi_weights, indicator_weights, volatility_score_weights,
 )
+from core.log import write_log
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -254,7 +255,7 @@ class CPredictionModule:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        write_log(self.file_name, line_number, *args, **kwargs)
 
     @staticmethod
     def get_lookback_size_candles() -> int:

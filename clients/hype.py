@@ -20,6 +20,7 @@ import string
 import requests
 
 from core.telegram import Telegram, TG_Groups
+from core.log import write_log
 from database import Database
 from core.enums import OrderType, Candle, OrderStatus, Order, timeframes
 from fetch_historical_data import DataFetcher
@@ -191,7 +192,7 @@ class HyperliquidClient:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split("2026-")[-1][:18], self.file_name, line_number, *args, **kwargs)
+        write_log(self.file_name, line_number, *args, **kwargs)
 
     @try_exc_regular
     def request_instruments(self):

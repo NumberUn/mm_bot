@@ -5,6 +5,7 @@ import datetime
 from typing import Dict
 import pandas as pd
 from core.enums import OrderType, Order
+from core.log import write_log
 from random import randint
 
 
@@ -84,7 +85,7 @@ class OrderWebCounter:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        write_log(self.file_name, line_number, *args, **kwargs)
     
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"

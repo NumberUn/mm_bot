@@ -6,6 +6,7 @@ import threading
 import json
 from core.wrappers import try_exc_regular, try_exc_async
 from core.telegram import Telegram, TG_Groups
+from core.log import write_log
 import asyncio
 
 class Database:
@@ -44,7 +45,7 @@ class Database:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split('2025-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        write_log(self.file_name, line_number, *args, **kwargs)
 
     @try_exc_regular
     def create_table(self, table_name, columns):

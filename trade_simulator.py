@@ -19,6 +19,7 @@ from matplotlib.gridspec import GridSpec
 from matplotlib.backends.backend_pdf import PdfPages
 import sys
 from market_extremes_calculator import MarketExtremesCalculator
+from core.log import write_log
 from prediction_cache import PredictionCacheManager, PredictionCacheDB
 import time
 import configparser
@@ -528,7 +529,7 @@ class MarketMakingSimulator:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        write_log(self.file_name, line_number, *args, **kwargs)
     
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"

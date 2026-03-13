@@ -14,6 +14,7 @@ import inspect
 import random
 import string
 from core.telegram import Telegram, TG_Groups
+from core.log import write_log
 from database import Database
 import traceback
 from core.enums import OrderType, Candle, OrderStatus, Order, timeframes
@@ -174,7 +175,7 @@ class OKXClient:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        write_log(self.file_name, line_number, *args, **kwargs)
 
     @try_exc_async
     async def _login(self, ws):

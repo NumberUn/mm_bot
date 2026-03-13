@@ -28,6 +28,7 @@ from trade_simulator import MarketMakingSimulator
 import fcntl
 import subprocess
 from core.enums import timeframes, data_timespan
+from core.log import init_log, write_log, close_log
 
 
 config = configparser.ConfigParser()
@@ -1046,7 +1047,7 @@ class MMBot:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        write_log(self.file_name, line_number, *args, **kwargs)
 
     def _check_time_gaps_df(self, df: pd.DataFrame, label: str = "df", dataframe: pd.DataFrame = None):
         if df is None or df.empty:
@@ -1798,7 +1799,7 @@ class MMBot:
         """Cleanup function that runs on exit"""
         try:
             self.print(f"Starting cleanup - Exit reason: {exit_reason}")
-            
+
             # Set running flag to False to stop the main loop
             self.running = False
             
@@ -1839,10 +1840,12 @@ class MMBot:
                     self.print(f"Error closing client: {e}")
             
             self.print("Cleanup completed successfully")
-            
+
         except Exception as e:
             self.print(f"Error during cleanup: {e}")
             traceback.print_exc()
+        finally:
+            close_log()
 
     @try_exc_regular
     def run(self):
@@ -1899,6 +1902,10 @@ def atexit_handler():
         atexit_handler.bot.cleanup("Normal exit")
 
 if __name__ == "__main__":
+    log_path = settings.get("LOG_FILE", "").strip() or None
+    path = init_log(log_path=log_path)
+    print(f"Log file: {path}")
+
     bot = MMBot()
     
     # Register cleanup handlers

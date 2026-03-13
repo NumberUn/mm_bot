@@ -12,6 +12,7 @@ import inspect
 import math
 import time
 from core.telegram import Telegram, TG_Groups
+from core.log import write_log
 from c_prediction_wrapper import CPredictionModule
 
 
@@ -81,7 +82,7 @@ class PredictionModule:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        write_log(self.file_name, line_number, *args, **kwargs)
 
     @staticmethod
     def get_lookback_size_candles() -> int:

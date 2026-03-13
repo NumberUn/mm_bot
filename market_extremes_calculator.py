@@ -8,6 +8,7 @@ import inspect
 from datetime import datetime
 
 from core.enums import indicators_windows, data_timespan
+from core.log import write_log
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -44,7 +45,7 @@ class MarketExtremesCalculator:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        write_log(self.file_name, line_number, *args, **kwargs)
 
     @staticmethod
     def get_lookback_size_candles() -> int:
