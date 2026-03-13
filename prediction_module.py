@@ -463,18 +463,34 @@ class PredictionModule:
                         fi = ['short', 'medium', 'long', 'global'].index(frame)
                         ts_pd = self._normalize_timestamp(new_candle.timestamp)
                         ts_ms = float(ts_pd.value) / 1e6
-                        self.c_module._lib.pe_append_candle(
+                        c_len_before = self.c_module._lib.pe_frame_len(self.c_module._engine, fi)
+                        rc = self.c_module._lib.pe_append_candle(
                             self.c_module._engine, fi, ts_ms,
                             float(new_candle.open), float(new_candle.high),
                             float(new_candle.low), float(new_candle.close),
                             float(new_candle.volume_coin), float(new_candle.volume_usd),
                         )
                         self.c_module._lib.pe_update_last_indicators(self.c_module._engine, fi)
+                        c_len_after = self.c_module._lib.pe_frame_len(self.c_module._engine, fi)
+                        if rc != 0 or c_len_after != c_len_before + 1:
+                            self.print(
+                                f"C_APPEND_FAIL: frame={frame} rc={rc} "
+                                f"c_before={c_len_before} c_after={c_len_after} "
+                                f"ts={new_index_naive}"
+                            )
                     except Exception as exc:
                         self.print(f"C module append sync error (frame={frame}): {exc}")
+                py_len_before = len(self.compute_data_df[frame])
                 self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
             last_index = new_index
+        py_len_pre_dedup = len(self.compute_data_df[frame])
         self.compute_data_df[frame] = self.compute_data_df[frame][~self.compute_data_df[frame].index.duplicated(keep='last')]
+        py_len_post_dedup = len(self.compute_data_df[frame])
+        if py_len_pre_dedup != py_len_post_dedup:
+            self.print(
+                f"C_DEDUP_DROP: frame={frame} pre={py_len_pre_dedup} post={py_len_post_dedup} "
+                f"dropped={py_len_pre_dedup - py_len_post_dedup} last_ts={new_index_naive}"
+            )
         self.compute_data_df[frame] = self.compute_data_df[frame].sort_index()
         last_index = self.compute_data_df[frame].index[-1]
         self.last_index_by_frame[frame] = last_index
@@ -597,9 +613,14 @@ class PredictionModule:
 
         ### C IMPLEMENTATION PART ###
         self._init_c_module()
-        # Clamp to C engine's actual length to guard against race conditions
-        # where Python DF was updated but C engine hasn't caught up yet.
+        py_len = len(self.compute_data_df['short'])
         c_len = self.c_module._lib.pe_frame_len(self.c_module._engine, 0)
+        if py_len != c_len:
+            py_last_ts = self.compute_data_df['short'].index[-1]
+            self.print(
+                f"C_DESYNC: py_len={py_len} c_len={c_len} delta={py_len - c_len} "
+                f"candle_index={candle_index} py_last_ts={py_last_ts}"
+            )
         if candle_index >= c_len:
             candle_index = c_len - 1
         c_result = self.c_module.predict_at_index(candle_index)
