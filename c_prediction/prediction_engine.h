@@ -126,5 +126,6 @@ int  pe_replace_last_candle(PEEngine *e, int fi,
 int  pe_predict(PEEngine *e, int candle_idx, PEResult *out);
 
 int  pe_frame_len(const PEEngine *e, int fi);
+int  pe_set_frame_len(PEEngine *e, int fi, int new_len);
 
 #endif /* PREDICTION_ENGINE_H */

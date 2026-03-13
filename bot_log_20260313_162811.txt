@@ -1,0 +1,23 @@
+03-13 16:28:11.0102 okx 45 OKXClient initialization started
+03-13 16:28:12.0939 okx 304 Instrument: BTC-USDT-SWAP
+03-13 16:28:12.5352 okx 357 get_http_position error: {'msg': "Your IP 46.135.93.38 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.", 'code': '50110'}
+03-13 16:28:12.5356 okx 61 Position: {}
+03-13 16:28:13.0787 okx 1476 error get all orders: Your IP 46.135.93.38 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.
+03-13 16:28:13.0792 okx 1674 Cancelling 0 orders
+03-13 16:28:13.5416 okx 1476 error get all orders: Your IP 46.135.93.38 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.
+03-13 16:28:13.5474 okx 129 OKXClient initialization completed
+03-13 16:28:13.5477 okx 1554 getting candles for 3 2
+03-13 16:28:14.5978 okx 1583 Got candles: after=1773291600000
+03-13 16:28:15.2108 okx 1583 Got candles: after=1773345600000
+03-13 16:28:15.7835 okx 1583 Got candles: after=1773399600000
+03-13 16:28:16.4409 okx 1583 Got candles: after=1773453600000
+03-13 16:28:16.4424 okx 1598 Removed 210 duplicate candles
+03-13 16:28:16.4435 okx 1603 candles first: 1773183600000
+03-13 16:28:16.4440 okx 1604 candles last: 1773415440000
+03-13 16:28:16.4444 okx 1605 total unique candles: 1289
+03-13 16:28:16.5925 okx 2043 Closing OKX client connections...
+03-13 16:28:16.5929 okx 2049 Order loop stopped
+03-13 16:28:17.1208 okx 1476 error get all orders: Your IP 46.135.93.38 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.
+03-13 16:28:17.1211 okx 1674 Cancelling 0 orders
+03-13 16:28:17.1216 okx 2097 All orders cancelled during close
+03-13 16:28:17.1221 okx 2101 OKX client closed successfully

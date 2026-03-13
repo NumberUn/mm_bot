@@ -492,6 +492,20 @@ class PredictionModule:
                 f"C_DEDUP_DROP: frame={frame} pre={py_len_pre_dedup} post={py_len_post_dedup} "
                 f"dropped={py_len_pre_dedup - py_len_post_dedup} last_ts={new_index_naive}"
             )
+            if self.c_module is not None:
+                fi = ['short', 'medium', 'long', 'global'].index(frame)
+                c_len = self.c_module._lib.pe_frame_len(self.c_module._engine, fi)
+                if c_len != py_len_post_dedup:
+                    rc = self.c_module._lib.pe_set_frame_len(
+                        self.c_module._engine, fi, py_len_post_dedup
+                    )
+                    self.c_module._lib.pe_update_last_indicators(
+                        self.c_module._engine, fi
+                    )
+                    self.print(
+                        f"C_SYNC_TRUNCATE: frame={frame} c_was={c_len} "
+                        f"c_now={py_len_post_dedup} rc={rc}"
+                    )
         self.compute_data_df[frame] = self.compute_data_df[frame].sort_index()
         last_index = self.compute_data_df[frame].index[-1]
         self.last_index_by_frame[frame] = last_index

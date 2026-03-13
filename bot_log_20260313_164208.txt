@@ -1,0 +1,947 @@
+03-13 16:42:08.8517 okx 45 OKXClient initialization started
+03-13 16:42:10.0699 okx 304 Instrument: BTC-USDT-SWAP
+03-13 16:42:10.7850 okx 357 get_http_position error: {'msg': "Your IP 46.135.93.38 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.", 'code': '50110'}
+03-13 16:42:10.7855 okx 61 Position: {}
+03-13 16:42:11.5238 okx 1476 error get all orders: Your IP 46.135.93.38 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.
+03-13 16:42:11.5242 okx 1674 Cancelling 0 orders
+03-13 16:42:11.9937 okx 1476 error get all orders: Your IP 46.135.93.38 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.
+03-13 16:42:11.9987 okx 129 OKXClient initialization completed
+03-13 16:42:12.0014 trade_simulator 356 Extremes calculator initialized
+03-13 16:42:12.0024 trade_simulator 362 Prediction module initialized
+03-13 16:42:12.0038 trade_simulator 374 Order web counter initialized
+03-13 16:42:17.1623 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.1951 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.2009 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.2060 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.2444 market_extremes_calculator 250 === MARKET EXTREMES SUMMARY ===
+03-13 16:42:17.2445 market_extremes_calculator 253 
+ROC:
+03-13 16:42:17.2446 market_extremes_calculator 263   Weighted Range: [-0.10002804910855506, 0.07586065065214795]
+03-13 16:42:17.2446 market_extremes_calculator 264   Weighted Mean±Std: -0.015612929118342798 ± 0.04300237573168608
+03-13 16:42:17.2447 market_extremes_calculator 272   short: [-0.01528767277139129, 0.01880325443786991]
+03-13 16:42:17.2448 market_extremes_calculator 272   medium: [-0.03040430792803779, 0.04547328139753413]
+03-13 16:42:17.2449 market_extremes_calculator 272   long: [-0.06093662860665119, 0.06635268996151518]
+03-13 16:42:17.2450 market_extremes_calculator 272   global: [-0.2728260050126408, 0.05029434935961981]
+03-13 16:42:17.2450 market_extremes_calculator 253 
+MOMENTUM:
+03-13 16:42:17.2451 market_extremes_calculator 263   Weighted Range: [-8515.912, 5422.498999999998]
+03-13 16:42:17.2452 market_extremes_calculator 264   Weighted Mean±Std: -1572.7053942370153 ± 3526.5918168394082
+03-13 16:42:17.2453 market_extremes_calculator 272   short: [-1066.5, 1273.1000000000058]
+03-13 16:42:17.2453 market_extremes_calculator 272   medium: [-2052.320000000001, 3002.140000000003]
+03-13 16:42:17.2454 market_extremes_calculator 272   long: [-4317.5, 4337.9000000000015]
+03-13 16:42:17.2455 market_extremes_calculator 272   global: [-25980.394999999993, 4314.5]
+03-13 16:42:17.2456 market_extremes_calculator 253 
+VOLUME_FACTOR:
+03-13 16:42:17.2456 market_extremes_calculator 263   Weighted Range: [-0.49684760302637454, 0.5902212368150824]
+03-13 16:42:17.2457 market_extremes_calculator 264   Weighted Mean±Std: -0.1399693758615446 ± 0.32916738732817163
+03-13 16:42:17.2458 market_extremes_calculator 272   short: [-0.7747369838928428, 2.0015963179414618]
+03-13 16:42:17.2459 market_extremes_calculator 272   medium: [-0.7780579633924823, 2.0967187169544386]
+03-13 16:42:17.2459 market_extremes_calculator 272   long: [-0.7212343098856182, 1.6925348264840476]
+03-13 16:42:17.2460 market_extremes_calculator 272   global: [-0.6310507085556375, 0.6920418132959557]
+03-13 16:42:17.2461 market_extremes_calculator 253 
+ACCELERATION:
+03-13 16:42:17.2461 market_extremes_calculator 263   Weighted Range: [-3.7469569965265874, 3.761002812499753]
+03-13 16:42:17.2462 market_extremes_calculator 264   Weighted Mean±Std: 1.040325644840836 ± 2.6323856258689715
+03-13 16:42:17.2463 market_extremes_calculator 272   short: [-0.7609791666700403, 0.7553888888927742]
+03-13 16:42:17.2464 market_extremes_calculator 272   medium: [-1.978559027778101, 1.9131336805539814]
+03-13 16:42:17.2464 market_extremes_calculator 272   long: [-3.796571180554565, 3.9977430555527462]
+03-13 16:42:17.2465 market_extremes_calculator 272   global: [-31.355611111104004, 28.832111111111587]
+03-13 16:42:17.2466 market_extremes_calculator 253 
+MACD_HIST_TREND:
+03-13 16:42:17.2467 market_extremes_calculator 272   short: [-6.1216446837687215, 6.280264616710713]
+03-13 16:42:17.2468 market_extremes_calculator 272   medium: [-16.496887383581825, 15.18553646931396]
+03-13 16:42:17.2469 market_extremes_calculator 272   long: [-30.52765731642986, 30.517458122337324]
+03-13 16:42:17.2469 market_extremes_calculator 272   global: [-181.69927735122397, 219.64258037240523]
+03-13 16:42:17.2470 market_extremes_calculator 253 
+MACD_MOMENTUM:
+03-13 16:42:17.2471 market_extremes_calculator 272   short: [-6.017750715963482, 5.753895034048412]
+03-13 16:42:17.2472 market_extremes_calculator 272   medium: [-6.72828610270821, 4.614395403734545]
+03-13 16:42:17.2472 market_extremes_calculator 272   long: [-5.030320540847792, 4.451181015743417]
+03-13 16:42:17.2473 market_extremes_calculator 272   global: [-14.6238108768116, 1.2661954277737169]
+03-13 16:42:17.2474 market_extremes_calculator 253 
+RSI_LEVEL:
+03-13 16:42:17.2474 market_extremes_calculator 263   Weighted Range: [-10.256850628023207, 4.299914461473274]
+03-13 16:42:17.2475 market_extremes_calculator 264   Weighted Mean±Std: -1.540143534631206 ± 4.583475501822492
+03-13 16:42:17.2476 market_extremes_calculator 272   short: [-11.991535797978372, 12.062727539967774]
+03-13 16:42:17.2477 market_extremes_calculator 272   medium: [-14.421835102678685, 15.403487587416528]
+03-13 16:42:17.2478 market_extremes_calculator 272   long: [-18.33643712553959, 16.349229579143213]
+03-13 16:42:17.2479 market_extremes_calculator 272   global: [-21.156367560552617, 7.047270096916095]
+03-13 16:42:17.2479 market_extremes_calculator 253 
+PRICE_VS_SMA:
+03-13 16:42:17.2480 market_extremes_calculator 263   Weighted Range: [-0.06436482280802411, 0.04882728320886389]
+03-13 16:42:17.2480 market_extremes_calculator 264   Weighted Mean±Std: -0.007982675450894205 ± 0.025845121050463743
+03-13 16:42:17.2481 market_extremes_calculator 272   short: [-0.009204570708529676, 0.010702249371345757]
+03-13 16:42:17.2482 market_extremes_calculator 272   medium: [-0.01830592916489145, 0.024561033516370467]
+03-13 16:42:17.2483 market_extremes_calculator 272   long: [-0.034914095442726376, 0.040696191880613616]
+03-13 16:42:17.2484 market_extremes_calculator 272   global: [-0.17369288844878183, 0.04647173958433011]
+03-13 16:42:17.2485 market_extremes_calculator 65 Calculated extremes for 8 indicator groups
+03-13 16:42:17.2764 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.2843 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.2901 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.2951 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.4358 c_prediction_wrapper 239 CPredictionModule initialized: short=72135, medium=14427, long=3606, global=150, lookback=72000
+03-13 16:42:17.4358 prediction_module 80 C prediction module initialized successfully
+03-13 16:42:17.4666 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.4745 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.4814 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.4866 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.5443 market_extremes_calculator 250 === MARKET EXTREMES SUMMARY ===
+03-13 16:42:17.5444 market_extremes_calculator 253 
+ROC:
+03-13 16:42:17.5445 market_extremes_calculator 263   Weighted Range: [-0.10002804910855506, 0.07586065065214795]
+03-13 16:42:17.5445 market_extremes_calculator 264   Weighted Mean±Std: -0.01547739966188564 ± 0.042962770323568614
+03-13 16:42:17.5446 market_extremes_calculator 272   short: [-0.015181898721716835, 0.01880325443786991]
+03-13 16:42:17.5447 market_extremes_calculator 272   medium: [-0.03040430792803779, 0.04547328139753413]
+03-13 16:42:17.5448 market_extremes_calculator 272   long: [-0.06093662860665119, 0.06635268996151518]
+03-13 16:42:17.5449 market_extremes_calculator 272   global: [-0.2728260050126408, 0.05029434935961981]
+03-13 16:42:17.5449 market_extremes_calculator 253 
+MOMENTUM:
+03-13 16:42:17.5450 market_extremes_calculator 263   Weighted Range: [-8515.912, 5422.498999999998]
+03-13 16:42:17.5451 market_extremes_calculator 264   Weighted Mean±Std: -1563.1318072931263 ± 3523.906407413373
+03-13 16:42:17.5452 market_extremes_calculator 272   short: [-1049.5, 1273.1000000000058]
+03-13 16:42:17.5453 market_extremes_calculator 272   medium: [-2052.320000000001, 3002.140000000003]
+03-13 16:42:17.5454 market_extremes_calculator 272   long: [-4317.5, 4337.9000000000015]
+03-13 16:42:17.5454 market_extremes_calculator 272   global: [-25980.394999999993, 4314.5]
+03-13 16:42:17.5455 market_extremes_calculator 253 
+VOLUME_FACTOR:
+03-13 16:42:17.5455 market_extremes_calculator 263   Weighted Range: [-0.49684760302637454, 0.5902212368150824]
+03-13 16:42:17.5456 market_extremes_calculator 264   Weighted Mean±Std: -0.1399693758615446 ± 0.32916738732817163
+03-13 16:42:17.5457 market_extremes_calculator 272   short: [-0.7715120615027297, 2.0167183727228353]
+03-13 16:42:17.5458 market_extremes_calculator 272   medium: [-0.7776056572265584, 2.0967187169544386]
+03-13 16:42:17.5459 market_extremes_calculator 272   long: [-0.7233930647037162, 1.705349720363238]
+03-13 16:42:17.5460 market_extremes_calculator 272   global: [-0.6310507085556375, 0.6920418132959557]
+03-13 16:42:17.5460 market_extremes_calculator 253 
+ACCELERATION:
+03-13 16:42:17.5461 market_extremes_calculator 263   Weighted Range: [-3.7469569965265164, 3.7610028124978543]
+03-13 16:42:17.5461 market_extremes_calculator 264   Weighted Mean±Std: 1.0403256448405955 ± 2.632385625868868
+03-13 16:42:17.5462 market_extremes_calculator 272   short: [-0.7637638888870242, 0.7609861111079225]
+03-13 16:42:17.5463 market_extremes_calculator 272   medium: [-1.978559027776464, 1.9387326388883588]
+03-13 16:42:17.5464 market_extremes_calculator 272   long: [-3.796571180554565, 3.9977430555527462]
+03-13 16:42:17.5465 market_extremes_calculator 272   global: [-31.355611111104004, 28.832111111111587]
+03-13 16:42:17.5465 market_extremes_calculator 253 
+MACD_HIST_TREND:
+03-13 16:42:17.5466 market_extremes_calculator 272   short: [-6.1216446837687215, 6.3150084116944125]
+03-13 16:42:17.5467 market_extremes_calculator 272   medium: [-16.496887383581825, 15.18553646931396]
+03-13 16:42:17.5468 market_extremes_calculator 272   long: [-30.52765731642986, 30.517458122337324]
+03-13 16:42:17.5468 market_extremes_calculator 272   global: [-181.69927735122397, 219.64258037240523]
+03-13 16:42:17.5469 market_extremes_calculator 253 
+MACD_MOMENTUM:
+03-13 16:42:17.5470 market_extremes_calculator 272   short: [-6.017750715963482, 5.803811047147664]
+03-13 16:42:17.5471 market_extremes_calculator 272   medium: [-6.72828610270821, 4.472905601383412]
+03-13 16:42:17.5471 market_extremes_calculator 272   long: [-5.030320540847792, 4.451181015743417]
+03-13 16:42:17.5472 market_extremes_calculator 272   global: [-14.6238108768116, 1.2661954277737169]
+03-13 16:42:17.5473 market_extremes_calculator 253 
+RSI_LEVEL:
+03-13 16:42:17.5473 market_extremes_calculator 263   Weighted Range: [-10.256850628023207, 4.299914461473274]
+03-13 16:42:17.5474 market_extremes_calculator 264   Weighted Mean±Std: -1.540143534631206 ± 4.583475501822492
+03-13 16:42:17.5475 market_extremes_calculator 272   short: [-11.991535797978372, 12.062727539967774]
+03-13 16:42:17.5476 market_extremes_calculator 272   medium: [-14.421835102678685, 15.403487587416528]
+03-13 16:42:17.5477 market_extremes_calculator 272   long: [-18.33643712553959, 16.349229579143213]
+03-13 16:42:17.5477 market_extremes_calculator 272   global: [-21.156367560552617, 7.047270096916095]
+03-13 16:42:17.5478 market_extremes_calculator 253 
+PRICE_VS_SMA:
+03-13 16:42:17.5478 market_extremes_calculator 263   Weighted Range: [-0.06436482280802418, 0.04882728320886395]
+03-13 16:42:17.5479 market_extremes_calculator 264   Weighted Mean±Std: -0.00793583344217104 ± 0.025833520778266835
+03-13 16:42:17.5480 market_extremes_calculator 272   short: [-0.00920457070852946, 0.010702249371345975]
+03-13 16:42:17.5481 market_extremes_calculator 272   medium: [-0.01830592916489149, 0.024561033516370467]
+03-13 16:42:17.5482 market_extremes_calculator 272   long: [-0.034914095442726376, 0.040696191880613616]
+03-13 16:42:17.5483 market_extremes_calculator 272   global: [-0.17369288844878183, 0.04647173958433011]
+03-13 16:42:17.5484 market_extremes_calculator 65 Calculated extremes for 8 indicator groups
+03-13 16:42:17.5731 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.5808 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.5866 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.5915 prediction_module 200 All indicators added to dataframe
+03-13 16:42:17.6096 c_prediction_wrapper 239 CPredictionModule initialized: short=72309, medium=14461, long=3615, global=150, lookback=72000
+03-13 16:42:17.6097 prediction_module 80 C prediction module initialized successfully
+03-13 16:42:18.8591 trade_simulator 967 Dt 2026-03-13 13:33 CurPx 72476.0 sz -0.0001 Pos 0.0019 AvPx 72443.98 Bal 5819.34 limit pnl: 0  i 3959 vol 7
+03-13 16:42:18.8599 trade_simulator 968   DIAG:
+    first_ask=72476.01 first_bid=72258.97
+    bb_upper=72555.90 bb_lower=69304.70 bb_mid=70930.30 bb_pos=0.917477
+    bid_sp=0.00079222 ask_sp=0.00521289 profit_sp=0.00422449
+    base_sz=0.000322 max_pos=0.001610 trend=0.802336 depth=5
+    pred_ts=2026-03-13T12:33:00 cur_px=72287.6
+    vol_s=0.475573 vol_m=0.445630 vol_l=0.481985 vol_g=0.419866
+    trend_s=-0.186253 trend_m=0.504079 trend_l=0.979017 trend_g=1.854554
+    res_s=72635.20 res_m=72555.90 res_l=72555.90 res_g=97900.00
+    sup_s=71125.20 sup_m=69304.70 sup_l=67722.30 sup_g=59909.00
+    atr_s=111.05 atr_m=238.80 atr_l=609.20 atr_g=3071.52
+    bb_up_s=72603.32 bb_up_m=72455.62 bb_up_l=72072.67 bb_up_g=71647.05
+    bb_lo_s=71946.48 bb_lo_m=70819.42 bb_lo_l=68893.68 bb_lo_g=64175.95
+03-13 16:42:18.8620 trade_simulator 878 Dt 2026-03-13 13:34 CurPx 72448.1 sz 0.0001 Pos 0.002 AvPx 72444.186 Bal 5819.34 limit pnl: 0  i 3972 vol 14
+03-13 16:42:18.8624 trade_simulator 879   DIAG:
+    first_ask=72669.51 first_bid=72448.12
+    bb_upper=72555.90 bb_lower=69304.70 bb_mid=70930.30 bb_pos=0.975424
+    bid_sp=0.00076935 ask_sp=0.00533993 profit_sp=0.00421351
+    base_sz=0.000321 max_pos=0.001606 trend=0.802336 depth=5
+    pred_ts=2026-03-13T12:33:00 cur_px=72287.6
+    vol_s=0.475573 vol_m=0.445630 vol_l=0.481985 vol_g=0.419866
+    trend_s=-0.186253 trend_m=0.504079 trend_l=0.979017 trend_g=1.854554
+    res_s=72635.20 res_m=72555.90 res_l=72555.90 res_g=97900.00
+    sup_s=71125.20 sup_m=69304.70 sup_l=67722.30 sup_g=59909.00
+    atr_s=111.05 atr_m=238.80 atr_l=609.20 atr_g=3071.52
+    bb_up_s=72603.32 bb_up_m=72455.62 bb_up_l=72072.67 bb_up_g=71647.05
+    bb_lo_s=71946.48 bb_lo_m=70819.42 bb_lo_l=68893.68 bb_lo_g=64175.95
+03-13 16:42:18.9671 trade_simulator 1143 take_profit 
+2026-03-13 13:48:45 
+ sz 0.002 
+ pnl 0.67 
+ fee 0.07 
+ bal 5819 
+ px 72780.88 
+ avpx 72444.19 
+ vol 160
+03-13 16:42:18.9674 trade_simulator 1144   DIAG:
+    first_ask=72899.95 first_bid=72665.96
+    bb_upper=72635.20 bb_lower=69304.70 bb_mid=70969.95 bb_pos=1.018556
+    bid_sp=0.00085384 ask_sp=0.00558332 profit_sp=0.00453889
+    base_sz=0.000320 max_pos=0.001601 trend=0.858236 depth=5
+    pred_ts=2026-03-13T12:48:00 cur_px=72697.0
+    vol_s=0.513106 vol_m=0.441589 vol_l=0.481985 vol_g=0.419866
+    trend_s=0.023293 trend_m=0.508259 trend_l=1.009746 trend_g=1.865506
+    res_s=72870.00 res_m=72635.20 res_l=72555.90 res_g=97900.00
+    sup_s=71200.00 sup_m=69304.70 sup_l=67722.30 sup_g=59909.00
+    atr_s=119.99 atr_m=234.81 atr_l=609.20 atr_g=3071.52
+    bb_up_s=72577.97 bb_up_m=72494.36 bb_up_l=72072.67 bb_up_g=71647.05
+    bb_lo_s=72065.83 bb_lo_m=70815.60 bb_lo_l=68893.68 bb_lo_g=64175.95
+03-13 16:42:18.9740 trade_simulator 878 Dt 2026-03-13 13:50 CurPx 72675.2 sz 0.0006 Pos 0.0006 AvPx 72675.2 Bal 5819.93 limit pnl: 0  i 4936 vol 203
+03-13 16:42:18.9744 trade_simulator 879   DIAG:
+    first_ask=73116.95 first_bid=72675.19
+    bb_upper=72635.20 bb_lower=69304.70 bb_mid=70969.95 bb_pos=1.018556
+    bid_sp=0.00060000 ask_sp=0.01155353 profit_sp=0.00453889
+    base_sz=0.000320 max_pos=0.001601 trend=0.858236 depth=5
+    pred_ts=2026-03-13T12:48:00 cur_px=72697.0
+    vol_s=0.513106 vol_m=0.441589 vol_l=0.481985 vol_g=0.419866
+    trend_s=0.023293 trend_m=0.508259 trend_l=1.009746 trend_g=1.865506
+    res_s=72870.00 res_m=72635.20 res_l=72555.90 res_g=97900.00
+    sup_s=71200.00 sup_m=69304.70 sup_l=67722.30 sup_g=59909.00
+    atr_s=119.99 atr_m=234.81 atr_l=609.20 atr_g=3071.52
+    bb_up_s=72577.97 bb_up_m=72494.36 bb_up_l=72072.67 bb_up_g=71647.05
+    bb_lo_s=72065.83 bb_lo_m=70815.60 bb_lo_l=68893.68 bb_lo_g=64175.95
+03-13 16:42:18.9756 trade_simulator 878 Dt 2026-03-13 13:50 CurPx 72653.4 sz 0.0005 Pos 0.0011 AvPx 72665.291 Bal 5819.92 limit pnl: 0  i 4943 vol 239
+03-13 16:42:18.9760 trade_simulator 879   DIAG:
+    first_ask=73007.27 first_bid=72653.40
+    bb_upper=72635.20 bb_lower=69304.70 bb_mid=70969.95 bb_pos=1.012010
+    bid_sp=0.00060000 ask_sp=0.00913850 profit_sp=0.00454025
+    base_sz=0.000320 max_pos=0.001602 trend=0.858236 depth=5
+    pred_ts=2026-03-13T12:48:00 cur_px=72697.0
+    vol_s=0.513106 vol_m=0.441589 vol_l=0.481985 vol_g=0.419866
+    trend_s=0.023293 trend_m=0.508259 trend_l=1.009746 trend_g=1.865506
+    res_s=72870.00 res_m=72635.20 res_l=72555.90 res_g=97900.00
+    sup_s=71200.00 sup_m=69304.70 sup_l=67722.30 sup_g=59909.00
+    atr_s=119.99 atr_m=234.81 atr_l=609.20 atr_g=3071.52
+    bb_up_s=72577.97 bb_up_m=72494.36 bb_up_l=72072.67 bb_up_g=71647.05
+    bb_lo_s=72065.83 bb_lo_m=70815.60 bb_lo_l=68893.68 bb_lo_g=64175.95
+03-13 16:42:18.9767 trade_simulator 878 Dt 2026-03-13 13:50 CurPx 72630.1 sz 0.0003 Pos 0.0014 AvPx 72657.75 Bal 5819.92 limit pnl: 0  i 4945 vol 261
+03-13 16:42:18.9771 trade_simulator 879   DIAG:
+    first_ask=72924.05 first_bid=72630.13
+    bb_upper=72635.20 bb_lower=69304.70 bb_mid=70969.95 bb_pos=1.005465
+    bid_sp=0.00064064 ask_sp=0.00745034 profit_sp=0.00454161
+    base_sz=0.000320 max_pos=0.001602 trend=0.858236 depth=5
+    pred_ts=2026-03-13T12:48:00 cur_px=72697.0
+    vol_s=0.513106 vol_m=0.441589 vol_l=0.481985 vol_g=0.419866
+    trend_s=0.023293 trend_m=0.508259 trend_l=1.009746 trend_g=1.865506
+    res_s=72870.00 res_m=72635.20 res_l=72555.90 res_g=97900.00
+    sup_s=71200.00 sup_m=69304.70 sup_l=67722.30 sup_g=59909.00
+    atr_s=119.99 atr_m=234.81 atr_l=609.20 atr_g=3071.52
+    bb_up_s=72577.97 bb_up_m=72494.36 bb_up_l=72072.67 bb_up_g=71647.05
+    bb_lo_s=72065.83 bb_lo_m=70815.60 bb_lo_l=68893.68 bb_lo_g=64175.95
+03-13 16:42:19.0041 trade_simulator 878 Dt 2026-03-13 13:54 CurPx 72726.4 sz 0.0003 Pos 0.0017 AvPx 72669.865 Bal 5819.92 limit pnl: 0  i 5171 vol 283
+03-13 16:42:19.0046 trade_simulator 879   DIAG:
+    first_ask=72997.31 first_bid=72726.37
+    bb_upper=72635.20 bb_lower=69304.70 bb_mid=70969.95 bb_pos=1.035190
+    bid_sp=0.00071553 ask_sp=0.00673270 profit_sp=0.00456271
+    base_sz=0.000320 max_pos=0.001600 trend=0.916208 depth=5
+    pred_ts=2026-03-13T12:54:00 cur_px=72752.4
+    vol_s=0.515236 vol_m=0.441589 vol_l=0.481985 vol_g=0.419866
+    trend_s=0.295379 trend_m=0.515473 trend_l=1.013904 trend_g=1.866989
+    res_s=72870.00 res_m=72635.20 res_l=72555.90 res_g=97900.00
+    sup_s=71200.00 sup_m=69304.70 sup_l=67722.30 sup_g=59909.00
+    atr_s=120.71 atr_m=234.81 atr_l=609.20 atr_g=3071.52
+    bb_up_s=72609.57 bb_up_m=72494.36 bb_up_l=72072.67 bb_up_g=71647.05
+    bb_lo_s=72079.90 bb_lo_m=70815.60 bb_lo_l=68893.68 bb_lo_g=64175.95
+03-13 16:42:19.0051 trade_simulator 878 Dt 2026-03-13 13:54 CurPx 72697.8 sz 0.0002 Pos 0.0019 AvPx 72672.805 Bal 5819.91 limit pnl: 0  i 5171 vol 298
+03-13 16:42:19.0055 trade_simulator 879   DIAG:
+    first_ask=72949.09 first_bid=72697.77
+    bb_upper=72635.20 bb_lower=69304.70 bb_mid=70969.95 bb_pos=1.027383
+    bid_sp=0.00078722 ask_sp=0.00612394 profit_sp=0.00456434
+    base_sz=0.000320 max_pos=0.001600 trend=0.916208 depth=5
+    pred_ts=2026-03-13T12:54:00 cur_px=72752.4
+    vol_s=0.515236 vol_m=0.441589 vol_l=0.481985 vol_g=0.419866
+    trend_s=0.295379 trend_m=0.515473 trend_l=1.013904 trend_g=1.866989
+    res_s=72870.00 res_m=72635.20 res_l=72555.90 res_g=97900.00
+    sup_s=71200.00 sup_m=69304.70 sup_l=67722.30 sup_g=59909.00
+    atr_s=120.71 atr_m=234.81 atr_l=609.20 atr_g=3071.52
+    bb_up_s=72609.57 bb_up_m=72494.36 bb_up_l=72072.67 bb_up_g=71647.05
+    bb_lo_s=72079.90 bb_lo_m=70815.60 bb_lo_l=68893.68 bb_lo_g=64175.95
+03-13 16:42:19.0060 trade_simulator 878 Dt 2026-03-13 13:54 CurPx 72667.4 sz 0.0001 Pos 0.002 AvPx 72672.535 Bal 5819.91 limit pnl: 0  i 5171 vol 305
+03-13 16:42:19.0064 trade_simulator 879   DIAG:
+    first_ask=72907.81 first_bid=72667.45
+    bb_upper=72635.20 bb_lower=69304.70 bb_mid=70969.95 bb_pos=1.018796
+    bid_sp=0.00083508 ask_sp=0.00577755 profit_sp=0.00456613
+    base_sz=0.000320 max_pos=0.001601 trend=0.916208 depth=5
+    pred_ts=2026-03-13T12:54:00 cur_px=72752.4
+    vol_s=0.515236 vol_m=0.441589 vol_l=0.481985 vol_g=0.419866
+    trend_s=0.295379 trend_m=0.515473 trend_l=1.013904 trend_g=1.866989
+    res_s=72870.00 res_m=72635.20 res_l=72555.90 res_g=97900.00
+    sup_s=71200.00 sup_m=69304.70 sup_l=67722.30 sup_g=59909.00
+    atr_s=120.71 atr_m=234.81 atr_l=609.20 atr_g=3071.52
+    bb_up_s=72609.57 bb_up_m=72494.36 bb_up_l=72072.67 bb_up_g=71647.05
+    bb_lo_s=72079.90 bb_lo_m=70815.60 bb_lo_l=68893.68 bb_lo_g=64175.95
+03-13 16:42:19.1754 trade_simulator 1143 take_profit 
+2026-03-13 14:17:51 
+ sz 0.002 
+ pnl 0.67 
+ fee 0.07 
+ bal 5820 
+ px 73008.91 
+ avpx 72672.54 
+ vol 451
+03-13 16:42:19.1757 trade_simulator 1144   DIAG:
+    first_ask=73209.94 first_bid=72961.18
+    bb_upper=72921.70 bb_lower=69304.70 bb_mid=71113.20 bb_pos=1.020072
+    bid_sp=0.00090756 ask_sp=0.00590835 profit_sp=0.00481375
+    base_sz=0.000319 max_pos=0.001595 trend=1.002204 depth=5
+    pred_ts=2026-03-13T13:15:00 cur_px=72994.3
+    vol_s=0.542184 vol_m=0.460191 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.231833 trend_m=0.688999 trend_l=1.168273 trend_g=1.873460
+    res_s=73080.50 res_m=72921.70 res_l=72870.00 res_g=97900.00
+    sup_s=71349.20 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=127.77 atr_m=241.06 atr_l=607.31 atr_g=3071.52
+    bb_up_s=72774.41 bb_up_m=72652.07 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=72062.19 bb_lo_m=70762.09 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.1763 trade_simulator 878 Dt 2026-03-13 14:17 CurPx 72972.4 sz 0.0006 Pos 0.0006 AvPx 72972.4 Bal 5820.50 limit pnl: 0  i 6602 vol 495
+03-13 16:42:19.1767 trade_simulator 879   DIAG:
+    first_ask=73441.51 first_bid=72972.40
+    bb_upper=72921.70 bb_lower=69304.70 bb_mid=71113.20 bb_pos=1.020072
+    bid_sp=0.00060000 ask_sp=0.01225319 profit_sp=0.00481375
+    base_sz=0.000319 max_pos=0.001595 trend=1.002204 depth=5
+    pred_ts=2026-03-13T13:15:00 cur_px=72994.3
+    vol_s=0.542184 vol_m=0.460191 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.231833 trend_m=0.688999 trend_l=1.168273 trend_g=1.873460
+    res_s=73080.50 res_m=72921.70 res_l=72870.00 res_g=97900.00
+    sup_s=71349.20 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=127.77 atr_m=241.06 atr_l=607.31 atr_g=3071.52
+    bb_up_s=72774.41 bb_up_m=72652.07 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=72062.19 bb_lo_m=70762.09 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.1781 trade_simulator 878 Dt 2026-03-13 14:18 CurPx 73052.4 sz 0.0005 Pos 0.0011 AvPx 73008.764 Bal 5820.50 limit pnl: 0  i 6611 vol 531
+03-13 16:42:19.1785 trade_simulator 879   DIAG:
+    first_ask=73431.34 first_bid=73052.38
+    bb_upper=72921.70 bb_lower=69304.70 bb_mid=71113.20 bb_pos=1.042190
+    bid_sp=0.00060000 ask_sp=0.00977185 profit_sp=0.00486205
+    base_sz=0.000319 max_pos=0.001593 trend=1.030288 depth=5
+    pred_ts=2026-03-13T13:18:00 cur_px=73074.3
+    vol_s=0.547543 vol_m=0.460191 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.346602 trend_m=0.699410 trend_l=1.174271 trend_g=1.875600
+    res_s=73266.40 res_m=72921.70 res_l=72870.00 res_g=97900.00
+    sup_s=71349.20 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=129.20 atr_m=241.06 atr_l=607.31 atr_g=3071.52
+    bb_up_s=72824.09 bb_up_m=72652.07 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=72038.31 bb_lo_m=70762.09 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.1790 trade_simulator 878 Dt 2026-03-13 14:18 CurPx 73027.3 sz 0.0003 Pos 0.0014 AvPx 73012.736 Bal 5820.49 limit pnl: 0  i 6611 vol 553
+03-13 16:42:19.1794 trade_simulator 879   DIAG:
+    first_ask=73343.18 first_bid=73027.29
+    bb_upper=72921.70 bb_lower=69304.70 bb_mid=71113.20 bb_pos=1.036135
+    bid_sp=0.00068756 ask_sp=0.00796092 profit_sp=0.00486351
+    base_sz=0.000319 max_pos=0.001594 trend=1.030288 depth=5
+    pred_ts=2026-03-13T13:18:00 cur_px=73074.3
+    vol_s=0.547543 vol_m=0.460191 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.346602 trend_m=0.699410 trend_l=1.174271 trend_g=1.875600
+    res_s=73266.40 res_m=72921.70 res_l=72870.00 res_g=97900.00
+    sup_s=71349.20 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=129.20 atr_m=241.06 atr_l=607.31 atr_g=3071.52
+    bb_up_s=72824.09 bb_up_m=72652.07 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=72038.31 bb_lo_m=70762.09 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.1800 trade_simulator 878 Dt 2026-03-13 14:18 CurPx 72999.4 sz 0.0003 Pos 0.0017 AvPx 73010.382 Bal 5820.49 limit pnl: 0  i 6612 vol 575
+03-13 16:42:19.1804 trade_simulator 879   DIAG:
+    first_ask=73288.98 first_bid=72999.39
+    bb_upper=72921.70 bb_lower=69304.70 bb_mid=71113.20 bb_pos=1.029195
+    bid_sp=0.00076428 ask_sp=0.00716672 profit_sp=0.00486518
+    base_sz=0.000319 max_pos=0.001594 trend=1.030288 depth=5
+    pred_ts=2026-03-13T13:18:00 cur_px=73074.3
+    vol_s=0.547543 vol_m=0.460191 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.346602 trend_m=0.699410 trend_l=1.174271 trend_g=1.875600
+    res_s=73266.40 res_m=72921.70 res_l=72870.00 res_g=97900.00
+    sup_s=71349.20 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=129.20 atr_m=241.06 atr_l=607.31 atr_g=3071.52
+    bb_up_s=72824.09 bb_up_m=72652.07 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=72038.31 bb_lo_m=70762.09 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.1939 trade_simulator 967 Dt 2026-03-13 14:19 CurPx 73237.3 sz -0.0005 Pos 0.0012 AvPx 73010.382 Bal 5820.59 limit pnl: 0  i 6721 vol 612
+03-13 16:42:19.1946 trade_simulator 968   DIAG:
+    first_ask=73237.30 first_bid=72968.70
+    bb_upper=72921.70 bb_lower=69304.70 bb_mid=71113.20 bb_pos=1.021482
+    bid_sp=0.00084101 ask_sp=0.00651780 profit_sp=0.00486704
+    base_sz=0.000319 max_pos=0.001595 trend=1.030288 depth=5
+    pred_ts=2026-03-13T13:18:00 cur_px=73074.3
+    vol_s=0.547543 vol_m=0.460191 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.346602 trend_m=0.699410 trend_l=1.174271 trend_g=1.875600
+    res_s=73266.40 res_m=72921.70 res_l=72870.00 res_g=97900.00
+    sup_s=71349.20 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=129.20 atr_m=241.06 atr_l=607.31 atr_g=3071.52
+    bb_up_s=72824.09 bb_up_m=72652.07 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=72038.31 bb_lo_m=70762.09 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.1954 trade_simulator 878 Dt 2026-03-13 14:19 CurPx 73211.2 sz 0.0003 Pos 0.0015 AvPx 73050.546 Bal 5820.59 limit pnl: 0  i 6723 vol 634
+03-13 16:42:19.1958 trade_simulator 879   DIAG:
+    first_ask=73517.37 first_bid=73211.23
+    bb_upper=72921.70 bb_lower=69304.70 bb_mid=71113.20 bb_pos=1.087255
+    bid_sp=0.00071205 ask_sp=0.00764831 profit_sp=0.00485123
+    base_sz=0.000318 max_pos=0.001590 trend=1.030288 depth=5
+    pred_ts=2026-03-13T13:18:00 cur_px=73074.3
+    vol_s=0.547543 vol_m=0.460191 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.346602 trend_m=0.699410 trend_l=1.174271 trend_g=1.875600
+    res_s=73266.40 res_m=72921.70 res_l=72870.00 res_g=97900.00
+    sup_s=71349.20 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=129.20 atr_m=241.06 atr_l=607.31 atr_g=3071.52
+    bb_up_s=72824.09 bb_up_m=72652.07 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=72038.31 bb_lo_m=70762.09 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.1965 trade_simulator 878 Dt 2026-03-13 14:19 CurPx 73182.3 sz 0.0002 Pos 0.0017 AvPx 73066.046 Bal 5820.59 limit pnl: 0  i 6725 vol 648
+03-13 16:42:19.1969 trade_simulator 879   DIAG:
+    first_ask=73464.12 first_bid=73182.33
+    bb_upper=72921.70 bb_lower=69304.70 bb_mid=71113.20 bb_pos=1.080039
+    bid_sp=0.00078877 ask_sp=0.00690929 profit_sp=0.00485296
+    base_sz=0.000318 max_pos=0.001590 trend=1.030288 depth=5
+    pred_ts=2026-03-13T13:18:00 cur_px=73074.3
+    vol_s=0.547543 vol_m=0.460191 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.346602 trend_m=0.699410 trend_l=1.174271 trend_g=1.875600
+    res_s=73266.40 res_m=72921.70 res_l=72870.00 res_g=97900.00
+    sup_s=71349.20 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=129.20 atr_m=241.06 atr_l=607.31 atr_g=3071.52
+    bb_up_s=72824.09 bb_up_m=72652.07 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=72038.31 bb_lo_m=70762.09 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.1987 trade_simulator 878 Dt 2026-03-13 14:20 CurPx 73151.6 sz 0.0002 Pos 0.0019 AvPx 73075.052 Bal 5820.58 limit pnl: 0  i 6735 vol 663
+03-13 16:42:19.1992 trade_simulator 879   DIAG:
+    first_ask=73419.89 first_bid=73151.56
+    bb_upper=72921.70 bb_lower=69304.70 bb_mid=71113.20 bb_pos=1.072049
+    bid_sp=0.00083999 ask_sp=0.00649317 profit_sp=0.00485487
+    base_sz=0.000318 max_pos=0.001591 trend=1.030288 depth=5
+    pred_ts=2026-03-13T13:18:00 cur_px=73074.3
+    vol_s=0.547543 vol_m=0.460191 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.346602 trend_m=0.699410 trend_l=1.174271 trend_g=1.875600
+    res_s=73266.40 res_m=72921.70 res_l=72870.00 res_g=97900.00
+    sup_s=71349.20 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=129.20 atr_m=241.06 atr_l=607.31 atr_g=3071.52
+    bb_up_s=72824.09 bb_up_m=72652.07 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=72038.31 bb_lo_m=70762.09 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.1998 trade_simulator 878 Dt 2026-03-13 14:20 CurPx 73119.0 sz 0.0001 Pos 0.002 AvPx 73077.249 Bal 5820.58 limit pnl: 0  i 6736 vol 670
+03-13 16:42:19.2002 trade_simulator 879   DIAG:
+    first_ask=73375.63 first_bid=73119.00
+    bb_upper=72921.70 bb_lower=69304.70 bb_mid=71113.20 bb_pos=1.063561
+    bid_sp=0.00089121 ask_sp=0.00612511 profit_sp=0.00485691
+    base_sz=0.000318 max_pos=0.001591 trend=1.030288 depth=5
+    pred_ts=2026-03-13T13:18:00 cur_px=73074.3
+    vol_s=0.547543 vol_m=0.460191 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.346602 trend_m=0.699410 trend_l=1.174271 trend_g=1.875600
+    res_s=73266.40 res_m=72921.70 res_l=72870.00 res_g=97900.00
+    sup_s=71349.20 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=129.20 atr_m=241.06 atr_l=607.31 atr_g=3071.52
+    bb_up_s=72824.09 bb_up_m=72652.07 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=72038.31 bb_lo_m=70762.09 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.2924 trade_simulator 967 Dt 2026-03-13 14:33 CurPx 73136.9 sz -0.0001 Pos 0.0019 AvPx 73077.249 Bal 5820.59 limit pnl: 0  i 7511 vol 678
+03-13 16:42:19.2931 trade_simulator 968   DIAG:
+    first_ask=73136.85 first_bid=72863.56
+    bb_upper=73266.40 bb_lower=69304.70 bb_mid=71285.55 bb_pos=0.907489
+    bid_sp=0.00099698 ask_sp=0.00650070 profit_sp=0.00529222
+    base_sz=0.000319 max_pos=0.001597 trend=0.930374 depth=5
+    pred_ts=2026-03-13T13:33:00 cur_px=72899.9
+    vol_s=0.588935 vol_m=0.474831 vol_l=0.481516 vol_g=0.419866
+    trend_s=-0.182731 trend_m=0.745261 trend_l=1.161194 trend_g=1.870935
+    res_s=73300.00 res_m=73266.40 res_l=72870.00 res_g=97900.00
+    sup_s=71360.00 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=140.29 atr_m=247.05 atr_l=607.31 atr_g=3071.52
+    bb_up_s=73015.45 bb_up_m=72751.72 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=71967.28 bb_lo_m=70725.10 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.3032 trade_simulator 878 Dt 2026-03-13 14:34 CurPx 73101.5 sz 0.0001 Pos 0.002 AvPx 73078.462 Bal 5820.58 limit pnl: 0  i 7592 vol 685
+03-13 16:42:19.3036 trade_simulator 879   DIAG:
+    first_ask=73380.20 first_bid=73101.51
+    bb_upper=73266.40 bb_lower=69304.70 bb_mid=71285.55 bb_pos=0.967312
+    bid_sp=0.00096783 ask_sp=0.00665318 profit_sp=0.00527507
+    base_sz=0.000318 max_pos=0.001592 trend=0.930374 depth=5
+    pred_ts=2026-03-13T13:33:00 cur_px=72899.9
+    vol_s=0.588935 vol_m=0.474831 vol_l=0.481516 vol_g=0.419866
+    trend_s=-0.182731 trend_m=0.745261 trend_l=1.161194 trend_g=1.870935
+    res_s=73300.00 res_m=73266.40 res_l=72870.00 res_g=97900.00
+    sup_s=71360.00 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=140.29 atr_m=247.05 atr_l=607.31 atr_g=3071.52
+    bb_up_s=73015.45 bb_up_m=72751.72 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=71967.28 bb_lo_m=70725.10 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.3869 trade_simulator 1143 take_profit 
+2026-03-13 14:46:01 
+ sz 0.002 
+ pnl 0.67 
+ fee 0.07 
+ bal 5821 
+ px 73415.16 
+ avpx 73078.46 
+ vol 832
+03-13 16:42:19.3873 trade_simulator 1144   DIAG:
+    first_ask=73579.07 first_bid=73293.40
+    bb_upper=73300.00 bb_lower=69304.70 bb_mid=71302.35 bb_pos=1.007909
+    bid_sp=0.00104196 ask_sp=0.00674945 profit_sp=0.00551282
+    base_sz=0.000317 max_pos=0.001587 trend=1.088346 depth=5
+    pred_ts=2026-03-13T13:45:00 cur_px=73331.6
+    vol_s=0.610156 vol_m=0.483205 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.419688 trend_m=0.840657 trend_l=1.193564 trend_g=1.882484
+    res_s=73416.00 res_m=73300.00 res_l=72870.00 res_g=97900.00
+    sup_s=71360.00 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=147.00 atr_m=249.78 atr_l=607.31 atr_g=3071.52
+    bb_up_s=73154.34 bb_up_m=72873.01 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=71916.96 bb_lo_m=70673.21 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.3891 trade_simulator 878 Dt 2026-03-13 14:46 CurPx 73309.6 sz 0.0006 Pos 0.0006 AvPx 73309.6 Bal 5821.18 limit pnl: 0  i 8308 vol 876
+03-13 16:42:19.3895 trade_simulator 879   DIAG:
+    first_ask=73846.12 first_bid=73309.60
+    bb_upper=73300.00 bb_lower=69304.70 bb_mid=71302.35 bb_pos=1.007909
+    bid_sp=0.00060000 ask_sp=0.01403263 profit_sp=0.00551282
+    base_sz=0.000318 max_pos=0.001588 trend=1.088346 depth=5
+    pred_ts=2026-03-13T13:45:00 cur_px=73331.6
+    vol_s=0.610156 vol_m=0.483205 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.419688 trend_m=0.840657 trend_l=1.193564 trend_g=1.882484
+    res_s=73416.00 res_m=73300.00 res_l=72870.00 res_g=97900.00
+    sup_s=71360.00 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=147.00 atr_m=249.78 atr_l=607.31 atr_g=3071.52
+    bb_up_s=73154.34 bb_up_m=72873.01 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=71916.96 bb_lo_m=70673.21 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.3900 trade_simulator 878 Dt 2026-03-13 14:46 CurPx 73286.3 sz 0.0005 Pos 0.0011 AvPx 73299.009 Bal 5821.17 limit pnl: 0  i 8309 vol 912
+03-13 16:42:19.3905 trade_simulator 879   DIAG:
+    first_ask=73715.50 first_bid=73286.31
+    bb_upper=73300.00 bb_lower=69304.70 bb_mid=71302.35 bb_pos=1.002403
+    bid_sp=0.00063546 ask_sp=0.01107370 profit_sp=0.00551447
+    base_sz=0.000318 max_pos=0.001588 trend=1.088346 depth=5
+    pred_ts=2026-03-13T13:45:00 cur_px=73331.6
+    vol_s=0.610156 vol_m=0.483205 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.419688 trend_m=0.840657 trend_l=1.193564 trend_g=1.882484
+    res_s=73416.00 res_m=73300.00 res_l=72870.00 res_g=97900.00
+    sup_s=71360.00 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=147.00 atr_m=249.78 atr_l=607.31 atr_g=3071.52
+    bb_up_s=73154.34 bb_up_m=72873.01 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=71916.96 bb_lo_m=70673.21 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.3914 trade_simulator 878 Dt 2026-03-13 14:46 CurPx 73257.7 sz 0.0003 Pos 0.0014 AvPx 73290.157 Bal 5821.16 limit pnl: 0  i 8314 vol 934
+03-13 16:42:19.3918 trade_simulator 879   DIAG:
+    first_ask=73616.75 first_bid=73257.69
+    bb_upper=73300.00 bb_lower=69304.70 bb_mid=71302.35 bb_pos=0.996571
+    bid_sp=0.00078081 ask_sp=0.00901797 profit_sp=0.00551623
+    base_sz=0.000318 max_pos=0.001589 trend=1.088346 depth=5
+    pred_ts=2026-03-13T13:45:00 cur_px=73331.6
+    vol_s=0.610156 vol_m=0.483205 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.419688 trend_m=0.840657 trend_l=1.193564 trend_g=1.882484
+    res_s=73416.00 res_m=73300.00 res_l=72870.00 res_g=97900.00
+    sup_s=71360.00 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=147.00 atr_m=249.78 atr_l=607.31 atr_g=3071.52
+    bb_up_s=73154.34 bb_up_m=72873.01 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=71916.96 bb_lo_m=70673.21 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.3937 trade_simulator 878 Dt 2026-03-13 14:46 CurPx 73225.9 sz 0.0003 Pos 0.0017 AvPx 73278.818 Bal 5821.16 limit pnl: 0  i 8326 vol 956
+03-13 16:42:19.3942 trade_simulator 879   DIAG:
+    first_ask=73555.03 first_bid=73225.90
+    bb_upper=73300.00 bb_lower=69304.70 bb_mid=71302.35 bb_pos=0.989413
+    bid_sp=0.00086812 ask_sp=0.00811739 profit_sp=0.00551838
+    base_sz=0.000318 max_pos=0.001589 trend=1.088346 depth=5
+    pred_ts=2026-03-13T13:45:00 cur_px=73331.6
+    vol_s=0.610156 vol_m=0.483205 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.419688 trend_m=0.840657 trend_l=1.193564 trend_g=1.882484
+    res_s=73416.00 res_m=73300.00 res_l=72870.00 res_g=97900.00
+    sup_s=71360.00 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=147.00 atr_m=249.78 atr_l=607.31 atr_g=3071.52
+    bb_up_s=73154.34 bb_up_m=72873.01 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=71916.96 bb_lo_m=70673.21 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.4100 trade_simulator 878 Dt 2026-03-13 14:48 CurPx 73297.7 sz 0.0002 Pos 0.0019 AvPx 73280.805 Bal 5821.16 limit pnl: 0  i 8457 vol 971
+03-13 16:42:19.4104 trade_simulator 879   DIAG:
+    first_ask=73608.23 first_bid=73297.66
+    bb_upper=73300.00 bb_lower=69304.70 bb_mid=71302.35 bb_pos=1.008335
+    bid_sp=0.00097195 ask_sp=0.00749802 profit_sp=0.00561188
+    base_sz=0.000318 max_pos=0.001588 trend=1.075967 depth=5
+    pred_ts=2026-03-13T13:48:00 cur_px=73333.3
+    vol_s=0.618922 vol_m=0.483205 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.357249 trend_m=0.840878 trend_l=1.193691 trend_g=1.882529
+    res_s=73480.00 res_m=73300.00 res_l=72870.00 res_g=97900.00
+    sup_s=71360.00 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=149.65 atr_m=249.78 atr_l=607.31 atr_g=3071.52
+    bb_up_s=73201.21 bb_up_m=72873.01 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=71897.12 bb_lo_m=70673.21 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.4131 trade_simulator 878 Dt 2026-03-13 14:49 CurPx 73259.9 sz 0.0001 Pos 0.002 AvPx 73279.76 Bal 5821.15 limit pnl: 0  i 8475 vol 978
+03-13 16:42:19.4135 trade_simulator 879   DIAG:
+    first_ask=73556.93 first_bid=73259.90
+    bb_upper=73300.00 bb_lower=69304.70 bb_mid=71302.35 bb_pos=0.999424
+    bid_sp=0.00103130 ask_sp=0.00707333 profit_sp=0.00561460
+    base_sz=0.000318 max_pos=0.001588 trend=1.075967 depth=5
+    pred_ts=2026-03-13T13:48:00 cur_px=73333.3
+    vol_s=0.618922 vol_m=0.483205 vol_l=0.481516 vol_g=0.419866
+    trend_s=0.357249 trend_m=0.840878 trend_l=1.193691 trend_g=1.882529
+    res_s=73480.00 res_m=73300.00 res_l=72870.00 res_g=97900.00
+    sup_s=71360.00 sup_m=69304.70 sup_l=68095.50 sup_g=59909.00
+    atr_s=149.65 atr_m=249.78 atr_l=607.31 atr_g=3071.52
+    bb_up_s=73201.21 bb_up_m=72873.01 bb_up_l=72235.23 bb_up_g=71647.05
+    bb_lo_s=71897.12 bb_lo_m=70673.21 bb_lo_l=68873.63 bb_lo_g=64175.95
+03-13 16:42:19.4968 trade_simulator 967 Dt 2026-03-13 15:00 CurPx 73570.8 sz -0.0001 Pos 0.0019 AvPx 73279.76 Bal 5821.18 limit pnl: 0  i 9173 vol 986
+03-13 16:42:19.4976 trade_simulator 968   DIAG:
+    first_ask=73570.84 first_bid=73265.37
+    bb_upper=73554.40 bb_lower=69304.70 bb_mid=71429.55 bb_pos=0.941596
+    bid_sp=0.00111408 ask_sp=0.00722022 profit_sp=0.00589587
+    base_sz=0.000318 max_pos=0.001588 trend=1.073026 depth=5
+    pred_ts=2026-03-13T14:00:00 cur_px=73306.2
+    vol_s=0.639819 vol_m=0.494298 vol_l=0.469356 vol_g=0.419866
+    trend_s=0.460123 trend_m=0.789962 trend_l=1.163287 trend_g=1.881804
+    res_s=73588.00 res_m=73554.40 res_l=73554.40 res_g=97900.00
+    sup_s=71360.00 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=157.16 atr_m=254.10 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73376.23 bb_up_m=72997.23 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71847.62 bb_lo_m=70620.48 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.5144 trade_simulator 878 Dt 2026-03-13 15:03 CurPx 73347.8 sz 0.0001 Pos 0.002 AvPx 73283.162 Bal 5821.18 limit pnl: 0  i 9311 vol 993
+03-13 16:42:19.5148 trade_simulator 879   DIAG:
+    first_ask=73663.08 first_bid=73347.84
+    bb_upper=73554.40 bb_lower=69304.70 bb_mid=71429.55 bb_pos=0.960844
+    bid_sp=0.00109448 ask_sp=0.00749661 profit_sp=0.00595456
+    base_sz=0.000317 max_pos=0.001586 trend=1.079477 depth=5
+    pred_ts=2026-03-13T14:03:00 cur_px=73388.0
+    vol_s=0.643788 vol_m=0.494298 vol_l=0.469356 vol_g=0.419866
+    trend_s=0.466180 trend_m=0.800592 trend_l=1.169414 trend_g=1.883993
+    res_s=73588.00 res_m=73554.40 res_l=73554.40 res_g=97900.00
+    sup_s=71360.00 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=158.91 atr_m=254.10 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73416.36 bb_up_m=72997.23 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71840.09 bb_lo_m=70620.48 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.5425 trade_simulator 967 Dt 2026-03-13 15:06 CurPx 73553.3 sz -0.0001 Pos 0.0019 AvPx 73283.162 Bal 5821.21 limit pnl: 0  i 9539 vol 1000
+03-13 16:42:19.5432 trade_simulator 968   DIAG:
+    first_ask=73553.30 first_bid=73237.96
+    bb_upper=73554.40 bb_lower=69304.70 bb_mid=71429.55 bb_pos=0.935454
+    bid_sp=0.00115007 ask_sp=0.00745644 profit_sp=0.00608754
+    base_sz=0.000318 max_pos=0.001589 trend=1.099669 depth=5
+    pred_ts=2026-03-13T14:06:00 cur_px=73280.1
+    vol_s=0.653820 vol_m=0.494298 vol_l=0.469356 vol_g=0.419866
+    trend_s=0.601695 trend_m=0.786571 trend_l=1.161331 trend_g=1.881106
+    res_s=73588.00 res_m=73554.40 res_l=73554.40 res_g=97900.00
+    sup_s=71360.00 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=162.22 atr_m=254.10 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73445.70 bb_up_m=72997.23 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71842.99 bb_lo_m=70620.48 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.5592 trade_simulator 878 Dt 2026-03-13 15:09 CurPx 73358.5 sz 0.0001 Pos 0.002 AvPx 73286.929 Bal 5821.21 limit pnl: 0  i 9671 vol 1008
+03-13 16:42:19.5596 trade_simulator 879   DIAG:
+    first_ask=73684.42 first_bid=73358.47
+    bb_upper=73554.40 bb_lower=69304.70 bb_mid=71429.55 bb_pos=0.963668
+    bid_sp=0.00113165 ask_sp=0.00774989 profit_sp=0.00615628
+    base_sz=0.000317 max_pos=0.001586 trend=1.107982 depth=5
+    pred_ts=2026-03-13T14:09:00 cur_px=73400.0
+    vol_s=0.658670 vol_m=0.494298 vol_l=0.469356 vol_g=0.419866
+    trend_s=0.604860 trend_m=0.802151 trend_l=1.170313 trend_g=1.884314
+    res_s=73588.00 res_m=73554.40 res_l=73554.40 res_g=97900.00
+    sup_s=71360.00 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=164.32 atr_m=254.10 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73482.24 bb_up_m=72997.23 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71842.78 bb_lo_m=70620.48 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.6388 trade_simulator 1143 take_profit 
+2026-03-13 15:20:08 
+ sz 0.002 
+ pnl 0.67 
+ fee 0.07 
+ bal 5821 
+ px 73623.14 
+ avpx 73286.93 
+ vol 1155
+03-13 16:42:19.6391 trade_simulator 1144   DIAG:
+    first_ask=73931.86 first_bid=73602.82
+    bb_upper=73588.00 bb_lower=69304.70 bb_mid=71446.35 bb_pos=1.013774
+    bid_sp=0.00119981 ask_sp=0.00773573 profit_sp=0.00633316
+    base_sz=0.000316 max_pos=0.001581 trend=1.264163 depth=5
+    pred_ts=2026-03-13T14:18:00 cur_px=73647.0
+    vol_s=0.668669 vol_m=0.503124 vol_l=0.469356 vol_g=0.419866
+    trend_s=0.809046 trend_m=1.232337 trend_l=1.188816 trend_g=1.890922
+    res_s=73667.30 res_m=73588.00 res_l=73554.40 res_g=97900.00
+    sup_s=71455.70 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=169.61 atr_m=257.38 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73600.80 bb_up_m=73126.55 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71837.53 bb_lo_m=70571.97 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.6398 trade_simulator 878 Dt 2026-03-13 15:20 CurPx 73624.9 sz 0.0006 Pos 0.0006 AvPx 73624.9 Bal 5821.80 limit pnl: 0  i 10340 vol 1199
+03-13 16:42:19.6402 trade_simulator 879   DIAG:
+    first_ask=74240.62 first_bid=73624.91
+    bb_upper=73588.00 bb_lower=69304.70 bb_mid=71446.35 bb_pos=1.013774
+    bid_sp=0.00060000 ask_sp=0.01612077 profit_sp=0.00633316
+    base_sz=0.000316 max_pos=0.001581 trend=1.264163 depth=5
+    pred_ts=2026-03-13T14:18:00 cur_px=73647.0
+    vol_s=0.668669 vol_m=0.503124 vol_l=0.469356 vol_g=0.419866
+    trend_s=0.809046 trend_m=1.232337 trend_l=1.188816 trend_g=1.890922
+    res_s=73667.30 res_m=73588.00 res_l=73554.40 res_g=97900.00
+    sup_s=71455.70 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=169.61 atr_m=257.38 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73600.80 bb_up_m=73126.55 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71837.53 bb_lo_m=70571.97 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.6436 trade_simulator 878 Dt 2026-03-13 15:20 CurPx 73598.0 sz 0.0005 Pos 0.0011 AvPx 73612.673 Bal 5821.79 limit pnl: 0  i 10374 vol 1236
+03-13 16:42:19.6440 trade_simulator 879   DIAG:
+    first_ask=74092.67 first_bid=73598.00
+    bb_upper=73588.00 bb_lower=69304.70 bb_mid=71446.35 bb_pos=1.008615
+    bid_sp=0.00073086 ask_sp=0.01270693 profit_sp=0.00633506
+    base_sz=0.000316 max_pos=0.001581 trend=1.264163 depth=5
+    pred_ts=2026-03-13T14:18:00 cur_px=73647.0
+    vol_s=0.668669 vol_m=0.503124 vol_l=0.469356 vol_g=0.419866
+    trend_s=0.809046 trend_m=1.232337 trend_l=1.188816 trend_g=1.890922
+    res_s=73667.30 res_m=73588.00 res_l=73554.40 res_g=97900.00
+    sup_s=71455.70 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=169.61 atr_m=257.38 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73600.80 bb_up_m=73126.55 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71837.53 bb_lo_m=70571.97 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.6461 trade_simulator 878 Dt 2026-03-13 15:21 CurPx 73705.7 sz 0.0003 Pos 0.0014 AvPx 73632.607 Bal 5821.78 limit pnl: 0  i 10391 vol 1258
+03-13 16:42:19.6465 trade_simulator 879   DIAG:
+    first_ask=74123.17 first_bid=73705.68
+    bb_upper=73588.00 bb_lower=69304.70 bb_mid=71446.35 bb_pos=1.035277
+    bid_sp=0.00090644 ask_sp=0.01041703 profit_sp=0.00638784
+    base_sz=0.000316 max_pos=0.001579 trend=1.336729 depth=5
+    pred_ts=2026-03-13T14:21:00 cur_px=73739.1
+    vol_s=0.671173 vol_m=0.503124 vol_l=0.469356 vol_g=0.419866
+    trend_s=1.142384 trend_m=1.244298 trend_l=1.195715 trend_g=1.893386
+    res_s=73749.20 res_m=73588.00 res_l=73554.40 res_g=97900.00
+    sup_s=71466.70 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=171.28 atr_m=257.38 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73655.89 bb_up_m=73126.55 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71830.91 bb_lo_m=70571.97 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.6470 trade_simulator 878 Dt 2026-03-13 15:21 CurPx 73668.5 sz 0.0003 Pos 0.0017 AvPx 73638.941 Bal 5821.78 limit pnl: 0  i 10391 vol 1280
+03-13 16:42:19.6474 trade_simulator 879   DIAG:
+    first_ask=74051.17 first_bid=73668.55
+    bb_upper=73588.00 bb_lower=69304.70 bb_mid=71446.35 bb_pos=1.027479
+    bid_sp=0.00100818 ask_sp=0.00937423 profit_sp=0.00639074
+    base_sz=0.000316 max_pos=0.001580 trend=1.336729 depth=5
+    pred_ts=2026-03-13T14:21:00 cur_px=73739.1
+    vol_s=0.671173 vol_m=0.503124 vol_l=0.469356 vol_g=0.419866
+    trend_s=1.142384 trend_m=1.244298 trend_l=1.195715 trend_g=1.893386
+    res_s=73749.20 res_m=73588.00 res_l=73554.40 res_g=97900.00
+    sup_s=71466.70 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=171.28 atr_m=257.38 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73655.89 bb_up_m=73126.55 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71830.91 bb_lo_m=70571.97 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.6483 trade_simulator 878 Dt 2026-03-13 15:21 CurPx 73627.6 sz 0.0002 Pos 0.0019 AvPx 73637.747 Bal 5821.78 limit pnl: 0  i 10394 vol 1295
+03-13 16:42:19.6487 trade_simulator 879   DIAG:
+    first_ask=73982.45 first_bid=73627.62
+    bb_upper=73588.00 bb_lower=69304.70 bb_mid=71446.35 bb_pos=1.018794
+    bid_sp=0.00110996 ask_sp=0.00852329 profit_sp=0.00639396
+    base_sz=0.000316 max_pos=0.001581 trend=1.336729 depth=5
+    pred_ts=2026-03-13T14:21:00 cur_px=73739.1
+    vol_s=0.671173 vol_m=0.503124 vol_l=0.469356 vol_g=0.419866
+    trend_s=1.142384 trend_m=1.244298 trend_l=1.195715 trend_g=1.893386
+    res_s=73749.20 res_m=73588.00 res_l=73554.40 res_g=97900.00
+    sup_s=71466.70 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=171.28 atr_m=257.38 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73655.89 bb_up_m=73126.55 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71830.91 bb_lo_m=70571.97 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.7345 trade_simulator 967 Dt 2026-03-13 15:33 CurPx 73782.5 sz -0.0003 Pos 0.0016 AvPx 73637.747 Bal 5821.81 limit pnl: 0  i 11111 vol 1317
+03-13 16:42:19.7353 trade_simulator 968   DIAG:
+    first_ask=73782.46 first_bid=73425.48
+    bb_upper=73860.00 bb_lower=69304.70 bb_mid=71582.35 bb_pos=0.914605
+    bid_sp=0.00123920 ask_sp=0.00847838 profit_sp=0.00673816
+    base_sz=0.000317 max_pos=0.001585 trend=1.285546 depth=5
+    pred_ts=2026-03-13T14:33:00 cur_px=73471.0
+    vol_s=0.687673 vol_m=0.519758 vol_l=0.469356 vol_g=0.419866
+    trend_s=0.947213 trend_m=1.229560 trend_l=1.175632 trend_g=1.886213
+    res_s=73866.70 res_m=73860.00 res_l=73554.40 res_g=97900.00
+    sup_s=71528.20 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=180.02 atr_m=265.04 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73833.84 bb_up_m=73272.73 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71835.59 bb_lo_m=70520.07 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.7419 trade_simulator 878 Dt 2026-03-13 15:33 CurPx 73740.8 sz 0.0002 Pos 0.0018 AvPx 73649.198 Bal 5821.81 limit pnl: 0  i 11163 vol 1332
+03-13 16:42:19.7423 trade_simulator 879   DIAG:
+    first_ask=74122.57 first_bid=73740.81
+    bb_upper=73860.00 bb_lower=69304.70 bb_mid=71582.35 bb_pos=0.982987
+    bid_sp=0.00113014 ask_sp=0.00921826 profit_sp=0.00670972
+    base_sz=0.000316 max_pos=0.001578 trend=1.285546 depth=5
+    pred_ts=2026-03-13T14:33:00 cur_px=73471.0
+    vol_s=0.687673 vol_m=0.519758 vol_l=0.469356 vol_g=0.419866
+    trend_s=0.947213 trend_m=1.229560 trend_l=1.175632 trend_g=1.886213
+    res_s=73866.70 res_m=73860.00 res_l=73554.40 res_g=97900.00
+    sup_s=71528.20 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=180.02 atr_m=265.04 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73833.84 bb_up_m=73272.73 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71835.59 bb_lo_m=70520.07 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.7457 trade_simulator 878 Dt 2026-03-13 15:34 CurPx 73696.5 sz 0.0001 Pos 0.0019 AvPx 73651.687 Bal 5821.81 limit pnl: 0  i 11188 vol 1339
+03-13 16:42:19.7462 trade_simulator 879   DIAG:
+    first_ask=74060.84 first_bid=73696.50
+    bb_upper=73860.00 bb_lower=69304.70 bb_mid=71582.35 bb_pos=0.973833
+    bid_sp=0.00120158 ask_sp=0.00868001 profit_sp=0.00671351
+    base_sz=0.000316 max_pos=0.001579 trend=1.285546 depth=5
+    pred_ts=2026-03-13T14:33:00 cur_px=73471.0
+    vol_s=0.687673 vol_m=0.519758 vol_l=0.469356 vol_g=0.419866
+    trend_s=0.947213 trend_m=1.229560 trend_l=1.175632 trend_g=1.886213
+    res_s=73866.70 res_m=73860.00 res_l=73554.40 res_g=97900.00
+    sup_s=71528.20 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=180.02 atr_m=265.04 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73833.84 bb_up_m=73272.73 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71835.59 bb_lo_m=70520.07 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.8019 trade_simulator 967 Dt 2026-03-13 15:42 CurPx 73231.1 sz -0.0003 Pos 0.0016 AvPx 73651.687 Bal 5821.68 limit pnl: 0  i 11651 vol 1361
+03-13 16:42:19.8026 trade_simulator 968   DIAG:
+    first_ask=73231.12 first_bid=72851.67
+    bb_upper=73866.70 bb_lower=69304.70 bb_mid=71585.70 bb_pos=0.788032
+    bid_sp=0.00131769 ask_sp=0.00909239 profit_sp=0.00719549
+    base_sz=0.000319 max_pos=0.001597 trend=0.977156 depth=5
+    pred_ts=2026-03-13T14:42:00 cur_px=72899.7
+    vol_s=0.710245 vol_m=0.547437 vol_l=0.469356 vol_g=0.419866
+    trend_s=0.212285 trend_m=0.656084 trend_l=1.132835 trend_g=1.870929
+    res_s=73866.70 res_m=73866.70 res_l=73554.40 res_g=97900.00
+    sup_s=71528.20 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=190.74 atr_m=278.53 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73864.22 bb_up_m=73320.97 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71900.34 bb_lo_m=70544.88 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.8065 trade_simulator 434 [COOLDOWN] Activated until 2026-03-13 14:45:25 (min 180s)
+03-13 16:42:19.8068 trade_simulator 1143 stop_loss 
+2026-03-13 15:42:25 
+ sz 0.0016 
+ pnl -0.56 
+ fee 0.06 
+ bal 5821 
+ px 73303.0 
+ avpx 73651.69 
+ vol 1478
+03-13 16:42:19.8072 trade_simulator 1144   DIAG:
+    first_ask=73592.79 first_bid=73187.09
+    bb_upper=73866.70 bb_lower=69304.70 bb_mid=71585.70 bb_pos=0.860675
+    bid_sp=0.00120195 ask_sp=0.00987796 profit_sp=0.00716292
+    base_sz=0.000318 max_pos=0.001590 trend=0.977156 depth=5
+    pred_ts=2026-03-13T14:42:00 cur_px=72899.7
+    vol_s=0.710245 vol_m=0.547437 vol_l=0.469356 vol_g=0.419866
+    trend_s=0.212285 trend_m=0.656084 trend_l=1.132835 trend_g=1.870929
+    res_s=73866.70 res_m=73866.70 res_l=73554.40 res_g=97900.00
+    sup_s=71528.20 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=190.74 atr_m=278.53 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73864.22 bb_up_m=73320.97 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71900.34 bb_lo_m=70544.88 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.8187 trade_simulator 468 [COOLDOWN] Ended at 2026-03-13 14:45:25
+03-13 16:42:19.8410 trade_simulator 878 Dt 2026-03-13 15:50 CurPx 72608.3 sz 0.0006 Pos 0.0006 AvPx 72608.3 Bal 5821.05 limit pnl: 0  i 12168 vol 1522
+03-13 16:42:19.8414 trade_simulator 879   DIAG:
+    first_ask=73290.11 first_bid=72608.32
+    bb_upper=73866.70 bb_lower=69304.70 bb_mid=71585.70 bb_pos=0.730820
+    bid_sp=0.00083640 ask_sp=0.01793569 profit_sp=0.00747701
+    base_sz=0.000321 max_pos=0.001603 trend=0.886719 depth=5
+    pred_ts=2026-03-13T14:48:00 cur_px=72638.7
+    vol_s=0.720589 vol_m=0.547437 vol_l=0.469356 vol_g=0.419866
+    trend_s=-0.156383 trend_m=0.622227 trend_l=1.113284 trend_g=1.863947
+    res_s=73866.70 res_m=73866.70 res_l=73554.40 res_g=97900.00
+    sup_s=71528.20 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=197.50 atr_m=278.53 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73852.25 bb_up_m=73320.97 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71945.69 bb_lo_m=70544.88 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.8427 trade_simulator 878 Dt 2026-03-13 15:50 CurPx 72568.8 sz 0.0005 Pos 0.0011 AvPx 72590.345 Bal 5821.05 limit pnl: 0  i 12177 vol 1558
+03-13 16:42:19.8431 trade_simulator 879   DIAG:
+    first_ask=73118.54 first_bid=72568.75
+    bb_upper=73866.70 bb_lower=69304.70 bb_mid=71585.70 bb_pos=0.724156
+    bid_sp=0.00108938 ask_sp=0.01405460 profit_sp=0.00748014
+    base_sz=0.000321 max_pos=0.001603 trend=0.886719 depth=5
+    pred_ts=2026-03-13T14:48:00 cur_px=72638.7
+    vol_s=0.720589 vol_m=0.547437 vol_l=0.469356 vol_g=0.419866
+    trend_s=-0.156383 trend_m=0.622227 trend_l=1.113284 trend_g=1.863947
+    res_s=73866.70 res_m=73866.70 res_l=73554.40 res_g=97900.00
+    sup_s=71528.20 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=197.50 atr_m=278.53 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73852.25 bb_up_m=73320.97 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71945.69 bb_lo_m=70544.88 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.8584 trade_simulator 878 Dt 2026-03-13 15:53 CurPx 72432.3 sz 0.0003 Pos 0.0014 AvPx 72556.479 Bal 5821.04 limit pnl: 0  i 12349 vol 1580
+03-13 16:42:19.8589 trade_simulator 879   DIAG:
+    first_ask=72893.83 first_bid=72432.33
+    bb_upper=73866.70 bb_lower=69304.70 bb_mid=71585.70 bb_pos=0.697633
+    bid_sp=0.00151673 ask_sp=0.01121670 profit_sp=0.00761713
+    base_sz=0.000321 max_pos=0.001606 trend=0.831321 depth=5
+    pred_ts=2026-03-13T14:51:00 cur_px=72487.3
+    vol_s=0.724789 vol_m=0.547437 vol_l=0.469356 vol_g=0.419866
+    trend_s=-0.384927 trend_m=0.602587 trend_l=1.101942 trend_g=1.859896
+    res_s=73866.70 res_m=73866.70 res_l=73554.40 res_g=97900.00
+    sup_s=71528.20 sup_m=69304.70 sup_l=68210.00 sup_g=59909.00
+    atr_s=200.78 atr_m=278.53 atr_l=589.92 atr_g=3071.52
+    bb_up_s=73846.53 bb_up_m=73320.97 bb_up_l=72479.54 bb_up_g=71647.05
+    bb_lo_s=71960.02 bb_lo_m=70544.88 bb_lo_l=68762.81 bb_lo_g=64175.95
+03-13 16:42:19.9174 trade_simulator 967 Dt 2026-03-13 16:01 CurPx 72481.1 sz -0.0006 Pos 0.0008 AvPx 72556.479 Bal 5820.99 limit pnl: 0  i 12837 vol 1623
+03-13 16:42:19.9181 trade_simulator 968   DIAG:
+    first_ask=72481.13 first_bid=72028.47
+    bb_upper=73866.70 bb_lower=69428.60 bb_mid=71647.65 bb_pos=0.623059
+    bid_sp=0.00458015 ask_sp=0.00796000 profit_sp=0.00793118
+    base_sz=0.000323 max_pos=0.001613 trend=0.469704 depth=5
+    pred_ts=2026-03-13T15:00:00 cur_px=72193.8
+    vol_s=0.726616 vol_m=0.563946 vol_l=0.479506 vol_g=0.419866
+    trend_s=-0.758740 trend_m=0.168843 trend_l=0.596665 trend_g=1.852044
+    res_s=73866.70 res_m=73866.70 res_l=73866.70 res_g=97900.00
+    sup_s=71528.20 sup_m=69428.60 sup_l=68210.00 sup_g=59909.00
+    atr_s=208.21 atr_m=286.67 atr_l=600.65 atr_g=3071.52
+    bb_up_s=73841.11 bb_up_m=73331.07 bb_up_l=72583.83 bb_up_g=71647.05
+    bb_lo_s=71972.77 bb_lo_m=70586.44 bb_lo_l=68734.49 bb_lo_g=64175.95
+03-13 16:42:19.9220 trade_simulator 878 Dt 2026-03-13 16:02 CurPx 72374.4 sz 0.0005 Pos 0.0013 AvPx 72486.448 Bal 5820.98 limit pnl: 0  i 12876 vol 1660
+03-13 16:42:19.9224 trade_simulator 879   DIAG:
+    first_ask=72879.57 first_bid=72374.41
+    bb_upper=73866.70 bb_lower=69428.60 bb_mid=71647.65 bb_pos=0.687794
+    bid_sp=0.00294384 ask_sp=0.01099521 profit_sp=0.00789974
+    base_sz=0.000321 max_pos=0.001606 trend=0.469704 depth=5
+    pred_ts=2026-03-13T15:00:00 cur_px=72193.8
+    vol_s=0.726616 vol_m=0.563946 vol_l=0.479506 vol_g=0.419866
+    trend_s=-0.758740 trend_m=0.168843 trend_l=0.596665 trend_g=1.852044
+    res_s=73866.70 res_m=73866.70 res_l=73866.70 res_g=97900.00
+    sup_s=71528.20 sup_m=69428.60 sup_l=68210.00 sup_g=59909.00
+    atr_s=208.21 atr_m=286.67 atr_l=600.65 atr_g=3071.52
+    bb_up_s=73841.11 bb_up_m=73331.07 bb_up_l=72583.83 bb_up_g=71647.05
+    bb_lo_s=71972.77 bb_lo_m=70586.44 bb_lo_l=68734.49 bb_lo_g=64175.95
+03-13 16:42:19.9259 trade_simulator 878 Dt 2026-03-13 16:02 CurPx 72234.0 sz 0.0003 Pos 0.0016 AvPx 72439.114 Bal 5820.98 limit pnl: 0  i 12902 vol 1681
+03-13 16:42:19.9263 trade_simulator 879   DIAG:
+    first_ask=72692.18 first_bid=72234.02
+    bb_upper=73866.70 bb_lower=69428.60 bb_mid=71647.65 bb_pos=0.663753
+    bid_sp=0.00387917 ask_sp=0.00878150 profit_sp=0.00791139
+    base_sz=0.000322 max_pos=0.001609 trend=0.469704 depth=5
+    pred_ts=2026-03-13T15:00:00 cur_px=72193.8
+    vol_s=0.726616 vol_m=0.563946 vol_l=0.479506 vol_g=0.419866
+    trend_s=-0.758740 trend_m=0.168843 trend_l=0.596665 trend_g=1.852044
+    res_s=73866.70 res_m=73866.70 res_l=73866.70 res_g=97900.00
+    sup_s=71528.20 sup_m=69428.60 sup_l=68210.00 sup_g=59909.00
+    atr_s=208.21 atr_m=286.67 atr_l=600.65 atr_g=3071.52
+    bb_up_s=73841.11 bb_up_m=73331.07 bb_up_l=72583.83 bb_up_g=71647.05
+    bb_lo_s=71972.77 bb_lo_m=70586.44 bb_lo_l=68734.49 bb_lo_g=64175.95
+03-13 16:42:19.9496 trade_simulator 878 Dt 2026-03-13 16:06 CurPx 72430.3 sz 0.0002 Pos 0.0018 AvPx 72438.135 Bal 5820.97 limit pnl: 0  i 13091 vol 1696
+03-13 16:42:19.9500 trade_simulator 879   DIAG:
+    first_ask=72879.77 first_bid=72430.31
+    bb_upper=73866.70 bb_lower=69428.60 bb_mid=71647.65 bb_pos=0.705279
+    bid_sp=0.00353882 ask_sp=0.00884986 profit_sp=0.00809274
+    base_sz=0.000321 max_pos=0.001604 trend=0.497737 depth=5
+    pred_ts=2026-03-13T15:06:00 cur_px=72558.7
+    vol_s=0.727722 vol_m=0.563946 vol_l=0.479506 vol_g=0.419866
+    trend_s=-0.735295 trend_m=0.216161 trend_l=0.623985 trend_g=1.861807
+    res_s=73866.70 res_m=73866.70 res_l=73866.70 res_g=97900.00
+    sup_s=71528.20 sup_m=69428.60 sup_l=68210.00 sup_g=59909.00
+    atr_s=213.53 atr_m=286.67 atr_l=600.65 atr_g=3071.52
+    bb_up_s=73839.02 bb_up_m=73331.07 bb_up_l=72583.83 bb_up_g=71647.05
+    bb_lo_s=71979.90 bb_lo_m=70586.44 bb_lo_l=68734.49 bb_lo_g=64175.95
+03-13 16:42:20.0207 trade_simulator 1143 take_profit 
+2026-03-13 16:15:54 
+ sz 0.0018 
+ pnl 0.61 
+ fee 0.07 
+ bal 5821 
+ px 72774.84 
+ avpx 72438.13 
+ vol 1827
+03-13 16:42:20.0210 trade_simulator 1144   DIAG:
+    first_ask=73011.95 first_bid=72572.07
+    bb_upper=73866.70 bb_lower=69657.10 bb_mid=71761.90 bb_pos=0.720021
+    bid_sp=0.00319244 ask_sp=0.00891064 profit_sp=0.00819429
+    base_sz=0.000320 max_pos=0.001602 trend=0.547534 depth=5
+    pred_ts=2026-03-13T15:15:00 cur_px=72688.1
+    vol_s=0.711899 vol_m=0.577895 vol_l=0.479506 vol_g=0.419866
+    trend_s=-0.700687 trend_m=0.371327 trend_l=0.633674 trend_g=1.865268
+    res_s=73866.70 res_m=73866.70 res_l=73866.70 res_g=97900.00
+    sup_s=71631.00 sup_m=69657.10 sup_l=68210.00 sup_g=59909.00
+    atr_s=216.59 atr_m=293.79 atr_l=600.65 atr_g=3071.52
+    bb_up_s=73826.39 bb_up_m=73353.78 bb_up_l=72583.83 bb_up_g=71647.05
+    bb_lo_s=72020.76 bb_lo_m=70625.14 bb_lo_l=68734.49 bb_lo_g=64175.95
+03-13 16:42:20.0316 trade_simulator 878 Dt 2026-03-13 16:18 CurPx 72620.5 sz 0.0006 Pos 0.0006 AvPx 72620.5 Bal 5821.51 limit pnl: 0  i 13819 vol 1870
+03-13 16:42:20.0320 trade_simulator 879   DIAG:
+    first_ask=73318.03 first_bid=72620.55
+    bb_upper=73866.70 bb_lower=69657.10 bb_mid=71761.90 bb_pos=0.718097
+    bid_sp=0.00163607 ask_sp=0.01755737 profit_sp=0.00825536
+    base_sz=0.000320 max_pos=0.001602 trend=0.553255 depth=5
+    pred_ts=2026-03-13T15:18:00 cur_px=72680.0
+    vol_s=0.708272 vol_m=0.577895 vol_l=0.479506 vol_g=0.419866
+    trend_s=-0.669492 trend_m=0.370278 trend_l=0.633067 trend_g=1.865052
+    res_s=73866.70 res_m=73866.70 res_l=73866.70 res_g=97900.00
+    sup_s=71660.20 sup_m=69657.10 sup_l=68210.00 sup_g=59909.00
+    atr_s=218.18 atr_m=293.79 atr_l=600.65 atr_g=3071.52
+    bb_up_s=73821.04 bb_up_m=73353.78 bb_up_l=72583.83 bb_up_g=71647.05
+    bb_lo_s=72037.83 bb_lo_m=70625.14 bb_lo_l=68734.49 bb_lo_g=64175.95
+03-13 16:42:20.0954 trade_simulator 878 Dt 2026-03-13 16:30 CurPx 72424.1 sz 0.0005 Pos 0.0011 AvPx 72531.227 Bal 5821.50 limit pnl: 0  i 14549 vol 1906
+03-13 16:42:20.0959 trade_simulator 879   DIAG:
+    first_ask=72986.68 first_bid=72424.11
+    bb_upper=73866.70 bb_lower=69657.10 bb_mid=71761.90 bb_pos=0.680088
+    bid_sp=0.00264465 ask_sp=0.01287043 profit_sp=0.00831371
+    base_sz=0.000321 max_pos=0.001605 trend=0.515670 depth=5
+    pred_ts=2026-03-13T15:24:00 cur_px=72520.0
+    vol_s=0.694729 vol_m=0.577895 vol_l=0.479506 vol_g=0.419866
+    trend_s=-0.806249 trend_m=0.349539 trend_l=0.621088 trend_g=1.860771
+    res_s=73866.70 res_m=73866.70 res_l=73866.70 res_g=97900.00
+    sup_s=71756.50 sup_m=69657.10 sup_l=68210.00 sup_g=59909.00
+    atr_s=219.24 atr_m=293.79 atr_l=600.65 atr_g=3071.52
+    bb_up_s=73815.08 bb_up_m=73353.78 bb_up_l=72583.83 bb_up_g=71647.05
+    bb_lo_s=72053.60 bb_lo_m=70625.14 bb_lo_l=68734.49 bb_lo_g=64175.95

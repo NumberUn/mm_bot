@@ -141,6 +141,10 @@ def _load_lib():
     lib.pe_frame_len.argtypes = [ctypes.c_void_p, ctypes.c_int]
     lib.pe_frame_len.restype = ctypes.c_int
 
+    # pe_set_frame_len
+    lib.pe_set_frame_len.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+    lib.pe_set_frame_len.restype = ctypes.c_int
+
     return lib
 
 

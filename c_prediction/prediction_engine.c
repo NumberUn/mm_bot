@@ -829,3 +829,11 @@ int pe_frame_len(const PEEngine *e, int fi) {
     if (fi < 0 || fi >= PE_NUM_FRAMES) return 0;
     return e->frames[fi].len;
 }
+
+int pe_set_frame_len(PEEngine *e, int fi, int new_len) {
+    if (fi < 0 || fi >= PE_NUM_FRAMES) return -1;
+    PEFrame *f = &e->frames[fi];
+    if (new_len < 0 || new_len > f->cap) return -2;
+    f->len = new_len;
+    return 0;
+}
