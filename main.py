@@ -1302,6 +1302,16 @@ class MMBot:
                     market_indicators={'bb_upper': owc.bb_upper, 'bb_lower': owc.bb_lower, 'bb_middle': owc.bb_middle, 'bb_position': owc.bb_position},
                     prediction=self.prediction)
 
+        # Debug: first and last records in dataframes after each create_and_manage_order_web
+        df = self.prediction_module.compute_data_df
+        if df and 'short' in df and not df['short'].empty:
+            self.print("short (first 10):\n" + df['short'].head(10).to_string())
+            self.print("short (last 10):\n" + df['short'].tail(10).to_string())
+        for frame in ('medium', 'long', 'global'):
+            if df and frame in df and not df[frame].empty:
+                self.print(f"{frame} (first 3):\n" + df[frame].head(3).to_string())
+                self.print(f"{frame} (last 3):\n" + df[frame].tail(3).to_string())
+
     @try_exc_async
     async def close_position(self, orderbook, reason: str = 'Unknown'):
         self.order_web_counter.first_bid_price = 0

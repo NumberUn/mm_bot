@@ -593,10 +593,8 @@ class PredictionModule:
         # ── C prediction: run side-by-side and compare ──
         # t_c0 = time.time()
 
-        # # self.print(f"C prediction time: {time.time() - t_c0}")
-        # self.print(f"C prediction result: {c_result.to_dict()}")
-        # self.print(f"Python prediction result: {result.to_dict()}")
-        # self._print_prediction_comparison(result, c_result, candle_index, 0, 0)
+        # self.print(f"C prediction time: {time.time() - t_c0}")
+
         ### C IMPLEMENTATION PART ###
         self._init_c_module()
         # Clamp to C engine's actual length to guard against race conditions
@@ -605,6 +603,9 @@ class PredictionModule:
         if candle_index >= c_len:
             candle_index = c_len - 1
         c_result = self.c_module.predict_at_index(candle_index)
+        # self.print(f"C prediction result: {c_result.to_dict()}")
+        # self.print(f"Python prediction result: {result.to_dict()}")
+        # self._print_prediction_comparison(result, c_result, candle_index, 0, 0)
         return c_result
     
     def _print_prediction_comparison(self, py: PredictionResult, c,
