@@ -659,7 +659,7 @@ class OKXClient:
                     )
             self.last_candle_update[timeframe_name] = ts_ms
             if timeframe_str == '1s':
-                self.compare_candles(candle_obj)
+                loop.create_task(self.compare_candles(candle_obj))
                 continue
             if self.bot and getattr(self.bot, 'prediction_module', None):
                 frame_name = self.frame_map[int(tf_minutes)]
