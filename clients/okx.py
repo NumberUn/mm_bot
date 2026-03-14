@@ -75,7 +75,7 @@ class OKXClient:
         }
         self.request_ids = dict()
         self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0]
-        self.last_candle = self.local_candle.copy()
+        self.last_candles = {}
         self.first_count_done = False
         self.last_candle_ts = time.time()
         self.pings = []
@@ -454,7 +454,7 @@ class OKXClient:
             # self.print(f"volume_coin: {self.local_candle[5]}")
             # self.print(f"volume_usd: {self.local_candle[6]}\n")
             # self.print(f"new candle last update: {time_now_ms}")
-            self.last_candle = self.local_candle.copy()
+            self.last_candles.update({time_now * 1000: self.local_candle.copy()})
             candle_to_count = Candle(self.local_candle)
             # self.candles.append(candle_to_count)
             self.local_candle = [time_now * 1000,
@@ -466,12 +466,7 @@ class OKXClient:
                                 0,
                                 0]
             if self.bot and self.local_candle[1] != 0:
-                await self.bot.manage_stop_loss(candle_to_count.close)
-                if self.bot.ready and self.bot.prediction:
-                    if not self.first_count_done:
-                        await self.bot.count_order_web()
-                        self.first_count_done = True
-                    self.bot.simulator.simulate_single_candle(candle_to_count, prediction=self.bot.prediction)
+                self.bot.simulator.simulate_single_candle(candle_to_count, prediction=self.bot.prediction)
             # self.candles.insert(0, Candle(self.local_candle))
 
     @try_exc_async
@@ -555,10 +550,8 @@ class OKXClient:
 
     @try_exc_async
     async def compare_candles(self, candle_obj):
-        if self.last_candle:
+        if last_candle := self.last_candles.get(candle_obj.timestamp):
             match = True
-            if self.last_candle[0] != candle_obj.timestamp:
-                match = False
             if self.last_candle[1] != candle_obj.open:
                 match = False
             if self.last_candle[2] != candle_obj.high:
@@ -567,13 +560,11 @@ class OKXClient:
                 match = False
             if self.last_candle[4] != candle_obj.close:
                 match = False
-            # if self.last_candle[5] != candle_obj.volume_coin:
-            #     match = False
-            # if self.last_candle[6] != candle_obj.volume_usd:
-            #     match = False
             if match:
                 return
-            await self.telegram.async_send_message(self.create_alert_message(candle_obj, self.last_candle), TG_Groups.Alerts)
+            await self.telegram.async_send_message(self.create_alert_message(candle_obj, last_candle), TG_Groups.Alerts)
+        else:
+            await self.telegram.async_send_message(f"Candle {candle_obj.timestamp} not found in last_candles", TG_Groups.Alerts)
 
     @try_exc_async
     async def _update_candles(self, obj, loop):
@@ -653,6 +644,11 @@ class OKXClient:
                     )
             self.last_candle_update[timeframe_name] = ts_ms
             if timeframe_str == '1s':
+                await self.bot.manage_stop_loss(candle_obj.close)
+                if self.bot.ready and self.bot.prediction:
+                    if not self.first_count_done:
+                        await self.bot.count_order_web()
+                        self.first_count_done = True
                 loop.create_task(self.compare_candles(candle_obj))
                 continue
             if self.bot and getattr(self.bot, 'prediction_module', None):
