@@ -446,14 +446,14 @@ class OKXClient:
             # self.print(f"\nLOCAL candle ts: {time_now}")
             # self.print(f"Last candle ts: {self.last_candle_ts}")
             self.last_candle_ts = time_now
-            # self.print(f"\nLOCAL candle {self.local_candle[0]}:")
-            # self.print(f"open: {self.local_candle[1]}")
-            # self.print(f"close: {self.local_candle[4]}")
-            # self.print(f"high: {self.local_candle[2]}")
-            # self.print(f"low: {self.local_candle[3]}")
-            # self.print(f"volume_coin: {self.local_candle[5]}")
-            # self.print(f"volume_usd: {self.local_candle[6]}\n")
-            # self.print(f"new candle last update: {time_now_ms}")
+            self.print(f"\nLOCAL candle {self.local_candle[0]}:")
+            self.print(f"open: {self.local_candle[1]}")
+            self.print(f"close: {self.local_candle[4]}")
+            self.print(f"high: {self.local_candle[2]}")
+            self.print(f"low: {self.local_candle[3]}")
+            self.print(f"volume_coin: {self.local_candle[5]}")
+            self.print(f"volume_usd: {self.local_candle[6]}\n")
+            self.print(f"new candle last update: {time_now_ms}")
             ts = int(time_now * 1000)
             if len(self.last_candles) > 100:
                 last_ts = int(ts - 1000)
@@ -650,6 +650,13 @@ class OKXClient:
                     )
             self.last_candle_update[timeframe_name] = ts_ms
             if timeframe_str == '1s':
+                self.print(f"\WS candle {candle_obj.timestamp}:")
+                self.print(f"open: {candle_obj.open}")
+                self.print(f"close: {candle_obj.close}")
+                self.print(f"high: {candle_obj.high}")
+                self.print(f"low: {candle_obj.low}")
+                self.print(f"volume_coin: {candle_obj.volume_coin}")
+                self.print(f"volume_usd: {candle_obj.volume_usd}\n")
                 await self.bot.manage_stop_loss(candle_obj.close)
                 if self.bot.ready and self.bot.prediction:
                     if not self.first_count_done:
