@@ -483,6 +483,12 @@ class PredictionModule:
                         self.print(f"C module append sync error (frame={frame}): {exc}")
                 py_len_before = len(self.compute_data_df[frame])
                 self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
+                self.print(
+                    f"CANDLE_APPEND: frame={frame} ts={new_index_naive} "
+                    f"o={float(new_candle.open):.2f} h={float(new_candle.high):.2f} "
+                    f"l={float(new_candle.low):.2f} c={float(new_candle.close):.2f} "
+                    f"vc={float(new_candle.volume_coin):.4f} vu={float(new_candle.volume_usd):.2f}"
+                )
             last_index = new_index
         py_len_pre_dedup = len(self.compute_data_df[frame])
         self.compute_data_df[frame] = self.compute_data_df[frame][~self.compute_data_df[frame].index.duplicated(keep='last')]
@@ -499,6 +505,17 @@ class PredictionModule:
                     rc = self.c_module._lib.pe_set_frame_len(
                         self.c_module._engine, fi, py_len_post_dedup
                     )
+                    # After truncation, C's last candle has stale data (the first
+                    # duplicate that Python dropped via keep='last'). Overwrite it
+                    # with Python's actual last row to keep EMA-based indicators in sync.
+                    last_row = self.compute_data_df[frame].iloc[-1]
+                    last_ts_ms = float(self.compute_data_df[frame].index[-1].value) / 1e6
+                    self.c_module._lib.pe_replace_last_candle(
+                        self.c_module._engine, fi, last_ts_ms,
+                        float(last_row['open']), float(last_row['high']),
+                        float(last_row['low']), float(last_row['close']),
+                        float(last_row['volume_coin']), float(last_row['volume_usd']),
+                    )
                     self.c_module._lib.pe_update_last_indicators(
                         self.c_module._engine, fi
                     )
@@ -510,7 +527,15 @@ class PredictionModule:
         last_index = self.compute_data_df[frame].index[-1]
         self.last_index_by_frame[frame] = last_index
         self._update_indicators_for_last_row(frame)
-        # self.print(f"Time taken to extend dataframe and sync C module: {time.time() - time_start}")
+        if self.c_module is not None:
+            fi = ['short', 'medium', 'long', 'global'].index(frame)
+            c_len_final = self.c_module._lib.pe_frame_len(self.c_module._engine, fi)
+            py_len_final = len(self.compute_data_df[frame])
+            if c_len_final != py_len_final:
+                self.print(
+                    f"C_LEN_MISMATCH: frame={frame} py={py_len_final} c={c_len_final} "
+                    f"delta={py_len_final - c_len_final} ts={last_index}"
+                )
         return self.compute_data_df[frame]
     
     def predict(self, candle: Candle = None) -> PredictionResult:

@@ -293,10 +293,13 @@ class MMBot:
         global_tf = int(settings['GLOBAL_TIMEFRAME'])
         global_sig = timeframes[global_tf]
         lookback_days = max(float(data_timespan[global_sig]) + 1.0, float(self._required_short_days()) + 1.0)
-        # Always work with 14-day window from NOW
-        two_weeks_ago = now - pd.Timedelta(days=lookback_days)
+        # Floor to midnight UTC so the first global (daily) candle is always complete.
+        # Without this, a bot restart at e.g. 00:05 would produce a partial first day
+        # that gets dropped by resample, losing one global candle.
+        two_weeks_ago = (now - pd.Timedelta(days=lookback_days)).normalize()
         target_start_ms = int(two_weeks_ago.timestamp() * 1000)
         now_ms = int(now.timestamp() * 1000)
+        self.print(f"Data window: {two_weeks_ago} → {now} ({lookback_days:.1f} days, aligned to midnight)")
         
         # OPTIMIZATION: Only read first and last rows to get timestamps, not entire file
         first_ts = None
@@ -991,6 +994,13 @@ class MMBot:
         extremes_calc = MarketExtremesCalculator()
         extremes_calc.fetch_and_calculate_extremes(extremes_pm.compute_data_df)
         self.print(f"Extremes computed on data before {today_start} ({len(extremes_data['short'])} short candles)")
+        for ind_group, frames_dict in extremes_calc.extremes.items():
+            for fr, pdata in frames_dict.items():
+                self.print(
+                    f"EXTREMES: {ind_group}/{fr} "
+                    f"p5={pdata.get('p5', 0):.6f} p95={pdata.get('p95', 0):.6f} "
+                    f"min={pdata.get('min', 0):.6f} max={pdata.get('max', 0):.6f}"
+                )
 
         self.prediction_module = PredictionModule(
             compute_data_df=candles_by_timeframe_group,

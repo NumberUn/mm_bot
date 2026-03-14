@@ -1,0 +1,81 @@
+03-14 07:48:39.5126 okx 45 OKXClient initialization started
+03-14 07:48:40.6342 okx 304 Instrument: BTC-USDT-SWAP
+03-14 07:48:41.1946 okx 357 get_http_position error: {'msg': "Your IP 46.135.29.235 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.", 'code': '50110'}
+03-14 07:48:41.1952 okx 61 Position: {}
+03-14 07:48:41.6782 okx 1476 error get all orders: Your IP 46.135.29.235 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.
+03-14 07:48:41.6787 okx 1674 Cancelling 0 orders
+03-14 07:48:42.1382 okx 1476 error get all orders: Your IP 46.135.29.235 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.
+03-14 07:48:42.1414 okx 129 OKXClient initialization completed
+03-14 07:48:42.1443 trade_simulator 356 Extremes calculator initialized
+03-14 07:48:42.1456 trade_simulator 362 Prediction module initialized
+03-14 07:48:42.1471 trade_simulator 374 Order web counter initialized
+03-14 07:48:47.1353 prediction_module 200 All indicators added to dataframe
+03-14 07:48:47.1694 prediction_module 200 All indicators added to dataframe
+03-14 07:48:47.1754 prediction_module 200 All indicators added to dataframe
+03-14 07:48:47.1805 prediction_module 200 All indicators added to dataframe
+03-14 07:48:47.2179 market_extremes_calculator 250 === MARKET EXTREMES SUMMARY ===
+03-14 07:48:47.2179 market_extremes_calculator 253 
+ROC:
+03-14 07:48:47.2180 market_extremes_calculator 263   Weighted Range: [-0.09955224625389666, 0.07586065065214795]
+03-14 07:48:47.2181 market_extremes_calculator 264   Weighted Mean±Std: -0.014586964257830707 ± 0.043038146272796445
+03-14 07:48:47.2182 market_extremes_calculator 272   short: [-0.014303604099685424, 0.0194287652317158]
+03-14 07:48:47.2183 market_extremes_calculator 272   medium: [-0.03040430792803779, 0.04547328139753413]
+03-14 07:48:47.2184 market_extremes_calculator 272   long: [-0.06093662860665119, 0.06635268996151518]
+03-14 07:48:47.2185 market_extremes_calculator 272   global: [-0.2728260050126408, 0.05490941727962725]
+03-14 07:48:47.2185 market_extremes_calculator 253 
+MOMENTUM:
+03-14 07:48:47.2186 market_extremes_calculator 263   Weighted Range: [-8490.484, 5422.498999999998]
+03-14 07:48:47.2186 market_extremes_calculator 264   Weighted Mean±Std: -1493.9428489976517 ± 3529.754907338039
+03-14 07:48:47.2187 market_extremes_calculator 272   short: [-983.1999999999971, 1324.300000000003]
+03-14 07:48:47.2188 market_extremes_calculator 272   medium: [-2052.320000000001, 3002.140000000003]
+03-14 07:48:47.2189 market_extremes_calculator 272   long: [-4317.5, 4337.9000000000015]
+03-14 07:48:47.2190 market_extremes_calculator 272   global: [-25980.394999999993, 4314.5]
+03-14 07:48:47.2190 market_extremes_calculator 253 
+VOLUME_FACTOR:
+03-14 07:48:47.2191 market_extremes_calculator 263   Weighted Range: [-0.4227327182719142, 1.2811734772677998]
+03-14 07:48:47.2192 market_extremes_calculator 264   Weighted Mean±Std: -0.005131083649236724 ± 0.5060909709669315
+03-14 07:48:47.2192 market_extremes_calculator 272   short: [-0.771192298231721, 2.0288261726352608]
+03-14 07:48:47.2193 market_extremes_calculator 272   medium: [-0.7776056572265584, 2.096312009024925]
+03-14 07:48:47.2194 market_extremes_calculator 272   long: [-0.7233930647037162, 1.7524183373339834]
+03-14 07:48:47.2195 market_extremes_calculator 272   global: [-0.6310507085556375, 0.6920418132959557]
+03-14 07:48:47.2195 market_extremes_calculator 253 
+ACCELERATION:
+03-14 07:48:47.2196 market_extremes_calculator 263   Weighted Range: [-3.7469569965304, 3.7610028124989783]
+03-14 07:48:47.2197 market_extremes_calculator 264   Weighted Mean±Std: 0.9507296626981707 ± 2.626870916139971
+03-14 07:48:47.2198 market_extremes_calculator 272   short: [-0.7697291666640013, 0.7619791666647865]
+03-14 07:48:47.2199 market_extremes_calculator 272   medium: [-2.0044878472230265, 1.9487239583326288]
+03-14 07:48:47.2200 market_extremes_calculator 272   long: [-3.7965711805554747, 4.037413194443616]
+03-14 07:48:47.2201 market_extremes_calculator 272   global: [-31.355611111104004, 27.41480555555426]
+03-14 07:48:47.2201 market_extremes_calculator 253 
+MACD_HIST_TREND:
+03-14 07:48:47.2202 market_extremes_calculator 272   short: [-6.220053096883656, 6.3150084116944125]
+03-14 07:48:47.2203 market_extremes_calculator 272   medium: [-16.496887383581825, 15.18553646931396]
+03-14 07:48:47.2204 market_extremes_calculator 272   long: [-30.52765731642986, 30.517458122337324]
+03-14 07:48:47.2205 market_extremes_calculator 272   global: [-181.4296675716286, 219.69630195223132]
+03-14 07:48:47.2205 market_extremes_calculator 253 
+MACD_MOMENTUM:
+03-14 07:48:47.2206 market_extremes_calculator 272   short: [-5.915494687296216, 5.966503136257134]
+03-14 07:48:47.2207 market_extremes_calculator 272   medium: [-6.72828610270821, 5.1724820549052835]
+03-14 07:48:47.2208 market_extremes_calculator 272   long: [-5.030320540847792, 4.451181015743417]
+03-14 07:48:47.2209 market_extremes_calculator 272   global: [-15.140393683348735, 1.2740622930323064]
+03-14 07:48:47.2209 market_extremes_calculator 253 
+RSI_LEVEL:
+03-14 07:48:47.2210 market_extremes_calculator 263   Weighted Range: [-10.256850628023207, 4.728299416358772]
+03-14 07:48:47.2210 market_extremes_calculator 264   Weighted Mean±Std: -1.0854911964938043 ± 4.882283511546243
+03-14 07:48:47.2211 market_extremes_calculator 272   short: [-11.69634297747941, 12.608985765124466]
+03-14 07:48:47.2212 market_extremes_calculator 272   medium: [-14.421835102678685, 15.678912526109764]
+03-14 07:48:47.2213 market_extremes_calculator 272   long: [-18.33643712553959, 16.349229579143213]
+03-14 07:48:47.2214 market_extremes_calculator 272   global: [-21.156367560552617, 7.047270096916095]
+03-14 07:48:47.2214 market_extremes_calculator 253 
+PRICE_VS_SMA:
+03-14 07:48:47.2215 market_extremes_calculator 263   Weighted Range: [-0.06429128649170131, 0.048883602979602904]
+03-14 07:48:47.2216 market_extremes_calculator 264   Weighted Mean±Std: -0.007351534590543197 ± 0.025873769883134532
+03-14 07:48:47.2216 market_extremes_calculator 272   short: [-0.008367965403904129, 0.01112557405504283]
+03-14 07:48:47.2217 market_extremes_calculator 272   medium: [-0.01830592916489149, 0.0246489174878423]
+03-14 07:48:47.2218 market_extremes_calculator 272   long: [-0.03487117861765517, 0.040696191880613616]
+03-14 07:48:47.2219 market_extremes_calculator 272   global: [-0.17369288844878183, 0.04699752705128485]
+03-14 07:48:47.2220 market_extremes_calculator 65 Calculated extremes for 8 indicator groups
+03-14 07:48:47.2445 prediction_module 200 All indicators added to dataframe
+03-14 07:48:47.2522 prediction_module 200 All indicators added to dataframe
+03-14 07:48:47.2580 prediction_module 200 All indicators added to dataframe
+03-14 07:48:47.2630 prediction_module 200 All indicators added to dataframe
