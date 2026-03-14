@@ -39,6 +39,8 @@ def build_timeframe_ohlcv_dataframes_from_short_timeframe(
     if missing_columns:
         raise KeyError(f"short_timeframe_ohlcv missing required columns: {missing_columns}")
 
+    if short_timeframe_ohlcv.index.duplicated().any():
+        short_timeframe_ohlcv = short_timeframe_ohlcv[~short_timeframe_ohlcv.index.duplicated(keep='last')]
     short_timeframe_ohlcv = short_timeframe_ohlcv.sort_index()
 
     # Ensure volume_usd exists (needed downstream). If not provided by the exchange,

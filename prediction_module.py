@@ -390,41 +390,39 @@ class PredictionModule:
         expected_seconds = _expected_interval_seconds(frame)
         last_index = self.last_index_by_frame.get(frame)
         
-        if self.compute_data_df[frame].empty:
-            self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
+        df = self.compute_data_df[frame]
+        if df.empty:
+            self.compute_data_df[frame] = pd.concat([df, new_row], copy=False)
         else:
             new_index = new_row.index[0]
-            # Normalize both sides to tz-naive UTC to avoid silent equality failures caused
-            # by tz-aware (historical load) vs tz-naive (live WebSocket) timestamp mismatches.
-            new_index_naive = new_index.tz_localize(None) if hasattr(new_index, 'tz') and new_index.tz is not None else new_index
+            _strip_tz = lambda ts: ts.tz_localize(None) if getattr(ts, 'tz', None) else ts
+            new_naive = _strip_tz(new_index)
             if last_index is None:
-                last_index = self.compute_data_df[frame].index[-1]
-            last_index_naive = last_index.tz_localize(None) if hasattr(last_index, 'tz') and last_index.tz is not None else last_index
+                last_index = df.index[-1]
+            last_naive = _strip_tz(last_index)
+            delta = (new_naive - last_naive).total_seconds()
 
-            delta_seconds = (new_index_naive - last_index_naive).total_seconds()
-
-            if delta_seconds == 0:
-                # Same-timestamp update (e.g. OKX live candle refinement before close)
-                self.compute_data_df[frame].loc[last_index, new_row.columns] = new_row.iloc[0]
-            elif delta_seconds == -expected_seconds and new_index_naive in self.compute_data_df[frame].index:
-                # OKX late revision: final confirmed close for the candle one step behind current
-                # (arrives after the next candle was already appended). Apply OHLC in-place, then
-                # refresh the current last row's derived indicators so they pick up the corrected close.
-                self.compute_data_df[frame].loc[new_index, new_row.columns] = new_row.iloc[0]
+            if delta == 0:
+                df.loc[last_index, new_row.columns] = new_row.iloc[0]
+            elif delta == -expected_seconds and new_naive in df.index:
+                df.loc[new_index, new_row.columns] = new_row.iloc[0]
                 self._update_indicators_for_last_row(frame)
-                return self.compute_data_df[frame]
-            elif delta_seconds != expected_seconds:
+                return df
+            elif delta != expected_seconds:
                 self.print(
-                    f"WARNING: Received non-monotonic candle timestamp {new_index} "
-                    f"(last index {last_index}, expected step {expected_seconds}s) for frame='{frame}'. Skipping."
+                    f"WARNING: Non-monotonic candle {new_index} "
+                    f"(last={last_index}, step={expected_seconds}s) frame='{frame}'. Skip."
                 )
-                return self.compute_data_df[frame]
+                return df
             else:
-                # Append new candle
-                self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
+                self.compute_data_df[frame] = pd.concat([df, new_row], copy=False)
             last_index = new_index
-        self.compute_data_df[frame] = self.compute_data_df[frame][~self.compute_data_df[frame].index.duplicated(keep='last')]
-        self.compute_data_df[frame] = self.compute_data_df[frame].sort_index()
+
+        df = self.compute_data_df[frame]
+        if df.index.duplicated().any():
+            self.compute_data_df[frame] = df[~df.index.duplicated(keep='last')]
+        if not df.index.is_monotonic_increasing:
+            self.compute_data_df[frame] = self.compute_data_df[frame].sort_index()
         last_index = self.compute_data_df[frame].index[-1]
         self.last_index_by_frame[frame] = last_index
         self._update_indicators_for_last_row(frame)

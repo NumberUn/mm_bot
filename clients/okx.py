@@ -74,23 +74,8 @@ class OKXClient:
             int(self.timeframes['global']): 'global',
         }
         self.request_ids = dict()
-        self.local_candles = {'second': [0, 0, 0, 0, 0, 0, 0, 0, 0],
-                              'short': [0, 0, 0, 0, 0, 0, 0, 0, 0],
-                              'medium': [0, 0, 0, 0, 0, 0, 0, 0, 0],
-                              'long': [0, 0, 0, 0, 0, 0, 0, 0, 0],
-                              'global': [0, 0, 0, 0, 0, 0, 0, 0, 0]}
-        self.last_candles_ts = {'second': int(time.time()),
-                                'short': int(time.time()),
-                                'medium': int(time.time()),
-                                'long': int(time.time()),
-                                'global': int(time.time())}
-        self.last_candles = {'second': self.local_candles['second'].copy(),
-                             'short': self.local_candles['short'].copy(),
-                             'medium': self.local_candles['medium'].copy(),
-                             'long': self.local_candles['long'].copy(),
-                             'global': self.local_candles['global'].copy()}
-        self.local_candle = self.local_candles['second']
-        self.last_candle = self.last_candles['second']
+        self.local_candle = [0, 0, 0, 0, 0, 0, 0, 0]
+        self.last_candle = self.local_candle.copy()
         self.first_count_done = False
         self.last_candle_ts = time.time()
         self.pings = []
@@ -108,6 +93,7 @@ class OKXClient:
         self._agg_states = {'medium': None, 'long': None, 'global': None}
         self.data_fetcher = DataFetcher(self, self.symbol, 0)
         self.rate_limit = 0
+        self.web_depth = int(settings['MM_WEB_DEPTH'])
         self.print(f"OKXClient initialization completed")
 
     @staticmethod
@@ -405,6 +391,9 @@ class OKXClient:
                     # self.candles = self._candles_request([], '1s', int((time.time() - 200) * 1000))
                 elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
+                elif connection_type == 'trades':
+                    await loop.create_task(self._subscribe_public_trades(ws))
+                    loop.create_task(self._update_new_candle(loop))
                 else:
                     await loop.create_task(self._login(ws))
                     await asyncio.sleep(0.3)
@@ -440,8 +429,8 @@ class OKXClient:
                 await self._update_orderbook(obj)
             elif channel == 'positions':
                 await self._update_positions(obj)
-            # elif channel == 'trades':
-            #     await self._update_public_trades(obj)
+            elif channel == 'trades':
+                await self._update_public_trades(obj)
     
     @try_exc_async
     async def _update_new_candle(self, loop):
@@ -449,109 +438,43 @@ class OKXClient:
             await asyncio.sleep(0.001)
             await self._check_for_new_candle_end(loop)
 
-    # @try_exc_async
-    # async def _check_for_new_candle_end(self, loop):
-    #     time_now_ms = time.time()
-    #     time_now = int(time_now_ms)
-    #     if time_now_ms > self.last_candle_ts + 1.003:
-    #         # self.print(f"\nLOCAL candle ts: {time_now}")
-    #         # self.print(f"Last candle ts: {self.last_candle_ts}")
-    #         self.last_candle_ts = time_now
-    #         # self.print(f"\nLOCAL candle {self.local_candle[0]}:")
-    #         # self.print(f"open: {self.local_candle[1]}")
-    #         # self.print(f"close: {self.local_candle[4]}")
-    #         # self.print(f"high: {self.local_candle[2]}")
-    #         # self.print(f"low: {self.local_candle[3]}")
-    #         # self.print(f"volume: {self.local_candle[5]}")
-    #         # self.print(f"volume_coin: {self.local_candle[6]}")
-    #         # self.print(f"volume_usd: {self.local_candle[7]}\n")
-    #         # self.print(f"new candle last update: {time_now_ms}")
-    #         # for key, value in self.local_candle.items():
-    #         #     self.print(f"{key}: {value}")
-    #         # self.print(f"\n")
-    #         # candle_to_count = Candle(new_candle)
-    #         self.last_candle = self.local_candle.copy()
-    #         candle_to_count = Candle(self.local_candle)
-    #         self.candles.append(candle_to_count)
-    #         self.local_candle = [time_now * 1000,
-    #                             self.local_candle[4],
-    #                             self.local_candle[4],
-    #                             self.local_candle[4],
-    #                             self.local_candle[4],
-    #                             0,
-    #                             0,
-    #                             0
-    #                             ]
-    #         if self.bot and self.local_candle[1] != 0:
-    #             await loop.create_task(self.bot.count_order_web(candle_to_count))
-    #             await asyncio.sleep(0)
+    @try_exc_async
+    async def _check_for_new_candle_end(self, loop):
+        time_now_ms = time.time()
+        if time_now_ms > self.last_candle_ts + 1.003:
+            time_now = int(time_now_ms)
+            # self.print(f"\nLOCAL candle ts: {time_now}")
+            # self.print(f"Last candle ts: {self.last_candle_ts}")
+            self.last_candle_ts = time_now
+            # self.print(f"\nLOCAL candle {self.local_candle[0]}:")
+            # self.print(f"open: {self.local_candle[1]}")
+            # self.print(f"close: {self.local_candle[4]}")
+            # self.print(f"high: {self.local_candle[2]}")
+            # self.print(f"low: {self.local_candle[3]}")
+            # self.print(f"volume_coin: {self.local_candle[5]}")
+            # self.print(f"volume_usd: {self.local_candle[6]}\n")
+            # self.print(f"new candle last update: {time_now_ms}")
+            self.last_candle = self.local_candle.copy()
+            candle_to_count = Candle(self.local_candle)
+            # self.candles.append(candle_to_count)
+            self.local_candle = [time_now * 1000,
+                                self.local_candle[4],
+                                self.local_candle[4],
+                                self.local_candle[4],
+                                self.local_candle[4],
+                                0,
+                                0,
+                                0]
+            if self.bot and self.local_candle[1] != 0:
+                await self.bot.manage_stop_loss(candle_to_count.close)
+                if self.bot.ready and self.bot.prediction:
+                    if not self.first_count_done:
+                        await self.bot.count_order_web()
+                        self.first_count_done = True
+                    self.bot.simulator.simulate_single_candle(candle_to_count, prediction=self.bot.prediction)
 
 
             # self.candles.insert(0, Candle(self.local_candle))
-    # @try_exc_async
-    # async def _update_public_trades_np(self, obj):
-    #     trades = obj.get('data')
-    #     if not trades:
-    #         return
-
-    #     trade_count = len(trades)
-    #     contract_value = self.instrument['contract_value'] or self.get_contract_value()
-
-    #     px_array = np.fromiter((float(trade['px']) for trade in trades),
-    #                            dtype=np.float64,
-    #                            count=trade_count)
-    #     if px_array.size == 0:
-    #         return
-    #     sz_array = np.fromiter((float(trade['sz']) for trade in trades),
-    #                            dtype=np.float64,
-    #                            count=trade_count)
-
-    #     last_trade = trades[-1]
-    #     self.last_trade_ping_np = time.time() - float(last_trade['ts']) / 1000
-
-    #     if self.local_candle_np[5] == 0:
-    #         first_price = float(trades[0]['px'])
-    #         self.local_candle_np[1] = first_price
-    #         self.local_candle_np[2] = first_price
-    #         self.local_candle_np[3] = first_price
-
-    #     sz_coin_array = sz_array / contract_value
-    #     sz_usd_array = sz_coin_array * px_array
-
-    #     self.local_candle_np[5] += float(sz_array.sum())
-    #     self.local_candle_np[6] += float(sz_coin_array.sum())
-    #     self.local_candle_np[7] += float(sz_usd_array.sum())
-    #     self.local_candle_np[4] = float(px_array[-1])
-    #     self.local_candle_np[8] += trade_count
-
-    #     px_max = float(px_array.max())
-    #     if px_max > self.local_candle_np[2]:
-    #         self.local_candle_np[2] = px_max
-    #     px_min = float(px_array.min())
-    #     if px_min < self.local_candle_np[3]:
-    #         self.local_candle_np[3] = px_min
-    # @try_exc_async
-    # async def _update_public_trades(self, obj, contract_value, local_candle):
-    #     # self.pings.append(time.time() - float(obj['data'][0]['ts']) / 1000)
-    #     sz = float(obj['data'][0]['sz'])
-    #     px = float(obj['data'][0]['px'])
-    #     sz_coin = sz / contract_value
-    #     if local_candle[5] == 0:
-    #         local_candle[1] = px
-    #         local_candle[2] = px
-    #         local_candle[3] = px
-    #     else:
-    #         local_candle[2] = max(px, local_candle[2])
-    #         local_candle[3] = min(px, local_candle[3])
-    #     local_candle[4] = px
-    #     local_candle[5] += sz
-    #     local_candle[6] += sz_coin
-    #     local_candle[7] += sz_coin * px
-    #     local_candle[8] += 1
-    #     # self.print(f"Avg. ping: {sum(self.pings) / len(self.pings)}")
-    #     if len(obj['data']) > 1: # TODO: remove this
-    #         self.telegram.async_send_message(f"Trades count more than 1: {len(obj['data'])}", TG_Groups.Alerts)
-    #     return local_candle
 
     @try_exc_async
     async def _update_public_trades(self, obj):
@@ -571,11 +494,10 @@ class OKXClient:
                     self.local_candle[2] = px
                 if px < self.local_candle[3]:
                     self.local_candle[3] = px
-            self.local_candle[5] += sz
-            self.local_candle[6] += sz_coin
-            self.local_candle[7] += sz_usd
+            self.local_candle[5] += sz_coin
+            self.local_candle[6] += sz_usd
             self.local_candle[4] = px
-            self.local_candle[8] += 1
+            self.local_candle[7] += 1
             
         # self.print(f"local candle: {self.local_candle}")
             
@@ -625,15 +547,39 @@ class OKXClient:
         alert_message += f"\n{candle[2]} | {local_candle[2]}"
         alert_message += f"\n{candle[3]} | {local_candle[3]}"
         alert_message += f"\n{candle[4]} | {local_candle[4]}"
-        alert_message += f"\n{round(float(candle[5]), 2)} | {round(local_candle[5], 2)}"
-        alert_message += f"\n{round(float(candle[6]), 2)} | {round(local_candle[6], 2)}"
-        alert_message += f"\nUpdates, num: {local_candle[8]}"
+        alert_message += f"\n{round(float(candle[6]), 2)} | {round(local_candle[5], 2)}"
+        alert_message += f"\n{round(float(candle[7]), 2)} | {round(local_candle[6], 2)}"
+        alert_message += f"\nUpdates, num: {local_candle[7]}"
         # alert_message += f"\nAvg ping: {self.avg_ping}"
         return alert_message
 
     @staticmethod
     def get_timeframe_from_channel(channel):
         channel.split('candle')[1]
+
+    @try_exc_async
+    async def compare_candles(self, candle_obj):
+        if self.last_candle:
+            match = True
+            if self.last_candle[0] != candle_obj.timestamp:
+                match = False
+            if self.last_candle[1] != candle_obj.open:
+                match = False
+            if self.last_candle[2] != candle_obj.high:
+                match = False
+            if self.last_candle[3] != candle_obj.low:
+                match = False
+            if self.last_candle[4] != candle_obj.close:
+                match = False
+            if self.last_candle[5] != candle_obj.volume_coin:
+                match = False
+            if self.last_candle[6] != candle_obj.volume_usd:
+                match = False
+            if self.last_candle[7] != candle_obj.volume:
+                match = False
+            if match:
+                return
+            await self.telegram.async_send_message(self.create_alert_message(self.last_candle, candle_obj), TG_Groups.Alerts)
 
     @try_exc_async
     async def _update_candles(self, obj, loop):
@@ -711,21 +657,18 @@ class OKXClient:
                             TG_Groups.Alerts
                         )
                     )
+            self.last_candle_update[timeframe_name] = ts_ms
             if timeframe_str == '1s':
-                if self.bot:
-                    await self.bot.manage_stop_loss(candle_obj.close)
-                    if self.bot.ready and self.bot.prediction:
-                        if not self.first_count_done:
-                            await self.bot.count_order_web()
-                            self.first_count_done = True
-                        self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
-                self.last_candle_update[timeframe_name] = ts_ms
+                self.compare_candles(candle_obj)
                 continue
             if self.bot and getattr(self.bot, 'prediction_module', None):
                 frame_name = self.frame_map[int(tf_minutes)]
+                time_start = time.time()
                 self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name)
-                if self.bot.ready and tf_minutes == int(self.timeframes['short']):
+                self.print(f"extend_dataframe_with_candle time: {time.time() - time_start}")
+                if self.bot.ready:
                     await self.bot.count_order_web()
+                self.print(f"extend + count time: {time.time() - time_start}")
                 if frame_name == 'short':
                     self.bot.append_candle_to_csv(candle_obj)
             self.last_candle_update[timeframe_name] = ts_ms
@@ -1097,12 +1040,12 @@ class OKXClient:
                     #     loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
                     #     ghost_orders = []
         if not self.bot.trend_regime:
-            for o in self.bot.bid_orders[10:]:
+            for o in self.bot.bid_orders[self.web_depth:]:
                 if o.placed and not o.order_subtype.startswith('trigger'):
                     o.placed = False
                     ghost_orders.append(Order(client_id=o.client_id))
                     o.client_id = self.get_client_id()
-            for o in self.bot.ask_orders[10:]:
+            for o in self.bot.ask_orders[self.web_depth:]:
                 if o.placed and not o.order_subtype.startswith('trigger'):
                     o.placed = False
                     ghost_orders.append(Order(client_id=o.client_id))
@@ -1342,7 +1285,7 @@ class OKXClient:
         
         # Sort by timestamp ascending
         unique_candles.sort(key=lambda c: int(c.timestamp))
-        
+        unique_candles = unique_candles.pop(-1)
         self.print(f"candles first: {unique_candles[0].timestamp}")
         self.print(f"candles last: {unique_candles[-1].timestamp}")
         self.print(f"total unique candles: {len(unique_candles)}")

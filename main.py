@@ -52,6 +52,7 @@ class MMBot:
         self.position_no_change_timeout = float(settings.get('POSITION_NO_CHANGE_TIMEOUT', 0))
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
         self.leverage = float(settings['LEVERAGE'])
+        self.mm_web_depth = int(settings['MM_WEB_DEPTH'])
             # Order web counter (shared logic with simulator
         self.last_sent_order = None
             # Last executed order for web anchoring
@@ -823,30 +824,23 @@ class MMBot:
                 'medium': int(settings['MEDIUM_TIMEFRAME']),
                 'long': int(settings['LONG_TIMEFRAME']),
                 'global': int(settings['GLOBAL_TIMEFRAME']),
-            },
-        )
-        
+            })
         if self.historical_df is None or len(self.historical_df.get('short', [])) == 0:
             self.print("ERROR: Failed to load/create historical data!")
             raise ValueError("Failed to load/create historical data!")
-        
         return self.historical_df
     
     def update_missing_indicators_incrementally(self, last_candle_ts: pd.Timestamp):
-        
         # # Sort candles by timestamp to process in chronological order
         sorted_candles = sorted(
             self.client.candles,
-            key=lambda c: int(c.timestamp) if float(c.timestamp) > 1e12 else int(float(c.timestamp) * 1000)
-        )
-        
+            key=lambda c: int(c.timestamp) if float(c.timestamp) > 1e12 else int(float(c.timestamp) * 1000))
         short_minutes = int(settings['SHORT_TIMEFRAME'])
         expected_gap_seconds = 1 if short_minutes == 0 else short_minutes * 60
         processed_count = 0
         for candle in sorted_candles:
             candle_ts = self._convert_candle_timestamp(candle)
             diff = (int(candle.timestamp) - int(last_candle_ts.timestamp()) * 1000) // 1000
-            
             # Skip candles that are older than or equal to last_candle_ts
             if diff <= 0:
                 # self.client.candles.remove(candle)
@@ -856,7 +850,6 @@ class MMBot:
             if diff < expected_gap_seconds:
                 self.client.candles.remove(candle)
                 continue
-            
             # Now process the current candle (should be exactly one SHORT_TIMEFRAME step after last_candle_ts)
             if diff == expected_gap_seconds:
                 self.prediction_module.predict(candle)
@@ -899,9 +892,7 @@ class MMBot:
 
     def run_modules(self):
         self.print(f"Running modules. {len(self.client.candles)=}")
-        
         # Step 4: Calculate indicators (with missed candle update if > 1s)
-        
         last_id = int(self.last_executed_order.client_id) if self.last_executed_order else 0
         self.order_web_counter = OrderWebCounter(
             prediction_module=self.prediction_module, 
@@ -1514,7 +1505,7 @@ class MMBot:
                     elif o.placed and o.to_change:
                         orders_to_change.append(o)
         else:
-            for o in self.bid_orders[:10] + self.ask_orders[:10]:
+            for o in self.bid_orders[:self.mm_web_depth] + self.ask_orders[:self.mm_web_depth]:
                 if not o.is_algo_order:
                     if not o.placed:
                         orders_to_place.append(o)
@@ -1585,11 +1576,9 @@ class MMBot:
         #         self.ask_orders.remove(o)
         # if chunk:
         #     self.queue.put_nowait(('batch_orders_cancel', chunk))
-
         self.new_orders_check_up()
 
         # self.print(f"Manage orders time: {time.time() - time_start}")
-
 
     @try_exc_regular
     def update_new_orders(self, response, context: str = 'place'):
@@ -1649,8 +1638,8 @@ class MMBot:
 
     def new_orders_check_up(self):
         # num_not_placed = 0
-        bid_orders_to_check = self.bid_orders[:10] if not self.trend_regime else self.bid_orders
-        ask_orders_to_check = self.ask_orders[:10] if not self.trend_regime else self.ask_orders
+        bid_orders_to_check = self.bid_orders[:self.mm_web_depth] if not self.trend_regime else self.bid_orders
+        ask_orders_to_check = self.ask_orders[:self.mm_web_depth] if not self.trend_regime else self.ask_orders
         for o in bid_orders_to_check:
             if not o.placed and not o.is_algo_order:
                 # num_not_placed += 1
