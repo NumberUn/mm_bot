@@ -465,7 +465,7 @@ class OKXClient:
                                 0,
                                 0,
                                 0]
-            if self.bot and self.local_candle[1] != 0:
+            if self.bot and getattr(self.bot, 'simulator', None) and self.local_candle[1] != 0:
                 self.bot.simulator.simulate_single_candle(candle_to_count, prediction=self.bot.prediction)
             if len(self.last_candles) > 100:
                 self.last_candles = {int(time_now * 1000 - 1000): self.local_candle.copy(),
