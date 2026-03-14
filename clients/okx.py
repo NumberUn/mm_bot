@@ -436,12 +436,12 @@ class OKXClient:
     async def _update_new_candle(self, loop):
         while True:
             await asyncio.sleep(0.001)
-            await self._check_for_new_candle_end(loop)
+            await self._check_for_new_candle_end()
 
     @try_exc_async
-    async def _check_for_new_candle_end(self, loop):
+    async def _check_for_new_candle_end(self):
         time_now_ms = time.time()
-        if time_now_ms > self.last_candle_ts + 1.003:
+        if time_now_ms > self.last_candle_ts + 1.010:
             time_now = int(time_now_ms)
             # self.print(f"\nLOCAL candle ts: {time_now}")
             # self.print(f"Last candle ts: {self.last_candle_ts}")
@@ -543,7 +543,7 @@ class OKXClient:
         alert_message += f"\n{candle.high} | {local_candle[2]}"
         alert_message += f"\n{candle.low} | {local_candle[3]}"
         alert_message += f"\n{candle.close} | {local_candle[4]}"
-        alert_message += f"\n{round(float(candle.volume_coin), 2)} | {round(local_candle[5], 2)}"
+        alert_message += f"\n{round(float(candle.volume_coin), 6)} | {round(local_candle[5], 6)}"
         alert_message += f"\n{round(float(candle.volume_usd), 2)} | {round(local_candle[6], 2)}"
         alert_message += f"\nUpdates, num: {local_candle[7]}"
         # alert_message += f"\nAvg ping: {self.avg_ping}"
@@ -567,10 +567,10 @@ class OKXClient:
                 match = False
             if self.last_candle[4] != candle_obj.close:
                 match = False
-            if self.last_candle[5] != candle_obj.volume_coin:
-                match = False
-            if self.last_candle[6] != candle_obj.volume_usd:
-                match = False
+            # if self.last_candle[5] != candle_obj.volume_coin:
+            #     match = False
+            # if self.last_candle[6] != candle_obj.volume_usd:
+            #     match = False
             if match:
                 return
             await self.telegram.async_send_message(self.create_alert_message(candle_obj, self.last_candle), TG_Groups.Alerts)
