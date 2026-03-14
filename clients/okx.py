@@ -441,29 +441,30 @@ class OKXClient:
     @try_exc_async
     async def _check_for_new_candle_end(self):
         time_now_ms = time.time()
-        if time_now_ms > self.last_candle_ts + 1.010:
+        if time_now_ms > self.last_candle_ts + 1.006:
             time_now = int(time_now_ms)
-            # self.print(f"\nLOCAL candle ts: {time_now}")
-            # self.print(f"Last candle ts: {self.last_candle_ts}")
+            ts_candle = int(self.last_candle_ts * 1000)
             self.last_candle_ts = time_now
-            self.print(f"\nLOCAL candle {self.local_candle[0]}:")
-            self.print(f"open: {self.local_candle[1]}")
-            self.print(f"close: {self.local_candle[4]}")
-            self.print(f"high: {self.local_candle[2]}")
-            self.print(f"low: {self.local_candle[3]}")
-            self.print(f"volume_coin: {self.local_candle[5]}")
-            self.print(f"volume_usd: {self.local_candle[6]}\n")
-            self.print(f"new candle last update: {time_now_ms}")
-            ts = int(time_now * 1000)
+            # self.print(f"\nLOCAL candle {self.local_candle[0]}:")
+            # self.print(f"open: {self.local_candle[1]}")
+            # self.print(f"close: {self.local_candle[4]}")
+            # self.print(f"high: {self.local_candle[2]}")
+            # self.print(f"low: {self.local_candle[3]}")
+            # self.print(f"volume_coin: {self.local_candle[5]}")
+            # self.print(f"volume_usd: {self.local_candle[6]}")
+            # self.print(f"new candle last update: {time_now_ms}\n")
+            saved = self.local_candle.copy()
+            saved[0] = ts_candle
             if len(self.last_candles) > 100:
-                last_ts = int(ts - 1000)
-                self.last_candles = {ts: self.local_candle.copy(),
-                                     last_ts: self.last_candles[last_ts]}
+                prev_ts = ts_candle - 1000
+                self.last_candles = {ts_candle: saved,
+                                     prev_ts: self.last_candles.get(prev_ts, [0]*8)}
             else:
-                self.last_candles.update({ts: self.local_candle.copy()})
-            candle_to_count = Candle(self.local_candle)
+                self.last_candles[ts_candle] = saved
+            candle_to_count = Candle(saved)
             # self.candles.append(candle_to_count)
-            self.local_candle = [ts,
+            ts_new = int(time_now * 1000)
+            self.local_candle = [ts_new,
                                 self.local_candle[4],
                                 self.local_candle[4],
                                 self.local_candle[4],
@@ -650,13 +651,13 @@ class OKXClient:
                     )
             self.last_candle_update[timeframe_name] = ts_ms
             if timeframe_str == '1s':
-                self.print(f"\WS candle {candle_obj.timestamp}:")
-                self.print(f"open: {candle_obj.open}")
-                self.print(f"close: {candle_obj.close}")
-                self.print(f"high: {candle_obj.high}")
-                self.print(f"low: {candle_obj.low}")
-                self.print(f"volume_coin: {candle_obj.volume_coin}")
-                self.print(f"volume_usd: {candle_obj.volume_usd}\n")
+                # self.print(f"\WS candle {candle_obj.timestamp}:")
+                # self.print(f"open: {candle_obj.open}")
+                # self.print(f"close: {candle_obj.close}")
+                # self.print(f"high: {candle_obj.high}")
+                # self.print(f"low: {candle_obj.low}")
+                # self.print(f"volume_coin: {candle_obj.volume_coin}")
+                # self.print(f"volume_usd: {candle_obj.volume_usd}\n")
                 await self.bot.manage_stop_loss(candle_obj.close)
                 if self.bot.ready and self.bot.prediction:
                     if not self.first_count_done:
