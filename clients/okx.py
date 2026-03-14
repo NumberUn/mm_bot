@@ -1399,6 +1399,11 @@ class OKXClient:
                                                                   self.WS_CND])
         wst_candles.daemon = True
         wst_candles.start()
+        wst_trades = threading.Thread(target=self._run_ws, args=['trades', 
+                                                                  asyncio.new_event_loop(), 
+                                                                  self.WS_CND])
+        wst_trades.daemon = True
+        wst_trades.start()
         # Disabled: public_trades WS loop was only running a legacy 1s local-candle builder.
         # We already subscribe to candle1s in the candles WS.
         wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
