@@ -423,8 +423,8 @@ class OKXClient:
                     # self.candles = self._candles_request([], '1s', int((time.time() - 200) * 1000))
                 elif connection_type == 'orderbook':
                     await loop.create_task(self._subscribe_orderbook(ws))
-                elif connection_type == 'trades':
-                    await loop.create_task(self._subscribe_public_trades(ws))
+                # elif connection_type == 'trades':
+                #     await loop.create_task(self._subscribe_public_trades(ws))
                 else:
                     await loop.create_task(self._login(ws))
                     await asyncio.sleep(0.3)
@@ -460,8 +460,8 @@ class OKXClient:
                 await self._update_orderbook(obj)
             elif channel == 'positions':
                 await self._update_positions(obj)
-            elif channel == 'trades':
-                await self._update_public_trades(obj)
+            # elif channel == 'trades':
+            #     await self._update_public_trades(obj)
     
     @try_exc_async
     async def _update_new_candle(self, loop):
@@ -809,8 +809,8 @@ class OKXClient:
         if self.bot and self.bot.ready and not self.first_count_done:
             if await self.bot.count_order_web():
                 self.first_count_done = True
-        await self._maybe_close_1s_candle_by_time()
-        await self._maybe_close_trade_built_candles_by_time()
+        # await self._maybe_close_1s_candle_by_time()
+        # await self._maybe_close_trade_built_candles_by_time()
         orderbook = obj['data'][0]
         # ts_ms = time.time()
         # if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.5:
@@ -904,10 +904,10 @@ class OKXClient:
             if not is_closed:
                 continue
             # short/medium/long: first candle ONLY from WS; after that use LOCAL only (skip WS - arrives later, stale cache risk).
-            if tfn in self._first_candle_ws_processed:
-                # if self._first_candle_ws_processed[tfn]:
-                #     continue  # First already processed, skip WS
-                self._first_candle_ws_processed[tfn] = True  # Process this first candle from WS
+            # if tfn in self._first_candle_ws_processed:
+            #     # if self._first_candle_ws_processed[tfn]:
+            #     #     continue  # First already processed, skip WS
+            #     self._first_candle_ws_processed[tfn] = True  # Process this first candle from WS
             # OKX: vol[5]=contracts for SWAP; volCcy[6]/volCcyQuote[7] can be inconsistent.
             # Use vol (contracts) and convert like trades: volume_coin = vol/contract_value, volume_usd = volume_coin*close
             cv = self.get_contract_value()
@@ -969,6 +969,15 @@ class OKXClient:
             #     # self.print(f"Volume coin: {candle_obj.volume_coin}")
             #     # self.print(f"Volume usd: {candle_obj.volume_usd}\n\n")
             #     continue
+            if timeframe_str == '1s':
+                if self.bot and self.bot.ready:
+                    if not self.first_count_done:
+                        if await self.bot.count_order_web():
+                            self.first_count_done = True
+                await self.bot.manage_stop_loss(candle_obj.close)
+                if self.bot.prediction:
+                    self.bot.simulator.simulate_single_candle(candle_obj, prediction=self.bot.prediction)
+                continue
             if self.bot and getattr(self.bot, 'prediction_module', None):
                 frame_name = self.frame_map[int(tf_minutes)]
                 # self.print(f"Time taken before extend dataframe: {time.time() - time_start}")
@@ -1097,7 +1106,7 @@ class OKXClient:
         # (2) closed candles for prediction. Trades build 3m/15m/1H with 4ms-close for speed.
         inst_id = self.instrument['instrument_id']
         wanted_minutes = {
-            # int(self.timeframes['second']),
+            int(self.timeframes['second']),
             int(self.timeframes['short']),
             int(self.timeframes['medium']),
             int(self.timeframes['long']),
@@ -2181,7 +2190,7 @@ if __name__ == "__main__":
     #                                 'client_id': '1',
     #                                 'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=0.8, start_date='2026-03-13 15:59:11')
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=1, start_date='2026-03-13 23:45:00')
     # client.run_candles_fetching()
     while True:
         time.sleep(1)
