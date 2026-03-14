@@ -393,7 +393,7 @@ class OKXClient:
                     await loop.create_task(self._subscribe_orderbook(ws))
                 elif connection_type == 'trades':
                     await loop.create_task(self._subscribe_public_trades(ws))
-                    loop.create_task(self._update_new_candle(loop))
+                    loop.create_task(self._update_new_candle())
                 else:
                     await loop.create_task(self._login(ws))
                     await asyncio.sleep(0.3)
@@ -433,7 +433,7 @@ class OKXClient:
                 await self._update_public_trades(obj)
     
     @try_exc_async
-    async def _update_new_candle(self, loop):
+    async def _update_new_candle(self):
         while True:
             await asyncio.sleep(0.001)
             await self._check_for_new_candle_end()
@@ -1403,7 +1403,7 @@ class OKXClient:
         wst_candles.start()
         wst_trades = threading.Thread(target=self._run_ws, args=['trades', 
                                                                   asyncio.new_event_loop(), 
-                                                                  self.WS_PBL])
+                                                                  self.WS_CND])
         wst_trades.daemon = True
         wst_trades.start()
         # Disabled: public_trades WS loop was only running a legacy 1s local-candle builder.
