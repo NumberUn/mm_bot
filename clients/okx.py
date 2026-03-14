@@ -553,15 +553,15 @@ class OKXClient:
 
     @try_exc_async
     async def compare_candles(self, candle_obj):
-        if last_candle := self.last_candles.get(candle_obj.timestamp):
+        if last_candle := self.last_candles.get(int(candle_obj.timestamp)):
             match = True
-            if self.last_candle[1] != candle_obj.open:
+            if last_candle[1] != candle_obj.open:
                 match = False
-            if self.last_candle[2] != candle_obj.high:
+            if last_candle[2] != candle_obj.high:
                 match = False
-            if self.last_candle[3] != candle_obj.low:
+            if last_candle[3] != candle_obj.low:
                 match = False
-            if self.last_candle[4] != candle_obj.close:
+            if last_candle[4] != candle_obj.close:
                 match = False
             if match:
                 return
