@@ -454,7 +454,7 @@ class OKXClient:
             # self.print(f"volume_coin: {self.local_candle[5]}")
             # self.print(f"volume_usd: {self.local_candle[6]}\n")
             # self.print(f"new candle last update: {time_now_ms}")
-            self.last_candles.update({time_now * 1000: self.local_candle.copy()})
+            self.last_candles.update({int(time_now * 1000): self.local_candle.copy()})
             candle_to_count = Candle(self.local_candle)
             # self.candles.append(candle_to_count)
             self.local_candle = [time_now * 1000,
@@ -467,6 +467,9 @@ class OKXClient:
                                 0]
             if self.bot and self.local_candle[1] != 0:
                 self.bot.simulator.simulate_single_candle(candle_to_count, prediction=self.bot.prediction)
+            if len(self.last_candles) > 100:
+                self.last_candles = {int(time_now * 1000 - 1000): self.local_candle.copy(),
+                                     int(time_now * 1000 - 1000): self.last_candles[int(time_now * 1000 - 1000)]}
             # self.candles.insert(0, Candle(self.local_candle))
 
     @try_exc_async
