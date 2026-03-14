@@ -472,8 +472,6 @@ class OKXClient:
                         await self.bot.count_order_web()
                         self.first_count_done = True
                     self.bot.simulator.simulate_single_candle(candle_to_count, prediction=self.bot.prediction)
-
-
             # self.candles.insert(0, Candle(self.local_candle))
 
     @try_exc_async
@@ -498,9 +496,7 @@ class OKXClient:
             self.local_candle[6] += sz_usd
             self.local_candle[4] = px
             self.local_candle[7] += 1
-            
         # self.print(f"local candle: {self.local_candle}")
-            
             # ts_trade = float(trade['ts']) / 1000
             # self.print(f"public trades ping: {time.time() - ts_trade}\n")
         # self.print(f"public trades: {obj['data'][0]}")
@@ -542,13 +538,13 @@ class OKXClient:
     @staticmethod
     def create_alert_message(candle, local_candle):
         alert_message = f"\nCandles do not match\nwebsocket | local:"
-        alert_message += f"\n{candle[0]} | {local_candle[0]}"
-        alert_message += f"\n{candle[1]} | {local_candle[1]}"
-        alert_message += f"\n{candle[2]} | {local_candle[2]}"
-        alert_message += f"\n{candle[3]} | {local_candle[3]}"
-        alert_message += f"\n{candle[4]} | {local_candle[4]}"
-        alert_message += f"\n{round(float(candle[6]), 2)} | {round(local_candle[5], 2)}"
-        alert_message += f"\n{round(float(candle[7]), 2)} | {round(local_candle[6], 2)}"
+        alert_message += f"\n{candle.timestamp} | {local_candle[0]}"
+        alert_message += f"\n{candle.open} | {local_candle[1]}"
+        alert_message += f"\n{candle.high} | {local_candle[2]}"
+        alert_message += f"\n{candle.low} | {local_candle[3]}"
+        alert_message += f"\n{candle.close} | {local_candle[4]}"
+        alert_message += f"\n{round(float(candle.volume_coin), 2)} | {round(local_candle[5], 2)}"
+        alert_message += f"\n{round(float(candle.volume_usd), 2)} | {round(local_candle[6], 2)}"
         alert_message += f"\nUpdates, num: {local_candle[7]}"
         # alert_message += f"\nAvg ping: {self.avg_ping}"
         return alert_message
@@ -577,7 +573,7 @@ class OKXClient:
                 match = False
             if match:
                 return
-            await self.telegram.async_send_message(self.create_alert_message(self.last_candle, candle_obj), TG_Groups.Alerts)
+            await self.telegram.async_send_message(self.create_alert_message(candle_obj, self.last_candle), TG_Groups.Alerts)
 
     @try_exc_async
     async def _update_candles(self, obj, loop):
