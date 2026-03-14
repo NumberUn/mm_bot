@@ -429,7 +429,7 @@ class OKXClient:
                 await self._update_orderbook(obj)
             elif channel == 'positions':
                 await self._update_positions(obj)
-            elif channel == 'trades':
+            elif channel == 'trades-all':
                 await self._update_public_trades(obj)
     
     @try_exc_async
@@ -454,10 +454,16 @@ class OKXClient:
             # self.print(f"volume_coin: {self.local_candle[5]}")
             # self.print(f"volume_usd: {self.local_candle[6]}\n")
             # self.print(f"new candle last update: {time_now_ms}")
-            self.last_candles.update({int(time_now * 1000): self.local_candle.copy()})
+            ts = int(time_now * 1000)
+            if len(self.last_candles) > 100:
+                last_ts = int(ts - 1000)
+                self.last_candles = {ts: self.local_candle.copy(),
+                                     last_ts: self.last_candles[last_ts]}
+            else:
+                self.last_candles.update({ts: self.local_candle.copy()})
             candle_to_count = Candle(self.local_candle)
             # self.candles.append(candle_to_count)
-            self.local_candle = [time_now * 1000,
+            self.local_candle = [ts,
                                 self.local_candle[4],
                                 self.local_candle[4],
                                 self.local_candle[4],
@@ -467,9 +473,6 @@ class OKXClient:
                                 0]
             if self.bot and getattr(self.bot, 'simulator', None) and self.local_candle[1] != 0:
                 self.bot.simulator.simulate_single_candle(candle_to_count, prediction=self.bot.prediction)
-            if len(self.last_candles) > 100:
-                self.last_candles = {int(time_now * 1000 - 1000): self.local_candle.copy(),
-                                     int(time_now * 1000 - 1000): self.last_candles[int(time_now * 1000 - 1000)]}
             # self.candles.insert(0, Candle(self.local_candle))
 
     @try_exc_async
@@ -553,7 +556,7 @@ class OKXClient:
 
     @try_exc_async
     async def compare_candles(self, candle_obj):
-        if last_candle := self.last_candles.get(int(candle_obj.timestamp)):
+        if last_candle := self.last_candles.get(candle_obj.timestamp):
             match = True
             if last_candle[1] != candle_obj.open:
                 match = False
@@ -805,7 +808,7 @@ class OKXClient:
                 "op": "subscribe",
                 "args": [
                     {
-                    "channel": "trades",
+                    "channel": "trades-all",
                     "instId": self.instrument['instrument_id']
                     }
                 ]
