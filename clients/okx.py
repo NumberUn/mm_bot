@@ -575,8 +575,6 @@ class OKXClient:
                 match = False
             if self.last_candle[6] != candle_obj.volume_usd:
                 match = False
-            if self.last_candle[7] != candle_obj.volume:
-                match = False
             if match:
                 return
             await self.telegram.async_send_message(self.create_alert_message(self.last_candle, candle_obj), TG_Groups.Alerts)
