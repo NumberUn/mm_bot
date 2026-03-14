@@ -1289,7 +1289,7 @@ class OKXClient:
         
         # Sort by timestamp ascending
         unique_candles.sort(key=lambda c: int(c.timestamp))
-        unique_candles = unique_candles.pop(-1)
+        # unique_candles = unique_candles.pop(-1)
         self.print(f"candles first: {unique_candles[0].timestamp}")
         self.print(f"candles last: {unique_candles[-1].timestamp}")
         self.print(f"total unique candles: {len(unique_candles)}")
@@ -1330,13 +1330,21 @@ class OKXClient:
             # Do NOT drop fields. OKX returns (ts, o, h, l, c, vol, volCcy, volCcyQuote, confirm)
             # and our Candle parser expects the full layout to map volumes correctly.
             # self.print(datetime.datetime.fromtimestamp(float(candle[0]) / 1000, datetime.timezone.utc))
-            candles.append(Candle([int(candle[0]), 
+            if int(candle[8]) == 1: # confirm flag
+                candles.append(Candle([int(candle[0]), 
                                     float(candle[1]), 
                                     float(candle[2]), 
                                     float(candle[3]), 
                                     float(candle[4]), 
                                     float(candle[6]), 
                                     float(candle[7])]))
+            # candles.append(Candle([int(candle[0]), 
+            #                         float(candle[1]), 
+            #                         float(candle[2]), 
+            #                         float(candle[3]), 
+            #                         float(candle[4]), 
+            #                         float(candle[6]), 
+            #                         float(candle[7])]))
         return candles
 
     # @try_exc_regular
