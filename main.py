@@ -1052,6 +1052,7 @@ class MMBot:
             return
         
         # Check cooldown - skip order creation during cooldown period
+        
         if self._check_cooldown():
             # Still update prediction for monitoring, but don't create orders
             df = self.prediction_module.compute_data_df
@@ -1116,6 +1117,11 @@ class MMBot:
         #     self.print(f"{self.simulator.last_executed_order.price=}, {self.simulator.last_executed_order.size=} {self.simulator.last_executed_order.order_side=}")
         # else:
         #     self.print(f"No last executed order in simulator")
+        # Pre-process grid: assign new client_id for orders that were filled/canceled or match last executed
+        for orders in (self.bid_orders, self.ask_orders):
+            for o in orders:
+                if not o.placed or (last_executed_order and o.client_id == last_executed_order.client_id):
+                    o.client_id = self.order_web_counter.get_client_id()
         bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
             candle_index=candle_index,
             current_price=current_price,

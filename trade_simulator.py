@@ -2586,6 +2586,7 @@ def run_simulation(simulator: MarketMakingSimulator,
     tot_len = total_rows
     percents = []
     last_prediction = None
+    short_tf_ms = int(config['SETTINGS']['SHORT_TIMEFRAME']) * 60 * 1000
     with sqlite3.connect(cache_db_path) as conn:
         for i in range(total_rows):
             percent = (i / tot_len * 100) // 1 if i > 0 else 0
@@ -2602,7 +2603,7 @@ def run_simulation(simulator: MarketMakingSimulator,
                 print(f"Fees: ${simulator.fees:,.2f}")
             ts = historical_data.index[i]
             ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
-            prediction = cache_db.get_prediction_by_ts(ts_ms, conn)
+            prediction = cache_db.get_prediction_by_ts(ts_ms - short_tf_ms, conn)
             if prediction is None:
                 prediction = last_prediction
                 if last_prediction is None:
@@ -2731,10 +2732,10 @@ if __name__ == "__main__":
     # last_executed_order = None
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
-                                    start_balance=5855.23, 
+                                    start_balance=100000, 
                                     lite_mode=False,
-                                    start_position=-0.0107, #-0.0697,
-                                    start_pos_price=67908.7, #99833.25,
+                                    start_position=0, #-0.0697,
+                                    start_pos_price=0, #99833.25,
                                     last_executed_order=None, #last_executed_order,
                                     source_name=config['SETTINGS']['SEC_CANDLES'])
 
