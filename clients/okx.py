@@ -58,6 +58,7 @@ class OKXClient:
         self.fee_taker = 0.0005
         self.cancel_all_orders()
         self.orders = self._get_all_orders()
+        self.last_trade_px = 0
         self.restart_ws = False
         self.order_loop = uvloop.new_event_loop()
         self.timeframes = {
@@ -352,8 +353,8 @@ class OKXClient:
     
     @try_exc_regular
     def get_current_price(self):
-        ob = self.get_orderbook()
-        return (ob['bids'][0][0] + ob['asks'][0][0]) / 2
+        # ob = self.get_orderbook()
+        return self.last_trade_px
 
     @try_exc_regular
     def fit_price(self, price):
@@ -425,12 +426,12 @@ class OKXClient:
                 await self._update_orders(obj, loop)
             elif channel == 'account':
                 await self._update_account(obj)
-            elif channel == 'bbo-tbt':
-                await self._update_orderbook(obj)
+            # elif channel == 'bbo-tbt':
+            #     await self._update_orderbook(obj)
             elif channel == 'positions':
                 await self._update_positions(obj)
             elif channel == 'trades-all':
-                await self._update_public_trades(obj)
+                await self._update_public_trades(obj, loop)
     
     @try_exc_async
     async def _update_new_candle(self):
@@ -477,7 +478,7 @@ class OKXClient:
             # self.candles.insert(0, Candle(self.local_candle))
 
     @try_exc_async
-    async def _update_public_trades(self, obj):
+    async def _update_public_trades(self, obj, loop):
         contract_value = self.get_contract_value()
         for trade in obj['data']:
             # self.print(f"public trades ping: {round(ping, 5)}")
@@ -498,6 +499,13 @@ class OKXClient:
             self.local_candle[6] += sz_usd
             self.local_candle[4] = px
             self.local_candle[7] += 1
+            if self.last_trade_px != px:
+                if self.bot and self.bot.trend_regime:
+                    # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
+                    loop.create_task(self.bot.check_for_triggers(px))
+                    await asyncio.sleep(0)
+                self.last_trade_px = px
+                
         # self.print(f"local candle: {self.local_candle}")
             # ts_trade = float(trade['ts']) / 1000
             # self.print(f"public trades ping: {time.time() - ts_trade}\n")
@@ -1424,11 +1432,11 @@ class OKXClient:
         wst_trades.start()
         # Disabled: public_trades WS loop was only running a legacy 1s local-candle builder.
         # We already subscribe to candle1s in the candles WS.
-        wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
-                                                                  uvloop.new_event_loop(), 
-                                                                  self.WS_PBL])
-        wst_orderbook.daemon = True
-        wst_orderbook.start()
+        # wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
+        #                                                           uvloop.new_event_loop(), 
+        #                                                           self.WS_PBL])
+        # wst_orderbook.daemon = True
+        # wst_orderbook.start()
         wst_orders = threading.Thread(target=self._run_order_loop, args=[self.order_loop, queue, queue_response])
         wst_orders.daemon = True
         wst_orders.start()
@@ -1486,7 +1494,7 @@ class OKXClient:
 
     @try_exc_async
     async def ws_batch_orders(self, orders: list[Order], request_id, queue_response, ws):
-        ob = self.orderbook
+        # ob = self.orderbook
         msg = {
             "id": request_id,
             "op": "batch-orders",
@@ -1496,10 +1504,10 @@ class OKXClient:
         contract_value = self.get_contract_value()
         for order in orders:
             side = 'sell' if order.order_side == OrderType.ASK else 'buy'
-            if side == 'sell' and ob['asks'][0][0] > order.price:
-                continue
-            if side == 'buy' and ob['bids'][0][0] < order.price:
-                continue
+            # if side == 'sell' and ob['asks'][0][0] > order.price:
+            #     continue
+            # if side == 'buy' and ob['bids'][0][0] < order.price:
+            #     continue
             msg['args'].append({
                 "instId": self.instrument['instrument_id'],
                 "tdMode": "cross",
@@ -1546,13 +1554,13 @@ class OKXClient:
             ]
             }
         contract_value = self.get_contract_value()
-        ob = self.orderbook
+        # ob = self.orderbook
         for order in orders:
-            side = 'sell' if order.order_side == OrderType.ASK else 'buy'
-            if side == 'sell' and ob['asks'][0][0] > order.price:
-                continue
-            if side == 'buy' and ob['bids'][0][0] < order.price:
-                continue
+            # side = 'sell' if order.order_side == OrderType.ASK else 'buy'
+            # if side == 'sell' and ob['asks'][0][0] > order.price:
+            #     continue
+            # if side == 'buy' and ob['bids'][0][0] < order.price:
+            #     continue
             sz_body = round(order.size * contract_value, 2)
             msg['args'].append({
                 "instId": self.instrument['instrument_id'],

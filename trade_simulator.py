@@ -1146,8 +1146,8 @@ class MarketMakingSimulator:
             if bot:
                 real_pos = self.client.get_position()
                 if abs(real_pos) > 0:
-                    orderbook = self.client.get_orderbook()
-                    asyncio.create_task(bot.close_position(orderbook, reason=f'Sim {reason}'))
+                    # orderbook = self.client.get_orderbook()
+                    asyncio.create_task(bot.close_position(reason=f'Sim {reason}'))
                     self.print(f"[SYNC] Real position close triggered after sim {reason}")
                 if reason == "stop_loss" and self.in_cooldown and self.cooldown_until is not None:
                     was_in_cooldown = bot.in_cooldown

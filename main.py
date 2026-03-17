@@ -1184,12 +1184,12 @@ class MMBot:
                 self.batch_orders_response = {}
 
     @try_exc_async
-    async def close_position(self, orderbook, reason: str = 'Unknown'):
+    async def close_position(self, reason: str = 'Unknown'):
         self.order_web_counter.first_bid_price = 0
         self.order_web_counter.first_ask_price = 0
         self.last_executed_order = None
         client_id = self.order_web_counter.get_client_id()
-        exp_price = orderbook['bids'][0][0]
+        exp_price = self.client.last_trade_px
         if self.client.get_position() > 0:
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': self.client.get_position(), 
@@ -1205,7 +1205,7 @@ class MMBot:
             loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
             self.print(message)
         elif self.client.get_position() < 0:
-            exp_price = orderbook['asks'][0][0]
+            # exp_price = orderbook['asks'][0][0]
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': abs(self.client.get_position()), 
                                                     'side': OrderType.BID, 
@@ -1229,6 +1229,7 @@ class MMBot:
         self.client.position['amount'] = 0
         self.client.position['amount_usd'] = 0
         self.trend_regime = False
+        self.client.all_positions.pop(self.client.instrument['instrument_id'], None)
         # Don't create new order web if in cooldown (will be created after cooldown ends)
         # if not self._check_cooldown():
         #     await self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
@@ -1244,17 +1245,17 @@ class MMBot:
             # pnl = (price - entry_price) * size
             stop_loss_price = (1 - stop_loss) * entry_price * (1 - self.slippage)
             if current_price <= stop_loss_price:
-                orderbook = self.client.get_orderbook()
+                # orderbook = self.client.get_orderbook()
                 self._activate_cooldown()
-                await self.close_position(orderbook, reason='Stop loss reached')
+                await self.close_position(reason='Stop loss reached')
                 # Activate cooldown after stop loss
                 return True
         elif size < 0:
             stop_loss_price = (1 + stop_loss) * entry_price * (1 + self.slippage)
             if current_price >= stop_loss_price:
-                orderbook = self.client.get_orderbook()
+                #  = self.client.get_orderbook()
                 self._activate_cooldown()
-                await self.close_position(orderbook, reason='Stop loss reached')
+                await self.close_position(reason='Stop loss reached')
                 # Activate cooldown after stop loss
                 return True
         return False
@@ -1345,15 +1346,15 @@ class MMBot:
                 current_time_ms = int(time.time() * 1000)
                 time_since_change_minutes = (current_time_ms - last_change_time_ms) / 60000.0
                 if time_since_change_minutes >= self.position_no_change_timeout:
-                    orderbook = self.client.get_orderbook()
-                    await self.close_position(orderbook, reason=f'Position timeout ({int(time_since_change_minutes)} min)')
+                    # orderbook = self.client.get_orderbook()
+                    await self.close_position(reason=f'Position timeout ({int(time_since_change_minutes)} min)')
                     message = f"Position closed due to no change timeout: {time_since_change_minutes:.1f} min >= {self.position_no_change_timeout} min"
                     self.print(message)
                     await self.telegram.async_send_message(message, TG_Groups.AlertGroup)
 
     @try_exc_async
-    async def check_for_triggers(self, orderbook):
-        price = orderbook['asks'][0][0]
+    async def check_for_triggers(self, price):
+        # price = orderbook['asks'][0][0]
         for o in self.bid_orders:
             if o.trigger_price != None:
                 if o.trigger_price <= price and not o.placed:
@@ -1364,14 +1365,14 @@ class MMBot:
                                         'side': OrderType.BID, 
                                         'client_id': o.client_id,
                                         'reduceOnly': False}))
-                    self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
+                    # self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
                     self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
                                         'reason': 'Trigger price reached',
                                         'timestamp': time.time()}
                     self.bid_orders.remove(o)
-                    if o.order_subtype.startswith('trigger'):
-                        self.client.position['top_pnl'] = 0
-        price = orderbook['bids'][0][0]
+                    # if o.order_subtype.startswith('trigger'):
+                        # self.client.position['top_pnl'] = 0
+        # price = orderbook['bids'][0][0]
         for o in self.ask_orders:
             if o.trigger_price != None:
                 if o.trigger_price >= price and not o.placed:
@@ -1383,13 +1384,13 @@ class MMBot:
                                                 'client_id': o.client_id,
                                                 'reduceOnly': False}))
                     # ord_id = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
-                    self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
+                    # self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
                     self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
                                                             'reason': 'Trigger price reached',
                                                             'timestamp': time.time()}
                     self.ask_orders.remove(o)
-                    if o.order_subtype.startswith('trigger'):
-                        self.client.position['top_pnl'] = 0
+                    # if o.order_subtype.startswith('trigger'):
+                        # self.client.position['top_pnl'] = 0
     
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
