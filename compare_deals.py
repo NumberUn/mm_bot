@@ -15,6 +15,35 @@ from datetime import datetime
 from pathlib import Path
 
 
+REASON_TO_TYPE = {
+    'Trigger price reached': 'trigger_open',
+    'take_profit': 'take_profit',
+    'Sim take_profit': 'take_profit',
+    'Stop loss reached': 'stop_loss',
+    'Sim stop_loss': 'stop_loss',
+    'limit order': 'limit',
+    'limit closing': 'limit',
+    'timeout': 'timeout_close',
+}
+
+
+def normalize_order_type(order_type: str, reason: str = '') -> str:
+    """Normalize order_type across sources to a common vocabulary."""
+    if reason and reason in REASON_TO_TYPE:
+        return REASON_TO_TYPE[reason]
+    mapping = {
+        'trigger_open': 'trigger_open',
+        'trigger_close': 'trigger_close',
+        'trigger_limit': 'trigger_limit',
+        'take_profit': 'take_profit',
+        'stop_loss': 'stop_loss',
+        'timeout_close': 'timeout_close',
+        'timeout': 'timeout_close',
+        'limit': 'limit',
+    }
+    return mapping.get(order_type, order_type)
+
+
 def parse_log_deals(log_path: str) -> list[dict]:
     """Parse deals from btc_log.txt."""
     deals = []
@@ -25,7 +54,7 @@ def parse_log_deals(log_path: str) -> list[dict]:
     while i < len(lines):
         line = lines[i].rstrip()
 
-        # Limit/trend orders:
+        # Limit/trigger orders:
         # "... Dt 2026-03-06 23:27 CurPx 68277.5 sz -0.0034 ... limit pnl: 0"
         match = re.search(
             r'Dt (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) CurPx ([\d.]+) sz ([-\d.]+) .*? '
@@ -45,7 +74,7 @@ def parse_log_deals(log_path: str) -> list[dict]:
                 'price': price,
                 'size': size,
                 'side': side,
-                'order_type': order_type,
+                'order_type': normalize_order_type(order_type),
             })
             i += 1
             continue
@@ -77,8 +106,7 @@ def parse_log_deals(log_path: str) -> list[dict]:
 
             if sz_val is not None and px_val is not None:
                 side = 'buy' if sz_val < 0 else 'sell'
-                otype = {'stop_loss': 'stop_loss', 'take_profit': 'take_profit',
-                         'timeout': 'timeout_close'}.get(reason, reason)
+                otype = normalize_order_type(reason)
                 deals.append({
                     'timestamp_ms': ts_ms,
                     'price': px_val,
@@ -94,14 +122,22 @@ def parse_log_deals(log_path: str) -> list[dict]:
     return deals
 
 
+def _safe_float(val, default=0.0) -> float:
+    try:
+        return float(val)
+    except (ValueError, TypeError):
+        return default
+
+
 def get_simulator_deals(db_path: str) -> list[dict]:
     conn = sqlite3.connect(db_path)
     cur = conn.cursor()
     cur.execute("SELECT timestamp, price, size, side, order_type FROM simulator_deals ORDER BY timestamp")
     rows = cur.fetchall()
     conn.close()
-    return [{'timestamp_ms': r[0], 'price': r[1], 'size': r[2], 'side': r[3], 'order_type': r[4]}
-            for r in rows]
+    return [{'timestamp_ms': r[0], 'price': _safe_float(r[1]), 'size': _safe_float(r[2]),
+             'side': r[3], 'order_type': normalize_order_type(r[4])}
+            for r in rows if _safe_float(r[1]) > 0]
 
 
 def get_real_deals(db_path: str) -> list[dict]:
@@ -114,9 +150,22 @@ def get_real_deals(db_path: str) -> list[dict]:
     )
     rows = cur.fetchall()
     conn.close()
-    return [{'timestamp_ms': r[0], 'price': r[1], 'size': r[2], 'side': r[3],
-             'order_type': r[4], 'reason': r[5]}
-            for r in rows]
+    deals = []
+    for r in rows:
+        price = _safe_float(r[1])
+        size = _safe_float(r[2])
+        if price <= 0 or size <= 0:
+            continue
+        deals.append({
+            'timestamp_ms': r[0],
+            'price': price,
+            'size': size,
+            'side': r[3],
+            'order_type': normalize_order_type(r[4], r[5]),
+            'raw_order_type': r[4],
+            'reason': r[5],
+        })
+    return deals
 
 
 def deals_match_relative(a: dict, b: dict, ts_tol_ms: int, price_pct: float, size_pct: float) -> bool:
@@ -170,18 +219,7 @@ def lcs_length(seq_a: list, seq_b: list) -> int:
 def subsequence_analysis(deals_a: list[dict], deals_b: list[dict], name_a: str, name_b: str):
     """Check if deals of same direction and type go in the same order."""
     def deal_key(d):
-        otype = d.get('order_type', 'unknown')
-        if otype in ('limit', 'trigger_limit', 'trigger_close', 'trigger_open'):
-            otype_norm = 'limit'
-        elif otype in ('stop_loss', 'Stop loss reached'):
-            otype_norm = 'stop_loss'
-        elif otype in ('take_profit',):
-            otype_norm = 'take_profit'
-        elif otype in ('timeout', 'timeout_close') or (isinstance(otype, str) and 'timeout' in otype.lower()):
-            otype_norm = 'timeout'
-        else:
-            otype_norm = otype
-        return (d['side'], otype_norm)
+        return (d['side'], d['order_type'])
 
     seq_a = [deal_key(d) for d in deals_a]
     seq_b = [deal_key(d) for d in deals_b]
@@ -201,7 +239,8 @@ def subsequence_analysis(deals_a: list[dict], deals_b: list[dict], name_a: str, 
     dir_a = [d['side'] for d in deals_a]
     dir_b = [d['side'] for d in deals_b]
     dir_lcs = lcs_length(dir_a, dir_b)
-    print(f"    Direction-only LCS: {dir_lcs} / max {max_len} = {100.0 * dir_lcs / max_len:.1f}%" if max_len > 0 else "")
+    if max_len > 0:
+        print(f"    Direction-only LCS: {dir_lcs} / max {max_len} = {100.0 * dir_lcs / max_len:.1f}%")
 
     # Show where sequences first diverge
     diverge_idx = None
@@ -270,13 +309,25 @@ def print_comparison(name_a, deals_a, name_b, deals_b, ts_tol_ms, price_pct, siz
     for d in deals_a:
         ot = d.get('order_type', 'unknown')
         all_types_a[ot] = all_types_a.get(ot, 0) + 1
-    if type_stats:
+    if all_types_a:
         print(f"    By type: ", end="")
         parts = []
         for ot, total in sorted(all_types_a.items()):
             matched = type_stats.get(ot, 0)
             parts.append(f"{ot}: {matched}/{total}")
         print(", ".join(parts))
+
+    # Type cross-match: what types matched what
+    if pairs:
+        cross = {}
+        for s, t in pairs:
+            key = (s['order_type'], t['order_type'])
+            cross[key] = cross.get(key, 0) + 1
+        if any(k[0] != k[1] for k in cross):
+            print(f"    Type cross-match:")
+            for (st, tt), cnt in sorted(cross.items()):
+                label = "  OK " if st == tt else " DIFF"
+                print(f"      {label} {name_a}:{st} ↔ {name_b}:{tt} = {cnt}")
 
     # Delta stats for matched pairs
     if pairs:
@@ -305,6 +356,84 @@ def print_comparison(name_a, deals_a, name_b, deals_b, ts_tol_ms, price_pct, siz
     return n_matched, pct_a, pct_b
 
 
+def group_into_cycles(deals: list[dict]) -> list[dict]:
+    """Group deals into open→close cycles based on position accumulation."""
+    cycles = []
+    current_pos = 0.0
+    cycle_deals = []
+    for d in deals:
+        delta = d['size'] if d['side'] == 'buy' else -d['size']
+        prev_pos = current_pos
+        current_pos += delta
+
+        cycle_deals.append(d)
+
+        if abs(current_pos) < 1e-9 and abs(prev_pos) > 1e-9:
+            open_deals = [x for x in cycle_deals if x['order_type'] in ('trigger_open', 'limit')]
+            close_deals = [x for x in cycle_deals if x['order_type'] in ('take_profit', 'stop_loss', 'trigger_close', 'timeout_close')]
+            close_type = close_deals[-1]['order_type'] if close_deals else 'unknown'
+
+            open_vol = sum(x['price'] * x['size'] for x in open_deals)
+            close_vol = sum(x['price'] * x['size'] for x in close_deals)
+
+            cycles.append({
+                'n_deals': len(cycle_deals),
+                'n_opens': len(open_deals),
+                'close_type': close_type,
+                'direction': 'long' if any(x['side'] == 'buy' for x in open_deals) else 'short',
+                'open_vol': open_vol,
+                'close_vol': close_vol,
+                'ts_start': cycle_deals[0]['timestamp_ms'],
+                'ts_end': cycle_deals[-1]['timestamp_ms'],
+            })
+            cycle_deals = []
+
+    return cycles
+
+
+def print_cycle_comparison(cycles_a: list[dict], cycles_b: list[dict], name_a: str, name_b: str):
+    """Compare trade cycles between two sources."""
+    print(f"  {name_a}: {len(cycles_a)} cycles  |  {name_b}: {len(cycles_b)} cycles")
+
+    if not cycles_a or not cycles_b:
+        return
+
+    for name, cycles in [(name_a, cycles_a), (name_b, cycles_b)]:
+        tp = sum(1 for c in cycles if c['close_type'] == 'take_profit')
+        sl = sum(1 for c in cycles if c['close_type'] == 'stop_loss')
+        other = len(cycles) - tp - sl
+        long_n = sum(1 for c in cycles if c['direction'] == 'long')
+        short_n = len(cycles) - long_n
+        avg_opens = sum(c['n_opens'] for c in cycles) / len(cycles) if cycles else 0
+        durations = [(c['ts_end'] - c['ts_start']) / 60000 for c in cycles]
+        avg_dur = sum(durations) / len(durations) if durations else 0
+        print(f"    {name}: TP={tp} SL={sl} other={other} | long={long_n} short={short_n} | "
+              f"avg_opens={avg_opens:.1f} avg_dur={avg_dur:.1f}min")
+
+    # Match cycles by timestamp overlap
+    matched = 0
+    dir_match = 0
+    close_match = 0
+    used_b = [False] * len(cycles_b)
+    for ca in cycles_a:
+        for j, cb in enumerate(cycles_b):
+            if used_b[j]:
+                continue
+            if abs(ca['ts_start'] - cb['ts_start']) < 120_000:
+                matched += 1
+                used_b[j] = True
+                if ca['direction'] == cb['direction']:
+                    dir_match += 1
+                if ca['close_type'] == cb['close_type']:
+                    close_match += 1
+                break
+
+    if matched > 0:
+        print(f"    Matched cycles (by start time ±2min): {matched}")
+        print(f"      Direction match: {dir_match}/{matched} ({100*dir_match/matched:.0f}%)")
+        print(f"      Close type match: {close_match}/{matched} ({100*close_match/matched:.0f}%)")
+
+
 def main():
     base = Path(__file__).parent
     db_path = base / "orders_BTC.db"
@@ -313,11 +442,8 @@ def main():
     if not db_path.exists():
         print(f"ERROR: DB not found: {db_path}")
         return
-    if not log_path.exists():
-        print(f"ERROR: Log not found: {log_path}")
-        return
 
-    log_deals = parse_log_deals(str(log_path))
+    log_deals = parse_log_deals(str(log_path)) if log_path.exists() else []
     sim_deals = get_simulator_deals(str(db_path))
     real_deals = get_real_deals(str(db_path))
 
@@ -334,9 +460,9 @@ def main():
     print()
 
     # Relative tolerances
-    price_pct = 0.0005   # 0.05% price tolerance
-    size_pct = 0.10      # 10% size tolerance
-    ts_tol_db = 5_000    # 5s for sim vs real (both live, nearly synced)
+    price_pct = 0.001    # 0.1% price tolerance (trigger orders have market slippage)
+    size_pct = 0.15      # 15% size tolerance
+    ts_tol_db = 10_000   # 10s for sim vs real (trigger orders may have delay)
     ts_tol_log = 120_000 # 2 min for log vs DB (offline has minute-precision timestamps)
 
     print("=" * 80)
@@ -351,14 +477,18 @@ def main():
     print()
 
     # 2. Log vs Sim
-    print("2. LOG (offline) vs SIMULATOR_DEALS (live)")
-    print_comparison("Log", log_deals, "Sim", sim_deals, ts_tol_log, price_pct, size_pct)
-    print()
+    if log_deals:
+        print("2. LOG (offline) vs SIMULATOR_DEALS (live)")
+        print_comparison("Log", log_deals, "Sim", sim_deals, ts_tol_log, price_pct, size_pct)
+        print()
 
-    # 3. Log vs Real
-    print("3. LOG (offline) vs REAL (buy+sell_deals)")
-    print_comparison("Log", log_deals, "Real", real_deals, ts_tol_log, price_pct, size_pct)
-    print()
+        # 3. Log vs Real
+        print("3. LOG (offline) vs REAL (buy+sell_deals)")
+        print_comparison("Log", log_deals, "Real", real_deals, ts_tol_log, price_pct, size_pct)
+        print()
+    else:
+        print("2-3. Skipped: no log deals parsed (btc_log.txt empty or no matching lines)")
+        print()
 
     # --- Subsequence Analysis ---
     print("=" * 80)
@@ -367,29 +497,56 @@ def main():
     print()
     subsequence_analysis(sim_deals, real_deals, "Sim", "Real")
     print()
-    subsequence_analysis(log_deals, sim_deals, "Log", "Sim")
-    print()
-    subsequence_analysis(log_deals, real_deals, "Log", "Real")
-    print()
+    if log_deals:
+        subsequence_analysis(log_deals, sim_deals, "Log", "Sim")
+        print()
+        subsequence_analysis(log_deals, real_deals, "Log", "Real")
+        print()
 
-    # --- Side-by-side first 15 deals ---
+    # --- Cycle Analysis ---
     print("=" * 80)
-    print("DETAILED: First 15 sim deals vs real deals (side by side)")
+    print("CYCLE ANALYSIS (open→close trade cycles)")
     print("=" * 80)
-    for idx in range(min(15, len(sim_deals), len(real_deals))):
-        s = sim_deals[idx]
-        r = real_deals[idx]
-        ts_diff = abs(s['timestamp_ms'] - r['timestamp_ms']) / 1000
-        avg_px = (s['price'] + r['price']) / 2
-        px_diff_pct = abs(s['price'] - r['price']) / avg_px * 100 if avg_px > 0 else 0
-        avg_sz = (s['size'] + r['size']) / 2
-        sz_diff_pct = abs(s['size'] - r['size']) / avg_sz * 100 if avg_sz > 0 else 0
-        match_flag = "OK" if deals_match_relative(s, r, ts_tol_db, price_pct, size_pct) else "MISS"
-        print(f"  [{match_flag:4s}] Sim: {fmt_dt(s['timestamp_ms'])} {s['side']:4s} px={s['price']:<10.1f} "
-              f"sz={s['size']:.4f} {s['order_type']}")
-        print(f"         Real: {fmt_dt(r['timestamp_ms'])} {r['side']:4s} px={r['price']:<10.1f} "
-              f"sz={r['size']:.4f} {r.get('order_type','')} ({r.get('reason','')})")
-        print(f"         Δt={ts_diff:.1f}s  Δpx={px_diff_pct:.4f}%  Δsz={sz_diff_pct:.2f}%")
+    print()
+    sim_cycles = group_into_cycles(sim_deals)
+    real_cycles = group_into_cycles(real_deals)
+    log_cycles = group_into_cycles(log_deals) if log_deals else []
+    print_cycle_comparison(sim_cycles, real_cycles, "Sim", "Real")
+    print()
+    if log_cycles:
+        print_cycle_comparison(log_cycles, sim_cycles, "Log", "Sim")
+        print()
+
+    # --- Side-by-side all deals ---
+    max_show = min(25, max(len(sim_deals), len(real_deals)))
+    print("=" * 80)
+    print(f"DETAILED: First {max_show} sim deals vs real deals (side by side)")
+    print("=" * 80)
+    for idx in range(max_show):
+        s = sim_deals[idx] if idx < len(sim_deals) else None
+        r = real_deals[idx] if idx < len(real_deals) else None
+
+        if s and r:
+            ts_diff = abs(s['timestamp_ms'] - r['timestamp_ms']) / 1000
+            avg_px = (s['price'] + r['price']) / 2
+            px_diff_pct = abs(s['price'] - r['price']) / avg_px * 100 if avg_px > 0 else 0
+            avg_sz = (s['size'] + r['size']) / 2
+            sz_diff_pct = abs(s['size'] - r['size']) / avg_sz * 100 if avg_sz > 0 else 0
+            match_flag = "OK" if deals_match_relative(s, r, ts_tol_db, price_pct, size_pct) else "MISS"
+            type_flag = " " if s['order_type'] == r['order_type'] else "T"
+            print(f"  [{match_flag:4s}{type_flag}] Sim: {fmt_dt(s['timestamp_ms'])} {s['side']:4s} px={s['price']:<10.1f} "
+                  f"sz={s['size']:.4f} {s['order_type']}")
+            print(f"          Real: {fmt_dt(r['timestamp_ms'])} {r['side']:4s} px={r['price']:<10.1f} "
+                  f"sz={r['size']:.4f} {r['order_type']} ({r.get('reason','')})")
+            print(f"          Δt={ts_diff:.1f}s  Δpx={px_diff_pct:.4f}%  Δsz={sz_diff_pct:.2f}%")
+        elif s:
+            print(f"  [SIM  ] Sim: {fmt_dt(s['timestamp_ms'])} {s['side']:4s} px={s['price']:<10.1f} "
+                  f"sz={s['size']:.4f} {s['order_type']}")
+            print(f"          Real: ---")
+        elif r:
+            print(f"  [REAL ] Sim: ---")
+            print(f"          Real: {fmt_dt(r['timestamp_ms'])} {r['side']:4s} px={r['price']:<10.1f} "
+                  f"sz={r['size']:.4f} {r['order_type']} ({r.get('reason','')})")
         print()
 
     print("=" * 80)

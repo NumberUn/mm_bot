@@ -1135,9 +1135,9 @@ class MarketMakingSimulator:
         self.order_web_counter.first_bid_price = 0
         self.order_web_counter.first_ask_price = 0
         self.last_executed_order = None
-        # Reset last_prediction to force order web recreation on next candle
-        self.last_prediction = None
-        # Reset trend regime to start fresh with market making
+        # Don't reset last_prediction here: it would force instant order web recreation
+        # on the very next 1s candle, causing rapid open→TP→close→open cycling in trend mode.
+        # The web will be rebuilt naturally when prediction changes (every SHORT_TIMEFRAME).
         self.trend_regime = False
         
         # Adjust real trades to match simulator after SL/TP/timeout (live mode)
@@ -2732,7 +2732,7 @@ if __name__ == "__main__":
     # last_executed_order = None
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
-                                    start_balance=100000, 
+                                    start_balance=15487.68, 
                                     lite_mode=False,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,

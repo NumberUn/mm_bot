@@ -1,0 +1,1030 @@
+Progress: 0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 1.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 2.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 3.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 4.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 5.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 6.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 7.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 8.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 9.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 10.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 11.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 12.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 13.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 14.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 15.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 16.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 17.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 18.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 19.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 20.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 21.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 22.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 23.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 24.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 25.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 26.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 27.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+Progress: 28.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+03-17 18:27:54.7452 trade_simulator 849 Dt 2026-03-17 00:43 CurPx 74810.865 sz 0.0008 Pos 0.0008 AvPx 74810.865 Bal 15487.65 trigger_open pnl: 0  i 25234 vol 59
+03-17 18:27:54.7537 trade_simulator 849 Dt 2026-03-17 00:43 CurPx 74825.737 sz 0.0016 Pos 0.0024 AvPx 74820.78 Bal 15487.59 trigger_open pnl: 0  i 25258 vol 179
+03-17 18:27:54.7569 trade_simulator 849 Dt 2026-03-17 00:43 CurPx 74840.608 sz 0.0024 Pos 0.0048 AvPx 74830.694 Bal 15487.50 trigger_open pnl: 0  i 25259 vol 359
+03-17 18:27:54.7951 trade_simulator 849 Dt 2026-03-17 00:45 CurPx 74855.48 sz 0.00218 Pos 0.00698 AvPx 74838.429 Bal 15487.42 trigger_open pnl: 0  i 25348 vol 522
+Progress: 29.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 4 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.26
+Progress: 30.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 4 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.26
+03-17 18:27:55.3191 trade_simulator 1106 take_profit 
+2026-03-17 01:10:33 
+ sz 0.00698 
+ pnl 2.28 
+ fee 0.26 
+ bal 15489 
+ px 75165.69 
+ avpx 74838.43 
+ vol 1046
+03-17 18:27:55.3452 trade_simulator 849 Dt 2026-03-17 01:12 CurPx 75258.944 sz 0.0008 Pos 0.0008 AvPx 75258.944 Bal 15489.41 trigger_open pnl: 0  i 27009 vol 1106
+03-17 18:27:55.3467 trade_simulator 849 Dt 2026-03-17 01:12 CurPx 75273.987 sz 0.0016 Pos 0.0024 AvPx 75268.973 Bal 15489.35 trigger_open pnl: 0  i 27009 vol 1227
+03-17 18:27:55.3522 trade_simulator 849 Dt 2026-03-17 01:12 CurPx 75289.031 sz 0.0024 Pos 0.0048 AvPx 75279.002 Bal 15489.26 trigger_open pnl: 0  i 27023 vol 1408
+03-17 18:27:55.3598 trade_simulator 849 Dt 2026-03-17 01:13 CurPx 75304.074 sz 0.0021 Pos 0.0069 AvPx 75286.629 Bal 15489.18 trigger_open pnl: 0  i 27032 vol 1566
+Progress: 31.0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 1 Volume: $524.48 PnL: $2.28
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 8 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.78
+03-17 18:27:55.5648 trade_simulator 433 [COOLDOWN] Activated until 2026-03-17 00:27:12 (min 180s)
+03-17 18:27:55.5657 trade_simulator 1106 stop_loss 
+2026-03-17 01:24:12 
+ sz 0.0069 
+ pnl -2.32 
+ fee 0.26 
+ bal 15486 
+ px 74950.33 
+ avpx 75286.63 
+ vol 2083
+03-17 18:27:55.5942 trade_simulator 467 [COOLDOWN] Ended at 2026-03-17 00:27:12
+Progress: 32.0%
+Stop Losses: 1 Volume: $517.06 PnL: $-2.32
+Take Profits: 1 Volume: $524.48 PnL: $2.28
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 8 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $1.04
+Progress: 33.0%
+Stop Losses: 1 Volume: $517.06 PnL: $-2.32
+Take Profits: 1 Volume: $524.48 PnL: $2.28
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 8 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $1.04
+Progress: 34.0%
+Stop Losses: 1 Volume: $517.06 PnL: $-2.32
+Take Profits: 1 Volume: $524.48 PnL: $2.28
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 8 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $1.04
+03-17 18:27:56.0765 trade_simulator 849 Dt 2026-03-17 02:10 CurPx 75429.386 sz 0.0008 Pos 0.0008 AvPx 75429.386 Bal 15486.57 trigger_open pnl: 0  i 30470 vol 2143
+03-17 18:27:56.0782 trade_simulator 849 Dt 2026-03-17 02:10 CurPx 75444.397 sz 0.0016 Pos 0.0024 AvPx 75439.394 Bal 15486.51 trigger_open pnl: 0  i 30476 vol 2264
+03-17 18:27:56.0803 trade_simulator 849 Dt 2026-03-17 02:10 CurPx 75459.409 sz 0.0024 Pos 0.0048 AvPx 75449.401 Bal 15486.42 trigger_open pnl: 0  i 30477 vol 2445
+03-17 18:27:56.0828 trade_simulator 849 Dt 2026-03-17 02:10 CurPx 75474.42 sz 0.00211 Pos 0.00691 AvPx 75457.046 Bal 15486.34 trigger_open pnl: 0  i 30478 vol 2604
+03-17 18:27:56.1180 trade_simulator 1106 take_profit 
+2026-03-17 02:12:31 
+ sz 0.00691 
+ pnl 2.26 
+ fee 0.26 
+ bal 15488 
+ px 75784.34 
+ avpx 75457.05 
+ vol 3128
+Progress: 35.0%
+Stop Losses: 1 Volume: $517.06 PnL: $-2.32
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 12 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $1.56
+03-17 18:27:56.2877 trade_simulator 849 Dt 2026-03-17 02:27 CurPx 75874.101 sz 0.0008 Pos 0.0008 AvPx 75874.101 Bal 15488.31 trigger_open pnl: 0  i 31477 vol 3189
+03-17 18:27:56.2900 trade_simulator 849 Dt 2026-03-17 02:27 CurPx 75889.263 sz 0.0016 Pos 0.0024 AvPx 75884.209 Bal 15488.25 trigger_open pnl: 0  i 31481 vol 3310
+03-17 18:27:56.2953 trade_simulator 849 Dt 2026-03-17 02:27 CurPx 75904.424 sz 0.0024 Pos 0.0048 AvPx 75894.317 Bal 15488.16 trigger_open pnl: 0  i 31495 vol 3492
+03-17 18:27:56.3006 trade_simulator 849 Dt 2026-03-17 02:27 CurPx 75919.586 sz 0.00204 Pos 0.00684 AvPx 75901.865 Bal 15488.08 trigger_open pnl: 0  i 31506 vol 3648
+Progress: 36.0%
+Stop Losses: 1 Volume: $517.06 PnL: $-2.32
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $1.82
+03-17 18:27:56.5787 trade_simulator 433 [COOLDOWN] Activated until 2026-03-17 01:45:06 (min 180s)
+03-17 18:27:56.5799 trade_simulator 1106 stop_loss 
+2026-03-17 02:42:06 
+ sz 0.00684 
+ pnl -2.3 
+ fee 0.26 
+ bal 15485 
+ px 75565.16 
+ avpx 75901.86 
+ vol 4165
+Progress: 37.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+03-17 18:27:56.6119 trade_simulator 467 [COOLDOWN] Ended at 2026-03-17 01:45:06
+Progress: 38.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 39.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 40.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 41.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 42.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 43.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 44.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 45.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 46.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 47.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 48.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 49.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 50.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 51.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 52.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 53.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 54.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 55.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 56.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 57.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 58.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 59.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 60.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 61.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 62.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 63.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 64.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 65.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 66.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 67.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 68.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 69.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 70.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 71.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 72.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 73.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 74.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 75.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 76.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 77.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 78.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 79.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 80.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 81.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 82.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 83.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 84.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 85.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 86.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 87.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 88.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 89.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+Progress: 90.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 16 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.08
+03-17 18:28:05.9779 trade_simulator 849 Dt 2026-03-17 15:48 CurPx 74337.25 sz 0.0008 Pos 0.0008 AvPx 74337.25 Bal 15485.49 trigger_open pnl: 0  i 79543 vol 4224
+03-17 18:28:05.9835 trade_simulator 849 Dt 2026-03-17 15:48 CurPx 74352.79 sz 0.0016 Pos 0.0024 AvPx 74347.61 Bal 15485.43 trigger_open pnl: 0  i 79554 vol 4343
+03-17 18:28:05.9915 trade_simulator 849 Dt 2026-03-17 15:48 CurPx 74368.33 sz 0.0025 Pos 0.0049 AvPx 74358.181 Bal 15485.34 trigger_open pnl: 0  i 79580 vol 4529
+Progress: 91.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 2 Volume: $1,048.31 PnL: $4.55
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 19 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.26
+03-17 18:28:06.2032 trade_simulator 849 Dt 2026-03-17 16:00 CurPx 74383.87 sz 0.00212 Pos 0.00702 AvPx 74365.95 Bal 15485.26 trigger_open pnl: 0  i 80265 vol 4687
+03-17 18:28:06.2447 trade_simulator 1106 take_profit 
+2026-03-17 16:02:27 
+ sz 0.00702 
+ pnl 2.3 
+ fee 0.26 
+ bal 15487 
+ px 74693.79 
+ avpx 74365.95 
+ vol 5212
+03-17 18:28:06.2535 trade_simulator 849 Dt 2026-03-17 16:03 CurPx 74756.007 sz 0.0008 Pos 0.0008 AvPx 74756.007 Bal 15487.27 trigger_open pnl: 0  i 80426 vol 5272
+03-17 18:28:06.2580 trade_simulator 849 Dt 2026-03-17 16:03 CurPx 74770.958 sz 0.0016 Pos 0.0024 AvPx 74765.974 Bal 15487.21 trigger_open pnl: 0  i 80438 vol 5391
+03-17 18:28:06.2605 trade_simulator 849 Dt 2026-03-17 16:03 CurPx 74785.909 sz 0.0024 Pos 0.0048 AvPx 74775.941 Bal 15487.12 trigger_open pnl: 0  i 80443 vol 5571
+03-17 18:28:06.2648 trade_simulator 849 Dt 2026-03-17 16:03 CurPx 74800.859 sz 0.00214 Pos 0.00694 AvPx 74783.626 Bal 15487.04 trigger_open pnl: 0  i 80449 vol 5731
+Progress: 92.0%
+Stop Losses: 2 Volume: $1,034.26 PnL: $-4.62
+Take Profits: 3 Volume: $1,572.97 PnL: $6.85
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 24 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $2.87
+03-17 18:28:06.4243 trade_simulator 433 [COOLDOWN] Activated until 2026-03-17 15:10:58 (min 180s)
+03-17 18:28:06.4248 trade_simulator 1106 stop_loss 
+2026-03-17 16:07:58 
+ sz 0.00694 
+ pnl -2.33 
+ fee 0.26 
+ bal 15484 
+ px 74447.56 
+ avpx 74783.63 
+ vol 6247
+03-17 18:28:06.4500 trade_simulator 467 [COOLDOWN] Ended at 2026-03-17 15:10:58
+Progress: 93.0%
+Stop Losses: 3 Volume: $1,550.96 PnL: $-6.96
+Take Profits: 3 Volume: $1,572.97 PnL: $6.85
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 24 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $3.12
+Progress: 94.0%
+Stop Losses: 3 Volume: $1,550.96 PnL: $-6.96
+Take Profits: 3 Volume: $1,572.97 PnL: $6.85
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 24 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $3.12
+Progress: 95.0%
+Stop Losses: 3 Volume: $1,550.96 PnL: $-6.96
+Take Profits: 3 Volume: $1,572.97 PnL: $6.85
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 24 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $3.12
+Progress: 96.0%
+Stop Losses: 3 Volume: $1,550.96 PnL: $-6.96
+Take Profits: 3 Volume: $1,572.97 PnL: $6.85
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 24 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $3.12
+Progress: 97.0%
+Stop Losses: 3 Volume: $1,550.96 PnL: $-6.96
+Take Profits: 3 Volume: $1,572.97 PnL: $6.85
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 24 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $3.12
+Progress: 98.0%
+Stop Losses: 3 Volume: $1,550.96 PnL: $-6.96
+Take Profits: 3 Volume: $1,572.97 PnL: $6.85
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 24 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $3.12
+Progress: 99.0%
+Stop Losses: 3 Volume: $1,550.96 PnL: $-6.96
+Take Profits: 3 Volume: $1,572.97 PnL: $6.85
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 24 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $3.12
+
+        PERFORMANCE SUMMARY
+        
+        Start Date: 2026-03-16 16:42:35
+        End Date: 2026-03-17 17:03:58
+        
+        Starting Balance: $15,487.68
+        Final Balance: $15,484.45
+        Total Return: -0.02%
+        Max Drawdown: 0.03%
+        
+        Significant Trades (>$0.01): 30
+        Winning Trades: 3
+        Losing Trades: 27
+        Win Rate: 10.00%
+        
+        Average Win: $2.02
+        Average Loss: $-0.34
+        Profit Factor: 0.6522 (if avg_loss != 0)
+
+        TRADING STATS
+        
+        Stop Losses: 3  | Vol: 1550  | PnL: -6
+        Take Profits: 3  | Vol: 1572  | PnL: 6
+        Timeout Closes: 0  | Vol: 0  | PnL: 0
+        Trend Limit: 0  | Vol: 0  | PnL: 0
+        Trend Trigger Close: 0  | Vol: 0  | PnL: 0
+        Trend Trigger Open: 24  | Vol: 0  | PnL: 0
+        Limit Orders: 0  | Vol: 0  | PnL: 0
+        Fees Paid: 3
+        Total Vol, $: 6247
+        
+Report saved to: trading_performances/pars_backtest/pars_backtest_report_1773768487.pdf
+Monthly returns exported to: trading_performances/pars_backtest/monthly_returns.json
+=== ENHANCED MARKET MAKING SIMULATION RESULTS ===
+Starting Balance: $15,487.68
+Final Balance: $15,484.45
+Total P&L: $-3.23
+Total Trades: 30
+Win Rate: 10.00%
+Average Win: $2.02
+Average Loss: $-0.34
+Max Drawdown: 0.03%
+Sharpe Ratio: -0.104
+Stop Losses: 3 Volume: $1,550.96 PnL: $-6.96
+Take Profits: 3 Volume: $1,572.97 PnL: $6.85
