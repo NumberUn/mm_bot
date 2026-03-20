@@ -144,7 +144,7 @@ class PredictionModule:
         delta = df['close'].diff()
         gain = (delta.where(delta > 0, 0)).rolling(window=window_size).mean()
         loss = (-delta.where(delta < 0, 0)).rolling(window=window_size).mean()
-        rs = gain / loss  # Avoid division by zero
+        rs = gain / loss.replace(0, float('nan'))
         df['rsi'] = 100 - (100 / (1 + rs))
         
         # Bollinger Bands
@@ -153,7 +153,7 @@ class PredictionModule:
         bb_std = df['close'].rolling(window=window_size).std(ddof=1)
         df['bb_upper'] = df['bb_middle'] + (bb_std * 2)
         df['bb_lower'] = df['bb_middle'] - (bb_std * 2)
-        df['bb_width'] = (df['bb_upper'] - df['bb_lower']) / df['bb_middle']
+        df['bb_width'] = (df['bb_upper'] - df['bb_lower']) / df['bb_middle'].replace(0, float('nan'))
         
         # ATR (window 30) - Fixed for oldest-first data
         high_low = df['high'] - df['low']

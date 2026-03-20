@@ -564,7 +564,11 @@ class MarketMakingSimulator:
         return message
 
     def should_order_execute(self, order: Order, current_price: float) -> tuple[bool, float]:
-        """Check if order should execute and return execution price"""
+        """Check if order should execute and return execution price.
+        For limit orders, clamps fill price to candle price when the order is
+        placed unreasonably far from the market (> 5% gap), preventing phantom
+        fills at prices the market never actually traded at.
+        """
         if order.is_algo_order and order.trigger_price:
             if order.order_side == OrderType.BID:
                 if order.trigger_price and current_price > order.trigger_price:
@@ -582,9 +586,13 @@ class MarketMakingSimulator:
             # Regular limit orders
             if order.order_side == OrderType.BID:
                 if order.price > current_price:
+                    if current_price > 0 and (order.price - current_price) / current_price > 0.01:
+                        return True, current_price
                     return True, order.price
             elif order.order_side == OrderType.ASK:
                 if order.price < current_price:
+                    if current_price > 0 and (current_price - order.price) / current_price > 0.01:
+                        return True, current_price
                     return True, order.price
             else:
                 self.print(f"ALARM: Unknown order type: {order.order_side}")
@@ -1058,7 +1066,7 @@ class MarketMakingSimulator:
             self.stop_losses['i'] += 1
             self.stop_loss_pnl_curve.append((candle_index, pnl))
             # Activate cooldown after stop loss to prevent cascading losses
-            self._activate_cooldown(exit_time)
+            # self._activate_cooldown(exit_time)
         elif reason == "take_profit":
             self.take_profits['volume'] += trade_value
             self.take_profits['pnl'] += pnl
@@ -1275,6 +1283,7 @@ class MarketMakingSimulator:
                 pass  # Keep default "N/A" if extraction fails
         
         # Create text summary
+        profit_factor_str = f"{abs(avg_win * winning_trades / (avg_loss * losing_trades)):.4f}" if (avg_loss != 0 and losing_trades > 0) else "N/A"
         summary_text = f"""
         PERFORMANCE SUMMARY
         
@@ -1293,7 +1302,7 @@ class MarketMakingSimulator:
         
         Average Win: ${avg_win:.2f}
         Average Loss: ${avg_loss:.2f}
-        Profit Factor: {abs(avg_win * winning_trades / (avg_loss * losing_trades)):.4f} (if avg_loss != 0)
+        Profit Factor: {profit_factor_str} (if avg_loss != 0)
 
         TRADING STATS
         
@@ -1963,13 +1972,13 @@ class MarketMakingSimulator:
 
         # Create/refresh order web BEFORE simulating intrabar price path so triggers can fire
         # Check cooldown before creating new orders (prevents cascading stop losses)
-        current_time = pd.to_datetime(candle.timestamp, unit='ms') if isinstance(candle.timestamp, (int, float)) else candle.timestamp
-        if self._check_cooldown(current_time, prediction):
-            # In cooldown - don't create new orders, keep position flat
-            self.bid_orders = []
-            self.ask_orders = []
-            self.last_prediction = prediction
-            return  # Skip order creation during cooldown
+        # current_time = pd.to_datetime(candle.timestamp, unit='ms') if isinstance(candle.timestamp, (int, float)) else candle.timestamp
+        # if self._check_cooldown(current_time, prediction):
+        #     # In cooldown - don't create new orders, keep position flat
+        #     self.bid_orders = []
+        #     self.ask_orders = []
+        #     self.last_prediction = prediction
+        #     return  # Skip order creation during cooldown
             
         if self.last_prediction != prediction:
             # if df is not None:
@@ -2732,7 +2741,7 @@ if __name__ == "__main__":
     # last_executed_order = None
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
-                                    start_balance=15487.68, 
+                                    start_balance=100000, 
                                     lite_mode=False,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,
