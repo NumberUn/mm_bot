@@ -44,7 +44,7 @@ class MarketExtremesCalculator:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        print(datetime.now().strftime('%m-%d %H:%M:%S'), self.file_name, line_number, *args, **kwargs)
 
     @staticmethod
     def get_lookback_size_candles() -> int:

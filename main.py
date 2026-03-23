@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 from clients.okx import OKXClient
 from prediction_module import PredictionModule
-from core.enums import OrderType, Candle, Order, OrderStatus, PredictionResult, indicators_windows
+from core.enums import OrderType, Candle, Order, OrderStatus, PredictionResult, indicators_windows, calculate_stoploss, calculate_takeprofit
 from order_web_counter import OrderWebCounter
 import traceback
 
@@ -25,6 +25,7 @@ from core.timeframe_candles import build_timeframe_ohlcv_dataframes_from_short_t
 from math import isfinite
 from prediction_cache import PredictionCacheDB, PredictionCacheManager
 from trade_simulator import MarketMakingSimulator
+from funding_loader import FundingLoader
 import fcntl
 import subprocess
 from core.enums import timeframes, data_timespan
@@ -84,6 +85,12 @@ class MMBot:
         self.cooldown_base_atr: float | None = None  # ATR at time of stop loss for comparison
         self.in_cooldown = False
         self.slippage = float(settings['SLIPPAGE'])
+        self.funding_trend_modifier = float(settings.get('FUNDING_TREND_MODIFIER', 0))
+        self._funding_loader = FundingLoader(
+            csv_path='',
+            neutral_rate=float(settings.get('FUNDING_NEUTRAL_RATE', 0.0001)),
+            extreme_deviation=float(settings.get('FUNDING_EXTREME_DEVIATION', 0.0005)),
+        ) if self.funding_trend_modifier != 0 else None
 
     # =========================================================================
     # HISTORICAL CANDLES CSV MANAGEMENT (2-week rolling window)
@@ -933,7 +940,7 @@ class MMBot:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        print(datetime.datetime.now().strftime('%m-%d %H:%M:%S'), self.file_name, line_number, *args, **kwargs)
 
     def _check_time_gaps_df(self, df: pd.DataFrame, label: str = "df", dataframe: pd.DataFrame = None):
         if df is None or df.empty:
@@ -977,17 +984,11 @@ class MMBot:
             
 
     def get_stoploss(self, prediction: PredictionResult):
-        atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
-        # atr = prediction.atr_long / current_price
-        stoploss = atr * self.stop_loss_multiplier
-        return stoploss
+        return calculate_stoploss(prediction, self.stop_loss_multiplier)
 
     @try_exc_regular
     def get_takeprofit(self, prediction: PredictionResult):
-        atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
-        # atr = prediction.atr_long / current_price
-        takeprofit = atr * self.take_profit_multiplier
-        return takeprofit
+        return calculate_takeprofit(prediction, self.take_profit_multiplier)
 
     def _activate_cooldown(self):
         """Activate cooldown after stop loss to prevent cascading losses during flash crashes."""
@@ -1046,6 +1047,17 @@ class MMBot:
         ))
         return False
 
+    def _inject_funding(self):
+        """Fetch live funding rate from OKX and set onto self.prediction."""
+        if self._funding_loader is None or self.prediction is None:
+            return
+        rate = self.client.get_current_funding_rate()
+        if rate is not None:
+            ts_ms = int(time.time() * 1000)
+            self._funding_loader.set_live_rate(rate, ts_ms)
+            self.prediction.funding_rate = rate
+            self.prediction.funding_score = self._funding_loader.rate_to_score(rate)
+
     @try_exc_async
     async def count_order_web(self):
         if not self.ready or getattr(self, 'simulator', None) is None:
@@ -1054,13 +1066,14 @@ class MMBot:
         # Check cooldown - skip order creation during cooldown period
         
         if self._check_cooldown():
-            # Still update prediction for monitoring, but don't create orders
             df = self.prediction_module.compute_data_df
             self.prediction = self.prediction_module.predict(len(df['short']) - 1)
+            self._inject_funding()
             return
             
         df = self.prediction_module.compute_data_df
         self.prediction = self.prediction_module.predict(len(df['short']) - 1)
+        self._inject_funding()
 
         def _fmt_num(x: float) -> str:
             # Human-readable floats (no scientific notation)
@@ -1738,6 +1751,7 @@ class MMBot:
         self.run_modules()
         df = self.prediction_module.compute_data_df
         self.prediction = self.prediction_module.predict(len(df['short']) - 1)
+        self._inject_funding()
         # time.sleep(3)
         orders = self.client._get_all_orders()
         num_orders = len(orders)

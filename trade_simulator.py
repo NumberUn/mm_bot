@@ -9,7 +9,7 @@ import numpy as np
 from dataclasses import dataclass
 from typing import List, Dict, Optional
 from prediction_module import PredictionModule, PredictionResult
-from core.enums import Candle, OrderType, Order, TradingResult, indicators_windows, prediction_fields
+from core.enums import Candle, OrderType, Order, TradingResult, indicators_windows, prediction_fields, calculate_stoploss, calculate_takeprofit
 from core.telegram import Telegram, TG_Groups
 from clients.okx import OKXClient
 import datetime
@@ -316,12 +316,20 @@ class MarketMakingSimulator:
         self.trend_trigger_close = {'i': 0, 'volume': 0, 'pnl': 0}
         self.trend_trigger_open = {'i': 0, 'volume': 0, 'pnl': 0}
         self.timeout_closes = {'i': 0, 'volume': 0, 'pnl': 0}
+        self.trailing_stops = {'i': 0, 'volume': 0, 'pnl': 0}
+        self.trailing_stop_pnl_curve: List[tuple[int, float]] = []
         self.slippage = float(self.settings['SLIPPAGE'])
+        self.fill_clamp_threshold = float(self.settings.get('FILL_CLAMP_THRESHOLD', 0.03))
         self.stop_loss_min_pos = float(self.settings['STOP_LOSS_MIN_POS'])
         self.take_profit_min_pos = float(self.settings['TAKE_PROFIT_MIN_POS'])
         self.leverage = float(self.settings['LEVERAGE'])
         # Position no-change timeout in minutes (0 = disabled)
         self.position_no_change_timeout = float(self.settings.get('POSITION_NO_CHANGE_TIMEOUT', 0))
+        self.trailing_stop_activation = float(self.settings.get('TRAILING_STOP_ACTIVATION', 0))
+        self.trailing_stop_callback = float(self.settings.get('TRAILING_STOP_CALLBACK', 0.3))
+        self._trailing_peak_price = 0.0
+        self.max_idle_minutes = float(self.settings.get('MAX_IDLE_MINUTES', 0))
+        self._last_fill_time: Optional[pd.Timestamp] = None
         if start_position != 0.0:
             if start_position > 0:
                 self.position.add_long(start_position, start_pos_price, pd.Timestamp.now())
@@ -412,16 +420,10 @@ class MarketMakingSimulator:
         }
 
     def get_takeprofit(self, prediction: PredictionResult):
-        atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
-        # atr = prediction.atr_long / current_price
-        takeprofit = atr * float(self.settings['TAKE_PROFIT_MULTIPLIER'])
-        return takeprofit
+        return calculate_takeprofit(prediction, float(self.settings['TAKE_PROFIT_MULTIPLIER']))
     
     def get_stoploss(self, prediction: PredictionResult):
-        atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
-        # atr = prediction.atr_long / current_price
-        stoploss = atr * float(self.settings['STOP_LOSS_MULTIPLIER'])
-        return stoploss
+        return calculate_stoploss(prediction, float(self.settings['STOP_LOSS_MULTIPLIER']))
 
     def _activate_cooldown(self, current_time: pd.Timestamp):
         """Activate cooldown after stop loss to prevent cascading losses during flash crashes."""
@@ -528,7 +530,7 @@ class MarketMakingSimulator:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        print(datetime.datetime.now().strftime('%m-%d %H:%M:%S'), self.file_name, line_number, *args, **kwargs)
     
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
@@ -586,12 +588,12 @@ class MarketMakingSimulator:
             # Regular limit orders
             if order.order_side == OrderType.BID:
                 if order.price > current_price:
-                    if current_price > 0 and (order.price - current_price) / current_price > 0.01:
+                    if self.fill_clamp_threshold > 0 and current_price > 0 and (order.price - current_price) / current_price > self.fill_clamp_threshold:
                         return True, current_price
                     return True, order.price
             elif order.order_side == OrderType.ASK:
                 if order.price < current_price:
-                    if current_price > 0 and (current_price - order.price) / current_price > 0.01:
+                    if self.fill_clamp_threshold > 0 and current_price > 0 and (current_price - order.price) / current_price > self.fill_clamp_threshold:
                         return True, current_price
                     return True, order.price
             else:
@@ -746,6 +748,38 @@ class MarketMakingSimulator:
             take_profit_price = (1 - takeprofit) * avg_entry_price
             if current_price <= take_profit_price:
                 self._close_position(self.position, take_profit_price, current_time, "take_profit", candle_index, live_mode)
+
+    def check_trailing_stop(self, current_price: float, current_time: pd.Timestamp, candle_index: int, prediction: PredictionResult, live_mode: bool = False):
+        """Trailing stop: once profit exceeds activation threshold, track peak and close on callback."""
+        if self.trailing_stop_activation <= 0 or self.position.is_flat():
+            return
+        avg_entry = self.position.avg_entry_price
+        if avg_entry <= 0:
+            return
+        takeprofit = self.get_takeprofit(prediction)
+        if self.position.is_long():
+            tp_price = avg_entry * (1 + takeprofit)
+            activation_price = avg_entry + (tp_price - avg_entry) * self.trailing_stop_activation
+            if current_price >= activation_price:
+                self._trailing_peak_price = max(self._trailing_peak_price, current_price)
+            if self._trailing_peak_price > 0 and self._trailing_peak_price > avg_entry:
+                drawdown = (self._trailing_peak_price - current_price) / (self._trailing_peak_price - avg_entry)
+                if drawdown >= self.trailing_stop_callback:
+                    self._close_position(self.position, current_price, current_time, "trailing_stop", candle_index, live_mode)
+                    self._trailing_peak_price = 0.0
+        elif self.position.is_short():
+            tp_price = avg_entry * (1 - takeprofit)
+            activation_price = avg_entry - (avg_entry - tp_price) * self.trailing_stop_activation
+            if current_price <= activation_price:
+                if self._trailing_peak_price == 0:
+                    self._trailing_peak_price = current_price
+                else:
+                    self._trailing_peak_price = min(self._trailing_peak_price, current_price)
+            if self._trailing_peak_price > 0 and avg_entry > self._trailing_peak_price:
+                drawdown = (current_price - self._trailing_peak_price) / (avg_entry - self._trailing_peak_price)
+                if drawdown >= self.trailing_stop_callback:
+                    self._close_position(self.position, current_price, current_time, "trailing_stop", candle_index, live_mode)
+                    self._trailing_peak_price = 0.0
 
     def execute_order(self, order: Order, 
                             execution_price: float, 
@@ -946,6 +980,7 @@ class MarketMakingSimulator:
             # Calculate stop loss based on average entry price (2x ATR above avg entry)
         order.executed = True
         self.last_executed_order = order if order.order_subtype.startswith('limit') else None
+        self._last_fill_time = execution_time
         # Remove executed order from active orders
         # self.orders = [o for o in self.orders if not o.executed]
         if not self.trend_regime:
@@ -1077,7 +1112,13 @@ class MarketMakingSimulator:
             self.timeout_closes['pnl'] += pnl
             self.timeout_closes['i'] += 1
             self.timeout_close_pnl_curve.append((candle_index, pnl))
+        elif reason == "trailing_stop":
+            self.trailing_stops['volume'] += trade_value
+            self.trailing_stops['pnl'] += pnl
+            self.trailing_stops['i'] += 1
+            self.trailing_stop_pnl_curve.append((candle_index, pnl))
 
+        self._trailing_peak_price = 0.0
         # Update balance
         self.balance += pnl - fees
         if live_mode:
@@ -1309,6 +1350,7 @@ class MarketMakingSimulator:
         Stop Losses: {self.stop_losses['i']}  | Vol: {int(self.stop_losses['volume'])}  | PnL: {int(self.stop_losses['pnl'])}
         Take Profits: {self.take_profits['i']}  | Vol: {int(self.take_profits['volume'])}  | PnL: {int(self.take_profits['pnl'])}
         Timeout Closes: {self.timeout_closes['i']}  | Vol: {int(self.timeout_closes['volume'])}  | PnL: {int(self.timeout_closes['pnl'])}
+        Trailing Stops: {self.trailing_stops['i']}  | Vol: {int(self.trailing_stops['volume'])}  | PnL: {int(self.trailing_stops['pnl'])}
         Trend Limit: {self.trend_limit['i']}  | Vol: {int(self.trend_limit['volume'])}  | PnL: {int(self.trend_limit['pnl'])}
         Trend Trigger Close: {self.trend_trigger_close['i']}  | Vol: {int(self.trend_trigger_close['volume'])}  | PnL: {int(self.trend_trigger_close['pnl'])}
         Trend Trigger Open: {self.trend_trigger_open['i']}  | Vol: {int(self.trend_trigger_open['volume'])}  | PnL: {int(self.trend_trigger_open['pnl'])}
@@ -1918,19 +1960,21 @@ class MarketMakingSimulator:
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_trailing_stop(candle.high, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.high, candle.timestamp, candle_index, prediction, live_mode)
 
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_trailing_stop(candle.low, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.low, candle.timestamp, candle_index, prediction, live_mode)
 
             # LAST MOVE FROM LOW TO CLOSE
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
-            # SL only at close (real bot checks SL on 1s candle close via manage_stop_loss)
+            self.check_trailing_stop(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         elif candle.open <= candle.close:
@@ -1941,19 +1985,21 @@ class MarketMakingSimulator:
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_trailing_stop(candle.low, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.low, candle.timestamp, candle_index, prediction, live_mode)
 
         # SECOND MOVE FROM LOW TO HIGH (ASKS)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_trailing_stop(candle.high, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.high, candle.timestamp, candle_index, prediction, live_mode)
             
             # LAST MOVE FROM HIGH TO CLOSE
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
-            # SL only at close (real bot checks SL on 1s candle close via manage_stop_loss)
+            self.check_trailing_stop(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
@@ -1991,6 +2037,12 @@ class MarketMakingSimulator:
                 balance = balance_usd - pnl
             else:
                 balance = self.balance
+            if self.max_idle_minutes > 0 and self._last_fill_time is not None:
+                idle_seconds = (candle.timestamp - self._last_fill_time).total_seconds()
+                if idle_seconds > self.max_idle_minutes * 60:
+                    self.order_web_counter.first_bid_price = 0
+                    self.order_web_counter.first_ask_price = 0
+                    self.order_web_counter.similar_counts = self.order_web_counter.similar_counts_treshold + 1
             bid_orders, ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
                                                                 candle_index=candle_index,
                                                                 current_price=prediction.current_price,
@@ -2001,7 +2053,7 @@ class MarketMakingSimulator:
                                                                 prediction=prediction,
                                                                 bid_orders=self.bid_orders,
                                                                 ask_orders=self.ask_orders,
-                                                                trend_regime=self.trend_regime)  # No orderbook data in simulation
+                                                                trend_regime=self.trend_regime)
             if live_mode:
                 # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
                 message = f"\nTimestamp: {prediction.timestamp}\n"
@@ -2107,6 +2159,7 @@ class MarketMakingSimulator:
             stop_losses=self.stop_losses,
             take_profits=self.take_profits,
             timeout_closes=self.timeout_closes,
+            trailing_stops=self.trailing_stops,
         )
 
 
@@ -2605,6 +2658,7 @@ def run_simulation(simulator: MarketMakingSimulator,
                 print(f"Stop Losses: {simulator.stop_losses['i']} Volume: ${simulator.stop_losses['volume']:,.2f} PnL: ${simulator.stop_losses['pnl']:,.2f}")
                 print(f"Take Profits: {simulator.take_profits['i']} Volume: ${simulator.take_profits['volume']:,.2f} PnL: ${simulator.take_profits['pnl']:,.2f}")
                 print(f"Timeout Closes: {simulator.timeout_closes['i']} Volume: ${simulator.timeout_closes['volume']:,.2f} PnL: ${simulator.timeout_closes['pnl']:,.2f}")
+                print(f"Trailing Stops: {simulator.trailing_stops['i']} Volume: ${simulator.trailing_stops['volume']:,.2f} PnL: ${simulator.trailing_stops['pnl']:,.2f}")
                 print(f"Trend Limit Orders: {simulator.trend_limit['i']} Volume: ${simulator.trend_limit['volume']:,.2f} PnL: ${simulator.trend_limit['pnl']:,.2f}")
                 print(f"Trend Trigger Close: {simulator.trend_trigger_close['i']} Volume: ${simulator.trend_trigger_close['volume']:,.2f} PnL: ${simulator.trend_trigger_close['pnl']:,.2f}")
                 print(f"Trend Trigger Open: {simulator.trend_trigger_open['i']} Volume: ${simulator.trend_trigger_open['volume']:,.2f} PnL: ${simulator.trend_trigger_open['pnl']:,.2f}")
@@ -2762,3 +2816,5 @@ if __name__ == "__main__":
     print(f"Stop Losses: {results.stop_losses['i']} Volume: ${results.stop_losses['volume']:,.2f} PnL: ${results.stop_losses['pnl']:,.2f}")
     print(f"Take Profits: {results.take_profits['i']} Volume: ${results.take_profits['volume']:,.2f} PnL: ${results.take_profits['pnl']:,.2f}")
     print(f"Timeout Closes: {results.timeout_closes['i']} Volume: ${results.timeout_closes['volume']:,.2f} PnL: ${results.timeout_closes['pnl']:,.2f}")
+    if results.trailing_stops:
+        print(f"Trailing Stops: {results.trailing_stops['i']} Volume: ${results.trailing_stops['volume']:,.2f} PnL: ${results.trailing_stops['pnl']:,.2f}")

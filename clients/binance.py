@@ -10,6 +10,8 @@ class BinanceClient:
         self.api_key = api_key
         self.api_secret = api_secret
         self.base_url = 'https://api.binance.com'
+        # USD-M futures (funding rate, etc.)
+        self.fapi_url = 'https://fapi.binance.com'
 
     def get_candles(self, pair: str, interval: str, startTime: int = None, endTime: int = None, limit: int = 1000, max_retries: int = 5):
         """
@@ -97,6 +99,63 @@ class BinanceClient:
             'volume': volume,
             'volume_coin': volume_coin,
             'volume_usd': volume_usd
+        }
+
+    def get_funding_rate(
+        self,
+        pair: str,
+        startTime: int = None,
+        endTime: int = None,
+        limit: int = 1000,
+        max_retries: int = 5,
+    ):
+        """
+        USD-M futures funding rate history (GET /fapi/v1/fundingRate).
+        Max 1000 rows per request; paginate with startTime for full history.
+        """
+        url = f'{self.fapi_url}/fapi/v1/fundingRate'
+        params: dict = {'symbol': pair, 'limit': min(limit, 1000)}
+        if startTime is not None:
+            params['startTime'] = int(startTime)
+        if endTime is not None:
+            params['endTime'] = int(endTime)
+
+        for attempt in range(max_retries):
+            try:
+                timeout = 10 + (attempt * 5)
+                response = requests.get(url, params=params, timeout=timeout)
+                response.raise_for_status()
+                return response.json()
+            except requests.exceptions.Timeout as e:
+                if attempt < max_retries - 1:
+                    wait_time = min(2 ** attempt, 30)
+                    print(f"⚠️  Funding rate timeout ({attempt + 1}/{max_retries}): {e}, retry in {wait_time}s")
+                    time.sleep(wait_time)
+                else:
+                    print(f"❌ Funding rate timeout after {max_retries} attempts: {e}")
+                    return None
+            except requests.exceptions.RequestException as e:
+                if attempt < max_retries - 1:
+                    wait_time = min(2 ** attempt, 30)
+                    print(f"⚠️  Funding rate request error ({attempt + 1}/{max_retries}): {e}, retry in {wait_time}s")
+                    time.sleep(wait_time)
+                else:
+                    print(f"❌ Funding rate request failed after {max_retries} attempts: {e}")
+                    return None
+        return None
+
+    def convert_funding_rate_to_csv_row(self, item: dict, pair: str) -> dict:
+        """Binance JSON -> CSV row (UTC timestamp string + numeric rate)."""
+        funding_time_ms = int(item['fundingTime'])
+        ts = datetime.fromtimestamp(funding_time_ms / 1000, tz=timezone.utc).strftime(
+            '%Y-%m-%d %H:%M:%S'
+        )
+        rate = float(item['fundingRate'])
+        return {
+            'timestamp': ts,
+            'funding_time_ms': funding_time_ms,
+            'funding_rate': rate,
+            'symbol': item.get('symbol', pair),
         }
 
     def fetch_and_save_historical_candles(
@@ -310,6 +369,168 @@ class BinanceClient:
         
         return total_candles
 
+    def fetch_and_save_historical_funding_rate(
+        self,
+        pair: str,
+        start_date: str,
+        end_date: str,
+        output_file: str,
+        batch_size: int = 1000,
+    ) -> int:
+        """
+        Fetch USD-M futures funding rate history and save incrementally to CSV.
+
+        CSV columns: timestamp, funding_time_ms, funding_rate, symbol
+        (same UTC timestamp style as candles). Supports resume if file exists.
+
+        Args:
+            pair: e.g. 'BTCUSDT'
+            start_date / end_date: 'YYYY-MM-DD HH:MM:SS' UTC
+            output_file: path to .csv
+            batch_size: max 1000 per Binance API
+
+        Returns:
+            Total funding records written in this run (not including skipped duplicates on resume).
+        """
+        def _read_last_funding_time_ms(path: str) -> int | None:
+            if not os.path.exists(path) or os.path.getsize(path) <= 0:
+                return None
+            with open(path, "rb") as f:
+                f.seek(0, os.SEEK_END)
+                end = f.tell()
+                if end <= 0:
+                    return None
+                chunk_size = 8192
+                buffer = b""
+                pos = end
+                while pos > 0 and b"\n" not in buffer:
+                    read_size = min(chunk_size, pos)
+                    pos -= read_size
+                    f.seek(pos)
+                    buffer = f.read(read_size) + buffer
+                lines = buffer.splitlines()
+                if not lines:
+                    return None
+                last_line = lines[-1].decode("utf-8", errors="ignore").strip()
+                if not last_line and len(lines) >= 2:
+                    last_line = lines[-2].decode("utf-8", errors="ignore").strip()
+                if not last_line:
+                    return None
+                parts = last_line.split(",")
+                if len(parts) >= 2:
+                    try:
+                        return int(parts[1].strip())
+                    except ValueError:
+                        pass
+                return None
+
+        if start_date is None:
+            start_dt = datetime.now(timezone.utc) - timedelta(days=365)
+        else:
+            start_dt = datetime.strptime(start_date, '%Y-%m-%d %H:%M:%S').replace(tzinfo=timezone.utc)
+        end_dt = datetime.strptime(end_date, '%Y-%m-%d %H:%M:%S').replace(tzinfo=timezone.utc)
+        now = datetime.now(timezone.utc)
+        if end_dt > now:
+            print(f"⚠️  End date {end_date} is in the future, using current time instead")
+            end_dt = now
+
+        range_start_ms = int(start_dt.timestamp() * 1000)
+        end_time_ms = int(end_dt.timestamp() * 1000)
+        start_time_ms = range_start_ms
+        batch_size = min(max(1, int(batch_size)), 1000)
+
+        print(f"📊 Fetching funding rate history for {pair}")
+        print(f"📅 From: {start_dt.strftime('%Y-%m-%d %H:%M:%S')} UTC")
+        print(f"📅 To:   {end_dt.strftime('%Y-%m-%d %H:%M:%S')} UTC")
+        print(f"💾 Saving to: {output_file}")
+        print()
+
+        file_exists = os.path.exists(output_file)
+        if file_exists:
+            print("📂 File exists, will append new data...")
+            last_ms = _read_last_funding_time_ms(output_file)
+            if last_ms is not None:
+                start_time_ms = last_ms + 1
+                print(f"   Resuming from funding_time_ms > {last_ms}")
+            else:
+                print("   Could not read last funding_time_ms; using configured start_date")
+            print()
+
+        current_time_ms = start_time_ms
+        total_rows = 0
+        all_rows: list[dict] = []
+        batch_count = 0
+        consecutive_failures = 0
+        max_consecutive_failures = 10
+
+        while current_time_ms <= end_time_ms:
+            batch_count += 1
+            data = self.get_funding_rate(
+                pair=pair,
+                startTime=current_time_ms,
+                endTime=end_time_ms,
+                limit=batch_size,
+            )
+            if data is None:
+                consecutive_failures += 1
+                print(f"⚠️  Failed batch {batch_count} (consecutive: {consecutive_failures})")
+                if all_rows:
+                    self._save_batch_to_csv(all_rows, output_file, file_exists)
+                    print(f"💾 Checkpoint: saved {len(all_rows):,} rows")
+                    all_rows = []
+                    file_exists = True
+                if consecutive_failures >= max_consecutive_failures:
+                    print(f"❌ Too many consecutive failures, stopping")
+                    break
+                time.sleep(min(consecutive_failures * 5, 60))
+                continue
+
+            consecutive_failures = 0
+            if not data:
+                print(f"⚠️  Empty response, stopping at {current_time_ms}")
+                break
+
+            for item in data:
+                all_rows.append(self.convert_funding_rate_to_csv_row(item, pair))
+            total_rows += len(data)
+
+            last_funding_ms = int(data[-1]['fundingTime'])
+            progress_pct = (
+                (last_funding_ms - range_start_ms) / max(end_time_ms - range_start_ms, 1)
+            ) * 100
+            last_dt = datetime.fromtimestamp(last_funding_ms / 1000, tz=timezone.utc)
+            print(
+                f"Batch {batch_count}: {len(data)} records | "
+                f"Total this run: {total_rows:,} | "
+                f"~{progress_pct:.1f}% | Last: {last_dt.strftime('%Y-%m-%d %H:%M:%S')} UTC"
+            )
+
+            if batch_count % 5 == 0 or len(all_rows) >= 5000:
+                self._save_batch_to_csv(all_rows, output_file, file_exists)
+                print(f"💾 Saved {len(all_rows):,} rows to disk")
+                all_rows = []
+                file_exists = True
+
+            time.sleep(0.15)
+
+            if len(data) < batch_size:
+                break
+            current_time_ms = last_funding_ms + 1
+            if current_time_ms > end_time_ms:
+                break
+
+        if all_rows:
+            self._save_batch_to_csv(all_rows, output_file, file_exists)
+            print(f"💾 Saved final {len(all_rows):,} rows")
+
+        print()
+        print("=" * 80)
+        print("✅ Funding rate download complete")
+        print(f"📊 Total records (this run): {total_rows:,}")
+        print(f"💾 {output_file}")
+        print("=" * 80)
+        return total_rows
+
     def _save_batch_to_csv(self, rows, output_file, append=False):
         """Helper function to save a batch of rows to CSV"""
         df = pd.DataFrame(rows)
@@ -341,13 +562,22 @@ if __name__ == "__main__":
     
     # Fetch and save 1-second candles
     # From 1 year ago to specified end date
-    total = client.fetch_and_save_historical_candles(
-        pair='DYDXUSDT',
-        interval='3m',
-        start_date='2021-06-19 07:53:41',  # Will use 1 year ago
-        end_date='2026-02-19 21:52:33',  # Your specified end date
-        output_file='3m_DYDX_4y.csv',
-        batch_size=1000  # Max for 1s interval on Binance
-    )
+    # total = client.fetch_and_save_historical_candles(
+    #     pair='DYDXUSDT',
+    #     interval='3m',
+    #     start_date='2021-06-19 07:53:41',  # Will use 1 year ago
+    #     end_date='2026-02-19 21:52:33',  # Your specified end date
+    #     output_file='3m_DYDX_4y.csv',
+    #     batch_size=1000  # Max for 1s interval on Binance
+    # )
     
-    print(f"\n🎉 Successfully downloaded {total:,} candles!")
+    # print(f"\n🎉 Successfully downloaded {total:,} candles!")
+
+    # Funding rate (USD-M futures), append-friendly CSV:
+    client.fetch_and_save_historical_funding_rate(
+        pair='BTCUSDT',
+        start_date='2023-12-25 00:00:00',
+        end_date='2026-01-10 00:00:00',
+        output_file='funding_BTCUSDT.csv',
+        batch_size=1000,
+    )

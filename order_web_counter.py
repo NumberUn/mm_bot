@@ -68,6 +68,7 @@ class OrderWebCounter:
         self.threshold_distance = settings['TRESHOLD_DISTANCE']
         self.bb_distance = settings['BB_DISTANCE']
         self.volatility_boost = float(settings['VOLATILITY_BOOST'])
+        self.vol_boost_mode = settings.get('VOL_BOOST_MODE', 'SPREAD').upper()
         self.profit_order_web_multiplier = float(settings['PROFIT_ORDER_WEB_MULTIPLIER'])
             # Order management
         self.min_size = min_size
@@ -88,6 +89,7 @@ class OrderWebCounter:
         self.min_edge_multiplier = float(settings['MIN_EDGE_MULTIPLIER'])
         self.trend_influence_exponent = float(settings['TREND_INFLUENCE_EXPONENT'])
         self.bb_spread_influence_exponent = float(settings['BB_SPREAD_INFLUENCE_EXPONENT'])
+        self.funding_trend_modifier = float(settings['FUNDING_TREND_MODIFIER'])
         self.last_executed_client_id = None
         self.similar_counts = 0
         self.last_counted_prediction = None
@@ -95,7 +97,7 @@ class OrderWebCounter:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        print(datetime.datetime.now().strftime('%m-%d %H:%M:%S'), self.file_name, line_number, *args, **kwargs)
     
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
@@ -196,37 +198,62 @@ class OrderWebCounter:
         profit_spread = atr_relative * self.profit_multiplier
         bid_spread = base_spread
         ask_spread = base_spread
-
+        if self.vol_boost_mode == 'WEB_DEPTH':
+            web_depth = int(self.mm_web_depth * (1.0 + vol_for_boost * self.volatility_boost))
+        else:
+            web_depth = self.mm_web_depth
+            vol_spread_factor = 1.0 + vol_for_boost * self.volatility_boost
+            bid_spread *= vol_spread_factor
+            ask_spread *= vol_spread_factor
+            profit_spread *= vol_spread_factor
         # Trend influence on bid/ask spread asymmetry
         # Exponent > 1: exponential curve — weak trends barely affect spreads, strong trends dominate
         abs_trend = min(1, abs(trend_for_skew))
         trend_factor = (abs_trend ** self.trend_influence_exponent) * self.trend_spread_influence
+        wide_multiplier = min(self.trend_influence_wide_treshold, trend_factor)
+        tight_multiplier = min(self.trend_influence_tight_treshold, trend_factor)
         if self.mean_revert_trend:
             if trend_for_skew >= 0:
-                bid_spread *= 1.0 + min(self.trend_influence_wide_treshold, trend_factor)
-                ask_spread *= 1.0 - min(self.trend_influence_tight_treshold, trend_factor)
+                bid_spread *= 1.0 + wide_multiplier
+                ask_spread *= 1.0 - tight_multiplier
+                # if position > self.min_size_treshold:
+                #     profit_spread *= 1 + wide_multiplier
+                # elif position < -self.min_size_treshold:
+                #     profit_spread *= 1 - tight_multiplier
             else:
-                ask_spread *= 1.0 + min(self.trend_influence_wide_treshold, trend_factor)
-                bid_spread *= 1.0 - min(self.trend_influence_tight_treshold, trend_factor)
+                ask_spread *= 1.0 + wide_multiplier
+                bid_spread *= 1.0 - tight_multiplier
+                # if position > self.min_size_treshold:
+                #     profit_spread *= 1 - tight_multiplier
+                # elif position < -self.min_size_treshold:
+                #     profit_spread *= 1 + tight_multiplier
         else:
             if trend_for_skew >= 0:
-                bid_spread *= 1.0 - min(self.trend_influence_tight_treshold, trend_factor)
-                ask_spread *= 1.0 + min(self.trend_influence_wide_treshold, trend_factor)
+                bid_spread *= 1.0 - tight_multiplier
+                ask_spread *= 1.0 + wide_multiplier
+                # if position > self.min_size_treshold:
+                #     profit_spread *= 1 + wide_multiplier
+                # elif position < -self.min_size_treshold:
+                #     profit_spread *= 1 - tight_multiplier
             else:
-                ask_spread *= 1.0 - min(self.trend_influence_tight_treshold, trend_factor)
-                bid_spread *= 1.0 + min(self.trend_influence_wide_treshold, trend_factor)
+                ask_spread *= 1.0 - tight_multiplier
+                bid_spread *= 1.0 + wide_multiplier
+                # if position > self.min_size_treshold:
+                #     profit_spread *= 1 - tight_multiplier
+                # elif position < -self.min_size_treshold:
+                #     profit_spread *= 1 + tight_multiplier
 
         # Bollinger position influence: near upper band widen asks, near lower widen bids
         bb_bias = (self.bb_position - 0.5) * 2.0  # [-1,1]
         bb_factor = (abs(bb_bias) ** self.bb_spread_influence_exponent) * self.bb_spread_influence
         if bb_bias >= 0:
-            ask_spread *= 1.0 + min(self.bb_bias_wide_treshold, bb_factor)
-            bid_spread *= 1.0 - min(self.bb_bias_tight_treshold, bb_factor)
-        else:
             bid_spread *= 1.0 + min(self.bb_bias_wide_treshold, bb_factor)
             ask_spread *= 1.0 - min(self.bb_bias_tight_treshold, bb_factor)
-        ask_spread *= 1.0 + vol_for_boost * self.volatility_boost
-        bid_spread *= 1.0 + vol_for_boost * self.volatility_boost
+        else:
+            ask_spread *= 1.0 + min(self.bb_bias_wide_treshold, bb_factor)
+            bid_spread *= 1.0 - min(self.bb_bias_tight_treshold, bb_factor)
+        # ask_spread *= 1.0 + vol_for_boost * self.volatility_boost
+        # bid_spread *= 1.0 + vol_for_boost * self.volatility_boost
         # Ensure take-profit covers round trip fees; scale with volatility for better RR
         # Risk management: cap exposure
         if self.base_balance > 0:
@@ -234,7 +261,7 @@ class OrderWebCounter:
         else:
             max_position_value = balance * self.max_leverage
         max_position_coin = max_position_value / current_price
-        base_order_size = max_position_coin / self.mm_web_depth
+        base_order_size = max_position_coin / web_depth
         current_exposure_value = position * current_price
         exposure_ratio = current_exposure_value / max_position_value  # [-1..1]
         long_bias = max(0, exposure_ratio)
@@ -253,7 +280,7 @@ class OrderWebCounter:
             'ask_spread': max(self.min_base_spread * self.base_fee, ask_spread),
             'profit_spread': max(self.min_profit_spread * self.base_fee, profit_spread, min_edge),
             'base_size': base_order_size,
-            'web_depth': self.mm_web_depth,
+            'web_depth': web_depth,
             'trend_strength': trend_for_skew,
             'max_position': max_position_coin,
             'params_changed': True
@@ -530,6 +557,15 @@ class OrderWebCounter:
         vol_for_boost = self._get_signal_by_timeframe(prediction, self.vol_boost_timeframe, 'volatility')
         trend_strength_weighted = self.get_weighted_trend_strength(prediction)
         volatility_score_weighted = self.get_weighted_volatility_score(prediction)
+        # self.print(f"Funding score: {prediction.funding_score=}\n Funding: {prediction.funding_rate=}")
+        # self.print(f"Before funding: {trend_for_skew=}\n{trend_strength_weighted=}")
+        if self.funding_trend_modifier != 0 and getattr(prediction, 'funding_score', None) is not None:
+            fs = prediction.funding_score
+            sign_t = 1.0 if trend_for_skew >= 0 else -1.0
+            trend_for_skew *= (1.0 + self.funding_trend_modifier * fs * sign_t)
+            sign_w = 1.0 if trend_strength_weighted >= 0 else -1.0
+            trend_strength_weighted *= (1.0 + self.funding_trend_modifier * fs * sign_w)
+        # self.print(f"After funding: {trend_for_skew=}\n{trend_strength_weighted=}\n")
         self.calculate_trading_parameters(current_price,
                                           prediction,
                                           trend_for_skew,
@@ -572,12 +608,12 @@ class OrderWebCounter:
             atr_relative = self._get_spread_atr(prediction) / current_price
             adjusted_mid = self.calculate_inventory_adjusted_midprice(
                 current_price, position, params['max_position'], atr_relative)
-            if abs(position) > self.min_size_treshold:
-                self.first_bid_price = adjusted_mid * (1 - params['bid_spread'] / 2)
-                self.first_ask_price = adjusted_mid * (1 + params['ask_spread'] / 2)
-            else:
-                self.first_bid_price = adjusted_mid * (1 - params['profit_spread'])
-                self.first_ask_price = adjusted_mid * (1 + params['profit_spread'])
+            # if abs(position) > self.min_size_treshold:
+            self.first_bid_price = adjusted_mid * (1 - params['bid_spread'] / 2)
+            self.first_ask_price = adjusted_mid * (1 + params['ask_spread'] / 2)
+            # else:
+            #     self.first_bid_price = adjusted_mid * (1 - params['profit_spread'])
+            #     self.first_ask_price = adjusted_mid * (1 + params['profit_spread'])
             self.similar_counts = 0
         if self.first_bid_price >= current_price * (1 - self.base_fee):
             if len(bid_orders) > 0 and len(ask_orders) > 0:

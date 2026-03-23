@@ -144,7 +144,7 @@ class OKXClient:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        print(datetime.datetime.now().strftime('%m-%d %H:%M:%S'), self.file_name, line_number, *args, **kwargs)
 
     @try_exc_async
     async def _login(self, ws):
@@ -1831,6 +1831,19 @@ class OKXClient:
             # loop = asyncio.get_event_loop()
             # loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
             # self.print(message)
+
+    @try_exc_regular
+    def get_current_funding_rate(self, symbol: str = None) -> float | None:
+        """Fetch current funding rate from OKX public API. Returns raw rate or None."""
+        inst_id = symbol or self.symbol
+        path = '/api/v5/public/funding-rate'
+        params = {'instId': inst_id}
+        resp = self.session.get(self.BASE_URL + path, params=params, timeout=5)
+        data = resp.json()
+        if data.get('code') == '0' and data.get('data'):
+            return float(data['data'][0]['fundingRate'])
+        self.print(f"Funding rate error: {data}")
+        return None
 
 if __name__ == "__main__":
     import configparser

@@ -63,7 +63,7 @@ class PredictionModule:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
+        print(datetime.datetime.now().strftime('%m-%d %H:%M:%S'), self.file_name, line_number, *args, **kwargs)
 
     @staticmethod
     def get_lookback_size_candles() -> int:
@@ -697,7 +697,7 @@ class PredictionModule:
         momentum_factors.append(momentum)
         
         # 3. Price acceleration
-        start_idx = max(0, candle_index - (window * 3 + 1))
+        start_idx = max(0, candle_index - (window + 1))
         recent_prices = df['close'].iloc[start_idx:candle_index+1]
         acceleration = 0.0
         if len(recent_prices) >= 3:
