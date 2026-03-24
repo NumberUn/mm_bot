@@ -1048,7 +1048,11 @@ class MMBot:
         return False
 
     def _inject_funding(self):
-        """Fetch live funding rate from OKX and set onto self.prediction."""
+        """Fetch live funding rate from OKX and set onto self.prediction.
+
+        Call after predict(): uses the exchange's current funding for this instId (wall-clock).
+        No extra candle shift — unlike the simulator cache, live prediction is already "as of now".
+        """
         if self._funding_loader is None or self.prediction is None:
             return
         rate = self.client.get_current_funding_rate()

@@ -142,7 +142,8 @@ prediction_fields = [
     'bb_lower_short',
     'bb_lower_medium',
     'bb_lower_long',
-    'bb_lower_global']
+    'bb_lower_global'
+    ]
 
 order_types = {
     'trigger_open': 'placed after price passing support/resistance to ride the trend wave',

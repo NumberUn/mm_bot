@@ -580,6 +580,7 @@ class OrderWebCounter:
                         return bid_orders, ask_orders, True
                     else:
                         return self.create_trend_prevention_web(current_price, current_time, prediction, trend_strength_weighted, position)
+        return bid_orders, ask_orders, False
         # Only skip order creation if params unchanged AND we already have orders
         # When orders are empty (e.g., after position close), we must create new orders
         # if not self.trade_params['params_changed'] and len(bid_orders) > 0 and len(ask_orders) > 0:
