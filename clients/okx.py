@@ -668,11 +668,12 @@ class OKXClient:
                 # self.print(f"low: {candle_obj.low}")
                 # self.print(f"volume_coin: {candle_obj.volume_coin}")
                 # self.print(f"volume_usd: {candle_obj.volume_usd}\n")
-                await self.bot.manage_stop_loss(candle_obj.close)
-                if self.bot.ready and self.bot.prediction:
-                    if not self.first_count_done:
-                        await self.bot.count_order_web()
-                        self.first_count_done = True
+                if self.bot:
+                    await self.bot.manage_stop_loss(candle_obj.close)
+                    if self.bot.ready and self.bot.prediction:
+                        if not self.first_count_done:
+                            await self.bot.count_order_web()
+                            self.first_count_done = True
                 loop.create_task(self.compare_candles(candle_obj))
                 continue
             if self.bot and getattr(self.bot, 'prediction_module', None):
