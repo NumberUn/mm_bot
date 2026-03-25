@@ -271,7 +271,9 @@ class OKXClient:
                 quantity_precision = len(str(step_size).split('.')[1]) if '.' in str(step_size) else 1
                 price_precision = self.get_price_precision(float(instrument['tickSz']))
                 self.print(f"Instrument: {instrument['instId']}")
+                self.print(f"Instrument Id Code: {instrument['instIdCode']}")
                 return {'instrument_id': instrument['instId'],
+                        'instrument_id_code': instrument['instIdCode'],
                         'coin': instrument['ctValCcy'],
                         'state': instrument['state'],
                         'settleCcy': instrument['settleCcy'],
@@ -946,13 +948,13 @@ class OKXClient:
             data = {"id": self.id_generator(),
                     "op": "cancel-order",
                     "args": [
-                        {"instId": self.instrument['instrument_id'],
+                        {"instIdCode": self.instrument['instrument_id_code'],
                         "ordId": order_id}]}
         elif client_id:
             data = {"id": self.id_generator(),
                     "op": "cancel-order",
                     "args": [
-                        {"instId": self.instrument['instrument_id'],
+                        {"instIdCode": self.instrument['instrument_id_code'],
                         "clOrdId": client_id}]}
         try:
             await ws.send_json(data)
@@ -985,7 +987,7 @@ class OKXClient:
             msg = {"id": local_id,
                 "op": "order",
                 "args": [{"side": side,
-                        "instId": self.instrument['instrument_id'],
+                        "instIdCode": self.instrument['instrument_id_code'],
                         "tdMode": "cross",
                         "sz": sz_body,
                         "ordType": "market",
@@ -994,7 +996,7 @@ class OKXClient:
             msg = {"id": local_id,
                 "op": "order",
                 "args": [{"side": side,
-                            "instId": self.instrument['instrument_id'],
+                            "instIdCode": self.instrument['instrument_id_code'],
                             "tdMode": "cross",
                             "sz": sz_body,
                             "ordType": "limit",
@@ -1509,7 +1511,7 @@ class OKXClient:
             # if side == 'buy' and ob['bids'][0][0] < order.price:
             #     continue
             msg['args'].append({
-                "instId": self.instrument['instrument_id'],
+                "instIdCode": self.instrument['instrument_id_code'],
                 "tdMode": "cross",
                 "ordType": "limit",
                 "clOrdId": str(order.client_id),
@@ -1563,7 +1565,7 @@ class OKXClient:
             #     continue
             sz_body = round(order.size * contract_value, 2)
             msg['args'].append({
-                "instId": self.instrument['instrument_id'],
+                "instIdCode": self.instrument['instrument_id_code'],
                 "clOrdId": str(order.client_id),
                 "newPx": self.convert_order_price_to_string(order.price),
                 "newSz": str(sz_body)
@@ -1610,12 +1612,12 @@ class OKXClient:
                     orders.remove(order)
                     continue
                 if order.order_id != '':
-                    msg['args'].append({'instId': self.instrument['instrument_id'], 
+                    msg['args'].append({'instIdCode': self.instrument['instrument_id_code'], 
                                         'ordId': order.order_id})
                     limit += 1
                     orders.remove(order)
                 elif order.client_id != 0:
-                    msg['args'].append({'instId': self.instrument['instrument_id'], 
+                    msg['args'].append({'instIdCode': self.instrument['instrument_id_code'], 
                                         'clOrdId': str(order.client_id)})
                     limit += 1
                     orders.remove(order)
@@ -1654,7 +1656,7 @@ class OKXClient:
         contract_value = self.get_contract_value()
         for order in orders:
             body.append({
-                "instId": self.instrument['instrument_id'],
+                "instIdCode": self.instrument['instrument_id_code'],
                 "tdMode": "cross",
                 "ordType": "limit",
                 "clOrdId": str(order.client_id),
@@ -1688,7 +1690,7 @@ class OKXClient:
         for order in orders:
             sz_body = round(order.size * contract_value, 2)
             body.append({
-                "instId": self.instrument['instrument_id'],
+                "instIdCode": self.instrument['instrument_id_code'],
                 "clOrdId": str(order.client_id),
                 "newPx": str(order.price),
                 "newSz": str(sz_body)

@@ -824,25 +824,25 @@ class MarketMakingSimulator:
             order_close_pnl = realized_from_close_ex_fee  # Capture for hold time tracking
             if order.order_subtype.startswith('limit'):
                 self.limit_orders['i'] += 1
-                self.limit_orders['volume'] += execution_price * closed_size
+                self.limit_orders['volume'] += execution_price * order.size
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
                 if closed_size > 0:
                     self.limit_orders_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_limit':
                 self.trend_limit['i'] += 1
-                self.trend_limit['volume'] += execution_price * closed_size
+                self.trend_limit['volume'] += execution_price * order.size
                 self.trend_limit['pnl'] += realized_from_close_ex_fee
                 if closed_size > 0:
                     self.trend_limit_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_close':
                 self.trend_trigger_close['i'] += 1
-                self.trend_trigger_close['volume'] += execution_price * closed_size
+                self.trend_trigger_close['volume'] += execution_price * order.size
                 self.trend_trigger_close['pnl'] += realized_from_close_ex_fee
                 if closed_size > 0:
                     self.trend_trigger_close_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_open':
                 self.trend_trigger_open['i'] += 1
-                self.trend_trigger_open['volume'] += execution_price * closed_size
+                self.trend_trigger_open['volume'] += execution_price * order.size
                 self.trend_trigger_open['pnl'] += realized_from_close_ex_fee
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change
@@ -908,25 +908,25 @@ class MarketMakingSimulator:
             order_close_pnl = realized_from_close_ex_fee  # Capture for hold time tracking
             if order.order_subtype == 'limit':
                 self.limit_orders['i'] += 1
-                self.limit_orders['volume'] += execution_price * closed_size
+                self.limit_orders['volume'] += execution_price * order.size
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
                 if closed_size > 0:
                     self.limit_orders_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_limit':
                 self.trend_limit['i'] += 1
-                self.trend_limit['volume'] += execution_price * closed_size
+                self.trend_limit['volume'] += execution_price * order.size
                 self.trend_limit['pnl'] += realized_from_close_ex_fee
                 if closed_size > 0:
                     self.trend_limit_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_close':
                 self.trend_trigger_close['i'] += 1
-                self.trend_trigger_close['volume'] += execution_price * closed_size
+                self.trend_trigger_close['volume'] += execution_price * order.size
                 self.trend_trigger_close['pnl'] += realized_from_close_ex_fee
                 if closed_size > 0:
                     self.trend_trigger_close_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_open':
                 self.trend_trigger_open['i'] += 1
-                self.trend_trigger_open['volume'] += execution_price * closed_size
+                self.trend_trigger_open['volume'] += execution_price * order.size
                 self.trend_trigger_open['pnl'] += realized_from_close_ex_fee
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change (do not add to balance yet)
