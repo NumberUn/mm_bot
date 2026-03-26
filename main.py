@@ -1072,12 +1072,12 @@ class MMBot:
         if self._check_cooldown():
             df = self.prediction_module.compute_data_df
             self.prediction = self.prediction_module.predict(len(df['short']) - 1)
-            self._inject_funding()
+            # self._inject_funding()
             return
             
         df = self.prediction_module.compute_data_df
         self.prediction = self.prediction_module.predict(len(df['short']) - 1)
-        self._inject_funding()
+        # self._inject_funding()
 
         def _fmt_num(x: float) -> str:
             # Human-readable floats (no scientific notation)
@@ -1755,7 +1755,7 @@ class MMBot:
         self.run_modules()
         df = self.prediction_module.compute_data_df
         self.prediction = self.prediction_module.predict(len(df['short']) - 1)
-        self._inject_funding()
+        # self._inject_funding()
         # time.sleep(3)
         orders = self.client._get_all_orders()
         num_orders = len(orders)

@@ -387,7 +387,7 @@ class OrderWebCounter:
             return order, total_size - size
         return None, total_size
 
-    def get_takeprofit(self, prediction: PredictionResult, current_price: float):
+    def get_takeprofit_trend_web_price(self, prediction: PredictionResult, current_price: float):
         takeprofit = prediction.atr_global * self.take_profit_multiplier / current_price * self.profit_order_web_multiplier
         return takeprofit
 
@@ -451,7 +451,7 @@ class OrderWebCounter:
                             bids.append(order)
             else:
                 close_web_size = abs(position)
-            takeprofit = self.get_takeprofit(prediction, current_price)
+            takeprofit = self.get_takeprofit_trend_web_price(prediction, current_price)
             web_top_px = start_price * (1 + takeprofit)
             spread_abs = (web_top_px - start_price) / self.trend_limit_web_depth * self.close_start_treshold
             for i in range(self.trend_limit_web_depth):
@@ -508,7 +508,7 @@ class OrderWebCounter:
                             asks.append(order)
             else:
                 close_web_size = abs(position)
-            takeprofit = self.get_takeprofit(prediction, current_price)
+            takeprofit = self.get_takeprofit_trend_web_price(prediction, current_price)
             web_top_px = start_price * (1 - takeprofit)
             spread_abs = (start_price - web_top_px) / self.trend_limit_web_depth * self.close_start_treshold
             for i in range(self.trend_limit_web_depth):
@@ -559,12 +559,12 @@ class OrderWebCounter:
         volatility_score_weighted = self.get_weighted_volatility_score(prediction)
         # self.print(f"Funding score: {prediction.funding_score=}\n Funding: {prediction.funding_rate=}")
         # self.print(f"Before funding: {trend_for_skew=}\n{trend_strength_weighted=}")
-        if self.funding_trend_modifier != 0 and getattr(prediction, 'funding_score', None) is not None:
-            fs = prediction.funding_score
-            sign_t = 1.0 if trend_for_skew >= 0 else -1.0
-            trend_for_skew *= (1.0 + self.funding_trend_modifier * fs * sign_t)
-            sign_w = 1.0 if trend_strength_weighted >= 0 else -1.0
-            trend_strength_weighted *= (1.0 + self.funding_trend_modifier * fs * sign_w)
+        # if self.funding_trend_modifier != 0 and getattr(prediction, 'funding_score', None) is not None:
+        #     fs = prediction.funding_score
+        #     sign_t = 1.0 if trend_for_skew >= 0 else -1.0
+        #     trend_for_skew *= (1.0 + self.funding_trend_modifier * fs * sign_t)
+        #     sign_w = 1.0 if trend_strength_weighted >= 0 else -1.0
+        #     trend_strength_weighted *= (1.0 + self.funding_trend_modifier * fs * sign_w)
         # self.print(f"After funding: {trend_for_skew=}\n{trend_strength_weighted=}\n")
         self.calculate_trading_parameters(current_price,
                                           prediction,

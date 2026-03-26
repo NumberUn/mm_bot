@@ -2651,17 +2651,17 @@ def run_simulation(simulator: MarketMakingSimulator,
         use_optimized: If True, use optimized batch loading (10-50x faster)
                       Set to False to use original version for debugging
     """
-    from funding_loader import FundingLoader
+    # from funding_loader import FundingLoader
     tot_len = total_rows
     percents = []
     last_prediction = None
     short_tf_ms = int(config['SETTINGS']['SHORT_TIMEFRAME']) * 60 * 1000
     _st = config['SETTINGS']
-    funding_loader = FundingLoader(
-        _st.get('FUNDING_CSV', '') or '',
-        neutral_rate=float(_st.get('FUNDING_NEUTRAL_RATE', 0.0001)),
-        extreme_deviation=float(_st.get('FUNDING_EXTREME_DEVIATION', 0.0005)),
-    )
+    # funding_loader = FundingLoader(
+    #     _st.get('FUNDING_CSV', '') or '',
+    #     neutral_rate=float(_st.get('FUNDING_NEUTRAL_RATE', 0.0001)),
+    #     extreme_deviation=float(_st.get('FUNDING_EXTREME_DEVIATION', 0.0005)),
+    # )
     with sqlite3.connect(cache_db_path) as conn:
         for i in range(total_rows):
             percent = (i / tot_len * 100) // 1 if i > 0 else 0
@@ -2686,12 +2686,12 @@ def run_simulation(simulator: MarketMakingSimulator,
                     continue
             # Same anchor as prediction lookup (ts_ms - short_tf_ms): avoids mixing a lagged prediction
             # with "current tick" funding. For live-like funding at wall time, use get_rate_at(ts_ms).
-            funding_anchor_ms = ts_ms - short_tf_ms
-            rate = funding_loader.get_rate_at(funding_anchor_ms)
-            prediction.funding_rate = rate
-            prediction.funding_score = (
-                funding_loader.rate_to_score(rate) if rate is not None else None
-            )
+            # funding_anchor_ms = ts_ms - short_tf_ms
+            # rate = funding_loader.get_rate_at(funding_anchor_ms)
+            # prediction.funding_rate = rate
+            # prediction.funding_score = (
+            #     funding_loader.rate_to_score(rate) if rate is not None else None
+            # )
             last_prediction = prediction
             row = historical_data.iloc[i]
             candle = Candle([
