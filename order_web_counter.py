@@ -388,7 +388,7 @@ class OrderWebCounter:
         return None, total_size
 
     def get_takeprofit_trend_web_price(self, prediction: PredictionResult, current_price: float):
-        takeprofit = prediction.atr_global * self.take_profit_multiplier / current_price * self.profit_order_web_multiplier
+        takeprofit = prediction.atr_global / current_price * self.profit_order_web_multiplier
         return takeprofit
 
     def create_trend_prevention_web(self, 
