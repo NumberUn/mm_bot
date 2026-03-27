@@ -51,6 +51,8 @@ class OrderWebCounter:
         self.trend_treshold = float(settings['TREND_TRESHOLD'])
         self.support_resistance_end = float(settings['SUP_RES_END'])
         self.support_resistance_start = float(settings['SUP_RES_START'])
+        self.support_resistance_min_step = float(settings['SUP_RES_MIN_STEP'])
+        self.support_resistance_max_step = float(settings['SUP_RES_MAX_STEP'])
         self.vol_threshold = float(settings['VOL_THRESHOLD'])
         self.atr_treshold = float(settings['ATR_TRESHOLD'])
         self.volatile_gradient_factor = float(settings['VOLATILE_GRADIENT_FACTOR'])
@@ -409,6 +411,8 @@ class OrderWebCounter:
         open_gradient_step = max(self.min_size, 2 * open_base_size / self.open_web_depth)
         
         spread_treshold = current_price * self.base_fee
+        min_treshold = self.support_resistance_min_step * spread_treshold
+        max_treshold = self.support_resistance_max_step * spread_treshold
         total_size = close_web_size = params['max_position'] * self.trend_regime_gain
         pos_treshold = total_size * self.max_pos_treshold
         if trend_strength > 0:  # Strong uptrend
@@ -434,7 +438,7 @@ class OrderWebCounter:
                 bids.append(close_order)
             
             if position < pos_treshold:
-                spread_open = max((finish_price - start_price) / self.open_web_depth, spread_treshold)
+                spread_open = min(max((finish_price - start_price) / self.open_web_depth, min_treshold), max_treshold)
                 if position > 0:
                     total_size -= position
                 for i in range(self.open_web_depth):
@@ -493,7 +497,7 @@ class OrderWebCounter:
             if position > -pos_treshold:
                 if position < 0:
                     total_size += position
-                spread_open = max((start_price - finish_price) / self.open_web_depth, spread_treshold)
+                spread_open = min(max((start_price - finish_price) / self.open_web_depth, min_treshold), max_treshold)
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
                     if order_size > 0:
