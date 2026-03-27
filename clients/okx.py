@@ -36,6 +36,7 @@ class OKXClient:
     def __init__(self, config, settings, bot = None, candles = None, lite_mode = False):
         self.bot = bot
         self.leverage = settings['LEVERAGE']
+        self.settings = settings
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.print(f"OKXClient initialization started")
         self.queue = None
@@ -95,6 +96,7 @@ class OKXClient:
         self.data_fetcher = DataFetcher(self, self.symbol, 0)
         self.rate_limit = 0
         self.web_depth = int(settings['MM_WEB_DEPTH'])
+        self._tf_watchdog_monotonic = time.monotonic()
         self.print(f"OKXClient initialization completed")
 
     @staticmethod
@@ -440,6 +442,48 @@ class OKXClient:
         while True:
             await asyncio.sleep(0.001)
             await self._check_for_new_candle_end()
+            now_mono = time.monotonic()
+            if now_mono - self._tf_watchdog_monotonic >= 0.5:
+                self._tf_watchdog_monotonic = now_mono
+                await self._watch_closed_candles_freshness()
+
+    @try_exc_async
+    async def _watch_closed_candles_freshness(self):
+        """Uses last_candle_update (ms) per TF — candle *open* time, same as _update_candles; no prediction_module.
+        Next closed bar is due ~2×bar after that open → compare wall clock to last_open + 2*bar + grace."""
+        bot = self.bot
+        if not bot or not getattr(bot, 'ready', False):
+            return
+        if getattr(bot, '_soft_reload_in_progress', False):
+            return
+        grace_ms = int(float(self.settings.get('CANDLE_STALE_GRACE_MS', 2500)))
+        now_ms = int(time.time() * 1000)
+        stale: list[str] = []
+        for frame in ('short', 'medium', 'long', 'global'):
+            minutes = int(self.timeframes.get(frame, 0) or 0)
+            if minutes <= 0:
+                continue
+            last_open_ms = self.last_candle_update.get(frame)
+            if last_open_ms is None:
+                continue
+            bar_ms = minutes * 60 * 1000
+            if now_ms - last_open_ms > 2 * bar_ms + grace_ms:
+                stale.append(frame)
+        if not stale:
+            return
+        reason = f"stale WS candles: {','.join(stale)} (open+2×bar+{grace_ms}ms)"
+        self.print(f"CANDLE WATCHDOG: {reason} → soft_reload_candles_from_api")
+        loop = asyncio.get_running_loop()
+
+        def _run_reload():
+            try:
+                return bot.soft_reload_candles_from_api(reason)
+            except Exception as e:
+                self.print(f"CANDLE WATCHDOG: soft_reload failed: {e}")
+                traceback.print_exc()
+                return False
+
+        await loop.run_in_executor(None, _run_reload)
 
     @try_exc_async
     async def _check_for_new_candle_end(self):

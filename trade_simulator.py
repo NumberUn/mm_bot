@@ -1023,6 +1023,7 @@ class MarketMakingSimulator:
                     message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
                     message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
                 message += f"\nclean_balance: {balance}\nposition: {self.position.total_size}\n\n"
+                message += f"Trend regime: {self.trend_regime}"
                 self.print(message)
                 # self.print(f"{order.price=}, {order.size=} {order.order_side=}")
                 # self.print('\n\nNEW ORDER WEB')

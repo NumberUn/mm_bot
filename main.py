@@ -76,6 +76,9 @@ class MMBot:
         self.ready = False
         self.historical_short_df: pd.DataFrame | None = None
         self.historical_df: dict[str, pd.DataFrame] | None = None
+        # Soft reload (CSV/API) after WS gaps — see OKXClient._watch_closed_candles_freshness
+        self._soft_reload_in_progress = False
+        self._last_soft_reload_mono: float = 0.0
         
         # Stop loss cooldown settings (prevents cascading stop losses during flash crashes)
         self.cooldown_min_seconds = 180  # 3 minutes minimum cooldown
@@ -897,6 +900,47 @@ class MMBot:
         self.update_missing_indicators_incrementally(last_candle_ts)
         self.ready = True
 
+    def soft_reload_candles_from_api(self, reason: str = "") -> bool:
+        """Rebuild short→higher TF data from CSV + REST after WS gaps / non-monotonic skips.
+        Keeps order_web_counter and simulator objects but points them at the new PredictionModule."""
+        if self._soft_reload_in_progress:
+            self.print("soft_reload_candles_from_api: already in progress, skip")
+            return False
+        now_mono = time.monotonic()
+        min_interval = float(settings['SOFT_RELOAD_MIN_INTERVAL_SEC'])
+        if self._last_soft_reload_mono > 0 and (now_mono - self._last_soft_reload_mono) < min_interval:
+            self.print(f"soft_reload_candles_from_api: cooldown {min_interval}s, skip ({reason})")
+            return False
+        self._soft_reload_in_progress = True
+        try:
+            self.print(f"=== soft_reload_candles_from_api: {reason} ===")
+            self.historical_df = self.initialize_historical_data()
+            self.calculate_indicators_on_init()
+            if getattr(self, 'order_web_counter', None) is not None:
+                self.order_web_counter.prediction_module = self.prediction_module
+            if getattr(self, 'simulator', None) is not None:
+                self.simulator.set_prediction_module(self.prediction_module)
+            df = self.prediction_module.compute_data_df
+            self.prediction = self.prediction_module.predict(len(df['short']) - 1)
+            # if self._funding_loader is not None:
+            #     self._inject_funding()
+            self._last_soft_reload_mono = time.monotonic()
+            self.telegram.send_message(
+                f"{settings['COIN']}: candle data soft-reload OK\n{reason}",
+                TG_Groups.Alerts,
+            )
+            return True
+        except Exception as e:
+            self.print(f"soft_reload_candles_from_api failed: {e}")
+            traceback.print_exc()
+            self.telegram.send_message(
+                f"{settings['COIN']}: candle soft-reload FAILED\n{reason}\n{e!s}",
+                TG_Groups.Alerts,
+            )
+            return False
+        finally:
+            self._soft_reload_in_progress = False
+
     def run_modules(self):
         self.print(f"Running modules. {len(self.client.candles)=}")
         # Step 4: Calculate indicators (with missed candle update if > 1s)
@@ -1159,6 +1203,7 @@ class MMBot:
             message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
             message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
         message += f"\nclean_balance: {clean_balance}\nposition: {position}\n\n"
+        message += f"Trend regime: {trend_regime}"
         self.print(message)
         if trend_regime != self.trend_regime:
             cancel_orders = self.bid_orders + self.ask_orders
