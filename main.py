@@ -1220,7 +1220,7 @@ class MMBot:
         message = f"\nTimestamp: {self.prediction.timestamp}\n"
         message += f"Current price: {self.prediction.current_price}"
         if self.order_web_counter.trade_params:
-                message += f"\nTradeparams:"
+                message += f"\nTrade params:"
                 message += f"\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
                 message += f"\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
                 message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}"
