@@ -1010,7 +1010,9 @@ class MarketMakingSimulator:
                 bid_orders=self.bid_orders,
                 ask_orders=self.ask_orders,
                 trend_regime=self.trend_regime)
-            # if last_trend_regime != self.trend_regime and last_trend_regime == True and self.position.total_size != 0:
+            # if last_trend_regime != self.trend_regime and last_trend_regime == True:
+            #     self.bid_orders = []
+            #     self.ask_orders = []
             #     self._close_position(self.position, execution_price, execution_time, "trend_regime_change", candle_index, live_mode)
             if live_mode:
                 # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
@@ -1022,8 +1024,8 @@ class MarketMakingSimulator:
                     message += f"\nTrade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}"
                     message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
                     message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
-                message += f"\nclean_balance: {balance}\nposition: {self.position.total_size}\n\n"
-                message += f"Trend regime: {self.trend_regime}"
+                message += f"\nclean_balance: {balance}\nposition: {self.position.total_size}"
+                message += f"Trend regime: {self.trend_regime}\n\n"
                 self.print(message)
                 # self.print(f"{order.price=}, {order.size=} {order.order_side=}")
                 # self.print('\n\nNEW ORDER WEB')
@@ -2059,7 +2061,9 @@ class MarketMakingSimulator:
                                                                 bid_orders=self.bid_orders,
                                                                 ask_orders=self.ask_orders,
                                                                 trend_regime=self.trend_regime)
-            # if last_trend_regime != self.trend_regime and last_trend_regime == True :
+            # if last_trend_regime != self.trend_regime and last_trend_regime == True:
+            #     self.bid_orders = []
+            #     self.ask_orders = []
             #     self._close_position(self.position, candle.close, candle.timestamp, "trend_regime_change", candle_index, live_mode)
             if live_mode:
                 # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")

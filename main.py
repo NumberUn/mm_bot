@@ -1202,16 +1202,16 @@ class MMBot:
             message += f"\nTrade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}"
             message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
             message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
-        message += f"\nclean_balance: {clean_balance}\nposition: {position}\n\n"
-        message += f"Trend regime: {trend_regime}"
+        message += f"\nclean_balance: {clean_balance}\nposition: {position}"
+        message += f"\nTrend regime: {trend_regime}\n\n"
         self.print(message)
-        if trend_regime != self.trend_regime:
-            cancel_orders = self.bid_orders + self.ask_orders
-            if len(cancel_orders) > 0:
-                self.queue.put_nowait(('batch_orders_cancel', cancel_orders))
-                self.bid_orders = []
-                self.ask_orders = []
-                self.batch_orders_response = {}
+        # if trend_regime != self.trend_regime:
+        #     cancel_orders = self.bid_orders + self.ask_orders
+        #     if len(cancel_orders) > 0:
+        #         self.queue.put_nowait(('batch_orders_cancel', cancel_orders))
+        #         self.bid_orders = []
+        #         self.ask_orders = []
+        #         self.batch_orders_response = {}
         self.trend_regime = trend_regime
         # self.print('\n\nNEW ORDER WEB')
         # for o in ask_orders[:3][::-1]:
