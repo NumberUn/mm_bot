@@ -546,7 +546,7 @@ class OKXClient:
             self.local_candle[4] = px
             self.local_candle[7] += 1
             if self.last_trade_px != px:
-                if self.bot and self.bot.trend_regime:
+                if self.bot:
                     # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
                     loop.create_task(self.bot.check_for_triggers(px))
                     await asyncio.sleep(0)
@@ -575,7 +575,7 @@ class OKXClient:
         # self.print(f"ask: {self.orderbook['asks'][0][0]}")
         # self.print(f"bid: {self.orderbook['bids'][0][0]}")
         # self.print(f"ping: {ts_ms - ts_ob}\n")
-        if self.bot and self.bot.trend_regime:
+        if self.bot:
             # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
             await self.bot.check_for_triggers(orderbook)
         self.orderbook = orderbook
