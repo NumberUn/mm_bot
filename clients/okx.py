@@ -1240,6 +1240,33 @@ class OKXClient:
             self.print(f"client_id_int: {client_id_int}")
         return reason
 
+    @staticmethod
+    def _avg_entry_after_fill(
+        q_old: float,
+        e_old: float,
+        side: str,
+        fill_qty: float,
+        fill_px: float,
+        q_new: float,
+    ) -> float:
+        """Update average entry when position size is adjusted locally (+ long, − short)."""
+        eps = 1e-12
+        if fill_qty <= 0 or fill_px <= 0:
+            return e_old
+        if abs(q_new) < eps:
+            return 0.0
+        if abs(q_old) < eps:
+            return float(fill_px)
+        same_side = (q_old > eps and q_new > eps) or (q_old < -eps and q_new < -eps)
+        abs_inc = abs(q_new) > abs(q_old) + eps
+        if same_side and abs_inc:
+            if q_old > 0:
+                return (q_old * e_old + fill_qty * fill_px) / q_new
+            return (abs(q_old) * e_old + fill_qty * fill_px) / abs(q_new)
+        if same_side:
+            return e_old
+        return float(fill_px)
+
     @try_exc_async
     async def _update_orders(self, obj, loop):
         if obj.get('data') and obj.get('arg'):
@@ -1263,12 +1290,22 @@ class OKXClient:
                     expect_price = sent_data['price']
                     reason = self.get_order_subtype(sent_data, client_id_int)
                     ping = result['timestamp_ms'] - sent_data['timestamp']
+                    q_old = float(self.position['amount'])
+                    e_old = float(self.position.get('entry_price') or 0.0)
+                    fill_q = float(result['factual_amount_coin'])
+                    fill_px = float(result['factual_price'])
+                    if fill_px <= 0:
+                        fill_px = float(result.get('expect_price') or 0.0)
                     if result['side'] == 'buy':
                         self.position['amount'] = self.position['amount'] + result['factual_amount_coin']
                         self.position['amount_usd'] = self.position['amount_usd'] + result['factual_amount_usd']
                     else:
                         self.position['amount'] = self.position['amount'] - result['factual_amount_coin']
                         self.position['amount_usd'] = self.position['amount_usd'] - result['factual_amount_usd']
+                    q_new = float(self.position['amount'])
+                    self.position['entry_price'] = self._avg_entry_after_fill(
+                        q_old, e_old, result['side'], fill_q, fill_px, q_new
+                    )
                     if expect_price == 0 or expect_price is None:
                         self.print(f"expect price is 0 for order {result['client_id']}")
                         # self.print(f"{self.bot.sent_orders_exp_px=}")

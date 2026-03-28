@@ -369,9 +369,11 @@ class OrderWebCounter:
             if size >= total_size or i+1 == self.open_web_depth:
                 size = total_size
             if type == OrderType.ASK:
+                # Sell: fire when price drops to trigger (below target); target fill = order_price.
                 order_price = open_price + (self.open_web_depth - i) * spread_abs
                 trigger_price = order_price * (1 - self.slippage)
             else:
+                # Buy: fire when price rises to trigger (above target); target fill = order_price.
                 order_price = open_price - (self.open_web_depth - i) * spread_abs
                 trigger_price = order_price * (1 + self.slippage)
             order = Order(
