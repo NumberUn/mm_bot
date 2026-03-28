@@ -10,4 +10,5 @@ venv/
 *.sh
 *.xml
 *.log
+*.png
 

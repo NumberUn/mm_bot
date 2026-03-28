@@ -1948,28 +1948,28 @@ if __name__ == "__main__":
     #     ])
     #     candles.append(candle)
     client = OKXClient(config['OKX'], config['SETTINGS'], candles=None)
-    q = asyncio.Queue()
-    q_response = asyncio.Queue()
-    client.run(q, q_response)
-    # # # pos = client.get_position()
-    # # # print(pos)
-    # client.cancel_all_orders()
-    # if pos > 0:
-    #     q.put_nowait(('create_order', {'price': 0, 
-    #                                 'size': pos, 
-    #                                 'side': OrderType.ASK,
-    #                                 'client_id': '1',
-    #                                 'reduceOnly': False}))
-    # else:
-    time.sleep(1)
-    price = client.get_current_price()
-    q.put_nowait(('create_order', {'price': price * 0.95, 
-                                'size': 0.001, 
-                                'side': OrderType.BID,
-                                'client_id': '1',
-                                'reduceOnly': False}))
+    # q = asyncio.Queue()
+    # q_response = asyncio.Queue()
+    # client.run(q, q_response)
+    # # # # pos = client.get_position()
+    # # # # print(pos)
+    # # client.cancel_all_orders()
+    # # if pos > 0:
+    # #     q.put_nowait(('create_order', {'price': 0, 
+    # #                                 'size': pos, 
+    # #                                 'side': OrderType.ASK,
+    # #                                 'client_id': '1',
+    # #                                 'reduceOnly': False}))
+    # # else:
+    # time.sleep(1)
+    # price = client.get_current_price()
+    # q.put_nowait(('create_order', {'price': price * 0.95, 
+    #                             'size': 0.001, 
+    #                             'side': OrderType.BID,
+    #                             'client_id': '1',
+    #                             'reduceOnly': False}))
     # client.test_batch_orders()
-    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=1, start_date='2026-03-17 10:00:00')
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=12, start_date='2026-03-17 16:00:00')
     while True:
         time.sleep(1)
         # client.close_position()
