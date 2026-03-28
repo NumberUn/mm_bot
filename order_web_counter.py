@@ -185,6 +185,8 @@ class OrderWebCounter:
             prediction: PredictionResult,
             trend_for_skew: float,
             vol_for_boost: float,
+            volatility_score_weighted: float,
+            trend_strength_weighted: float,
             position: float,
             balance: float) -> Dict[str, float]:
         """Calculate dynamic trading parameters.
@@ -283,7 +285,8 @@ class OrderWebCounter:
             'profit_spread': max(self.min_profit_spread * self.base_fee, profit_spread, min_edge),
             'base_size': base_order_size,
             'web_depth': web_depth,
-            'trend_strength': trend_for_skew,
+            'trend_strength': trend_strength_weighted,
+            'volatility_score': volatility_score_weighted,
             'max_position': max_position_coin,
             'params_changed': True
         }
@@ -576,6 +579,8 @@ class OrderWebCounter:
                                           prediction,
                                           trend_for_skew,
                                           vol_for_boost,
+                                          volatility_score_weighted,
+                                          trend_strength_weighted,
                                           position,
                                           balance)
         if abs(trend_strength_weighted) >= self.trend_treshold:
