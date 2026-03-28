@@ -1157,28 +1157,11 @@ class MMBot:
 
     async def create_and_manage_order_web(self, candle_index: int, current_price: float, last_executed_order: Order = None):
         # self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
-        self.print(self.unpack_prediction(self.prediction))
-        self.print(f"Current price: {current_price}\n")
         position = float(self.client.get_position())
         balance_usd = self.client.get_balance()
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
-        # TEMPORARY: removed simulator last executed order passing to order web counter
         last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
-        # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
-        # if last_deal:
-        #     self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
-        # else:
-        #     self.print(f"No last executed order in main")
-        # if self.last_executed_order:
-        #     self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
-        # else:
-        #     self.print(f"No last executed order in main")
-        # if self.simulator.last_executed_order:
-        #     self.print(f"{self.simulator.last_executed_order.price=}, {self.simulator.last_executed_order.size=} {self.simulator.last_executed_order.order_side=}")
-        # else:
-        #     self.print(f"No last executed order in simulator")
-        # Pre-process grid: assign new client_id for orders that were filled/canceled or match last executed
         for orders in (self.bid_orders, self.ask_orders):
             for o in orders:
                 if not o.placed or (last_executed_order and o.client_id == last_executed_order.client_id):
@@ -1195,19 +1178,6 @@ class MMBot:
             ask_orders=self.ask_orders,
             trend_regime=self.trend_regime
         )
-        message = f"\nTimestamp: {self.prediction.timestamp}\n"
-        message += f"Similar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n"
-        message += f"First ask price: {self.order_web_counter.first_ask_price}"
-        if self.order_web_counter.trade_params:
-                message += f"\nTrade_params:"
-                message += f"\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
-                message += f"\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
-                message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}"
-                message += f"\nvolatility_score: {float(self.order_web_counter.trade_params['volatility_score'])}"
-                message += f"\ntrend regime: {self.trend_regime}"
-        message += f"\nclean_balance: {clean_balance}\nposition: {position}"
-        message += f"\nTrend regime: {trend_regime}\n\n"
-        self.print(message)
         # if trend_regime != self.trend_regime:
         #     cancel_orders = self.bid_orders + self.ask_orders
         #     if len(cancel_orders) > 0:
@@ -1247,6 +1217,18 @@ class MMBot:
                 self.bid_orders = []
                 self.ask_orders = []
                 self.batch_orders_response = {}
+        message = f"\nTimestamp: {self.prediction.timestamp}\n"
+        message += f"Current price: {self.prediction.current_price}"
+        if self.order_web_counter.trade_params:
+                message += f"\nTradeparams:"
+                message += f"\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
+                message += f"\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
+                message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}"
+                message += f"\nvolatility_score: {float(self.order_web_counter.trade_params['volatility_score'])}"
+        message += f"\nclean_balance: {clean_balance}\nposition: {position}"
+        message += f"\nTrend regime: {trend_regime}\n\n"
+        self.print(message)
+        self.print(self.unpack_prediction(self.prediction))
 
     @try_exc_async
     async def close_position(self, reason: str = 'Unknown'):

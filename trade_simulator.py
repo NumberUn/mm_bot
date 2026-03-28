@@ -2068,8 +2068,6 @@ class MarketMakingSimulator:
             if live_mode:
                 # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
                 message = f"\nTimestamp: {prediction.timestamp}\n"
-                message += f"Similar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n"
-                message += f"First ask price: {self.order_web_counter.first_ask_price}\n"
                 message += f"Current price: {prediction.current_price}"
                 if self.order_web_counter.trade_params:
                     message += f"\nTrade_params:"
@@ -2077,7 +2075,6 @@ class MarketMakingSimulator:
                     message += f"\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
                     message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}"
                     message += f"\nvolatility_score: {float(self.order_web_counter.trade_params['volatility_score'])}"
-                    message += f"\ntrend regime: {self.trend_regime}"
                 message += f"\nclean_balance: {balance}\nposition: {self.position.total_size}"
                 message += f"\nTrend regime: {self.trend_regime}\n\n"
                 self.print(message)
