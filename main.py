@@ -1106,6 +1106,30 @@ class MMBot:
             self.prediction.funding_rate = rate
             self.prediction.funding_score = self._funding_loader.rate_to_score(rate)
 
+    @staticmethod
+    def check_prediction(prediction: PredictionResult) -> bool:
+        """Return True if prediction trends are unusable (skip trading on this tick).
+
+        Note: float NaN is *truthy* in Python, so ``if not x`` does not catch NaN.
+        Non-monotonic / skipped candles often produce NaN — use :func:`isfinite` instead.
+        ``0.0`` is a valid neutral trend and must not be treated as missing.
+        """
+        for name in (
+            'trend_strength_short',
+            'trend_strength_medium',
+            'trend_strength_long',
+            'trend_strength_global',
+        ):
+            v = getattr(prediction, name, None)
+            if v is None:
+                return True
+            try:
+                if not isfinite(float(v)):
+                    return True
+            except (TypeError, ValueError):
+                return True
+        return False
+
     @try_exc_async
     async def count_order_web(self):
         if not self.ready or getattr(self, 'simulator', None) is None:
@@ -1113,7 +1137,7 @@ class MMBot:
         
         # Check cooldown - skip order creation during cooldown period
         
-        if self._check_cooldown():
+        # if self._check_cooldown():
             df = self.prediction_module.compute_data_df
             self.prediction = self.prediction_module.predict(len(df['short']) - 1)
             # self._inject_funding()
@@ -1121,6 +1145,9 @@ class MMBot:
             
         df = self.prediction_module.compute_data_df
         self.prediction = self.prediction_module.predict(len(df['short']) - 1)
+        if self.check_prediction(self.prediction):
+            self.soft_reload_candles_from_api(reason='Prediction is invalid')
+            
         # self._inject_funding()
 
         def _fmt_num(x: float) -> str:
