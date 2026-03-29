@@ -355,7 +355,7 @@ class PredictionModule:
                 unit = 's'
             return pd.to_datetime(ts_num, unit=unit, errors='coerce')
 
-    def extend_dataframe_with_candle(self, new_candle: Candle, frame: str = 'short') -> pd.DataFrame:
+    def extend_dataframe_with_candle(self, new_candle: Candle, frame: str = 'short', bot=None) -> pd.DataFrame:
         """Extend the DataFrame with a new candle and calculate indicators efficiently"""
         # Convert new candle to DataFrame row
         new_row = pd.DataFrame([{
@@ -372,6 +372,8 @@ class PredictionModule:
             message  += f"High: {new_candle.high}, Low: {new_candle.low}, Close: {new_candle.close}, Volume Coin: {new_candle.volume_coin}, Volume USD: {new_candle.volume_usd}"
             self.print(message)
             telegram.send_message(message, TG_Groups.Alerts)
+            if bot and bot.soft_reload_candles_from_api(reason='Invalid timestamp'):
+                return bot.prediction_module.compute_data_df[frame]
             return self.compute_data_df[frame]
         
         new_row.set_index('timestamp', inplace=True)
@@ -409,10 +411,13 @@ class PredictionModule:
                 self._update_indicators_for_last_row(frame)
                 return df
             elif delta != expected_seconds:
+                reloaded = bool(bot and bot.soft_reload_candles_from_api(reason='Non-monotonic candle'))
                 self.print(
                     f"WARNING: Non-monotonic candle {new_index} "
                     f"(last={last_index}, step={expected_seconds}s) frame='{frame}'. Skip."
                 )
+                if reloaded and bot:
+                    return bot.prediction_module.compute_data_df[frame]
                 return df
             else:
                 self.compute_data_df[frame] = pd.concat([df, new_row], copy=False)

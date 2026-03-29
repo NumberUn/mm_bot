@@ -717,7 +717,7 @@ class OKXClient:
             if self.bot and getattr(self.bot, 'prediction_module', None):
                 frame_name = self.frame_map[int(tf_minutes)]
                 time_start = time.time()
-                self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name)
+                self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name, bot=self.bot)
                 self.print(f"extend_dataframe_with_candle time: {time.time() - time_start}")
                 if self.bot.ready:
                     await self.bot.count_order_web()
