@@ -2043,14 +2043,14 @@ class MarketMakingSimulator:
                 balance = balance_usd - pnl
             else:
                 balance = self.balance
-            if self.max_idle_minutes > 0 and self._last_fill_time is not None:
-                idle_seconds = (candle.timestamp - self._last_fill_time).total_seconds()
-                if idle_seconds > self.max_idle_minutes * 60:
-                    self.order_web_counter.first_bid_price = 0
-                    self.order_web_counter.first_ask_price = 0
-                    self.order_web_counter.similar_counts = self.order_web_counter.similar_counts_treshold + 1
+            # if self.max_idle_minutes > 0 and self._last_fill_time is not None:
+            #     idle_seconds = (candle.timestamp - self._last_fill_time).total_seconds()
+            #     if idle_seconds > self.max_idle_minutes * 60:
+            #         self.order_web_counter.first_bid_price = 0
+            #         self.order_web_counter.first_ask_price = 0
+            #         self.order_web_counter.similar_counts = self.order_web_counter.similar_counts_treshold + 1
             # last_trend_regime = self.trend_regime
-            bid_orders, ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
+            self.bid_orders, self.ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
                                                                 candle_index=candle_index,
                                                                 current_price=prediction.current_price,
                                                                 current_time=candle.timestamp, 
@@ -2067,8 +2067,8 @@ class MarketMakingSimulator:
             #     self._close_position(self.position, candle.close, candle.timestamp, "trend_regime_change", candle_index, live_mode)
             if live_mode:
                 # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
-                message = f"\nTimestamp: {prediction.timestamp}\n"
-                message += f"Current price: {prediction.current_price}"
+                message = f"\nTimestamp: {prediction.timestamp}"
+                message += f"\nCurrent price: {prediction.current_price}"
                 if self.order_web_counter.trade_params:
                     message += f"\nTrade params:"
                     message += f"\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
@@ -2094,8 +2094,8 @@ class MarketMakingSimulator:
             # non-empty books and only cleared when flat; that left trigger_open / trend
             # orders on the book after leaving trend_regime while |position| >= min_size_treshold,
             # so intrabar check_* could still execute them (see btc_log trigger_open with Trend regime: False).
-            self.bid_orders = bid_orders
-            self.ask_orders = ask_orders
+            # self.bid_orders = bid_orders
+            # self.ask_orders = ask_orders
         self.last_prediction = prediction
         
 
