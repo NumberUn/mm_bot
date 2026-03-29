@@ -430,8 +430,8 @@ class OKXClient:
                 await self._update_orders(obj, loop)
             elif channel == 'account':
                 await self._update_account(obj)
-            # elif channel == 'bbo-tbt':
-            #     await self._update_orderbook(obj)
+            elif channel == 'bbo-tbt':
+                await self._update_orderbook(obj)
             elif channel == 'positions':
                 await self._update_positions(obj)
             elif channel == 'trades-all':
@@ -546,10 +546,10 @@ class OKXClient:
             self.local_candle[4] = px
             self.local_candle[7] += 1
             if self.last_trade_px != px:
-                if self.bot:
-                    # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
-                    loop.create_task(self.bot.check_for_triggers(px))
-                    await asyncio.sleep(0)
+                # if self.bot:
+                # #     # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
+                #     await self.bot.check_for_triggers(px)
+                #     await asyncio.sleep(0)
                 self.last_trade_px = px
                 
         # self.print(f"local candle: {self.local_candle}")
@@ -560,24 +560,27 @@ class OKXClient:
     @try_exc_async
     async def _update_orderbook(self, obj):
         orderbook = obj['data'][0]
-        # ts_ms = time.time()
+        ts_ms = time.time()
         # if self.orderbook and ts_ms - self.orderbook['ts_ms'] > 0.5:
         #     loop.create_task(self.telegram.async_send_message(f"OB update pause: {ts_ms - self.orderbook['ts_ms']} sec", TG_Groups.Alerts))
         #     await asyncio.sleep(0)
-        # ts_ob = float(orderbook['ts']) / 1000
+        ts_ob = float(orderbook['ts']) / 1000
+        if ts_ob - ts_ms > 0.05:
+            self.print(f"OB update pause: {ts_ob - ts_ms} sec")
+            return
         # self.print(f"orderbook ping: {ts_ms - ts_ob}")
-        # last_ask = self.orderbook.get('asks', [[None]])[0][0]
-        # last_bid = self.orderbook.get('bids', [[None]])[0][0]
+        last_ask = self.orderbook.get('ask_price', None)
+        last_bid = self.orderbook.get('bid_price', None)
         # self.print(f"update orderbook ping, sec: {ts_ms - ts_ob}")
-        orderbook = {'asks': [[float(orderbook['asks'][0][0]), orderbook['asks'][0][1]]],
-                    'bids': [[float(orderbook['bids'][0][0]), orderbook['bids'][0][1]]]}
+        orderbook = {'ask_price': float(orderbook['asks'][0][0]),
+                    'bid_price': float(orderbook['bids'][0][0])}
         # new_candle = self._update_new_candle(orderbook, new_candle)
         # self.print(f"ask: {self.orderbook['asks'][0][0]}")
         # self.print(f"bid: {self.orderbook['bids'][0][0]}")
         # self.print(f"ping: {ts_ms - ts_ob}\n")
         if self.bot:
-            # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
-            await self.bot.check_for_triggers(orderbook)
+            if last_ask != orderbook['ask_price'] or last_bid != orderbook['bid_price']:
+                await self.bot.check_for_triggers(orderbook)
         self.orderbook = orderbook
         
 
@@ -1516,11 +1519,11 @@ class OKXClient:
         wst_trades.start()
         # Disabled: public_trades WS loop was only running a legacy 1s local-candle builder.
         # We already subscribe to candle1s in the candles WS.
-        # wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
-        #                                                           uvloop.new_event_loop(), 
-        #                                                           self.WS_PBL])
-        # wst_orderbook.daemon = True
-        # wst_orderbook.start()
+        wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
+                                                                  uvloop.new_event_loop(), 
+                                                                  self.WS_PBL])
+        wst_orderbook.daemon = True
+        wst_orderbook.start()
         wst_orders = threading.Thread(target=self._run_order_loop, args=[self.order_loop, queue, queue_response])
         wst_orders.daemon = True
         wst_orders.start()
@@ -1969,7 +1972,7 @@ if __name__ == "__main__":
     #                             'client_id': '1',
     #                             'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=12, start_date='2026-03-17 16:00:00')
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=3, days=1, start_date='2026-03-29 03:00:00')
     while True:
         time.sleep(1)
         # client.close_position()

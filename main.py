@@ -1211,12 +1211,12 @@ class MMBot:
             self.ask_orders = ask_orders
             await self.manage_orders()
         else:
-            if self.min_size_treshold > abs(position):
-                if len(self.bid_orders + self.ask_orders) > 0:
-                    self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
-                self.bid_orders = []
-                self.ask_orders = []
-                self.batch_orders_response = {}
+            # if self.min_size_treshold > abs(position):
+            if len(self.bid_orders + self.ask_orders) > 0:
+                self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+            self.bid_orders = []
+            self.ask_orders = []
+            self.batch_orders_response = {}
         message = f"\nTimestamp: {self.prediction.timestamp}\n"
         message += f"Current price: {self.prediction.current_price}"
         if self.order_web_counter.trade_params:
@@ -1400,8 +1400,8 @@ class MMBot:
                     await self.telegram.async_send_message(message, TG_Groups.AlertGroup)
 
     @try_exc_async
-    async def check_for_triggers(self, price):
-        # price = orderbook['asks'][0][0]
+    async def check_for_triggers(self, orderbook):
+        price = orderbook['ask_price']
         for o in self.bid_orders:
             if o.trigger_price != None:
                 if o.trigger_price <= price and not o.placed:
@@ -1419,7 +1419,7 @@ class MMBot:
                     self.bid_orders.remove(o)
                     # if o.order_subtype.startswith('trigger'):
                         # self.client.position['top_pnl'] = 0
-        # price = orderbook['bids'][0][0]
+        price = orderbook['bid_price']
         for o in self.ask_orders:
             if o.trigger_price != None:
                 if o.trigger_price >= price and not o.placed:
