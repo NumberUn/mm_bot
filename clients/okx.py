@@ -468,8 +468,8 @@ class OKXClient:
             bar_ms = minutes * 60 * 1000
             if now_ms - last_open_ms > 2 * bar_ms + grace_ms:
                 stale.append(frame)
-            self.print(f"CANDLE WATCHDOG: {frame} last open: {last_open_ms}, now: {now_ms}, bar: {bar_ms}, grace: {grace_ms}")
-            self.print(f"Formula if: {now_ms - last_open_ms} > {2 * bar_ms + grace_ms}")
+            # self.print(f"CANDLE WATCHDOG: {frame} last open: {last_open_ms}, now: {now_ms}, bar: {bar_ms}, grace: {grace_ms}")
+            # self.print(f"Formula if: {now_ms - last_open_ms} > {2 * bar_ms + grace_ms}")
         if not stale:
             return
         reason = f"stale WS candles: {','.join(stale)} (open+2×bar+{grace_ms}ms)"
