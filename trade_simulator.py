@@ -2090,12 +2090,12 @@ class MarketMakingSimulator:
                 # for o in bid_orders[:3]:
                 #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
                 # self.print(f"{self.unpack_prediction(self.prediction)}")
-            if bid_orders or ask_orders:
-                self.bid_orders = bid_orders
-                self.ask_orders = ask_orders
-            elif abs(self.position.total_size) < self.min_size_treshold:
-                self.bid_orders = []
-                self.ask_orders = []
+            # Must always apply what create_order_web returned. The old logic only copied
+            # non-empty books and only cleared when flat; that left trigger_open / trend
+            # orders on the book after leaving trend_regime while |position| >= min_size_treshold,
+            # so intrabar check_* could still execute them (see btc_log trigger_open with Trend regime: False).
+            self.bid_orders = bid_orders
+            self.ask_orders = ask_orders
         self.last_prediction = prediction
         
 
