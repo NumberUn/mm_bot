@@ -231,8 +231,6 @@ class Order:
     to_change: bool = False
     # Algo order fields for OKX
     trigger_price: Optional[float] = None
-    # Last traded price at algo placement (OKX trigger direction vs triggerPx)
-    trigger_ref_last_px: Optional[float] = None
     order_subtype: str = "limit"  # "limit", "trigger", "stop_loss", "take_profit"
     is_algo_order: bool = False  # True for algo orders (trigger, TP/SL)
 

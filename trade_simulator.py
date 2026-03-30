@@ -573,37 +573,20 @@ class MarketMakingSimulator:
         fills at prices the market never actually traded at.
         """
         if order.is_algo_order and order.trigger_price:
-            tp = float(order.trigger_price)
-            tick = float(current_price)
-            # trigger_close: market exit — keep path-based touch vs placement price
-            if order.order_subtype == "trigger_close":
-                if order.order_side == OrderType.BID:
-                    if tick > tp:
-                        return True, tp * (1 + self.slippage)
-                elif order.order_side == OrderType.ASK:
-                    if tick < tp:
-                        return True, tp * (1 - self.slippage)
-                return False, 0.0
-            # trigger_open / other OKX algo trigger: same rule as exchange (trigger vs last at order time)
-            # trigger > ref → fire when last >= trigger; trigger < ref → fire when last <= trigger
-            ref = order.trigger_ref_last_px
-            if ref is None:
-                ref = tp
-            ref = float(ref)
-            if tp >= ref:
-                crossed = tick >= tp
-            else:
-                crossed = tick <= tp
-            if not crossed:
-                return False, 0.0
-            # Live OKX: after trigger, market — slippage from trigger level
+            # Live OKX: trigger fires then ordType=market — fill near path/ask(bid) price, not order.price.
+            # Using order.price here made sim systematically cheaper than real (especially on buys).
             if order.order_side == OrderType.BID:
-                real_price = tp * (1 + self.slippage)
-            else:
-                real_price = tp * (1 - self.slippage)
-            if order.order_subtype == "trigger_open":
-                self.position.close_price = 0
-            return True, real_price
+                if order.trigger_price and current_price > order.trigger_price:
+                    real_price = order.trigger_price * (1 + self.slippage)
+                    if order.order_subtype == "trigger_open":
+                        self.position.close_price = 0
+                    return True, real_price
+            elif order.order_side == OrderType.ASK:
+                if order.trigger_price and current_price <= order.trigger_price:
+                    real_price = order.trigger_price * (1 - self.slippage)
+                    if order.order_subtype == "trigger_open":
+                        self.position.close_price = 0
+                    return True, real_price
         else:
             # Regular limit orders
             if order.order_side == OrderType.BID:

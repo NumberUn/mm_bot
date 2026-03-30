@@ -1433,15 +1433,12 @@ class MMBot:
                     await self.telegram.async_send_message(message, TG_Groups.AlertGroup)
 
     @try_exc_async
-    async def check_for_triggers(self, orderbook, ts_ob=None, ts_ms=None):
-        """Orderbook-driven trigger check. Skip ``is_algo_order`` — OKX fires those on-exchange."""
-        if not isinstance(orderbook, dict) or 'ask_price' not in orderbook:
-            return
-        ask_px = float(orderbook['ask_price'])
-        bid_px = float(orderbook['bid_price'])
-        price = (ask_px + bid_px) / 2.0
+    async def check_for_triggers(self, price):
+        # self.print(f"check_for_triggers inner ping: {time.time() - ts_ms} sec")
+        # self.print(f"check_for_triggers outer ping: {ts_ms - ts_ob} sec")
+        # price = orderbook['ask_price']
         for o in self.bid_orders:
-            if o.trigger_price != None and not o.is_algo_order:
+            if o.trigger_price != None:
                 if o.trigger_price <= price and not o.placed:
                     o.placed = True
                     self.queue.put_nowait(('create_order', 
@@ -1458,7 +1455,7 @@ class MMBot:
                     # if o.order_subtype.startswith('trigger'):
                         # self.client.position['top_pnl'] = 0
         for o in self.ask_orders:
-            if o.trigger_price != None and not o.is_algo_order:
+            if o.trigger_price != None:
                 if o.trigger_price >= price and not o.placed:
                     o.placed = True
                     self.queue.put_nowait(('create_order', 

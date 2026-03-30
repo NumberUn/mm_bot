@@ -1,838 +1,1019 @@
-03-30 10:42:00 okx 728 extend + count time: 0.012628793716430664
-03-30 10:42:01 trade_simulator 2102 
-Timestamp: 2026-03-30 10:39:00
-Current price: 67361.3
-Trade params:
-base_size: 0.0002654478030812962
-max_position: 0.005308956061625924
-trend_strength: 0.3838291562917754
-volatility_score: 0.6571207094148833
-clean_balance: 89.40454548850059
-position: 0.0
-Trend regime: False
+==CONFIG==
+    env: TEST_MM_BOT_LOCAL_BTC
+    leverage: 0.5
+    short_timeframe: 3
+    medium_timeframe: 15
+    long_timeframe: 60
+    global_timeframe: 240
+    coin: BTC
+    mm_web_depth: 20
+    profit_multiplier: 2.5
+    base_multiplier: 3
+    spread_atr_timeframe: MEDIUM
+    volatility_boost: 0.6
+    vol_boost_mode: SPREAD
+    trend_spread_influence: 1
+    trend_influence_exponent: 2.5
+    bb_spread_influence: 1
+    bb_spread_influence_exponent: 2.5
+    bias_close_multiplier: 1
+    bias_open_multiplier: 1
+    bias_exponent: 2
+    bb_bias_tight_treshold: 2
+    bb_bias_wide_treshold: 2
+    bb_distance: MEDIUM
+    trend_influence_tight_treshold: 2
+    trend_influence_wide_treshold: 2
+    min_profit_spread: 4
+    min_base_spread: 2
+    volume_confirmation_alpha: 0.30
+    base_fee: 0.0002
+    min_size_treshold: 2
+    params_treshold: 0
+    similar_counts_treshold: 0
+    slippage: 0.0012
+    base_balance: 0
+    short_timeframe_weight: 0.25
+    medium_timeframe_weight: 0.3
+    long_timeframe_weight: 0.25
+    global_timeframe_weight: 0.2
+    profit_order_web_multiplier: 0.35
+    treshold_distance: MEDIUM
+    trend_order_web_depth: 25
+    open_order_web: 7
+    sup_res_start: 1.01
+    sup_res_end: 1.2
+    sup_res_min_step: 7
+    sup_res_max_step: 7
+    close_start_treshold: 0.92
+    trend_treshold: 0.55
+    vol_threshold: 0.5
+    atr_treshold: 0
+    max_pos_treshold: 0.3
+    trend_regime_gain: 0.67
+    stop_loss_multiplier: 0.2
+    stop_loss_min_pos: 0.6
+    take_profit_multiplier: 0.35
+    take_profit_min_pos: 0.6
+    position_no_change_timeout: 0
+    trailing_stop_activation: 0
+    trailing_stop_callback: 0
+    volatile_gradient_factor: 2
+    mm_gradient_factor: 0
+    trend_skew_timeframe: MEDIUM
+    vol_boost_timeframe: LONG
+    mean_revert_trend: 1
+    inventory_skew_factor: 0
+    min_edge_multiplier: 0
+    max_idle_minutes: 0
+    fill_clamp_threshold: 0.03
+    funding_csv: funding_BTCUSDT.csv
+    funding_trend_modifier: 0
+    funding_neutral_rate: 0.0001
+    funding_extreme_deviation: 0.0005
+    fee_maker: 0.0002
+    fee_taker: 0.0005
+    fee_discount: 0
+    sec_candles: 1s_BTC_2023-2026.csv
+    compute_candles: 3m_BTC_4y.csv
+    soft_reload_min_interval_sec: 60
+    candle_stale_grace_ms: 2500
+len_df=64548806
+Candles added
+03-30 13:18:09 okx 41 OKXClient initialization started
+03-30 13:18:10 okx 275 Instrument: BTC-USDT-SWAP
+03-30 13:18:10 okx 276 Instrument Id Code: 10459
+03-30 13:18:11 okx 330 get_http_position error: {'msg': "Your IP 46.135.84.174 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.", 'code': '50110'}
+03-30 13:18:11 okx 57 Position: {}
+03-30 13:18:11 okx 1356 error get all orders: Your IP 46.135.84.174 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.
+03-30 13:18:11 okx 1672 Cancelling 0 orders
+03-30 13:18:12 okx 1356 error get all orders: Your IP 46.135.84.174 is not included in your API key's 87565c39-00db-4d80-9c77-0cec9c7cb754 IP whitelist.
+03-30 13:18:12 okx 100 OKXClient initialization completed
+Client initialized
+Extremes calculator initialized
+03-30 13:18:12 trade_simulator 364 Extremes calculator initialized
+03-30 13:18:12 trade_simulator 370 Prediction module initialized
+03-30 13:18:12 trade_simulator 382 Order web counter initialized
+Simulator initialized
+cache_db_path='pred_cache_BTC_3-15-60-240.db'
+Existing cache contains 825875 predictions in pred_cache_BTC_3-15-60-240.db
+All 825875 predictions already cached in pred_cache_BTC_3-15-60-240.db
+Progress: 0%
+Stop Losses: 0 Volume: $0.00 PnL: $0.00
+Take Profits: 0 Volume: $0.00 PnL: $0.00
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trailing Stops: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Close: 0 Volume: $0.00 PnL: $0.00
+Trend Trigger Open: 0 Volume: $0.00 PnL: $0.00
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $0.00
+03-30 13:18:18 trade_simulator 920 Dt 2023-12-25 15:00 CurPx 43735.338 sz 0.2337 Pos 0.2337 AvPx 43735.338 Bal 99994.89 trigger_open pnl: 0  i 9124 vol 10220
+tg px 43682.918916 ex px 43735.338419 ord px 43682.918916 slip 0.0012 avg slip 0.0012
+03-30 13:18:18 trade_simulator 920 Dt 2023-12-25 15:00 CurPx 43796.519 sz 0.0664 Pos 0.3001 AvPx 43748.876 Bal 100007.44 trigger_open pnl: 14  i 9160 vol 13129
+tg px 43744.026144 ex px 43796.518975 ord px 43744.026144 slip 0.0012 avg slip 0.0012
+03-30 13:18:18 trade_simulator 920 Dt 2023-12-25 15:20 CurPx 43674.158 sz 0.187 Pos 0.4871 AvPx 43720.191 Bal 99967.35 trigger_open pnl: -22  i 10357 vol 21296
+tg px 43621.811688 ex px 43674.157862 ord px 43621.811688 slip 0.0012 avg slip 0.0012
+03-30 13:18:18 trade_simulator 920 Dt 2023-12-25 15:21 CurPx 43612.977 sz 0.1402 Pos 0.6273 AvPx 43696.229 Bal 99934.29 trigger_open pnl: -52  i 10396 vol 27410
+tg px 43560.70446 ex px 43612.977305 ord px 43560.70446 slip 0.0012 avg slip 0.0012
+03-30 13:18:20 trade_simulator 1014 Dt 2023-12-25 22:30 CurPx 43354.452 sz -0.6273 Pos 0.0 AvPx 0.0 Bal 99758.30 trigger_close pnl: 0  i 36117 vol 54607
+tg px 43406.54 ex px 43354.452152 ord px 43406.54 slip 0.0012 avg slip 0.0012
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:30 CurPx 43030.575 sz 0.0037 Pos 0.0037 AvPx 43030.575 Bal 99758.27 trigger_limit pnl: 0  i 68574 vol 54766
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:30 CurPx 43024.045 sz 0.0074 Pos 0.0111 AvPx 43026.222 Bal 99758.20 trigger_limit pnl: 0  i 68574 vol 55084
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:31 CurPx 43017.515 sz 0.0111 Pos 0.0222 AvPx 43021.868 Bal 99758.11 trigger_limit pnl: 0  i 68575 vol 55562
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:31 CurPx 43010.986 sz 0.0148 Pos 0.037 AvPx 43017.515 Bal 99757.98 trigger_limit pnl: 0  i 68575 vol 56198
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:31 CurPx 43004.456 sz 0.0185 Pos 0.0555 AvPx 43013.162 Bal 99757.82 trigger_limit pnl: 0  i 68576 vol 56994
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:31 CurPx 42997.926 sz 0.0222 Pos 0.0777 AvPx 43008.809 Bal 99757.63 trigger_limit pnl: 0  i 68578 vol 57948
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:31 CurPx 42991.396 sz 0.0259 Pos 0.1036 AvPx 43004.456 Bal 99756.41 trigger_limit pnl: -1  i 68578 vol 59062
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:31 CurPx 42984.867 sz 0.0296 Pos 0.1332 AvPx 43000.103 Bal 99755.15 trigger_limit pnl: -2  i 68579 vol 60334
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:31 CurPx 42978.337 sz 0.0333 Pos 0.1665 AvPx 42995.75 Bal 99754.87 trigger_limit pnl: -2  i 68579 vol 61765
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:31 CurPx 42971.807 sz 0.037 Pos 0.2035 AvPx 42991.396 Bal 99753.55 trigger_limit pnl: -3  i 68580 vol 63355
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:31 CurPx 42965.277 sz 0.0407 Pos 0.2442 AvPx 42987.043 Bal 99751.20 trigger_limit pnl: -5  i 68580 vol 65104
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:31 CurPx 42958.748 sz 0.0444 Pos 0.2886 AvPx 42982.69 Bal 99749.82 trigger_limit pnl: -6  i 68580 vol 67011
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:31 CurPx 42952.218 sz 0.0481 Pos 0.3367 AvPx 42978.337 Bal 99747.40 trigger_limit pnl: -8  i 68581 vol 69077
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:31 CurPx 42945.688 sz 0.0518 Pos 0.3885 AvPx 42973.984 Bal 99744.96 trigger_limit pnl: -10  i 68582 vol 71302
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:31 CurPx 42939.158 sz 0.0555 Pos 0.444 AvPx 42969.631 Bal 99741.48 trigger_limit pnl: -13  i 68614 vol 73685
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:32 CurPx 42932.629 sz 0.0592 Pos 0.5032 AvPx 42965.277 Bal 99737.97 trigger_limit pnl: -16  i 68651 vol 76227
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:32 CurPx 42926.099 sz 0.0629 Pos 0.5661 AvPx 42960.924 Bal 99734.43 trigger_limit pnl: -19  i 68651 vol 78927
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:32 CurPx 42919.569 sz 0.0666 Pos 0.6327 AvPx 42956.571 Bal 99729.86 trigger_limit pnl: -23  i 68653 vol 81785
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:32 CurPx 42913.039 sz 0.0703 Pos 0.703 AvPx 42952.218 Bal 99725.26 trigger_limit pnl: -27  i 68653 vol 84802
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:32 CurPx 42906.51 sz 0.07218 Pos 0.77518 AvPx 42947.962 Bal 99719.64 trigger_limit pnl: -32  i 68654 vol 87899
+03-30 13:18:22 trade_simulator 1199 stop_loss 
+2023-12-26 07:34:08 
+ sz 0.77518 
+ pnl -118.67 
+ fee 16.59 
+ bal 99616 
+ px 42794.88 
+ avpx 42947.96 
+ vol 121073
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 43024.872 sz 0.0037 Pos 0.0037 AvPx 43024.872 Bal 99616.35 trigger_limit pnl: 0  i 68876 vol 121232
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 43018.296 sz 0.0074 Pos 0.0111 AvPx 43020.488 Bal 99616.29 trigger_limit pnl: 0  i 68876 vol 121550
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 43011.721 sz 0.0111 Pos 0.0222 AvPx 43016.105 Bal 99616.19 trigger_limit pnl: 0  i 68876 vol 122028
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 43005.145 sz 0.0148 Pos 0.037 AvPx 43011.721 Bal 99616.07 trigger_limit pnl: 0  i 68877 vol 122664
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42998.57 sz 0.0186 Pos 0.0556 AvPx 43007.321 Bal 99615.91 trigger_limit pnl: 0  i 68877 vol 123464
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42991.994 sz 0.0223 Pos 0.0779 AvPx 43002.934 Bal 99615.71 trigger_limit pnl: 0  i 68877 vol 124423
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42985.418 sz 0.026 Pos 0.1039 AvPx 42998.551 Bal 99614.49 trigger_limit pnl: -1  i 68878 vol 125540
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42978.843 sz 0.0297 Pos 0.1336 AvPx 42994.169 Bal 99613.24 trigger_limit pnl: -2  i 68878 vol 126817
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42972.267 sz 0.0335 Pos 0.1671 AvPx 42989.778 Bal 99612.95 trigger_limit pnl: -2  i 68878 vol 128256
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42965.692 sz 0.0372 Pos 0.2043 AvPx 42985.393 Bal 99610.63 trigger_limit pnl: -4  i 68879 vol 129855
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42959.116 sz 0.0409 Pos 0.2452 AvPx 42981.01 Bal 99609.28 trigger_limit pnl: -5  i 68879 vol 131612
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42952.54 sz 0.0446 Pos 0.2898 AvPx 42976.628 Bal 99607.89 trigger_limit pnl: -6  i 68879 vol 133527
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42945.965 sz 0.0484 Pos 0.3382 AvPx 42972.24 Bal 99605.48 trigger_limit pnl: -8  i 68880 vol 135606
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42939.389 sz 0.0521 Pos 0.3903 AvPx 42967.855 Bal 99602.03 trigger_limit pnl: -11  i 68880 vol 137843
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42932.813 sz 0.0558 Pos 0.4461 AvPx 42963.472 Bal 99599.55 trigger_limit pnl: -13  i 68880 vol 140239
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42926.238 sz 0.0595 Pos 0.5056 AvPx 42959.09 Bal 99596.04 trigger_limit pnl: -16  i 68881 vol 142793
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42919.662 sz 0.0632 Pos 0.5688 AvPx 42954.709 Bal 99592.50 trigger_limit pnl: -19  i 68881 vol 145505
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42913.087 sz 0.067 Pos 0.6358 AvPx 42950.323 Bal 99587.92 trigger_limit pnl: -23  i 68881 vol 148380
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:36 CurPx 42906.511 sz 0.0707 Pos 0.7065 AvPx 42945.939 Bal 99583.32 trigger_limit pnl: -27  i 68882 vol 151414
+03-30 13:18:22 trade_simulator 1199 stop_loss 
+2023-12-26 07:36:07 
+ sz 0.7065 
+ pnl -108.3 
+ fee 15.12 
+ bal 99486 
+ px 42792.64 
+ avpx 42945.94 
+ vol 181647
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 43025.367 sz 0.0037 Pos 0.0037 AvPx 43025.367 Bal 99486.86 trigger_limit pnl: 0  i 69056 vol 181806
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 43018.784 sz 0.0074 Pos 0.0111 AvPx 43020.978 Bal 99486.80 trigger_limit pnl: 0  i 69056 vol 182124
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 43012.2 sz 0.0111 Pos 0.0222 AvPx 43016.589 Bal 99486.70 trigger_limit pnl: 0  i 69056 vol 182602
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 43005.617 sz 0.0148 Pos 0.037 AvPx 43012.2 Bal 99486.58 trigger_limit pnl: 0  i 69057 vol 183238
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42999.033 sz 0.0186 Pos 0.0556 AvPx 43007.796 Bal 99486.42 trigger_limit pnl: 0  i 69057 vol 184038
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42992.45 sz 0.0223 Pos 0.0779 AvPx 43003.403 Bal 99486.23 trigger_limit pnl: 0  i 69057 vol 184997
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42985.866 sz 0.026 Pos 0.1039 AvPx 42999.014 Bal 99485.00 trigger_limit pnl: -1  i 69058 vol 186115
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42979.282 sz 0.0297 Pos 0.1336 AvPx 42994.628 Bal 99483.75 trigger_limit pnl: -2  i 69058 vol 187391
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42972.699 sz 0.0335 Pos 0.1671 AvPx 42990.231 Bal 99483.46 trigger_limit pnl: -2  i 69058 vol 188831
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42966.115 sz 0.0372 Pos 0.2043 AvPx 42985.84 Bal 99481.14 trigger_limit pnl: -4  i 69059 vol 190429
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42959.532 sz 0.0409 Pos 0.2452 AvPx 42981.452 Bal 99479.79 trigger_limit pnl: -5  i 69059 vol 192186
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42952.948 sz 0.0446 Pos 0.2898 AvPx 42977.065 Bal 99478.40 trigger_limit pnl: -6  i 69059 vol 194102
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42946.365 sz 0.0484 Pos 0.3382 AvPx 42972.672 Bal 99475.99 trigger_limit pnl: -8  i 69060 vol 196180
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42939.781 sz 0.0521 Pos 0.3903 AvPx 42968.281 Bal 99472.54 trigger_limit pnl: -11  i 69060 vol 198417
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42933.197 sz 0.0558 Pos 0.4461 AvPx 42963.893 Bal 99470.06 trigger_limit pnl: -13  i 69060 vol 200813
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42926.614 sz 0.0595 Pos 0.5056 AvPx 42959.506 Bal 99466.55 trigger_limit pnl: -16  i 69061 vol 203367
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42920.03 sz 0.0632 Pos 0.5688 AvPx 42955.12 Bal 99463.01 trigger_limit pnl: -19  i 69061 vol 206080
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42913.447 sz 0.067 Pos 0.6358 AvPx 42950.728 Bal 99458.43 trigger_limit pnl: -23  i 69061 vol 208955
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42906.863 sz 0.0707 Pos 0.7065 AvPx 42946.339 Bal 99453.83 trigger_limit pnl: -27  i 69062 vol 211989
+03-30 13:18:22 trade_simulator 920 Dt 2023-12-26 07:39 CurPx 42900.28 sz 0.07303 Pos 0.77953 AvPx 42942.023 Bal 99448.20 trigger_limit pnl: -32  i 69062 vol 215122
+03-30 13:18:22 trade_simulator 1199 stop_loss 
+2023-12-26 07:39:07 
+ sz 0.77953 
+ pnl -119.58 
+ fee 16.68 
+ bal 99343 
+ px 42788.62 
+ avpx 42942.02 
+ vol 248477
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 43025.888 sz 0.0037 Pos 0.0037 AvPx 43025.888 Bal 99343.91 trigger_limit pnl: 0  i 69236 vol 248636
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 43019.296 sz 0.0074 Pos 0.0111 AvPx 43021.494 Bal 99343.84 trigger_limit pnl: 0  i 69236 vol 248954
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 43012.704 sz 0.0111 Pos 0.0222 AvPx 43017.099 Bal 99343.75 trigger_limit pnl: 0  i 69236 vol 249432
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 43006.112 sz 0.0148 Pos 0.037 AvPx 43012.704 Bal 99343.62 trigger_limit pnl: 0  i 69237 vol 250068
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42999.52 sz 0.0186 Pos 0.0556 AvPx 43008.294 Bal 99343.46 trigger_limit pnl: 0  i 69237 vol 250868
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42992.928 sz 0.0223 Pos 0.0779 AvPx 43003.895 Bal 99343.27 trigger_limit pnl: 0  i 69237 vol 251827
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42986.336 sz 0.026 Pos 0.1039 AvPx 42999.501 Bal 99342.04 trigger_limit pnl: -1  i 69238 vol 252945
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42979.744 sz 0.0297 Pos 0.1336 AvPx 42995.109 Bal 99340.79 trigger_limit pnl: -2  i 69238 vol 254221
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42973.152 sz 0.0335 Pos 0.1671 AvPx 42990.707 Bal 99340.50 trigger_limit pnl: -2  i 69238 vol 255661
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42966.56 sz 0.0372 Pos 0.2043 AvPx 42986.311 Bal 99338.18 trigger_limit pnl: -4  i 69239 vol 257259
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42959.969 sz 0.0409 Pos 0.2452 AvPx 42981.917 Bal 99336.83 trigger_limit pnl: -5  i 69239 vol 259016
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42953.377 sz 0.0446 Pos 0.2898 AvPx 42977.524 Bal 99335.45 trigger_limit pnl: -6  i 69239 vol 260932
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42946.785 sz 0.0483 Pos 0.3381 AvPx 42973.133 Bal 99333.03 trigger_limit pnl: -8  i 69240 vol 263006
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42940.193 sz 0.0521 Pos 0.3902 AvPx 42968.735 Bal 99329.59 trigger_limit pnl: -11  i 69240 vol 265243
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42933.601 sz 0.0558 Pos 0.446 AvPx 42964.339 Bal 99327.11 trigger_limit pnl: -13  i 69240 vol 267639
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42927.009 sz 0.0595 Pos 0.5055 AvPx 42959.945 Bal 99323.60 trigger_limit pnl: -16  i 69241 vol 270193
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42920.417 sz 0.0632 Pos 0.5687 AvPx 42955.552 Bal 99320.05 trigger_limit pnl: -19  i 69241 vol 272906
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42913.825 sz 0.067 Pos 0.6357 AvPx 42951.154 Bal 99315.48 trigger_limit pnl: -23  i 69241 vol 275781
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42907.233 sz 0.0707 Pos 0.7064 AvPx 42946.758 Bal 99310.87 trigger_limit pnl: -27  i 69242 vol 278814
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 07:42 CurPx 42900.641 sz 0.073 Pos 0.7794 AvPx 42942.439 Bal 99305.24 trigger_limit pnl: -32  i 69242 vol 281946
+03-30 13:18:23 trade_simulator 1199 stop_loss 
+2023-12-26 07:42:07 
+ sz 0.7794 
+ pnl -119.67 
+ fee 16.67 
+ bal 99200 
+ px 42788.9 
+ avpx 42942.44 
+ vol 315296
+03-30 13:18:23 trade_simulator 1014 Dt 2023-12-26 07:45 CurPx 42717.275 sz -0.0672 Pos -0.0672 AvPx 42717.275 Bal 99199.47 trigger_open pnl: 0  i 69432 vol 318166
+tg px 42768.5974 ex px 42717.275083 ord px 42768.5974 slip 0.0012 avg slip 0.0012
+03-30 13:18:23 trade_simulator 1014 Dt 2023-12-26 07:47 CurPx 42777.073 sz -0.2367 Pos -0.3039 AvPx 42763.85 Bal 99190.41 trigger_open pnl: -4  i 69583 vol 328292
+tg px 42828.46735 ex px 42777.073189 ord px 42828.46735 slip 0.0012 avg slip 0.0012
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:01 CurPx 42634.679 sz 0.0037 Pos -0.3002 AvPx 42763.85 Bal 99232.85 trigger_limit pnl: 38  i 70410 vol 328449
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:01 CurPx 42628.157 sz 0.0074 Pos -0.2928 AvPx 42763.85 Bal 99234.79 trigger_limit pnl: 39  i 70410 vol 328765
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:01 CurPx 42621.634 sz 0.0111 Pos -0.2817 AvPx 42763.85 Bal 99237.28 trigger_limit pnl: 40  i 70411 vol 329238
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:01 CurPx 42615.112 sz 0.0148 Pos -0.2669 AvPx 42763.85 Bal 99238.35 trigger_limit pnl: 39  i 70411 vol 329869
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:01 CurPx 42608.59 sz 0.0185 Pos -0.2484 AvPx 42763.85 Bal 99240.07 trigger_limit pnl: 38  i 70411 vol 330657
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:01 CurPx 42602.068 sz 0.0222 Pos -0.2262 AvPx 42763.85 Bal 99241.47 trigger_limit pnl: 36  i 70412 vol 331603
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:02 CurPx 42595.546 sz 0.0259 Pos -0.2003 AvPx 42763.85 Bal 99242.61 trigger_limit pnl: 33  i 70465 vol 332706
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:02 CurPx 42589.023 sz 0.0296 Pos -0.1707 AvPx 42763.85 Bal 99243.53 trigger_limit pnl: 29  i 70466 vol 333967
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:02 CurPx 42582.501 sz 0.0334 Pos -0.1373 AvPx 42763.85 Bal 99244.30 trigger_limit pnl: 24  i 70467 vol 335389
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:02 CurPx 42575.979 sz 0.0371 Pos -0.1002 AvPx 42763.85 Bal 99244.96 trigger_limit pnl: 18  i 70475 vol 336968
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:02 CurPx 42569.457 sz 0.0408 Pos -0.0594 AvPx 42763.85 Bal 99245.54 trigger_limit pnl: 11  i 70475 vol 338705
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:02 CurPx 42562.934 sz 0.0445 Pos -0.0149 AvPx 42763.85 Bal 99245.10 trigger_limit pnl: 2  i 70476 vol 340599
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:02 CurPx 42556.412 sz 0.0482 Pos 0.0333 AvPx 42556.412 Bal 99245.79 trigger_limit pnl: 0  i 70477 vol 342651
+03-30 13:18:23 trade_simulator 920 Dt 2023-12-26 08:02 CurPx 42549.89 sz 0.0519 Pos 0.0852 AvPx 42552.439 Bal 99245.34 trigger_limit pnl: 0  i 70479 vol 344859
+03-30 13:18:23 trade_simulator 1014 Dt 2023-12-26 10:54 CurPx 42655.682 sz -0.0852 Pos 0.0 AvPx 0.0 Bal 99252.32 trigger_close pnl: 0  i 80757 vol 348493
+tg px 42706.93 ex px 42655.681684 ord px 42706.93 slip 0.0012 avg slip 0.0012
+03-30 13:18:23 trade_simulator 1014 Dt 2023-12-26 10:54 CurPx 42611.765 sz -0.0673 Pos -0.0673 AvPx 42611.765 Bal 99250.89 trigger_open pnl: 0  i 80757 vol 351361
+tg px 42662.960104 ex px 42611.764552 ord px 42662.960104 slip 0.0012 avg slip 0.0012
+03-30 13:18:23 trade_simulator 1014 Dt 2023-12-26 10:55 CurPx 42671.483 sz -0.2371 Pos -0.3044 AvPx 42658.28 Bal 99241.83 trigger_open pnl: -4  i 80819 vol 361478
+tg px 42722.749806 ex px 42671.482506 ord px 42722.749806 slip 0.0012 avg slip 0.0012
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:45 CurPx 42528.939 sz 0.0037 Pos -0.3007 AvPx 42658.28 Bal 99284.28 trigger_limit pnl: 38  i 83834 vol 361635
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:45 CurPx 42522.235 sz 0.0074 Pos -0.2933 AvPx 42658.28 Bal 99286.22 trigger_limit pnl: 39  i 83834 vol 361950
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:45 CurPx 42515.53 sz 0.0111 Pos -0.2822 AvPx 42658.28 Bal 99288.71 trigger_limit pnl: 40  i 83835 vol 362422
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:45 CurPx 42508.825 sz 0.0148 Pos -0.2674 AvPx 42658.28 Bal 99289.80 trigger_limit pnl: 39  i 83835 vol 363051
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:45 CurPx 42502.12 sz 0.0185 Pos -0.2489 AvPx 42658.28 Bal 99291.53 trigger_limit pnl: 38  i 83835 vol 363837
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:45 CurPx 42495.416 sz 0.0223 Pos -0.2266 AvPx 42658.28 Bal 99292.97 trigger_limit pnl: 36  i 83836 vol 364785
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:45 CurPx 42488.711 sz 0.026 Pos -0.2006 AvPx 42658.28 Bal 99295.16 trigger_limit pnl: 34  i 83836 vol 365890
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:45 CurPx 42482.006 sz 0.0297 Pos -0.1709 AvPx 42658.28 Bal 99296.14 trigger_limit pnl: 30  i 83836 vol 367151
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:45 CurPx 42475.302 sz 0.0334 Pos -0.1375 AvPx 42658.28 Bal 99296.97 trigger_limit pnl: 25  i 83837 vol 368570
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:45 CurPx 42468.597 sz 0.0371 Pos -0.1004 AvPx 42658.28 Bal 99297.69 trigger_limit pnl: 19  i 83837 vol 370146
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:45 CurPx 42461.892 sz 0.0409 Pos -0.0595 AvPx 42658.28 Bal 99297.38 trigger_limit pnl: 11  i 83837 vol 371882
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:45 CurPx 42455.187 sz 0.0446 Pos -0.0149 AvPx 42658.28 Bal 99298.06 trigger_limit pnl: 3  i 83838 vol 373776
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:45 CurPx 42448.483 sz 0.0149 Pos 0.0 AvPx 0.0 Bal 99298.05 trigger_limit pnl: 0  i 83838 vol 374408
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42523.547 sz 0.0037 Pos 0.0037 AvPx 42523.547 Bal 99298.02 trigger_limit pnl: 0  i 83996 vol 374565
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42516.793 sz 0.0074 Pos 0.0111 AvPx 42519.044 Bal 99297.96 trigger_limit pnl: 0  i 83996 vol 374880
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42510.039 sz 0.0112 Pos 0.0223 AvPx 42514.521 Bal 99297.87 trigger_limit pnl: 0  i 83996 vol 375356
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42503.285 sz 0.0149 Pos 0.0372 AvPx 42510.02 Bal 99297.74 trigger_limit pnl: 0  i 83997 vol 375990
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42496.531 sz 0.0187 Pos 0.0559 AvPx 42505.508 Bal 99297.58 trigger_limit pnl: 0  i 83997 vol 376784
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42489.777 sz 0.0224 Pos 0.0783 AvPx 42501.007 Bal 99297.39 trigger_limit pnl: 0  i 83997 vol 377736
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42483.023 sz 0.0262 Pos 0.1045 AvPx 42496.498 Bal 99296.17 trigger_limit pnl: -1  i 83998 vol 378849
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42476.269 sz 0.0299 Pos 0.1344 AvPx 42491.998 Bal 99294.91 trigger_limit pnl: -2  i 83998 vol 380119
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42469.515 sz 0.0337 Pos 0.1681 AvPx 42487.49 Bal 99293.63 trigger_limit pnl: -3  i 83998 vol 381550
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42462.761 sz 0.0374 Pos 0.2055 AvPx 42482.99 Bal 99292.31 trigger_limit pnl: -4  i 83999 vol 383138
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42456.007 sz 0.0412 Pos 0.2467 AvPx 42478.483 Bal 99290.96 trigger_limit pnl: -5  i 83999 vol 384888
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42449.252 sz 0.0449 Pos 0.2916 AvPx 42473.982 Bal 99288.58 trigger_limit pnl: -7  i 83999 vol 386794
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42442.498 sz 0.0487 Pos 0.3403 AvPx 42469.477 Bal 99286.16 trigger_limit pnl: -9  i 84000 vol 388861
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42435.744 sz 0.0524 Pos 0.3927 AvPx 42464.976 Bal 99283.72 trigger_limit pnl: -11  i 84000 vol 391084
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42428.99 sz 0.0562 Pos 0.4489 AvPx 42460.471 Bal 99280.24 trigger_limit pnl: -14  i 84000 vol 393469
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42422.236 sz 0.0599 Pos 0.5088 AvPx 42455.969 Bal 99276.73 trigger_limit pnl: -17  i 84001 vol 396010
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42415.482 sz 0.0637 Pos 0.5725 AvPx 42451.465 Bal 99273.19 trigger_limit pnl: -20  i 84001 vol 398712
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42408.728 sz 0.0674 Pos 0.6399 AvPx 42446.963 Bal 99268.62 trigger_limit pnl: -24  i 84001 vol 401570
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42401.974 sz 0.0712 Pos 0.7111 AvPx 42442.459 Bal 99264.02 trigger_limit pnl: -28  i 84002 vol 404589
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:48 CurPx 42395.22 sz 0.07388 Pos 0.78498 AvPx 42438.013 Bal 99258.39 trigger_limit pnl: -33  i 84002 vol 407721
+03-30 13:18:24 trade_simulator 1199 stop_loss 
+2023-12-26 11:48:23 
+ sz 0.78498 
+ pnl -122.01 
+ fee 16.6 
+ bal 99152 
+ px 42282.58 
+ avpx 42438.01 
+ vol 440912
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42523.707 sz 0.0037 Pos 0.0037 AvPx 42523.707 Bal 99152.76 trigger_limit pnl: 0  i 84176 vol 441069
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42516.95 sz 0.0074 Pos 0.0111 AvPx 42519.203 Bal 99152.69 trigger_limit pnl: 0  i 84176 vol 441384
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42510.194 sz 0.0112 Pos 0.0223 AvPx 42514.678 Bal 99152.60 trigger_limit pnl: 0  i 84176 vol 441860
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42503.437 sz 0.0149 Pos 0.0372 AvPx 42510.175 Bal 99152.47 trigger_limit pnl: 0  i 84177 vol 442493
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42496.68 sz 0.0187 Pos 0.0559 AvPx 42505.661 Bal 99152.31 trigger_limit pnl: 0  i 84177 vol 443288
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42489.924 sz 0.0224 Pos 0.0783 AvPx 42501.159 Bal 99152.12 trigger_limit pnl: 0  i 84177 vol 444240
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42483.167 sz 0.0262 Pos 0.1045 AvPx 42496.648 Bal 99150.90 trigger_limit pnl: -1  i 84178 vol 445353
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42476.41 sz 0.0299 Pos 0.1344 AvPx 42492.146 Bal 99149.65 trigger_limit pnl: -2  i 84178 vol 446623
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42469.654 sz 0.0337 Pos 0.1681 AvPx 42487.637 Bal 99148.36 trigger_limit pnl: -3  i 84178 vol 448054
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42462.897 sz 0.0374 Pos 0.2055 AvPx 42483.134 Bal 99147.04 trigger_limit pnl: -4  i 84179 vol 449642
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42456.14 sz 0.0411 Pos 0.2466 AvPx 42478.635 Bal 99145.69 trigger_limit pnl: -5  i 84179 vol 451387
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42449.383 sz 0.0449 Pos 0.2915 AvPx 42474.129 Bal 99143.31 trigger_limit pnl: -7  i 84179 vol 453293
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42442.627 sz 0.0486 Pos 0.3401 AvPx 42469.628 Bal 99140.90 trigger_limit pnl: -9  i 84180 vol 455356
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42435.87 sz 0.0524 Pos 0.3925 AvPx 42465.121 Bal 99138.45 trigger_limit pnl: -11  i 84180 vol 457580
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42429.113 sz 0.0561 Pos 0.4486 AvPx 42460.618 Bal 99134.98 trigger_limit pnl: -14  i 84180 vol 459960
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42422.357 sz 0.0599 Pos 0.5085 AvPx 42456.111 Bal 99131.47 trigger_limit pnl: -17  i 84181 vol 462501
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42415.6 sz 0.0636 Pos 0.5721 AvPx 42451.607 Bal 99127.93 trigger_limit pnl: -20  i 84181 vol 465199
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42408.843 sz 0.0674 Pos 0.6395 AvPx 42447.1 Bal 99123.36 trigger_limit pnl: -24  i 84181 vol 468057
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42402.087 sz 0.0711 Pos 0.7106 AvPx 42442.596 Bal 99118.76 trigger_limit pnl: -28  i 84182 vol 471072
+03-30 13:18:24 trade_simulator 920 Dt 2023-12-26 11:51 CurPx 42395.33 sz 0.07354 Pos 0.78414 AvPx 42438.164 Bal 99113.13 trigger_limit pnl: -33  i 84182 vol 474190
+03-30 13:18:24 trade_simulator 1199 take_profit 
+2023-12-26 12:35:47 
+ sz 0.78414 
+ pnl 142.95 
+ fee 16.71 
+ bal 99272 
+ px 42620.47 
+ avpx 42438.16 
+ vol 507610
+03-30 13:18:24 trade_simulator 1014 Dt 2023-12-26 12:37 CurPx 42511.902 sz -0.0475 Pos -0.0475 AvPx 42511.902 Bal 99271.36 trigger_open pnl: 0  i 86936 vol 509629
+tg px 42562.978056 ex px 42511.902482 ord px 42562.978056 slip 0.0012 avg slip 0.0012
+03-30 13:18:25 trade_simulator 1014 Dt 2023-12-26 16:59 CurPx 42511.895 sz -0.0475 Pos -0.095 AvPx 42511.899 Bal 99270.35 trigger_open pnl: 0  i 102658 vol 511649
+tg px 42562.970346 ex px 42511.894782 ord px 42562.970346 slip 0.0012 avg slip 0.0012
+03-30 13:18:25 trade_simulator 1014 Dt 2023-12-26 17:03 CurPx 42511.914 sz -0.0476 Pos -0.1426 AvPx 42511.904 Bal 99269.34 trigger_open pnl: 0  i 102896 vol 513672
+tg px 42562.98931 ex px 42511.913723 ord px 42562.98931 slip 0.0012 avg slip 0.0012
+03-30 13:18:25 trade_simulator 1014 Dt 2023-12-26 17:05 CurPx 42452.41 sz -0.0952 Pos -0.2378 AvPx 42488.086 Bal 99275.32 trigger_open pnl: 8  i 103041 vol 517714
+tg px 42503.41448 ex px 42452.410383 ord px 42503.41448 slip 0.0012 avg slip 0.0012
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 18:25 CurPx 42131.507 sz 0.0037 Pos -0.2341 AvPx 42488.086 Bal 99351.61 trigger_limit pnl: 83  i 107852 vol 517869
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 18:25 CurPx 42124.96 sz 0.0074 Pos -0.2267 AvPx 42488.086 Bal 99353.24 trigger_limit pnl: 82  i 107853 vol 518181
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 18:25 CurPx 42118.414 sz 0.0111 Pos -0.2156 AvPx 42488.086 Bal 99354.25 trigger_limit pnl: 79  i 107857 vol 518649
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:37 CurPx 42111.867 sz 0.0149 Pos -0.2007 AvPx 42488.086 Bal 99355.73 trigger_limit pnl: 75  i 112136 vol 519276
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:37 CurPx 42105.32 sz 0.0186 Pos -0.1821 AvPx 42488.086 Bal 99356.69 trigger_limit pnl: 69  i 112151 vol 520059
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:37 CurPx 42098.774 sz 0.0223 Pos -0.1598 AvPx 42488.086 Bal 99358.18 trigger_limit pnl: 62  i 112153 vol 520998
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:37 CurPx 42092.227 sz 0.0261 Pos -0.1337 AvPx 42488.086 Bal 99358.29 trigger_limit pnl: 52  i 112162 vol 522097
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:37 CurPx 42085.68 sz 0.0298 Pos -0.1039 AvPx 42488.086 Bal 99359.04 trigger_limit pnl: 41  i 112164 vol 523351
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:37 CurPx 42079.134 sz 0.0335 Pos -0.0704 AvPx 42488.086 Bal 99359.45 trigger_limit pnl: 28  i 112165 vol 524761
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:37 CurPx 42072.587 sz 0.0373 Pos -0.0331 AvPx 42488.086 Bal 99359.64 trigger_limit pnl: 13  i 112165 vol 526330
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:37 CurPx 42066.04 sz 0.0331 Pos 0.0 AvPx 0.0 Bal 99360.33 trigger_limit pnl: 0  i 112166 vol 527722
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 42069.703 sz 0.0037 Pos 0.0037 AvPx 42069.703 Bal 99360.30 trigger_limit pnl: 0  i 112256 vol 527878
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 42063.071 sz 0.0075 Pos 0.0112 AvPx 42065.262 Bal 99360.23 trigger_limit pnl: 0  i 112256 vol 528193
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 42056.44 sz 0.0113 Pos 0.0225 AvPx 42060.832 Bal 99360.14 trigger_limit pnl: 0  i 112256 vol 528669
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 42049.809 sz 0.0151 Pos 0.0376 AvPx 42056.405 Bal 99360.01 trigger_limit pnl: 0  i 112257 vol 529304
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 42043.177 sz 0.0189 Pos 0.0565 AvPx 42051.98 Bal 99359.85 trigger_limit pnl: 0  i 112257 vol 530098
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 42036.546 sz 0.0227 Pos 0.0792 AvPx 42047.556 Bal 99359.66 trigger_limit pnl: 0  i 112257 vol 531052
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 42029.915 sz 0.0265 Pos 0.1057 AvPx 42043.134 Bal 99358.44 trigger_limit pnl: -1  i 112258 vol 532166
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 42023.283 sz 0.0303 Pos 0.136 AvPx 42038.711 Bal 99357.19 trigger_limit pnl: -2  i 112258 vol 533439
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 42016.652 sz 0.034 Pos 0.17 AvPx 42034.299 Bal 99355.90 trigger_limit pnl: -3  i 112258 vol 534868
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 42010.021 sz 0.0378 Pos 0.2078 AvPx 42029.883 Bal 99354.58 trigger_limit pnl: -4  i 112259 vol 536456
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 42003.389 sz 0.0416 Pos 0.2494 AvPx 42025.464 Bal 99353.23 trigger_limit pnl: -5  i 112259 vol 538203
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 41996.758 sz 0.0454 Pos 0.2948 AvPx 42021.043 Bal 99350.85 trigger_limit pnl: -7  i 112259 vol 540110
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 41990.127 sz 0.0492 Pos 0.344 AvPx 42016.621 Bal 99348.44 trigger_limit pnl: -9  i 112260 vol 542176
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 41983.495 sz 0.053 Pos 0.397 AvPx 42012.199 Bal 99345.99 trigger_limit pnl: -11  i 112260 vol 544401
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 41976.864 sz 0.0568 Pos 0.4538 AvPx 42007.776 Bal 99342.52 trigger_limit pnl: -14  i 112260 vol 546785
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 41970.233 sz 0.0606 Pos 0.5144 AvPx 42003.353 Bal 99339.01 trigger_limit pnl: -17  i 112261 vol 549329
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 41963.601 sz 0.0643 Pos 0.5787 AvPx 41998.936 Bal 99335.47 trigger_limit pnl: -20  i 112261 vol 552027
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 41956.97 sz 0.0681 Pos 0.6468 AvPx 41994.518 Bal 99330.90 trigger_limit pnl: -24  i 112261 vol 554884
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 41950.339 sz 0.0719 Pos 0.7187 AvPx 41990.098 Bal 99326.29 trigger_limit pnl: -28  i 112262 vol 557900
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:39 CurPx 41943.707 sz 0.07436 Pos 0.79306 AvPx 41985.748 Bal 99320.67 trigger_limit pnl: -33  i 112262 vol 561020
+03-30 13:18:26 trade_simulator 1199 stop_loss 
+2023-12-26 19:39:25 
+ sz 0.79306 
+ pnl -121.33 
+ fee 16.59 
+ bal 99215 
+ px 41832.76 
+ avpx 41985.75 
+ vol 594195
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 42070.919 sz 0.0037 Pos 0.0037 AvPx 42070.919 Bal 99215.72 trigger_limit pnl: 0  i 112436 vol 594351
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 42064.268 sz 0.0075 Pos 0.0112 AvPx 42066.465 Bal 99215.66 trigger_limit pnl: 0  i 112436 vol 594667
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 42057.616 sz 0.0113 Pos 0.0225 AvPx 42062.021 Bal 99215.56 trigger_limit pnl: 0  i 112436 vol 595142
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 42050.965 sz 0.0151 Pos 0.0376 AvPx 42057.581 Bal 99215.43 trigger_limit pnl: 0  i 112437 vol 595777
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 42044.313 sz 0.0189 Pos 0.0565 AvPx 42053.143 Bal 99215.28 trigger_limit pnl: 0  i 112437 vol 596571
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 42037.662 sz 0.0227 Pos 0.0792 AvPx 42048.706 Bal 99215.08 trigger_limit pnl: 0  i 112437 vol 597526
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 42031.01 sz 0.0265 Pos 0.1057 AvPx 42044.269 Bal 99213.86 trigger_limit pnl: -1  i 112438 vol 598640
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 42024.359 sz 0.0303 Pos 0.136 AvPx 42039.833 Bal 99212.61 trigger_limit pnl: -2  i 112438 vol 599913
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 42017.707 sz 0.0341 Pos 0.1701 AvPx 42035.398 Bal 99211.32 trigger_limit pnl: -3  i 112438 vol 601346
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 42011.056 sz 0.0379 Pos 0.208 AvPx 42030.962 Bal 99210.00 trigger_limit pnl: -4  i 112439 vol 602938
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 42004.404 sz 0.0417 Pos 0.2497 AvPx 42026.527 Bal 99208.65 trigger_limit pnl: -5  i 112439 vol 604690
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 41997.753 sz 0.0455 Pos 0.2952 AvPx 42022.092 Bal 99206.27 trigger_limit pnl: -7  i 112439 vol 606600
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 41991.101 sz 0.0493 Pos 0.3445 AvPx 42017.657 Bal 99203.86 trigger_limit pnl: -9  i 112440 vol 608671
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 41984.45 sz 0.0531 Pos 0.3976 AvPx 42013.222 Bal 99201.41 trigger_limit pnl: -11  i 112440 vol 610900
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 41977.798 sz 0.0569 Pos 0.4545 AvPx 42008.787 Bal 99197.93 trigger_limit pnl: -14  i 112440 vol 613288
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 41971.147 sz 0.0606 Pos 0.5151 AvPx 42004.359 Bal 99194.42 trigger_limit pnl: -17  i 112441 vol 615832
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 41964.495 sz 0.0644 Pos 0.5795 AvPx 41999.929 Bal 99190.88 trigger_limit pnl: -20  i 112441 vol 618534
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 41957.844 sz 0.0682 Pos 0.6477 AvPx 41995.498 Bal 99186.31 trigger_limit pnl: -24  i 112441 vol 621396
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 41951.192 sz 0.072 Pos 0.7197 AvPx 41991.065 Bal 99181.71 trigger_limit pnl: -28  i 112442 vol 624416
+03-30 13:18:26 trade_simulator 920 Dt 2023-12-26 19:42 CurPx 41944.541 sz 0.07459 Pos 0.79429 AvPx 41986.696 Bal 99176.08 trigger_limit pnl: -33  i 112442 vol 627545
+03-30 13:18:26 trade_simulator 1199 stop_loss 
+2023-12-26 19:42:18 
+ sz 0.79429 
+ pnl -121.77 
+ fee 16.61 
+ bal 99070 
+ px 41833.39 
+ avpx 41986.7 
+ vol 660773
+03-30 13:18:26 trade_simulator 1014 Dt 2023-12-26 19:45 CurPx 41936.425 sz -0.0963 Pos -0.0963 AvPx 41936.425 Bal 99068.68 trigger_open pnl: 0  i 112619 vol 664812
+tg px 41986.8092 ex px 41936.425029 ord px 41986.8092 slip 0.0012 avg slip 0.0012
+03-30 13:18:26 trade_simulator 1014 Dt 2023-12-26 19:46 CurPx 41877.725 sz -0.1444 Pos -0.2407 AvPx 41901.21 Bal 99070.66 trigger_open pnl: 5  i 112701 vol 670859
+tg px 41928.03825 ex px 41877.724604 ord px 41928.03825 slip 0.0012 avg slip 0.0012
+03-30 13:18:26 trade_simulator 1014 Dt 2023-12-26 19:46 CurPx 41819.024 sz -0.1926 Pos -0.4333 AvPx 41864.679 Bal 99080.63 trigger_open pnl: 19  i 112716 vol 678913
+tg px 41869.2673 ex px 41819.024179 ord px 41869.2673 slip 0.0012 avg slip 0.0012
+03-30 13:18:26 trade_simulator 1014 Dt 2023-12-26 19:52 CurPx 41760.324 sz -0.2408 Pos -0.6741 AvPx 41827.401 Bal 99101.60 trigger_open pnl: 45  i 113053 vol 688969
+tg px 41810.49635 ex px 41760.323754 ord px 41810.49635 slip 0.0012 avg slip 0.0012
+03-30 13:18:26 trade_simulator 1014 Dt 2023-12-26 19:59 CurPx 41995.125 sz -0.0481 Pos -0.7222 AvPx 41838.572 Bal 98942.59 trigger_open pnl: -113  i 113470 vol 690989
+tg px 42045.58015 ex px 41995.125454 ord px 42045.58015 slip 0.0012 avg slip 0.0012
+03-30 13:18:26 trade_simulator 1199 stop_loss 
+2023-12-26 19:59:15 
+ sz -0.7222 
+ pnl -110.23 
+ fee 15.16 
+ bal 98930 
+ px 41991.2 
+ avpx 41838.57 
+ vol 721315
+03-30 13:18:26 trade_simulator 1014 Dt 2023-12-26 20:00 CurPx 41936.376 sz -0.0961 Pos -0.0961 AvPx 41936.376 Bal 98928.18 trigger_open pnl: 0  i 113525 vol 725345
+tg px 41986.760016 ex px 41936.375904 ord px 41986.760016 slip 0.0012 avg slip 0.0012
+03-30 13:18:26 trade_simulator 1014 Dt 2023-12-26 20:02 CurPx 41995.119 sz -0.048 Pos -0.1441 AvPx 41955.943 Bal 98922.18 trigger_open pnl: -5  i 113653 vol 727361
+tg px 42045.574002 ex px 41995.119313 ord px 42045.574002 slip 0.0012 avg slip 0.0012
+03-30 13:18:26 trade_simulator 1014 Dt 2023-12-26 20:22 CurPx 41877.632 sz -0.1441 Pos -0.2882 AvPx 41916.788 Bal 98935.16 trigger_open pnl: 11  i 114875 vol 733396
+tg px 41927.94603 ex px 41877.632495 ord px 41927.94603 slip 0.0012 avg slip 0.0012
+03-30 13:18:26 trade_simulator 1014 Dt 2023-12-26 20:29 CurPx 41818.889 sz -0.1922 Pos -0.4804 AvPx 41877.62 Bal 98948.14 trigger_open pnl: 28  i 115288 vol 741433
+tg px 41869.132044 ex px 41818.889086 ord px 41869.132044 slip 0.0012 avg slip 0.0012
+03-30 13:18:31 trade_simulator 920 Dt 2023-12-27 13:00 CurPx 43247.395 sz 0.4804 Pos 0.0 AvPx 0.0 Bal 98251.71 trigger_close pnl: 0  i 174724 vol 762209
+tg px 43195.56 ex px 43247.394672 ord px 43195.56 slip 0.0012 avg slip 0.0012
+03-30 13:18:31 trade_simulator 920 Dt 2023-12-27 13:08 CurPx 43145.464 sz 0.06637 Pos 0.06637 AvPx 43145.464 Bal 98250.28 trigger_open pnl: 0  i 175216 vol 765073
+tg px 43093.751932 ex px 43145.464434 ord px 43093.751932 slip 0.0012 avg slip 0.0012
+03-30 13:18:33 trade_simulator 920 Dt 2023-12-27 19:19 CurPx 42974.237 sz 0.1401 Pos 0.20647 AvPx 43029.277 Bal 98236.27 trigger_open pnl: -11  i 197463 vol 771093
+tg px 42922.73 ex px 42974.237276 ord px 42922.73 slip 0.0012 avg slip 0.0012
+03-30 13:18:36 trade_simulator 1014 Dt 2023-12-28 08:21 CurPx 43099.309 sz -0.20647 Pos 0.0 AvPx 0.0 Bal 98257.28 trigger_close pnl: 0  i 244387 vol 779992
+tg px 43151.09 ex px 43099.308692 ord px 43151.09 slip 0.0012 avg slip 0.0012
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:00 CurPx 42691.391 sz 0.0036 Pos 0.0036 AvPx 42691.391 Bal 98257.25 trigger_limit pnl: 0  i 268368 vol 780146
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:00 CurPx 42685.04 sz 0.0073 Pos 0.0109 AvPx 42687.137 Bal 98257.19 trigger_limit pnl: 0  i 268368 vol 780457
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:00 CurPx 42678.688 sz 0.011 Pos 0.0219 AvPx 42682.893 Bal 98257.09 trigger_limit pnl: 0  i 268369 vol 780927
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42672.337 sz 0.0146 Pos 0.0365 AvPx 42678.671 Bal 98256.97 trigger_limit pnl: 0  i 268393 vol 781550
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42665.985 sz 0.0183 Pos 0.0548 AvPx 42674.435 Bal 98256.81 trigger_limit pnl: 0  i 268395 vol 782331
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42659.634 sz 0.022 Pos 0.0768 AvPx 42670.195 Bal 98256.63 trigger_limit pnl: 0  i 268396 vol 783269
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42653.283 sz 0.0257 Pos 0.1025 AvPx 42665.954 Bal 98255.41 trigger_limit pnl: -1  i 268396 vol 784365
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42646.931 sz 0.0293 Pos 0.1318 AvPx 42661.725 Bal 98255.16 trigger_limit pnl: -1  i 268397 vol 785615
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42640.58 sz 0.033 Pos 0.1648 AvPx 42657.491 Bal 98253.87 trigger_limit pnl: -2  i 268397 vol 787022
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42634.228 sz 0.0367 Pos 0.2015 AvPx 42653.254 Bal 98252.56 trigger_limit pnl: -3  i 268398 vol 788587
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42627.877 sz 0.0404 Pos 0.2419 AvPx 42649.016 Bal 98250.22 trigger_limit pnl: -5  i 268398 vol 790309
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42621.525 sz 0.044 Pos 0.2859 AvPx 42644.785 Bal 98248.84 trigger_limit pnl: -6  i 268398 vol 792184
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42615.174 sz 0.0477 Pos 0.3336 AvPx 42640.551 Bal 98246.44 trigger_limit pnl: -8  i 268399 vol 794217
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42608.823 sz 0.0514 Pos 0.385 AvPx 42636.315 Bal 98244.00 trigger_limit pnl: -10  i 268399 vol 796407
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42602.471 sz 0.0551 Pos 0.4401 AvPx 42632.078 Bal 98240.53 trigger_limit pnl: -13  i 268400 vol 798754
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42596.12 sz 0.0587 Pos 0.4988 AvPx 42627.846 Bal 98238.03 trigger_limit pnl: -15  i 268400 vol 801255
+03-30 13:18:37 trade_simulator 920 Dt 2023-12-28 15:01 CurPx 42589.768 sz 0.0624 Pos 0.5612 AvPx 42623.612 Bal 98234.50 trigger_limit pnl: -18  i 268401 vol 803912
+03-30 13:18:37 trade_simulator 1014 Dt 2023-12-28 15:08 CurPx 42773.61 sz -0.06652 Pos 0.49468 AvPx 42623.612 Bal 98335.05 trigger_open pnl: 74  i 268813 vol 806758
+tg px 42824.999648 ex px 42773.609648 ord px 42824.999648 slip 0.0012 avg slip 0.0012
+03-30 13:18:38 trade_simulator 1014 Dt 2023-12-28 15:24 CurPx 42833.438 sz -0.2343 Pos 0.26038 AvPx 42623.612 Bal 98359.20 trigger_open pnl: 54  i 269807 vol 816793
+tg px 42884.900272 ex px 42833.438392 ord px 42884.900272 slip 0.0012 avg slip 0.0012
+03-30 13:18:38 trade_simulator 1014 Dt 2023-12-28 16:04 CurPx 42719.934 sz -0.26038 Pos 0.0 AvPx 0.0 Bal 98324.71 trigger_close pnl: 0  i 272191 vol 827917
+tg px 42771.26 ex px 42719.934488 ord px 42771.26 slip 0.0012 avg slip 0.0012
+03-30 13:18:38 trade_simulator 1014 Dt 2023-12-28 16:04 CurPx 42708.627 sz -0.2345 Pos -0.2345 AvPx 42708.627 Bal 98319.71 trigger_open pnl: 0  i 272191 vol 837932
+tg px 42759.938592 ex px 42708.626666 ord px 42759.938592 slip 0.0012 avg slip 0.0012
+03-30 13:18:38 trade_simulator 1014 Dt 2023-12-28 16:06 CurPx 42648.819 sz -0.06646 Pos -0.30096 AvPx 42695.419 Bal 98332.29 trigger_open pnl: 14  i 272330 vol 840767
+tg px 42700.058828 ex px 42648.818757 ord px 42700.058828 slip 0.0012 avg slip 0.0012
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:47 CurPx 42566.668 sz 0.0036 Pos -0.29736 AvPx 42695.419 Bal 98356.72 trigger_limit pnl: 38  i 274789 vol 840920
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:47 CurPx 42560.306 sz 0.0073 Pos -0.29006 AvPx 42695.419 Bal 98358.65 trigger_limit pnl: 39  i 274790 vol 841231
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:49 CurPx 42553.945 sz 0.011 Pos -0.27906 AvPx 42695.419 Bal 98360.11 trigger_limit pnl: 39  i 274882 vol 841699
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:50 CurPx 42547.583 sz 0.0147 Pos -0.26436 AvPx 42695.419 Bal 98362.16 trigger_limit pnl: 39  i 274941 vol 842324
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:50 CurPx 42541.221 sz 0.0184 Pos -0.24596 AvPx 42695.419 Bal 98362.84 trigger_limit pnl: 37  i 274942 vol 843107
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:50 CurPx 42534.86 sz 0.0221 Pos -0.22386 AvPx 42695.419 Bal 98364.20 trigger_limit pnl: 35  i 274957 vol 844047
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:51 CurPx 42528.498 sz 0.0258 Pos -0.19806 AvPx 42695.419 Bal 98366.29 trigger_limit pnl: 33  i 275020 vol 845144
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:51 CurPx 42522.137 sz 0.0295 Pos -0.16856 AvPx 42695.419 Bal 98367.15 trigger_limit pnl: 29  i 275021 vol 846399
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42567.258 sz 0.0036 Pos -0.16496 AvPx 42695.419 Bal 98359.58 trigger_limit pnl: 21  i 275336 vol 846552
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42560.888 sz 0.0073 Pos -0.15766 AvPx 42695.419 Bal 98360.50 trigger_limit pnl: 21  i 275336 vol 846862
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42554.517 sz 0.011 Pos -0.14666 AvPx 42695.419 Bal 98360.95 trigger_limit pnl: 20  i 275336 vol 847331
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42548.146 sz 0.0147 Pos -0.13196 AvPx 42695.419 Bal 98361.99 trigger_limit pnl: 19  i 275337 vol 847956
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42541.775 sz 0.0184 Pos -0.11356 AvPx 42695.419 Bal 98362.66 trigger_limit pnl: 17  i 275337 vol 848739
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42535.404 sz 0.0221 Pos -0.09146 AvPx 42695.419 Bal 98363.01 trigger_limit pnl: 14  i 275365 vol 849679
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42529.033 sz 0.0258 Pos -0.06566 AvPx 42695.419 Bal 98363.09 trigger_limit pnl: 10  i 275378 vol 850776
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42522.663 sz 0.0295 Pos -0.03616 AvPx 42695.419 Bal 98363.93 trigger_limit pnl: 6  i 275384 vol 852030
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42516.292 sz 0.0332 Pos -0.00296 AvPx 42695.419 Bal 98363.60 trigger_limit pnl: 0  i 275384 vol 853442
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42509.921 sz 0.0369 Pos 0.03394 AvPx 42509.921 Bal 98363.83 trigger_limit pnl: 0  i 275385 vol 855011
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42503.55 sz 0.0406 Pos 0.07454 AvPx 42506.451 Bal 98363.49 trigger_limit pnl: 0  i 275386 vol 856736
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42497.179 sz 0.0443 Pos 0.11884 AvPx 42502.995 Bal 98363.11 trigger_limit pnl: 0  i 275386 vol 858619
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42490.809 sz 0.048 Pos 0.16684 AvPx 42499.489 Bal 98361.70 trigger_limit pnl: -1  i 275387 vol 860658
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42484.438 sz 0.0517 Pos 0.21854 AvPx 42495.928 Bal 98360.26 trigger_limit pnl: -2  i 275387 vol 862855
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42478.067 sz 0.0554 Pos 0.27394 AvPx 42492.316 Bal 98358.79 trigger_limit pnl: -3  i 275387 vol 865208
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 16:57 CurPx 42471.696 sz 0.0591 Pos 0.33304 AvPx 42488.657 Bal 98356.29 trigger_limit pnl: -5  i 275388 vol 867718
+03-30 13:18:38 trade_simulator 1014 Dt 2023-12-28 17:09 CurPx 42520.025 sz -0.33304 Pos 0.0 AvPx 0.0 Bal 98364.66 trigger_close pnl: 0  i 276056 vol 881879
+tg px 42571.11 ex px 42520.024668 ord px 42571.11 slip 0.0012 avg slip 0.0012
+03-30 13:18:38 trade_simulator 1014 Dt 2023-12-28 17:09 CurPx 42496.731 sz -0.06692 Pos -0.06692 AvPx 42496.731 Bal 98363.23 trigger_open pnl: 0  i 276056 vol 884723
+tg px 42547.788008 ex px 42496.730662 ord px 42547.788008 slip 0.0012 avg slip 0.0012
+03-30 13:18:38 trade_simulator 1014 Dt 2023-12-28 17:10 CurPx 42556.259 sz -0.2357 Pos -0.30262 AvPx 42543.094 Bal 98355.22 trigger_open pnl: -3  i 276122 vol 894754
+tg px 42607.387562 ex px 42556.258697 ord px 42607.387562 slip 0.0012 avg slip 0.0012
+03-30 13:18:38 trade_simulator 1014 Dt 2023-12-28 17:12 CurPx 42615.787 sz -0.1886 Pos -0.49122 AvPx 42571.004 Bal 98333.20 trigger_open pnl: -21  i 276289 vol 902791
+tg px 42666.987116 ex px 42615.786731 ord px 42666.987116 slip 0.0012 avg slip 0.0012
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 17:32 CurPx 42415.834 sz 0.0037 Pos -0.48752 AvPx 42571.004 Bal 98429.74 trigger_limit pnl: 75  i 277480 vol 902948
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 17:32 CurPx 42409.499 sz 0.0074 Pos -0.48012 AvPx 42571.004 Bal 98432.88 trigger_limit pnl: 77  i 277490 vol 903262
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 17:33 CurPx 42403.164 sz 0.0111 Pos -0.46902 AvPx 42571.004 Bal 98435.64 trigger_limit pnl: 78  i 277506 vol 903732
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 17:51 CurPx 42415.956 sz 0.0037 Pos -0.46532 AvPx 42571.004 Bal 98430.19 trigger_limit pnl: 72  i 278593 vol 903889
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 17:51 CurPx 42409.618 sz 0.0074 Pos -0.45792 AvPx 42571.004 Bal 98432.32 trigger_limit pnl: 73  i 278618 vol 904203
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 18:24 CurPx 42320.801 sz 0.0037 Pos -0.45422 AvPx 42571.004 Bal 98473.21 trigger_limit pnl: 113  i 280609 vol 904360
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 18:24 CurPx 42314.467 sz 0.0074 Pos -0.44682 AvPx 42571.004 Bal 98476.05 trigger_limit pnl: 114  i 280611 vol 904673
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 18:27 CurPx 42308.133 sz 0.0111 Pos -0.43572 AvPx 42571.004 Bal 98478.87 trigger_limit pnl: 114  i 280772 vol 905142
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 18:27 CurPx 42301.8 sz 0.0148 Pos -0.42092 AvPx 42571.004 Bal 98481.73 trigger_limit pnl: 113  i 280772 vol 905769
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 18:27 CurPx 42295.466 sz 0.0185 Pos -0.40242 AvPx 42571.004 Bal 98483.67 trigger_limit pnl: 110  i 280773 vol 906551
+03-30 13:18:38 trade_simulator 920 Dt 2023-12-28 18:27 CurPx 42289.132 sz 0.0222 Pos -0.38022 AvPx 42571.004 Bal 98486.74 trigger_limit pnl: 107  i 280774 vol 907490
+03-30 13:18:43 trade_simulator 920 Dt 2023-12-29 13:27 CurPx 42887.633 sz 0.38022 Pos 0.0 AvPx 0.0 Bal 98251.20 trigger_close pnl: 0  i 349137 vol 923797
+tg px 42836.23 ex px 42887.633476 ord px 42836.23 slip 0.0012 avg slip 0.0012
+03-30 13:18:44 trade_simulator 1014 Dt 2023-12-29 17:54 CurPx 42214.198 sz -0.2374 Pos -0.2374 AvPx 42214.198 Bal 98246.19 trigger_open pnl: 0  i 365161 vol 933818
+tg px 42264.9158 ex px 42214.197901 ord px 42264.9158 slip 0.0012 avg slip 0.0012
+03-30 13:18:44 trade_simulator 1014 Dt 2023-12-29 17:54 CurPx 42155.157 sz -0.06753 Pos -0.30493 AvPx 42201.122 Bal 98258.76 trigger_open pnl: 14  i 365208 vol 936665
+tg px 42205.8036 ex px 42155.156636 ord px 42205.8036 slip 0.0012 avg slip 0.0012
+03-30 13:18:44 trade_simulator 1014 Dt 2023-12-29 18:05 CurPx 42273.239 sz -0.1899 Pos -0.49483 AvPx 42228.798 Bal 98219.75 trigger_open pnl: -21  i 365856 vol 944693
+tg px 42324.028 ex px 42273.239166 ord px 42324.028 slip 0.0012 avg slip 0.0012
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:15 CurPx 42074.127 sz 0.0037 Pos -0.49113 AvPx 42228.798 Bal 98316.29 trigger_limit pnl: 75  i 366443 vol 944849
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:15 CurPx 42067.939 sz 0.0074 Pos -0.48373 AvPx 42228.798 Bal 98319.42 trigger_limit pnl: 77  i 366443 vol 945160
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:15 CurPx 42061.751 sz 0.0111 Pos -0.47263 AvPx 42228.798 Bal 98322.18 trigger_limit pnl: 78  i 366444 vol 945627
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:15 CurPx 42055.564 sz 0.0148 Pos -0.45783 AvPx 42228.798 Bal 98325.62 trigger_limit pnl: 79  i 366445 vol 946249
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:21 CurPx 42049.376 sz 0.0186 Pos -0.43923 AvPx 42228.798 Bal 98327.80 trigger_limit pnl: 78  i 366831 vol 947031
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:21 CurPx 42043.188 sz 0.0223 Pos -0.41693 AvPx 42228.798 Bal 98330.75 trigger_limit pnl: 77  i 366831 vol 947969
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:21 CurPx 42037.0 sz 0.026 Pos -0.39093 AvPx 42228.798 Bal 98332.52 trigger_limit pnl: 74  i 366833 vol 949062
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:22 CurPx 42030.812 sz 0.0297 Pos -0.36123 AvPx 42228.798 Bal 98335.15 trigger_limit pnl: 71  i 366836 vol 950310
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:22 CurPx 42024.624 sz 0.0335 Pos -0.32773 AvPx 42228.798 Bal 98336.71 trigger_limit pnl: 66  i 366836 vol 951718
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:22 CurPx 42018.436 sz 0.0372 Pos -0.29053 AvPx 42228.798 Bal 98339.22 trigger_limit pnl: 61  i 366837 vol 953281
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:22 CurPx 42012.248 sz 0.0409 Pos -0.24963 AvPx 42228.798 Bal 98340.74 trigger_limit pnl: 54  i 366838 vol 954999
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:22 CurPx 42006.06 sz 0.0446 Pos -0.20503 AvPx 42228.798 Bal 98341.30 trigger_limit pnl: 45  i 366871 vol 956873
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:22 CurPx 41999.873 sz 0.0484 Pos -0.15663 AvPx 42228.798 Bal 98341.97 trigger_limit pnl: 35  i 366871 vol 958906
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:22 CurPx 41993.685 sz 0.0521 Pos -0.10453 AvPx 42228.798 Bal 98342.78 trigger_limit pnl: 24  i 366872 vol 961093
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:22 CurPx 41987.497 sz 0.0558 Pos -0.04873 AvPx 42228.798 Bal 98342.78 trigger_limit pnl: 11  i 366872 vol 963436
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:22 CurPx 41981.309 sz 0.0595 Pos 0.01077 AvPx 41981.309 Bal 98343.34 trigger_limit pnl: 0  i 366872 vol 965934
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:22 CurPx 41975.121 sz 0.0632 Pos 0.07397 AvPx 41976.022 Bal 98342.81 trigger_limit pnl: 0  i 366873 vol 968587
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:22 CurPx 41968.933 sz 0.067 Pos 0.14097 AvPx 41972.653 Bal 98342.24 trigger_limit pnl: 0  i 366873 vol 971399
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:22 CurPx 41962.745 sz 0.0707 Pos 0.21167 AvPx 41969.343 Bal 98340.65 trigger_limit pnl: -1  i 366873 vol 974366
+03-30 13:18:45 trade_simulator 920 Dt 2023-12-29 18:22 CurPx 41956.557 sz 0.07303 Pos 0.2847 AvPx 41966.064 Bal 98339.04 trigger_limit pnl: -2  i 366874 vol 977430
+03-30 13:18:45 trade_simulator 1014 Dt 2023-12-29 21:06 CurPx 41999.28 sz -0.2847 Pos 0.0 AvPx 0.0 Bal 98344.52 trigger_close pnl: 0  i 376676 vol 989387
+tg px 42049.74 ex px 41999.280312 ord px 42049.74 slip 0.0012 avg slip 0.0012
+03-30 13:18:45 trade_simulator 1014 Dt 2023-12-29 21:12 CurPx 41948.906 sz -0.0955 Pos -0.0955 AvPx 41948.906 Bal 98342.51 trigger_open pnl: 0  i 377039 vol 993393
+tg px 41999.305232 ex px 41948.906066 ord px 41999.305232 slip 0.0012 avg slip 0.0012
+03-30 13:18:46 trade_simulator 1014 Dt 2023-12-29 22:33 CurPx 42007.623 sz -0.0477 Pos -0.1432 AvPx 41968.465 Bal 98336.51 trigger_open pnl: -5  i 381914 vol 995397
+tg px 42058.09273 ex px 42007.623019 ord px 42058.09273 slip 0.0012 avg slip 0.0012
+03-30 13:18:46 trade_simulator 1014 Dt 2023-12-29 22:43 CurPx 41948.843 sz -0.0954 Pos -0.2386 AvPx 41960.619 Bal 98341.51 trigger_open pnl: 2  i 382513 vol 999399
+tg px 41999.24184 ex px 41948.84275 ord px 41999.24184 slip 0.0012 avg slip 0.0012
+03-30 13:18:46 trade_simulator 1014 Dt 2023-12-29 22:44 CurPx 41890.062 sz -0.1432 Pos -0.3818 AvPx 41934.156 Bal 98352.51 trigger_open pnl: 16  i 382584 vol 1005398
+tg px 41940.39095 ex px 41890.062481 ord px 41940.39095 slip 0.0012 avg slip 0.0012
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41632.966 sz 0.0037 Pos -0.3781 AvPx 41934.156 Bal 98450.59 trigger_limit pnl: 113  i 388328 vol 1005552
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41626.537 sz 0.0075 Pos -0.3706 AvPx 41934.156 Bal 98453.84 trigger_limit pnl: 114  i 388328 vol 1005864
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41620.108 sz 0.0112 Pos -0.3594 AvPx 41934.156 Bal 98455.26 trigger_limit pnl: 112  i 388329 vol 1006330
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41613.679 sz 0.015 Pos -0.3444 AvPx 41934.156 Bal 98457.95 trigger_limit pnl: 110  i 388329 vol 1006954
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41607.25 sz 0.0187 Pos -0.3257 AvPx 41934.156 Bal 98459.90 trigger_limit pnl: 106  i 388329 vol 1007732
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41600.821 sz 0.0225 Pos -0.3032 AvPx 41934.156 Bal 98462.22 trigger_limit pnl: 101  i 388330 vol 1008668
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41594.392 sz 0.0262 Pos -0.277 AvPx 41934.156 Bal 98463.90 trigger_limit pnl: 94  i 388330 vol 1009758
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41587.962 sz 0.03 Pos -0.247 AvPx 41934.156 Bal 98465.04 trigger_limit pnl: 85  i 388330 vol 1011006
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41581.533 sz 0.0337 Pos -0.2133 AvPx 41934.156 Bal 98466.64 trigger_limit pnl: 75  i 388331 vol 1012407
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41575.104 sz 0.0375 Pos -0.1758 AvPx 41934.156 Bal 98467.79 trigger_limit pnl: 63  i 388331 vol 1013966
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41568.675 sz 0.0412 Pos -0.1346 AvPx 41934.156 Bal 98468.51 trigger_limit pnl: 49  i 388331 vol 1015679
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41562.246 sz 0.045 Pos -0.0896 AvPx 41934.156 Bal 98468.87 trigger_limit pnl: 33  i 388332 vol 1017549
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41555.817 sz 0.0487 Pos -0.0409 AvPx 41934.156 Bal 98468.89 trigger_limit pnl: 15  i 388332 vol 1019573
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:20 CurPx 41549.388 sz 0.0409 Pos 0.0 AvPx 0.0 Bal 98469.29 trigger_limit pnl: 0  i 388332 vol 1021272
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41636.886 sz 0.0037 Pos 0.0037 AvPx 41636.886 Bal 98469.26 trigger_limit pnl: 0  i 388376 vol 1021426
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41630.393 sz 0.0075 Pos 0.0112 AvPx 41632.538 Bal 98469.19 trigger_limit pnl: 0  i 388376 vol 1021738
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41623.901 sz 0.0113 Pos 0.0225 AvPx 41628.2 Bal 98469.10 trigger_limit pnl: 0  i 388376 vol 1022209
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41617.408 sz 0.0151 Pos 0.0376 AvPx 41623.866 Bal 98468.97 trigger_limit pnl: 0  i 388377 vol 1022837
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41610.916 sz 0.0189 Pos 0.0565 AvPx 41619.534 Bal 98468.82 trigger_limit pnl: 0  i 388377 vol 1023624
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41604.423 sz 0.0227 Pos 0.0792 AvPx 41615.203 Bal 98468.63 trigger_limit pnl: 0  i 388377 vol 1024568
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41597.931 sz 0.0265 Pos 0.1057 AvPx 41610.873 Bal 98467.41 trigger_limit pnl: -1  i 388378 vol 1025670
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41591.438 sz 0.0303 Pos 0.136 AvPx 41606.543 Bal 98466.16 trigger_limit pnl: -2  i 388378 vol 1026931
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41584.946 sz 0.0341 Pos 0.1701 AvPx 41602.213 Bal 98465.87 trigger_limit pnl: -2  i 388378 vol 1028349
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41578.453 sz 0.0379 Pos 0.208 AvPx 41597.884 Bal 98463.56 trigger_limit pnl: -4  i 388379 vol 1029924
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41571.96 sz 0.0417 Pos 0.2497 AvPx 41593.555 Bal 98462.21 trigger_limit pnl: -5  i 388379 vol 1031658
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41565.468 sz 0.0455 Pos 0.2952 AvPx 41589.226 Bal 98459.83 trigger_limit pnl: -7  i 388379 vol 1033549
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41558.975 sz 0.0492 Pos 0.3444 AvPx 41584.904 Bal 98458.42 trigger_limit pnl: -8  i 388380 vol 1035594
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41552.483 sz 0.053 Pos 0.3974 AvPx 41580.58 Bal 98454.98 trigger_limit pnl: -11  i 388382 vol 1037796
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41545.99 sz 0.0568 Pos 0.4542 AvPx 41576.255 Bal 98452.51 trigger_limit pnl: -13  i 388429 vol 1040156
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41539.498 sz 0.0606 Pos 0.5148 AvPx 41571.928 Bal 98449.01 trigger_limit pnl: -16  i 388429 vol 1042673
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41533.005 sz 0.0644 Pos 0.5792 AvPx 41567.6 Bal 98444.47 trigger_limit pnl: -20  i 388430 vol 1045348
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41526.513 sz 0.0682 Pos 0.6474 AvPx 41563.272 Bal 98440.91 trigger_limit pnl: -23  i 388430 vol 1048180
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41520.02 sz 0.072 Pos 0.7194 AvPx 41558.943 Bal 98435.31 trigger_limit pnl: -28  i 388431 vol 1051170
+03-30 13:18:46 trade_simulator 920 Dt 2023-12-30 00:21 CurPx 41513.528 sz 0.07452 Pos 0.79392 AvPx 41554.68 Bal 98430.69 trigger_limit pnl: -32  i 388433 vol 1054263
+03-30 13:18:46 trade_simulator 1199 take_profit 
+2023-12-30 00:27:10 
+ sz 0.79392 
+ pnl 139.19 
+ fee 16.57 
+ bal 98585 
+ px 41730.0 
+ avpx 41554.68 
+ vol 1087393
+03-30 13:18:46 trade_simulator 1014 Dt 2023-12-30 00:32 CurPx 41654.598 sz -0.0481 Pos -0.0481 AvPx 41654.598 Bal 98584.31 trigger_open pnl: 0  i 389049 vol 1089397
+tg px 41704.643772 ex px 41654.598199 ord px 41704.643772 slip 0.0012 avg slip 0.0012
+03-30 13:18:46 trade_simulator 1014 Dt 2023-12-30 00:32 CurPx 41596.175 sz -0.0963 Pos -0.1444 AvPx 41615.636 Bal 98584.31 trigger_open pnl: 2  i 389071 vol 1093402
+tg px 41646.150176 ex px 41596.174796 ord px 41646.150176 slip 0.0012 avg slip 0.0012
+03-30 13:18:49 trade_simulator 1014 Dt 2023-12-30 10:50 CurPx 41654.578 sz -0.048 Pos -0.1924 AvPx 41625.351 Bal 98576.31 trigger_open pnl: -5  i 426141 vol 1095402
+tg px 41704.623568 ex px 41654.57802 ord px 41704.623568 slip 0.0012 avg slip 0.0012
+03-30 13:18:49 trade_simulator 1014 Dt 2023-12-30 10:52 CurPx 41596.013 sz -0.096 Pos -0.2884 AvPx 41615.585 Bal 98584.31 trigger_open pnl: 5  i 426267 vol 1099395
+tg px 41645.988544 ex px 41596.013358 ord px 41645.988544 slip 0.0012 avg slip 0.0012
+03-30 13:18:49 trade_simulator 1014 Dt 2023-12-30 10:59 CurPx 41537.449 sz -0.1441 Pos -0.4325 AvPx 41589.552 Bal 98598.32 trigger_open pnl: 22  i 426657 vol 1105381
+tg px 41587.35352 ex px 41537.448696 ord px 41587.35352 slip 0.0012 avg slip 0.0012
+03-30 13:18:50 trade_simulator 1014 Dt 2023-12-30 11:43 CurPx 41478.884 sz -0.1921 Pos -0.6246 AvPx 41555.515 Bal 98619.33 trigger_open pnl: 47  i 429332 vol 1113349
+tg px 41528.718496 ex px 41478.884034 ord px 41528.718496 slip 0.0012 avg slip 0.0012
+03-30 13:18:50 trade_simulator 920 Dt 2023-12-30 15:12 CurPx 42015.188 sz 0.6246 Pos 0.0 AvPx 0.0 Bal 98272.10 trigger_close pnl: 0  i 441836 vol 1139591
+tg px 41964.83 ex px 42015.187796 ord px 41964.83 slip 0.0012 avg slip 0.0012
+03-30 13:18:59 trade_simulator 1014 Dt 2024-01-01 01:21 CurPx 42031.849 sz -0.0677 Pos -0.0677 AvPx 42031.849 Bal 98270.68 trigger_open pnl: 0  i 564794 vol 1142437
+tg px 42082.347368 ex px 42031.848551 ord px 42082.347368 slip 0.0012 avg slip 0.0012
+03-30 13:18:59 trade_simulator 1014 Dt 2024-01-01 01:25 CurPx 42090.724 sz -0.2381 Pos -0.3058 AvPx 42077.69 Bal 98262.67 trigger_open pnl: -3  i 565042 vol 1152459
+tg px 42141.293402 ex px 42090.72385 ord px 42141.293402 slip 0.0012 avg slip 0.0012
+03-30 13:18:59 trade_simulator 1014 Dt 2024-01-01 01:32 CurPx 42149.599 sz -0.1905 Pos -0.4963 AvPx 42105.292 Bal 98240.65 trigger_open pnl: -21  i 565455 vol 1160488
+tg px 42200.239436 ex px 42149.599149 ord px 42200.239436 slip 0.0012 avg slip 0.0012
+03-30 13:18:59 trade_simulator 1014 Dt 2024-01-01 01:47 CurPx 42208.474 sz -0.1428 Pos -0.6391 AvPx 42128.347 Bal 98207.64 trigger_open pnl: -51  i 566369 vol 1166515
+tg px 42259.18547 ex px 42208.474447 ord px 42259.18547 slip 0.0012 avg slip 0.0012
+03-30 13:19:03 trade_simulator 920 Dt 2024-01-01 13:03 CurPx 42792.389 sz 0.6391 Pos 0.0 AvPx 0.0 Bal 97820.58 trigger_close pnl: 0  i 606896 vol 1193864
+tg px 42741.1 ex px 42792.38932 ord px 42741.1 slip 0.0012 avg slip 0.0012
+03-30 13:19:03 trade_simulator 920 Dt 2024-01-01 14:57 CurPx 42711.719 sz 0.06644 Pos 0.06644 AvPx 42711.719 Bal 97819.16 trigger_open pnl: 0  i 613767 vol 1196702
+tg px 42660.526272 ex px 42711.718904 ord px 42660.526272 slip 0.0012 avg slip 0.0012
+03-30 13:19:04 trade_simulator 920 Dt 2024-01-01 18:25 CurPx 42720.446 sz 0.23355 Pos 0.29999 AvPx 42718.513 Bal 97814.17 trigger_open pnl: 0  i 626268 vol 1206679
+tg px 42669.24272 ex px 42720.445811 ord px 42669.24272 slip 0.0012 avg slip 0.0012
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 20:15 CurPx 43143.202 sz -0.0036 Pos 0.29639 AvPx 42718.513 Bal 97940.67 trigger_limit pnl: 125  i 632841 vol 1206834
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 20:15 CurPx 43150.085 sz -0.0072 Pos 0.28919 AvPx 42718.513 Bal 97942.71 trigger_limit pnl: 124  i 632841 vol 1207145
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 20:15 CurPx 43156.968 sz -0.0108 Pos 0.27839 AvPx 42718.513 Bal 97945.36 trigger_limit pnl: 122  i 632842 vol 1207611
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 20:15 CurPx 43163.852 sz -0.0145 Pos 0.26389 AvPx 42718.513 Bal 97946.69 trigger_limit pnl: 117  i 632843 vol 1208237
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 20:15 CurPx 43170.735 sz -0.0181 Pos 0.24579 AvPx 42718.513 Bal 97948.72 trigger_limit pnl: 111  i 632846 vol 1209018
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 20:15 CurPx 43177.618 sz -0.0217 Pos 0.22409 AvPx 42718.513 Bal 97949.49 trigger_limit pnl: 102  i 632851 vol 1209955
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 20:15 CurPx 43184.501 sz -0.0254 Pos 0.19869 AvPx 42718.513 Bal 97951.11 trigger_limit pnl: 92  i 632854 vol 1211052
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 20:15 CurPx 43191.384 sz -0.029 Pos 0.16969 AvPx 42718.513 Bal 97952.57 trigger_limit pnl: 80  i 632855 vol 1212305
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 20:15 CurPx 43198.268 sz -0.0326 Pos 0.13709 AvPx 42718.513 Bal 97952.93 trigger_limit pnl: 65  i 632855 vol 1213713
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 20:15 CurPx 43205.151 sz -0.0363 Pos 0.10079 AvPx 42718.513 Bal 97954.28 trigger_limit pnl: 49  i 632856 vol 1215281
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:25 CurPx 43212.034 sz -0.0399 Pos 0.06089 AvPx 42718.513 Bal 97954.63 trigger_limit pnl: 30  i 637034 vol 1217006
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:25 CurPx 43218.917 sz -0.0435 Pos 0.01739 AvPx 42718.513 Bal 97954.02 trigger_limit pnl: 8  i 637035 vol 1218886
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:28 CurPx 43225.801 sz -0.01739 Pos 0.0 AvPx 0.0 Bal 97954.69 trigger_limit pnl: 0  i 637207 vol 1219637
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:32 CurPx 43332.565 sz -0.0036 Pos -0.0036 AvPx 43332.565 Bal 97954.66 trigger_limit pnl: 0  i 637476 vol 1219793
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:32 CurPx 43339.528 sz -0.0072 Pos -0.0108 AvPx 43337.207 Bal 97954.60 trigger_limit pnl: 0  i 637478 vol 1220105
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:32 CurPx 43346.49 sz -0.0108 Pos -0.0216 AvPx 43341.848 Bal 97954.51 trigger_limit pnl: 0  i 637487 vol 1220574
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:32 CurPx 43353.453 sz -0.0144 Pos -0.036 AvPx 43346.49 Bal 97954.38 trigger_limit pnl: 0  i 637487 vol 1221198
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:32 CurPx 43360.416 sz -0.0181 Pos -0.0541 AvPx 43351.149 Bal 97954.22 trigger_limit pnl: 0  i 637488 vol 1221983
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:32 CurPx 43367.378 sz -0.0217 Pos -0.0758 AvPx 43355.795 Bal 97954.04 trigger_limit pnl: 0  i 637490 vol 1222924
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:33 CurPx 43374.341 sz -0.0253 Pos -0.1011 AvPx 43360.436 Bal 97952.82 trigger_limit pnl: -1  i 637522 vol 1224021
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:33 CurPx 43381.304 sz -0.0289 Pos -0.13 AvPx 43365.075 Bal 97951.57 trigger_limit pnl: -2  i 637522 vol 1225275
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:34 CurPx 43388.266 sz -0.0326 Pos -0.1626 AvPx 43369.725 Bal 97950.28 trigger_limit pnl: -3  i 637580 vol 1226689
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:34 CurPx 43395.229 sz -0.0362 Pos -0.1988 AvPx 43374.369 Bal 97948.97 trigger_limit pnl: -4  i 637580 vol 1228260
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:34 CurPx 43402.192 sz -0.0398 Pos -0.2386 AvPx 43379.01 Bal 97947.62 trigger_limit pnl: -5  i 637581 vol 1229988
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:34 CurPx 43409.154 sz -0.0434 Pos -0.282 AvPx 43383.649 Bal 97945.25 trigger_limit pnl: -7  i 637581 vol 1231872
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:45 CurPx 43416.117 sz -0.047 Pos -0.329 AvPx 43388.287 Bal 97942.84 trigger_limit pnl: -9  i 638261 vol 1233912
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:46 CurPx 43423.08 sz -0.0507 Pos -0.3797 AvPx 43392.933 Bal 97940.40 trigger_limit pnl: -11  i 638325 vol 1236114
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:46 CurPx 43430.042 sz -0.0543 Pos -0.434 AvPx 43397.576 Bal 97936.93 trigger_limit pnl: -14  i 638326 vol 1238472
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:46 CurPx 43437.005 sz -0.0579 Pos -0.4919 AvPx 43402.217 Bal 97933.42 trigger_limit pnl: -17  i 638327 vol 1240987
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:47 CurPx 43443.968 sz -0.0615 Pos -0.5534 AvPx 43406.857 Bal 97929.89 trigger_limit pnl: -20  i 638341 vol 1243659
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:47 CurPx 43450.93 sz -0.0652 Pos -0.6186 AvPx 43411.502 Bal 97925.32 trigger_limit pnl: -24  i 638353 vol 1246492
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:47 CurPx 43457.893 sz -0.0688 Pos -0.6874 AvPx 43416.145 Bal 97920.72 trigger_limit pnl: -28  i 638362 vol 1249482
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 21:47 CurPx 43464.856 sz -0.07111 Pos -0.75851 AvPx 43420.712 Bal 97915.11 trigger_limit pnl: -33  i 638378 vol 1252573
+03-30 13:19:05 trade_simulator 1199 stop_loss 
+2024-01-01 22:00:42 
+ sz -0.75851 
+ pnl -121.34 
+ fee 16.53 
+ bal 97810 
+ px 43580.68 
+ avpx 43420.71 
+ vol 1285629
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43564.727 sz -0.0035 Pos -0.0035 AvPx 43564.727 Bal 97810.21 trigger_limit pnl: 0  i 639296 vol 1285782
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43571.674 sz -0.0071 Pos -0.0106 AvPx 43569.38 Bal 97810.15 trigger_limit pnl: 0  i 639296 vol 1286091
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43578.622 sz -0.0107 Pos -0.0213 AvPx 43574.023 Bal 97810.05 trigger_limit pnl: 0  i 639296 vol 1286557
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43585.57 sz -0.0143 Pos -0.0356 AvPx 43578.661 Bal 97809.93 trigger_limit pnl: 0  i 639297 vol 1287181
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43592.517 sz -0.0179 Pos -0.0535 AvPx 43583.297 Bal 97809.77 trigger_limit pnl: 0  i 639297 vol 1287961
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43599.465 sz -0.0215 Pos -0.075 AvPx 43587.932 Bal 97809.58 trigger_limit pnl: 0  i 639306 vol 1288898
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43606.413 sz -0.0251 Pos -0.1001 AvPx 43592.566 Bal 97808.37 trigger_limit pnl: -1  i 639312 vol 1289993
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43613.361 sz -0.0287 Pos -0.1288 AvPx 43597.2 Bal 97807.12 trigger_limit pnl: -2  i 639313 vol 1291244
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43620.308 sz -0.0323 Pos -0.1611 AvPx 43601.833 Bal 97806.83 trigger_limit pnl: -2  i 639315 vol 1292653
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43627.256 sz -0.0359 Pos -0.197 AvPx 43606.466 Bal 97804.52 trigger_limit pnl: -4  i 639325 vol 1294220
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43634.204 sz -0.0394 Pos -0.2364 AvPx 43611.089 Bal 97803.18 trigger_limit pnl: -5  i 639328 vol 1295939
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43641.151 sz -0.043 Pos -0.2794 AvPx 43615.715 Bal 97800.80 trigger_limit pnl: -7  i 639328 vol 1297815
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43648.099 sz -0.0466 Pos -0.326 AvPx 43620.344 Bal 97798.39 trigger_limit pnl: -9  i 639332 vol 1299849
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:03 CurPx 43655.047 sz -0.0502 Pos -0.3762 AvPx 43624.975 Bal 97795.96 trigger_limit pnl: -11  i 639335 vol 1302041
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:04 CurPx 43661.994 sz -0.0538 Pos -0.43 AvPx 43629.607 Bal 97793.49 trigger_limit pnl: -13  i 639387 vol 1304390
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:04 CurPx 43668.942 sz -0.0574 Pos -0.4874 AvPx 43634.239 Bal 97789.98 trigger_limit pnl: -16  i 639393 vol 1306896
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:04 CurPx 43675.89 sz -0.061 Pos -0.5484 AvPx 43638.872 Bal 97785.45 trigger_limit pnl: -20  i 639394 vol 1309561
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:04 CurPx 43682.837 sz -0.0646 Pos -0.613 AvPx 43643.505 Bal 97780.89 trigger_limit pnl: -24  i 639412 vol 1312383
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:06 CurPx 43689.785 sz -0.0682 Pos -0.6812 AvPx 43648.139 Bal 97776.29 trigger_limit pnl: -28  i 639479 vol 1315362
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:06 CurPx 43696.733 sz -0.07054 Pos -0.75174 AvPx 43652.698 Bal 97770.68 trigger_limit pnl: -33  i 639479 vol 1318444
+03-30 13:19:05 trade_simulator 1199 stop_loss 
+2024-01-01 22:45:00 
+ sz -0.75174 
+ pnl -120.37 
+ fee 16.47 
+ bal 97666 
+ px 43812.83 
+ avpx 43652.7 
+ vol 1351380
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:45 CurPx 43815.117 sz -0.0035 Pos -0.0035 AvPx 43815.117 Bal 97666.80 trigger_limit pnl: 0  i 641816 vol 1351533
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:45 CurPx 43822.071 sz -0.0071 Pos -0.0106 AvPx 43819.775 Bal 97666.74 trigger_limit pnl: 0  i 641820 vol 1351845
+03-30 13:19:05 trade_simulator 1014 Dt 2024-01-01 22:46 CurPx 43829.024 sz -0.0107 Pos -0.0213 AvPx 43824.421 Bal 97666.65 trigger_limit pnl: 0  i 641916 vol 1352314
+03-30 13:19:06 trade_simulator 920 Dt 2024-01-01 22:54 CurPx 43729.773 sz 0.0645 Pos 0.0432 AvPx 43729.773 Bal 97667.25 trigger_open pnl: 0  i 642376 vol 1355134
+tg px 43677.36 ex px 43729.772832 ord px 43677.36 slip 0.0012 avg slip 0.0012
+03-30 13:19:06 trade_simulator 920 Dt 2024-01-01 23:31 CurPx 43668.379 sz 0.2275 Pos 0.2707 AvPx 43678.176 Bal 97660.29 trigger_open pnl: -2  i 644582 vol 1365068
+tg px 43616.04 ex px 43668.379248 ord px 43616.04 slip 0.0012 avg slip 0.0012
+03-30 13:19:06 trade_simulator 920 Dt 2024-01-01 23:38 CurPx 43606.986 sz 0.182 Pos 0.4527 AvPx 43649.555 Bal 97639.32 trigger_open pnl: -19  i 644996 vol 1373005
+tg px 43554.72 ex px 43606.985664 ord px 43554.72 slip 0.0012 avg slip 0.0012
+03-30 13:19:06 trade_simulator 920 Dt 2024-01-01 23:43 CurPx 43545.592 sz 0.1365 Pos 0.5892 AvPx 43625.47 Bal 97608.35 trigger_open pnl: -47  i 645344 vol 1378949
+tg px 43493.4 ex px 43545.59208 ord px 43493.4 slip 0.0012 avg slip 0.0012
+Progress: 1.0%
+Stop Losses: 10 Volume: $326,024.53 PnL: $-1,183.27
+Take Profits: 2 Volume: $66,550.49 PnL: $282.14
+Timeout Closes: 0 Volume: $0.00 PnL: $0.00
+Trailing Stops: 0 Volume: $0.00 PnL: $0.00
+Trend Limit Orders: 359 Volume: $520,136.76 PnL: $664.84
+Trend Trigger Close: 10 Volume: $167,644.55 PnL: $-1,636.09
+Trend Trigger Open: 53 Volume: $298,593.09 PnL: $61.16
+Limit Orders: 0 Volume: $0.00 PnL: $0.00
+Fees: $533.43
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:32 CurPx 44015.443 sz -0.0035 Pos 0.5857 AvPx 43625.47 Bal 97884.68 trigger_limit pnl: 228  i 651885 vol 1379103
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:32 CurPx 44022.5 sz -0.0071 Pos 0.5786 AvPx 43625.47 Bal 97888.44 trigger_limit pnl: 229  i 651885 vol 1379416
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:32 CurPx 44029.558 sz -0.0106 Pos 0.568 AvPx 43625.47 Bal 97892.63 trigger_limit pnl: 229  i 651886 vol 1379882
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:32 CurPx 44036.616 sz -0.0142 Pos 0.5538 AvPx 43625.47 Bal 97896.34 trigger_limit pnl: 227  i 651887 vol 1380508
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:32 CurPx 44043.673 sz -0.0177 Pos 0.5361 AvPx 43625.47 Bal 97900.59 trigger_limit pnl: 224  i 651888 vol 1381287
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:32 CurPx 44050.731 sz -0.0213 Pos 0.5148 AvPx 43625.47 Bal 97903.46 trigger_limit pnl: 218  i 651889 vol 1382225
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:33 CurPx 44057.789 sz -0.0248 Pos 0.49 AvPx 43625.47 Bal 97906.96 trigger_limit pnl: 211  i 651904 vol 1383318
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:38 CurPx 44064.846 sz -0.0284 Pos 0.4616 AvPx 43625.47 Bal 97910.19 trigger_limit pnl: 202  i 652210 vol 1384570
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:38 CurPx 44071.904 sz -0.0319 Pos 0.4297 AvPx 43625.47 Bal 97913.15 trigger_limit pnl: 191  i 652211 vol 1385975
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:38 CurPx 44078.962 sz -0.0355 Pos 0.3942 AvPx 43625.47 Bal 97915.93 trigger_limit pnl: 178  i 652236 vol 1387540
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:38 CurPx 44086.019 sz -0.039 Pos 0.3552 AvPx 43625.47 Bal 97918.55 trigger_limit pnl: 163  i 652238 vol 1389260
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:38 CurPx 44093.077 sz -0.0426 Pos 0.3126 AvPx 43625.47 Bal 97921.10 trigger_limit pnl: 146  i 652250 vol 1391138
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:47 CurPx 44100.135 sz -0.0461 Pos 0.2665 AvPx 43625.47 Bal 97922.57 trigger_limit pnl: 126  i 652770 vol 1393171
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:47 CurPx 44107.192 sz -0.0497 Pos 0.2168 AvPx 43625.47 Bal 97924.07 trigger_limit pnl: 104  i 652770 vol 1395363
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:51 CurPx 44114.25 sz -0.0532 Pos 0.1636 AvPx 43625.47 Bal 97924.61 trigger_limit pnl: 79  i 653007 vol 1397710
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:51 CurPx 44121.308 sz -0.0568 Pos 0.1068 AvPx 43625.47 Bal 97925.27 trigger_limit pnl: 52  i 653007 vol 1400216
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:51 CurPx 44128.365 sz -0.0603 Pos 0.0465 AvPx 43625.47 Bal 97926.06 trigger_limit pnl: 23  i 653008 vol 1402877
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:51 CurPx 44135.423 sz -0.0465 Pos 0.0 AvPx 0.0 Bal 97926.36 trigger_limit pnl: 0  i 653020 vol 1404929
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:54 CurPx 44114.937 sz -0.0035 Pos -0.0035 AvPx 44114.937 Bal 97926.33 trigger_limit pnl: 0  i 653156 vol 1405083
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:54 CurPx 44121.986 sz -0.007 Pos -0.0105 AvPx 44119.636 Bal 97926.27 trigger_limit pnl: 0  i 653156 vol 1405392
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:54 CurPx 44129.036 sz -0.0106 Pos -0.0211 AvPx 44124.358 Bal 97926.18 trigger_limit pnl: 0  i 653156 vol 1405860
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:54 CurPx 44136.085 sz -0.0141 Pos -0.0352 AvPx 44129.056 Bal 97926.05 trigger_limit pnl: 0  i 653157 vol 1406482
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:57 CurPx 44143.134 sz -0.0177 Pos -0.0529 AvPx 44133.766 Bal 97925.90 trigger_limit pnl: 0  i 653358 vol 1407264
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:57 CurPx 44150.183 sz -0.0212 Pos -0.0741 AvPx 44138.463 Bal 97925.71 trigger_limit pnl: 0  i 653359 vol 1408200
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:57 CurPx 44157.233 sz -0.0248 Pos -0.0989 AvPx 44143.17 Bal 97924.49 trigger_limit pnl: -1  i 653367 vol 1409295
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:59 CurPx 44164.282 sz -0.0283 Pos -0.1272 AvPx 44147.867 Bal 97923.24 trigger_limit pnl: -2  i 653461 vol 1410545
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:59 CurPx 44171.331 sz -0.0319 Pos -0.1591 AvPx 44152.572 Bal 97922.96 trigger_limit pnl: -2  i 653474 vol 1411954
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 01:59 CurPx 44178.381 sz -0.0354 Pos -0.1945 AvPx 44157.269 Bal 97920.65 trigger_limit pnl: -4  i 653478 vol 1413518
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 02:01 CurPx 44185.43 sz -0.039 Pos -0.2335 AvPx 44161.973 Bal 97919.30 trigger_limit pnl: -5  i 653581 vol 1415241
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 02:01 CurPx 44192.479 sz -0.0425 Pos -0.276 AvPx 44166.67 Bal 97916.92 trigger_limit pnl: -7  i 653593 vol 1417119
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 02:01 CurPx 44199.529 sz -0.0461 Pos -0.3221 AvPx 44171.373 Bal 97914.52 trigger_limit pnl: -9  i 653596 vol 1419157
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 02:01 CurPx 44206.578 sz -0.0496 Pos -0.3717 AvPx 44176.071 Bal 97912.08 trigger_limit pnl: -11  i 653598 vol 1421349
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 02:01 CurPx 44213.627 sz -0.0532 Pos -0.4249 AvPx 44180.773 Bal 97909.61 trigger_limit pnl: -13  i 653602 vol 1423701
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 02:01 CurPx 44220.676 sz -0.0567 Pos -0.4816 AvPx 44185.471 Bal 97906.11 trigger_limit pnl: -16  i 653615 vol 1426209
+03-30 13:19:06 trade_simulator 1014 Dt 2024-01-02 02:01 CurPx 44227.726 sz -0.0603 Pos -0.5419 AvPx 44190.173 Bal 97901.57 trigger_limit pnl: -20  i 653625 vol 1428876
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:01 CurPx 44234.775 sz -0.0638 Pos -0.6057 AvPx 44194.871 Bal 97897.01 trigger_limit pnl: -24  i 653631 vol 1431698
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:04 CurPx 44241.824 sz -0.0674 Pos -0.6731 AvPx 44199.572 Bal 97892.41 trigger_limit pnl: -28  i 653800 vol 1434680
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:04 CurPx 44248.874 sz -0.07008 Pos -0.74318 AvPx 44204.222 Bal 97886.79 trigger_limit pnl: -33  i 653811 vol 1437781
+03-30 13:19:07 trade_simulator 1199 stop_loss 
+2024-01-02 02:06:22 
+ sz -0.74318 
+ pnl -120.72 
+ fee 16.49 
+ bal 97782 
+ px 44366.66 
+ avpx 44204.22 
+ vol 1470753
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44197.286 sz -0.0035 Pos -0.0035 AvPx 44197.286 Bal 97782.55 trigger_limit pnl: 0  i 654056 vol 1470908
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44204.308 sz -0.007 Pos -0.0105 AvPx 44201.968 Bal 97782.49 trigger_limit pnl: 0  i 654056 vol 1471217
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44211.331 sz -0.0105 Pos -0.021 AvPx 44206.649 Bal 97782.40 trigger_limit pnl: 0  i 654056 vol 1471682
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44218.354 sz -0.014 Pos -0.035 AvPx 44211.331 Bal 97782.27 trigger_limit pnl: 0  i 654057 vol 1472301
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44225.376 sz -0.0176 Pos -0.0526 AvPx 44216.031 Bal 97782.12 trigger_limit pnl: 0  i 654057 vol 1473079
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44232.399 sz -0.0211 Pos -0.0737 AvPx 44220.717 Bal 97781.93 trigger_limit pnl: 0  i 654057 vol 1474012
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44239.422 sz -0.0246 Pos -0.0983 AvPx 44225.398 Bal 97780.71 trigger_limit pnl: -1  i 654058 vol 1475101
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44246.444 sz -0.0281 Pos -0.1264 AvPx 44230.077 Bal 97779.46 trigger_limit pnl: -2  i 654058 vol 1476344
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44253.467 sz -0.0317 Pos -0.1581 AvPx 44234.766 Bal 97779.18 trigger_limit pnl: -2  i 654058 vol 1477747
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44260.489 sz -0.0352 Pos -0.1933 AvPx 44239.451 Bal 97776.87 trigger_limit pnl: -4  i 654059 vol 1479305
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44267.512 sz -0.0387 Pos -0.232 AvPx 44244.132 Bal 97775.53 trigger_limit pnl: -5  i 654059 vol 1481018
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44274.535 sz -0.0422 Pos -0.2742 AvPx 44248.811 Bal 97773.15 trigger_limit pnl: -7  i 654059 vol 1482886
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44281.557 sz -0.0458 Pos -0.32 AvPx 44253.498 Bal 97771.75 trigger_limit pnl: -8  i 654060 vol 1484914
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44288.58 sz -0.0493 Pos -0.3693 AvPx 44258.181 Bal 97768.31 trigger_limit pnl: -11  i 654060 vol 1487098
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44295.603 sz -0.0528 Pos -0.4221 AvPx 44262.862 Bal 97765.84 trigger_limit pnl: -13  i 654060 vol 1489437
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44302.625 sz -0.0563 Pos -0.4784 AvPx 44267.541 Bal 97762.35 trigger_limit pnl: -16  i 654061 vol 1491931
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44309.648 sz -0.0599 Pos -0.5383 AvPx 44272.227 Bal 97757.82 trigger_limit pnl: -20  i 654061 vol 1494585
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44316.671 sz -0.0634 Pos -0.6017 AvPx 44276.91 Bal 97754.25 trigger_limit pnl: -23  i 654061 vol 1497395
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44323.693 sz -0.0669 Pos -0.6686 AvPx 44281.591 Bal 97748.66 trigger_limit pnl: -28  i 654062 vol 1500360
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:09 CurPx 44330.716 sz -0.0693 Pos -0.7379 AvPx 44286.205 Bal 97744.05 trigger_limit pnl: -32  i 654062 vol 1503432
+03-30 13:19:07 trade_simulator 1199 stop_loss 
+2024-01-02 02:11:31 
+ sz -0.7379 
+ pnl -119.97 
+ fee 16.4 
+ bal 97639 
+ px 44448.78 
+ avpx 44286.2 
+ vol 1536231
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44196.231 sz -0.0035 Pos -0.0035 AvPx 44196.231 Bal 97639.65 trigger_limit pnl: 0  i 654236 vol 1536386
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44203.237 sz -0.007 Pos -0.0105 AvPx 44200.902 Bal 97639.59 trigger_limit pnl: 0  i 654236 vol 1536695
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44210.244 sz -0.0105 Pos -0.021 AvPx 44205.573 Bal 97639.49 trigger_limit pnl: 0  i 654236 vol 1537159
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44217.25 sz -0.014 Pos -0.035 AvPx 44210.244 Bal 97639.37 trigger_limit pnl: 0  i 654237 vol 1537778
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44224.256 sz -0.0175 Pos -0.0525 AvPx 44214.915 Bal 97639.21 trigger_limit pnl: 0  i 654237 vol 1538552
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44231.263 sz -0.021 Pos -0.0735 AvPx 44219.586 Bal 97639.03 trigger_limit pnl: 0  i 654237 vol 1539481
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44238.269 sz -0.0245 Pos -0.098 AvPx 44224.256 Bal 97637.81 trigger_limit pnl: -1  i 654238 vol 1540565
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44245.276 sz -0.028 Pos -0.126 AvPx 44228.927 Bal 97636.56 trigger_limit pnl: -2  i 654238 vol 1541804
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44252.282 sz -0.0315 Pos -0.1575 AvPx 44233.598 Bal 97636.29 trigger_limit pnl: -2  i 654238 vol 1543198
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44259.288 sz -0.0351 Pos -0.1926 AvPx 44238.28 Bal 97633.97 trigger_limit pnl: -4  i 654239 vol 1544751
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44266.295 sz -0.0386 Pos -0.2312 AvPx 44242.957 Bal 97632.63 trigger_limit pnl: -5  i 654239 vol 1546460
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44273.301 sz -0.0421 Pos -0.2733 AvPx 44247.632 Bal 97630.26 trigger_limit pnl: -7  i 654239 vol 1548324
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44280.308 sz -0.0456 Pos -0.3189 AvPx 44252.304 Bal 97628.86 trigger_limit pnl: -8  i 654240 vol 1550343
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44287.314 sz -0.0491 Pos -0.368 AvPx 44256.975 Bal 97625.42 trigger_limit pnl: -11  i 654240 vol 1552518
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44294.32 sz -0.0526 Pos -0.4206 AvPx 44261.646 Bal 97622.96 trigger_limit pnl: -13  i 654240 vol 1554848
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44301.327 sz -0.0561 Pos -0.4767 AvPx 44266.315 Bal 97619.46 trigger_limit pnl: -16  i 654241 vol 1557333
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44308.333 sz -0.0596 Pos -0.5363 AvPx 44270.985 Bal 97614.93 trigger_limit pnl: -20  i 654241 vol 1559974
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44315.339 sz -0.0631 Pos -0.5994 AvPx 44275.654 Bal 97611.37 trigger_limit pnl: -23  i 654241 vol 1562770
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44322.346 sz -0.0667 Pos -0.6661 AvPx 44280.33 Bal 97606.78 trigger_limit pnl: -27  i 654242 vol 1565726
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:12 CurPx 44329.352 sz -0.06904 Pos -0.73514 AvPx 44284.933 Bal 97601.17 trigger_limit pnl: -32  i 654242 vol 1568787
+03-30 13:19:07 trade_simulator 1199 stop_loss 
+2024-01-02 02:12:07 
+ sz -0.73514 
+ pnl -119.33 
+ fee 16.34 
+ bal 97497 
+ px 44447.26 
+ avpx 44284.93 
+ vol 1601461
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:15 CurPx 44665.545 sz -0.0034 Pos -0.0034 AvPx 44665.545 Bal 97497.47 trigger_limit pnl: 0  i 654417 vol 1601613
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:15 CurPx 44672.604 sz -0.0069 Pos -0.0103 AvPx 44670.274 Bal 97497.41 trigger_limit pnl: 0  i 654421 vol 1601922
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:15 CurPx 44679.664 sz -0.0104 Pos -0.0207 AvPx 44674.992 Bal 97497.32 trigger_limit pnl: 0  i 654422 vol 1602386
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:15 CurPx 44686.723 sz -0.0139 Pos -0.0346 AvPx 44679.704 Bal 97497.19 trigger_limit pnl: 0  i 654422 vol 1603007
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:15 CurPx 44693.782 sz -0.0174 Pos -0.052 AvPx 44684.415 Bal 97497.04 trigger_limit pnl: 0  i 654423 vol 1603785
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:15 CurPx 44700.841 sz -0.0209 Pos -0.0729 AvPx 44689.124 Bal 97496.85 trigger_limit pnl: 0  i 654423 vol 1604719
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:15 CurPx 44707.901 sz -0.0244 Pos -0.0973 AvPx 44693.833 Bal 97495.63 trigger_limit pnl: -1  i 654423 vol 1605810
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:15 CurPx 44714.96 sz -0.0279 Pos -0.1252 AvPx 44698.541 Bal 97494.38 trigger_limit pnl: -2  i 654425 vol 1607058
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:15 CurPx 44722.019 sz -0.0314 Pos -0.1566 AvPx 44703.248 Bal 97494.10 trigger_limit pnl: -2  i 654425 vol 1608462
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:15 CurPx 44729.078 sz -0.0349 Pos -0.1915 AvPx 44707.956 Bal 97491.79 trigger_limit pnl: -4  i 654426 vol 1610023
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:15 CurPx 44736.137 sz -0.0384 Pos -0.2299 AvPx 44712.663 Bal 97490.44 trigger_limit pnl: -5  i 654427 vol 1611741
+03-30 13:19:07 trade_simulator 920 Dt 2024-01-02 02:15 CurPx 44578.665 sz 0.06333 Pos -0.16657 AvPx 44712.663 Bal 97524.52 trigger_open pnl: 22  i 654473 vol 1614564
+tg px 44525.234848 ex px 44578.66513 ord px 44525.234848 slip 0.0012 avg slip 0.0012
+03-30 13:19:07 trade_simulator 920 Dt 2024-01-02 02:16 CurPx 44516.108 sz 0.2229 Pos 0.05633 AvPx 44516.108 Bal 97530.30 trigger_open pnl: 0  i 654503 vol 1624487
+tg px 44462.752722 ex px 44516.108025 ord px 44462.752722 slip 0.0012 avg slip 0.0012
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:18 CurPx 44743.197 sz -0.0419 Pos 0.01443 AvPx 44516.108 Bal 97542.44 trigger_limit pnl: 3  i 654618 vol 1626361
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:23 CurPx 44750.256 sz -0.0454 Pos -0.03097 AvPx 44750.256 Bal 97542.41 trigger_limit pnl: 0  i 654917 vol 1628393
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:23 CurPx 44757.315 sz -0.0489 Pos -0.07987 AvPx 44754.578 Bal 97541.97 trigger_limit pnl: 0  i 654918 vol 1630582
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:23 CurPx 44764.374 sz -0.0524 Pos -0.13227 AvPx 44758.459 Bal 97541.50 trigger_limit pnl: 0  i 654919 vol 1632927
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:23 CurPx 44771.433 sz -0.0559 Pos -0.18817 AvPx 44762.313 Bal 97540.00 trigger_limit pnl: -1  i 654920 vol 1635430
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:23 CurPx 44778.493 sz -0.0594 Pos -0.24757 AvPx 44766.195 Bal 97537.47 trigger_limit pnl: -3  i 654942 vol 1638090
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:23 CurPx 44785.552 sz -0.0629 Pos -0.31047 AvPx 44770.117 Bal 97535.91 trigger_limit pnl: -4  i 654942 vol 1640907
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:23 CurPx 44792.611 sz -0.0664 Pos -0.37687 AvPx 44774.08 Bal 97533.31 trigger_limit pnl: -6  i 654943 vol 1643881
+03-30 13:19:07 trade_simulator 1014 Dt 2024-01-02 02:24 CurPx 44799.67 sz -0.06873 Pos -0.4456 AvPx 44778.027 Bal 97529.70 trigger_limit pnl: -9  i 654972 vol 1646960
+03-30 13:19:10 trade_simulator 920 Dt 2024-01-02 13:27 CurPx 45555.732 sz 0.0874 Pos -0.3582 AvPx 44778.027 Bal 97190.73 trigger_open pnl: -278  i 694762 vol 1650942
+tg px 45501.130804 ex px 45555.732161 ord px 45501.130804 slip 0.0012 avg slip 0.0012
+03-30 13:19:10 trade_simulator 920 Dt 2024-01-02 13:27 CurPx 45559.796 sz 0.4456 Pos 0.0874 AvPx 45559.796 Bal 97178.55 trigger_close pnl: 0  i 694762 vol 1671243
+tg px 45505.19 ex px 45559.796228 ord px 45505.19 slip 0.0012 avg slip 0.0012
+03-30 13:19:11 trade_simulator 920 Dt 2024-01-02 15:43 CurPx 45744.572 sz 0.19124 Pos 0.27864 AvPx 45686.615 Bal 97190.18 trigger_open pnl: 16  i 702951 vol 1679992
+tg px 45689.744598 ex px 45744.572292 ord px 45689.744598 slip 0.0012 avg slip 0.0012
+03-30 13:19:11 trade_simulator 920 Dt 2024-01-02 15:47 CurPx 45680.541 sz 0.1736 Pos 0.45224 AvPx 45684.283 Bal 97169.21 trigger_open pnl: -1  i 703163 vol 1687922
+tg px 45625.790064 ex px 45680.541012 ord px 45625.790064 slip 0.0012 avg slip 0.0012
+03-30 13:19:11 trade_simulator 920 Dt 2024-01-02 16:26 CurPx 45616.51 sz 0.1302 Pos 0.58244 AvPx 45669.133 Bal 97137.25 trigger_open pnl: -30  i 705503 vol 1693861
+tg px 45561.83553 ex px 45616.509733 ord px 45561.83553 slip 0.0012 avg slip 0.0012
+03-30 13:19:11 trade_simulator 920 Dt 2024-01-02 16:34 CurPx 45552.478 sz 0.0868 Pos 0.66924 AvPx 45654.003 Bal 97098.27 trigger_open pnl: -67  i 705968 vol 1697815
+tg px 45497.880996 ex px 45552.478453 ord px 45497.880996 slip 0.0012 avg slip 0.0012
+03-30 13:19:11 trade_simulator 1199 stop_loss 
+2024-01-02 16:34:15 
+ sz 0.66924 
+ pnl -113.31 
+ fee 15.22 
+ bal 97036 
+ px 45484.69 
+ avpx 45654.0 
+ vol 1728255
+03-30 13:19:11 trade_simulator 920 Dt 2024-01-02 16:36 CurPx 45493.28 sz 0.0435 Pos 0.0435 AvPx 45493.28 Bal 97035.75 trigger_open pnl: 0  i 706076 vol 1730234
+tg px 45438.7539 ex px 45493.280405 ord px 45438.7539 slip 0.0012 avg slip 0.0012
+03-30 13:19:11 trade_simulator 920 Dt 2024-01-02 16:36 CurPx 45556.97 sz 0.0871 Pos 0.1306 AvPx 45535.756 Bal 97035.77 trigger_open pnl: 2  i 706100 vol 1734202
+tg px 45502.3671 ex px 45556.969941 ord px 45502.3671 slip 0.0012 avg slip 0.0012
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 11:42 CurPx 45507.346 sz 0.0871 Pos 0.2177 AvPx 45524.389 Bal 97028.78 trigger_open pnl: -3  i 774860 vol 1738166
+tg px 45452.802152 ex px 45507.345515 ord px 45452.802152 slip 0.0012 avg slip 0.0012
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 11:46 CurPx 45443.613 sz 0.0435 Pos 0.2612 AvPx 45510.937 Bal 97013.80 trigger_open pnl: -17  i 775094 vol 1740143
+tg px 45389.145594 ex px 45443.612569 ord px 45389.145594 slip 0.0012 avg slip 0.0012
 
-
-03-30 10:42:01 trade_simulator 2103 
-Prediction: 2026-03-30 10:39:00
-Current price: 67361.3
-Volatility score short: 0.5954817852835178
-Volatility score medium: 0.7116205819472349
-Volatility score long: 0.6769296371189049
-Volatility score global: 0.6276583961505362
-Trend strength short: -0.10274775605677387
-Trend strength medium: 0.4639608494921924
-Trend strength long: 1.1004862647918539
-Trend strength global: -0.023968628698261663
-Resistance short: 67928.9
-Resistance medium: 67928.9
-Resistance long: 69843.3
-Resistance global: 75983.8
-Support short: 67188.0
-Support medium: 64930.8
-Support long: 64930.8
-Support global: 64930.8
-BB upper short: 67853.72995256742
-BB upper medium: 68248.71640589282
-BB upper long: 67512.93225226087
-BB upper global: 72561.21636591703
-BB lower short: 67261.31004743256
-BB lower medium: 65802.57526077384
-BB lower long: 65924.68858107245
-BB lower global: 64697.62649122582
-ATR short: 78.99666666666575
-ATR medium: 294.11874999999844
-ATR long: 383.824999999998
-ATR global: 1047.0357142857133
-
-
-03-30 10:45:00 okx 725 extend_dataframe_with_candle time: 0.0042726993560791016
-03-30 10:45:00 main 1185 
-Timestamp: 2026-03-30 10:39:00
-Current price: 67361.3
-Trade params:
-base_size: 0.0002654478030812962
-max_position: 0.005308956061625924
-trend_strength: 0.3838291562917754
-volatility_score: 0.6571207094148833
-clean_balance: 89.40454548850059
-position: 0.0
-Trend regime: False
-
-
-03-30 10:45:00 main 1185 
-Prediction: 2026-03-30 10:39:00
-Current price: 67361.3
-Volatility score short: 0.5954817852835178
-Volatility score medium: 0.7116205819472349
-Volatility score long: 0.6769296371189049
-Volatility score global: 0.6276583961505362
-Trend strength short: -0.10274775605677387
-Trend strength medium: 0.4639608494921924
-Trend strength long: 1.1004862647918539
-Trend strength global: -0.023968628698261663
-Resistance short: 67928.9
-Resistance medium: 67928.9
-Resistance long: 69843.3
-Resistance global: 75983.8
-Support short: 67188.0
-Support medium: 64930.8
-Support long: 64930.8
-Support global: 64930.8
-BB upper short: 67853.72995256742
-BB upper medium: 68248.71640589282
-BB upper long: 67512.93225226087
-BB upper global: 72561.21636591703
-BB lower short: 67261.31004743256
-BB lower medium: 65802.57526077384
-BB lower long: 65924.68858107245
-BB lower global: 64697.62649122582
-ATR short: 78.99666666666575
-ATR medium: 294.11874999999844
-ATR long: 383.824999999998
-ATR global: 1047.0357142857133
-
-
-03-30 10:45:00 okx 728 extend + count time: 0.012567520141601562
-03-30 10:45:00 okx 725 extend_dataframe_with_candle time: 0.0037276744842529297
-03-30 10:45:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.02", "algoClOrdId": 8257158905780, "triggerPx": "67273.54822", "orderPx": -1}
-03-30 10:45:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '8257158905780', 'algoId': '3434802800545398784', 'attachAlgoOrds': [], 'cTime': '1774867500408', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '8257158905780', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '13.443398052000001', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.02', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67273.5', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867500408'}
-03-30 10:45:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '8257158905780', 'algoId': '3434802800545398784', 'clOrdId': '8257158905780', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:45:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.04", "algoClOrdId": 9568903064504, "triggerPx": "67367.91676", "orderPx": -1}
-03-30 10:45:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '9568903064504', 'algoId': '3434802803129081856', 'attachAlgoOrds': [], 'cTime': '1774867500485', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '9568903064504', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '26.9245243856', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.04', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67367.9', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867500485'}
-03-30 10:45:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '9568903064504', 'algoId': '3434802803129081856', 'clOrdId': '9568903064504', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:45:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.06", "algoClOrdId": 4897908186248, "triggerPx": "67462.2853", "orderPx": -1}
-03-30 10:45:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '4897908186248', 'algoId': '3434802805981212672', 'attachAlgoOrds': [], 'cTime': '1774867500570', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '4897908186248', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '40.4433790008', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.06', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67462.3', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867500570'}
-03-30 10:45:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '4897908186248', 'algoId': '3434802805981212672', 'clOrdId': '4897908186248', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:45:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.08", "algoClOrdId": 9416746193309, "triggerPx": "67556.65384", "orderPx": -1}
-03-30 10:45:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '9416746193309', 'algoId': '3434802808531345408', 'attachAlgoOrds': [], 'cTime': '1774867500645', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '9416746193309', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '53.9999618976', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.08', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67556.7', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867500645'}
-03-30 10:45:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '9416746193309', 'algoId': '3434802808531345408', 'clOrdId': '9416746193309', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:45:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.1", "algoClOrdId": 2255408861441, "triggerPx": "67651.02238", "orderPx": -1}
-03-30 10:45:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '2255408861441', 'algoId': '3434802811182149632', 'attachAlgoOrds': [], 'cTime': '1774867500725', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '2255408861441', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '67.59417316', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.1', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67651', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867500725'}
-03-30 10:45:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '2255408861441', 'algoId': '3434802811182149632', 'clOrdId': '2255408861441', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:45:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.06", "algoClOrdId": 4469720662740, "triggerPx": "67745.39091999999", "orderPx": -1}
-03-30 10:45:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '4469720662740', 'algoId': '3434802813564518400', 'attachAlgoOrds': [], 'cTime': '1774867500797', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '4469720662740', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '40.6130963184', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.06', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67745.4', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867500797'}
-03-30 10:45:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '4469720662740', 'algoId': '3434802813564518400', 'clOrdId': '4469720662740', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:45:00 main 1185 
-Timestamp: 2026-03-30 10:42:00
-Current price: 67406.1
-Trade params:
-base_size: 0.00026527137896570363
-max_position: 0.005305427579314073
-trend_strength: 0.573206674934314
-volatility_score: 0.6449315926726157
-clean_balance: 89.40454548850059
-position: 0.0
-Trend regime: True
-
-
-03-30 10:45:00 main 1185 
-Prediction: 2026-03-30 10:42:00
-Current price: 67406.1
-Volatility score short: 0.5963704813667368
-Volatility score medium: 0.6702496127369938
-Volatility score long: 0.6769296371189049
-Volatility score global: 0.6276583961505362
-Trend strength short: -0.04003685991390307
-Trend strength medium: 1.0404062997916361
-Trend strength long: 1.1023219278421938
-Trend strength global: -0.022432409926247954
-Resistance short: 67928.9
-Resistance medium: 67928.9
-Resistance long: 69843.3
-Resistance global: 75983.8
-Support short: 67188.0
-Support medium: 64930.8
-Support long: 64930.8
-Support global: 64930.8
-BB upper short: 67849.82764442696
-BB upper medium: 68220.54772324073
-BB upper long: 67512.93225226087
-BB upper global: 72561.21636591703
-BB lower short: 67269.2190222397
-BB lower medium: 65903.91477675927
-BB lower long: 65924.68858107245
-BB lower global: 64697.62649122582
-ATR short: 79.07333333333251
-ATR medium: 279.1770833333315
-ATR long: 383.824999999998
-ATR global: 1047.0357142857133
-
-
-03-30 10:45:00 okx 728 extend + count time: 0.49115896224975586
-03-30 10:45:01 trade_simulator 2102 
-Timestamp: 2026-03-30 10:42:00
-Current price: 67406.1
-Trade params:
-base_size: 0.00026527137896570363
-max_position: 0.005305427579314073
-trend_strength: 0.573206674934314
-volatility_score: 0.6449315926726157
-clean_balance: 89.40454548850059
-position: 0.0
-Trend regime: True
-
-
-03-30 10:45:01 trade_simulator 2103 
-Prediction: 2026-03-30 10:42:00
-Current price: 67406.1
-Volatility score short: 0.5963704813667368
-Volatility score medium: 0.6702496127369938
-Volatility score long: 0.6769296371189049
-Volatility score global: 0.6276583961505362
-Trend strength short: -0.04003685991390307
-Trend strength medium: 1.0404062997916361
-Trend strength long: 1.1023219278421938
-Trend strength global: -0.022432409926247954
-Resistance short: 67928.9
-Resistance medium: 67928.9
-Resistance long: 69843.3
-Resistance global: 75983.8
-Support short: 67188.0
-Support medium: 64930.8
-Support long: 64930.8
-Support global: 64930.8
-BB upper short: 67849.82764442696
-BB upper medium: 68220.54772324073
-BB upper long: 67512.93225226087
-BB upper global: 72561.21636591703
-BB lower short: 67269.2190222397
-BB lower medium: 65903.91477675927
-BB lower long: 65924.68858107245
-BB lower global: 64697.62649122582
-ATR short: 79.07333333333251
-ATR medium: 279.1770833333315
-ATR long: 383.824999999998
-ATR global: 1047.0357142857133
-
-
-03-30 10:45:02 trade_simulator 878 SIMULATOR:
-Executed order: trigger_open
-Datetime: 2026-03-30 10:45:01
-Price 67340.821768
-Execution price 67340.821768
-Order price 67273.54822
-Trigger price 67273.54822
-Size, coin: 0.0002
-Size, USD: 13.47
-Deals P&L, USD: -0.01
-Balance, USD: 89.4
-Position, coin: 0.0002
-Position AvPx, USD: 67340.821768
-
-03-30 10:45:02 trade_simulator 878 SIMULATOR:
-Executed order: trigger_open
-Datetime: 2026-03-30 10:45:01
-Price 67435.284677
-Execution price 67435.284677
-Order price 67367.91676
-Trigger price 67367.91676
-Size, coin: 0.0004
-Size, USD: 26.97
-Deals P&L, USD: -0.01
-Balance, USD: 89.38
-Position, coin: 0.0006
-Position AvPx, USD: 67403.797041
-
-03-30 10:48:00 okx 725 extend_dataframe_with_candle time: 0.004540205001831055
-03-30 10:48:00 okx 1797 cancel_trigger_algo_order POST /api/v5/trade/cancel-algos body=[{"instId": "BTC-USDT-SWAP", "algoClOrdId": "9555852800448"}]
-03-30 10:48:00 okx 1799 cancel_trigger_algo_order response: {'code': '1', 'data': [{'algoClOrdId': '9555852800448', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:48:00 okx 1801 cancel_trigger_algo_order error:  {'code': '1', 'data': [{'algoClOrdId': '9555852800448', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:48:00 okx 1797 cancel_trigger_algo_order POST /api/v5/trade/cancel-algos body=[{"instId": "BTC-USDT-SWAP", "algoClOrdId": "5322020145656"}]
-03-30 10:48:00 okx 1799 cancel_trigger_algo_order response: {'code': '1', 'data': [{'algoClOrdId': '5322020145656', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:48:00 okx 1801 cancel_trigger_algo_order error:  {'code': '1', 'data': [{'algoClOrdId': '5322020145656', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:48:00 okx 1797 cancel_trigger_algo_order POST /api/v5/trade/cancel-algos body=[{"instId": "BTC-USDT-SWAP", "algoClOrdId": "4554706938631"}]
-03-30 10:48:00 okx 1799 cancel_trigger_algo_order response: {'code': '1', 'data': [{'algoClOrdId': '4554706938631', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:48:00 okx 1801 cancel_trigger_algo_order error:  {'code': '1', 'data': [{'algoClOrdId': '4554706938631', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:48:00 okx 1797 cancel_trigger_algo_order POST /api/v5/trade/cancel-algos body=[{"instId": "BTC-USDT-SWAP", "algoClOrdId": "4937010275245"}]
-03-30 10:48:00 okx 1799 cancel_trigger_algo_order response: {'code': '1', 'data': [{'algoClOrdId': '4937010275245', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:48:00 okx 1801 cancel_trigger_algo_order error:  {'code': '1', 'data': [{'algoClOrdId': '4937010275245', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:48:00 okx 1797 cancel_trigger_algo_order POST /api/v5/trade/cancel-algos body=[{"instId": "BTC-USDT-SWAP", "algoClOrdId": "5239719061554"}]
-03-30 10:48:00 okx 1799 cancel_trigger_algo_order response: {'code': '1', 'data': [{'algoClOrdId': '5239719061554', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:48:00 okx 1801 cancel_trigger_algo_order error:  {'code': '1', 'data': [{'algoClOrdId': '5239719061554', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:48:00 okx 1797 cancel_trigger_algo_order POST /api/v5/trade/cancel-algos body=[{"instId": "BTC-USDT-SWAP", "algoClOrdId": "9961020438721"}]
-03-30 10:48:00 okx 1799 cancel_trigger_algo_order response: {'code': '1', 'data': [{'algoClOrdId': '9961020438721', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:48:00 okx 1801 cancel_trigger_algo_order error:  {'code': '1', 'data': [{'algoClOrdId': '9961020438721', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:48:00 main 1185 
-Timestamp: 2026-03-30 10:45:00
-Current price: 67400.2
-Trade params:
-base_size: 0.0002652945999819009
-max_position: 0.005305891999638018
-trend_strength: 0.5313117555583983
-volatility_score: 0.6412005721629525
-clean_balance: 89.40454548850059
-position: 0.0
-Trend regime: False
-
-
-03-30 10:48:00 main 1185 
-Prediction: 2026-03-30 10:45:00
-Current price: 67400.2
-Volatility score short: 0.5814463993280833
-Volatility score medium: 0.6702496127369938
-Volatility score long: 0.6769296371189049
-Volatility score global: 0.6276583961505362
-Trend strength short: -0.20648809324805087
-Trend strength medium: 1.0398022645573852
-Trend strength long: 1.1020801775744031
-Trend strength global: -0.0226347244520268
-Resistance short: 67928.9
-Resistance medium: 67928.9
-Resistance long: 69843.3
-Resistance global: 75983.8
-Support short: 67188.0
-Support medium: 64930.8
-Support long: 64930.8
-Support global: 64930.8
-BB upper short: 67849.77553450725
-BB upper medium: 68220.54772324073
-BB upper long: 67512.93225226087
-BB upper global: 72561.21636591703
-BB lower short: 67269.35446549275
-BB lower medium: 65903.91477675927
-BB lower long: 65924.68858107245
-BB lower global: 64697.62649122582
-ATR short: 77.00833333333236
-ATR medium: 279.1770833333315
-ATR long: 383.824999999998
-ATR global: 1047.0357142857133
-
-
-03-30 10:48:00 okx 728 extend + count time: 0.3141942024230957
-03-30 10:48:00 okx 2001 batch orders cancelled: [{'ts': '1774867680805', 'ordId': '3434802814229274624', 'clOrdId': '8354333419789', 'sCode': '0', 'sMsg': ''}, {'ts': '1774867680805', 'ordId': '3434802814229274626', 'clOrdId': '2183827055262', 'sCode': '0', 'sMsg': ''}]
-03-30 10:48:00 okx 2001 batch orders cancelled: [{'ts': '1774867680810', 'ordId': '3434802814229274627', 'clOrdId': '612658356603', 'sCode': '0', 'sMsg': ''}]
-03-30 10:48:00 okx 2001 batch orders cancelled: []
-03-30 10:48:00 okx 2013 error cancel batch orders: {'id': 'Cm', 'op': 'batch-cancel-orders', 'code': '51000', 'msg': 'Parameter args  error', 'data': [], 'inTime': '1774867680814820', 'outTime': '1774867680814848'}
-03-30 10:48:00 okx 2014 msg={'id': 'Cm', 'op': 'batch-cancel-orders', 'args': []}
-03-30 10:48:00 okx 2001 batch orders cancelled: [{'ts': '1774867680818', 'ordId': '3434802814229274625', 'clOrdId': '1345891830422', 'sCode': '0', 'sMsg': ''}]
-03-30 10:48:01 trade_simulator 2102 
-Timestamp: 2026-03-30 10:45:00
-Current price: 67400.2
-Trade params:
-base_size: 0.0002652945999819009
-max_position: 0.005305891999638018
-trend_strength: 0.5313117555583983
-volatility_score: 0.6412005721629525
-clean_balance: 89.40454548850059
-position: 0.0006000000000000001
-Trend regime: False
-
-
-03-30 10:48:01 trade_simulator 2103 
-Prediction: 2026-03-30 10:45:00
-Current price: 67400.2
-Volatility score short: 0.5814463993280833
-Volatility score medium: 0.6702496127369938
-Volatility score long: 0.6769296371189049
-Volatility score global: 0.6276583961505362
-Trend strength short: -0.20648809324805087
-Trend strength medium: 1.0398022645573852
-Trend strength long: 1.1020801775744031
-Trend strength global: -0.0226347244520268
-Resistance short: 67928.9
-Resistance medium: 67928.9
-Resistance long: 69843.3
-Resistance global: 75983.8
-Support short: 67188.0
-Support medium: 64930.8
-Support long: 64930.8
-Support global: 64930.8
-BB upper short: 67849.77553450725
-BB upper medium: 68220.54772324073
-BB upper long: 67512.93225226087
-BB upper global: 72561.21636591703
-BB lower short: 67269.35446549275
-BB lower medium: 65903.91477675927
-BB lower long: 65924.68858107245
-BB lower global: 64697.62649122582
-ATR short: 77.00833333333236
-ATR medium: 279.1770833333315
-ATR long: 383.824999999998
-ATR global: 1047.0357142857133
-
-
-03-30 10:50:11 okx 1388 order={'instType': 'SWAP', 'instId': 'BTC-USDT-SWAP', 'tgtCcy': '', 'ccy': 'USDT', 'tradeQuoteCcy': '', 'ordId': '3434813228920987648', 'clOrdId': 'O3434813228862019584', 'algoClOrdId': '4897908186248', 'algoId': '3434802805981212672', 'tag': '', 'px': '', 'sz': '0.06', 'notionalUsd': '40.44294447179999', 'ordType': 'market', 'side': 'buy', 'posSide': 'net', 'tdMode': 'cross', 'accFillSz': '0.01', 'fillNotionalUsd': '6.740860438200001', 'avgPx': '67464.6', 'state': 'partially_filled', 'lever': '10', 'pnl': '0', 'feeCcy': 'USDT', 'fee': '-0.00337323', 'rebateCcy': 'USDT', 'rebate': '0', 'category': 'normal', 'uTime': '1774867811191', 'cTime': '1774867811189', 'source': '6', 'reduceOnly': 'false', 'cancelSource': '', 'quickMgnType': '', 'stpId': '', 'stpMode': 'cancel_maker', 'attachAlgoClOrdId': '', 'lastPx': '67464.6', 'isTpLimit': 'false', 'slTriggerPx': '', 'slTriggerPxType': '', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'slOrdPx': '', 'fillPx': '67464.6', 'tradeId': '2458122509', 'fillSz': '0.01', 'fillTime': '1774867811190', 'fillPnl': '0', 'fillFee': '-0.00337323', 'fillFeeCcy': 'USDT', 'execType': 'T', 'fillPxVol': '', 'fillPxUsd': '', 'fillMarkVol': '', 'fillFwdPx': '', 'fillMarkPx': '67446.5', 'fillIdxPx': '67477.5', 'amendSource': '', 'reqId': '', 'amendResult': '', 'code': '0', 'msg': '', 'pxType': '', 'pxUsd': '', 'pxVol': '', 'linkedAlgoOrd': {'algoId': ''}, 'attachAlgoOrds': []}
-03-30 10:50:11 okx 1390 update executed order:
-    datetime_exchange: 2026-03-30 10:50:11.191000+00:00
-    timestamp: 1970-01-01 00:29:34.867811191
-    timestamp_ms: 1774867811.191
-    local_timestamp: 2026-03-30 10:50:11.199571
-    order_id: 3434813228920987648
-    status: Partially Executed
-    side: buy
-    market: BTC-USDT-SWAP
-    expect_price: 0
-    expect_amount_coin: 0.0006
-    expect_amount_usd: 0.0
-    factual_price: 67464.6
-    factual_amount_coin: 0.0001
-    factual_amount_usd: 6.746460000000001
-    factual_fee: 0.0004999999999999999
-    client_id: O3434813228862019584
-    order_type: market
-
-03-30 10:50:11 okx 1400 Invalid client_id O3434813228862019584 invalid literal for int() with base 10: 'O3434813228862019584'
-03-30 10:50:11 okx 1350 reason: Invalid client_id
-03-30 10:50:11 okx 1351 tp_cl_id: None
-03-30 10:50:11 okx 1352 client_id_int: None
-03-30 10:50:11 okx 1422 expect price is 0 for order O3434813228862019584
-03-30 10:50:11 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '-1', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '4897908186248', 'algoId': '3434802805981212672', 'attachAlgoOrds': [], 'cTime': '1774867500570', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '4897908186248', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '40.4437837746', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.06', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67462.3', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867811188'}
-03-30 10:50:11 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '-1', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '4897908186248', 'algoId': '3434802805981212672', 'attachAlgoOrds': [], 'cTime': '1774867500570', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '4897908186248', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '40.4437837746', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.06', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67462.3', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867811188'}
-03-30 10:50:11 okx 1476 orders-algo 3434813228920987648: effective actualPx=0 actualSz=0.06
-03-30 10:50:11 okx 1478 update executed algo order:
-    datetime_exchange: 2026-03-30 10:50:11.198000+00:00
-    timestamp: 1970-01-01 00:29:34.867811198
-    timestamp_ms: 1774867811.198
-    local_timestamp: 2026-03-30 10:50:11.203156
-    order_id: 3434813228920987648
-    status: Fully Executed
-    side: buy
-    market: BTC-USDT-SWAP
-    expect_price: 67462.3
-    expect_amount_coin: 0.0006
-    expect_amount_usd: 40.47738
-    factual_price: 0.0
-    factual_amount_coin: 0.0006
-    factual_amount_usd: 0.0
-    factual_fee: 0.0
-    client_id: 4897908186248
-    order_type: market
-    algo_id: 3434802805981212672
-    algo_ord_type: trigger
-
-03-30 10:50:11 okx 1350 reason: Unknown
-03-30 10:50:11 okx 1351 tp_cl_id: None
-03-30 10:50:11 okx 1352 client_id_int: 4897908186248
-03-30 10:50:11 okx 1513 expect price is 0 for algo order client_id=4897908186248
-03-30 10:50:11 okx 1388 order={'instType': 'SWAP', 'instId': 'BTC-USDT-SWAP', 'tgtCcy': '', 'ccy': 'USDT', 'tradeQuoteCcy': '', 'ordId': '3434813228920987648', 'clOrdId': 'O3434813228862019584', 'algoClOrdId': '4897908186248', 'algoId': '3434802805981212672', 'tag': '', 'px': '', 'sz': '0.06', 'notionalUsd': '40.4451626292', 'ordType': 'market', 'side': 'buy', 'posSide': 'net', 'tdMode': 'cross', 'accFillSz': '0.06', 'fillNotionalUsd': '40.4451626292', 'avgPx': '67464.6', 'state': 'filled', 'lever': '10', 'pnl': '0', 'feeCcy': 'USDT', 'fee': '-0.02023938', 'rebateCcy': 'USDT', 'rebate': '0', 'category': 'normal', 'uTime': '1774867811191', 'cTime': '1774867811189', 'source': '6', 'reduceOnly': 'false', 'cancelSource': '', 'quickMgnType': '', 'stpId': '', 'stpMode': 'cancel_maker', 'attachAlgoClOrdId': '', 'lastPx': '67464.6', 'isTpLimit': 'false', 'slTriggerPx': '', 'slTriggerPxType': '', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'slOrdPx': '', 'fillPx': '67464.6', 'tradeId': '2458122510', 'fillSz': '0.05', 'fillTime': '1774867811190', 'fillPnl': '0', 'fillFee': '-0.01686615', 'fillFeeCcy': 'USDT', 'execType': 'T', 'fillPxVol': '', 'fillPxUsd': '', 'fillMarkVol': '', 'fillFwdPx': '', 'fillMarkPx': '67446.5', 'fillIdxPx': '67477.5', 'amendSource': '', 'reqId': '', 'amendResult': '', 'code': '0', 'msg': '', 'pxType': '', 'pxUsd': '', 'pxVol': '', 'linkedAlgoOrd': {'algoId': ''}, 'attachAlgoOrds': []}
-03-30 10:50:11 okx 1390 update executed order:
-    datetime_exchange: 2026-03-30 10:50:11.191000+00:00
-    timestamp: 1970-01-01 00:29:34.867811191
-    timestamp_ms: 1774867811.191
-    local_timestamp: 2026-03-30 10:50:11.206320
-    order_id: 3434813228920987648
-    status: Fully Executed
-    side: buy
-    market: BTC-USDT-SWAP
-    expect_price: 0
-    expect_amount_coin: 0.0006
-    expect_amount_usd: 0.0
-    factual_price: 67464.6
-    factual_amount_coin: 0.0005
-    factual_amount_usd: 33.7323
-    factual_fee: 0.0006
-    client_id: O3434813228862019584
-    order_type: market
-
-03-30 10:50:11 okx 1400 Invalid client_id O3434813228862019584 invalid literal for int() with base 10: 'O3434813228862019584'
-03-30 10:50:11 okx 1350 reason: Invalid client_id
-03-30 10:50:11 okx 1351 tp_cl_id: None
-03-30 10:50:11 okx 1352 client_id_int: None
-03-30 10:50:11 okx 1422 expect price is 0 for order O3434813228862019584
-Traceback (most recent call last):
-  File "/home/ubuntu/algobot/core/wrappers.py", line 32, in wrapper
-    result = await func(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/ubuntu/algobot/database.py", line 119, in insert_deal
-    slippage = round((price - target_price) / price, 6)
-                     ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~
-ZeroDivisionError: float division by zero
-
-03-30 10:51:00 okx 725 extend_dataframe_with_candle time: 0.004502773284912109
-03-30 10:51:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.02", "algoClOrdId": 738756170360, "triggerPx": "67272.34834", "orderPx": -1}
-03-30 10:51:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '738756170360', 'algoId': '3434814876550586368', 'clOrdId': '738756170360', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:51:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.04", "algoClOrdId": 1088014736752, "triggerPx": "67366.80172", "orderPx": -1}
-03-30 10:51:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '738756170360', 'algoId': '3434814876550586368', 'attachAlgoOrds': [], 'cTime': '1774867860301', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '738756170360', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '13.4434273428', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.02', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67272.3', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867860301'}
-03-30 10:51:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '1088014736752', 'algoId': '3434814878932955136', 'clOrdId': '1088014736752', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:51:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.06", "algoClOrdId": 9563325282984, "triggerPx": "67461.2551", "orderPx": -1}
-03-30 10:51:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '1088014736752', 'algoId': '3434814878932955136', 'attachAlgoOrds': [], 'cTime': '1774867860373', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '1088014736752', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '26.9246236896', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.04', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67366.8', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867860373'}
-03-30 10:51:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '9563325282984', 'algoId': '3434814881348874240', 'attachAlgoOrds': [], 'cTime': '1774867860443', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '9563325282984', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '40.4435890404', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.06', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67461.3', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867860443'}
-03-30 10:51:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '9563325282984', 'algoId': '3434814881348874240', 'clOrdId': '9563325282984', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:51:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.08", "algoClOrdId": 5562277150837, "triggerPx": "67555.70848", "orderPx": -1}
-03-30 10:51:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '5562277150837', 'algoId': '3434814884637204480', 'attachAlgoOrds': [], 'cTime': '1774867860543', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '5562277150837', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '54.00024346079999', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.08', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67555.7', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867860543'}
-03-30 10:51:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '5562277150837', 'algoId': '3434814884637204480', 'clOrdId': '5562277150837', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:51:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.1", "algoClOrdId": 9797900113349, "triggerPx": "67650.16186", "orderPx": -1}
-03-30 10:51:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '9797900113349', 'algoId': '3434814887187341312', 'attachAlgoOrds': [], 'cTime': '1774867860618', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '9797900113349', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '67.59472683599999', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.1', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67650.2', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867860618'}
-03-30 10:51:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '9797900113349', 'algoId': '3434814887187341312', 'clOrdId': '9797900113349', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:51:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.01", "algoClOrdId": 644719647131, "triggerPx": "67744.61524", "orderPx": -1}
-03-30 10:51:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '644719647131', 'algoId': '3434814889469046784', 'clOrdId': '644719647131', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:51:00 main 1185 
-Timestamp: 2026-03-30 10:48:00
-Current price: 67466.7
-Trade params:
-base_size: 0.00026497311101595484
-max_position: 0.005299462220319097
-trend_strength: 0.5642965844963295
-volatility_score: 0.6413759735906707
-clean_balance: 89.3843069449006
-position: 0.0005
-Trend regime: True
-
-
-03-30 10:51:00 main 1185 
-Prediction: 2026-03-30 10:48:00
-Current price: 67466.7
-Volatility score short: 0.5821480050389567
-Volatility score medium: 0.6702496127369938
-Volatility score long: 0.6769296371189049
-Volatility score global: 0.6276583961505362
-Trend strength short: -0.0872676821188044
-Trend strength medium: 1.0466104582993552
-Trend strength long: 1.1048049899147514
-Trend strength global: -0.020354399712319116
-Resistance short: 67928.9
-Resistance medium: 67928.9
-Resistance long: 69843.3
-Resistance global: 75983.8
-Support short: 67188.0
-Support medium: 64930.8
-Support long: 64930.8
-Support global: 64930.8
-BB upper short: 67848.90298698348
-BB upper medium: 68220.54772324073
-BB upper long: 67512.93225226087
-BB upper global: 72561.21636591703
-BB lower short: 67272.45367968318
-BB lower medium: 65903.91477675927
-BB lower long: 65924.68858107245
-BB lower global: 64697.62649122582
-ATR short: 77.01833333333222
-ATR medium: 279.1770833333315
-ATR long: 383.824999999998
-ATR global: 1047.0357142857133
-
-
-03-30 10:51:00 okx 728 extend + count time: 0.48282742500305176
-03-30 10:51:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '644719647131', 'algoId': '3434814889469046784', 'attachAlgoOrds': [], 'cTime': '1774867860686', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '644719647131', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '6.768904942800001', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.01', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67744.6', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867860686'}
-03-30 10:51:01 trade_simulator 2102 
-Timestamp: 2026-03-30 10:48:00
-Current price: 67466.7
-Trade params:
-base_size: 0.0002649743560746283
-max_position: 0.0052994871214925654
-trend_strength: 0.5642965844963295
-volatility_score: 0.6413759735906707
-clean_balance: 89.3847269449006
-position: 0.0006000000000000001
-Trend regime: True
-
-
-03-30 10:51:01 trade_simulator 2103 
-Prediction: 2026-03-30 10:48:00
-Current price: 67466.7
-Volatility score short: 0.5821480050389567
-Volatility score medium: 0.6702496127369938
-Volatility score long: 0.6769296371189049
-Volatility score global: 0.6276583961505362
-Trend strength short: -0.0872676821188044
-Trend strength medium: 1.0466104582993552
-Trend strength long: 1.1048049899147514
-Trend strength global: -0.020354399712319116
-Resistance short: 67928.9
-Resistance medium: 67928.9
-Resistance long: 69843.3
-Resistance global: 75983.8
-Support short: 67188.0
-Support medium: 64930.8
-Support long: 64930.8
-Support global: 64930.8
-BB upper short: 67848.90298698348
-BB upper medium: 68220.54772324073
-BB upper long: 67512.93225226087
-BB upper global: 72561.21636591703
-BB lower short: 67272.45367968318
-BB lower medium: 65903.91477675927
-BB lower long: 65924.68858107245
-BB lower global: 64697.62649122582
-ATR short: 77.01833333333222
-ATR medium: 279.1770833333315
-ATR long: 383.824999999998
-ATR global: 1047.0357142857133
-
-
-03-30 10:51:02 trade_simulator 878 SIMULATOR:
-Executed order: trigger_open
-Datetime: 2026-03-30 10:51:01
-Price 67339.620688
-Execution price 67339.620688
-Order price 67272.34834
-Trigger price 67272.34834
-Size, coin: 0.0002
-Size, USD: 13.47
-Deals P&L, USD: -0.01
-Balance, USD: 89.38
-Position, coin: 0.0008
-Position AvPx, USD: 67387.752953
-
-03-30 10:51:02 trade_simulator 878 SIMULATOR:
-Executed order: trigger_open
-Datetime: 2026-03-30 10:51:01
-Price 67434.168522
-Execution price 67434.168522
-Order price 67366.80172
-Trigger price 67366.80172
-Size, coin: 0.0004
-Size, USD: 26.97
-Deals P&L, USD: -0.01
-Balance, USD: 89.36
-Position, coin: 0.0012
-Position AvPx, USD: 67403.224809
-
-03-30 10:51:02 trade_simulator 878 SIMULATOR:
-Executed order: trigger_open
-Datetime: 2026-03-30 10:51:01
-Price 67528.716355
-Execution price 67528.716355
-Order price 67461.2551
-Trigger price 67461.2551
-Size, coin: 0.0006
-Size, USD: 40.52
-Deals P&L, USD: -0.02
-Balance, USD: 89.34
-Position, coin: 0.0018
-Position AvPx, USD: 67445.055324
-
-03-30 10:52:26 okx 1388 order={'instType': 'SWAP', 'instId': 'BTC-USDT-SWAP', 'tgtCcy': '', 'ccy': 'USDT', 'tradeQuoteCcy': '', 'ordId': '3434817764876214272', 'clOrdId': 'O3434817764817246208', 'algoClOrdId': '9563325282984', 'algoId': '3434814881348874240', 'tag': '', 'px': '', 'sz': '0.06', 'notionalUsd': '40.442015043', 'ordType': 'market', 'side': 'buy', 'posSide': 'net', 'tdMode': 'cross', 'accFillSz': '0.06', 'fillNotionalUsd': '40.442015043', 'avgPx': '67460.7', 'state': 'filled', 'lever': '10', 'pnl': '0', 'feeCcy': 'USDT', 'fee': '-0.02023821', 'rebateCcy': 'USDT', 'rebate': '0', 'category': 'normal', 'uTime': '1774867946373', 'cTime': '1774867946371', 'source': '6', 'reduceOnly': 'false', 'cancelSource': '', 'quickMgnType': '', 'stpId': '', 'stpMode': 'cancel_maker', 'attachAlgoClOrdId': '', 'lastPx': '67460.7', 'isTpLimit': 'false', 'slTriggerPx': '', 'slTriggerPxType': '', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'slOrdPx': '', 'fillPx': '67460.7', 'tradeId': '2458127743', 'fillSz': '0.06', 'fillTime': '1774867946373', 'fillPnl': '0', 'fillFee': '-0.02023821', 'fillFeeCcy': 'USDT', 'execType': 'T', 'fillPxVol': '', 'fillPxUsd': '', 'fillMarkVol': '', 'fillFwdPx': '', 'fillMarkPx': '67465.5', 'fillIdxPx': '67494.5', 'amendSource': '', 'reqId': '', 'amendResult': '', 'code': '0', 'msg': '', 'pxType': '', 'pxUsd': '', 'pxVol': '', 'linkedAlgoOrd': {'algoId': ''}, 'attachAlgoOrds': []}
-03-30 10:52:26 okx 1390 update executed order:
-    datetime_exchange: 2026-03-30 10:52:26.373000+00:00
-    timestamp: 1970-01-01 00:29:34.867946373
-    timestamp_ms: 1774867946.373
-    local_timestamp: 2026-03-30 10:52:26.375251
-    order_id: 3434817764876214272
-    status: Fully Executed
-    side: buy
-    market: BTC-USDT-SWAP
-    expect_price: 0
-    expect_amount_coin: 0.0006
-    expect_amount_usd: 0.0
-    factual_price: 67460.7
-    factual_amount_coin: 0.0006
-    factual_amount_usd: 40.47642
-    factual_fee: 0.0005
-    client_id: O3434817764817246208
-    order_type: market
-
-03-30 10:52:26 okx 1400 Invalid client_id O3434817764817246208 invalid literal for int() with base 10: 'O3434817764817246208'
-03-30 10:52:26 okx 1350 reason: Invalid client_id
-03-30 10:52:26 okx 1351 tp_cl_id: None
-03-30 10:52:26 okx 1352 client_id_int: None
-03-30 10:52:26 okx 1422 expect price is 0 for order O3434817764817246208
-03-30 10:52:26 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '-1', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '9563325282984', 'algoId': '3434814881348874240', 'attachAlgoOrds': [], 'cTime': '1774867860443', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '9563325282984', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '40.442374736999994', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.06', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67461.3', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774867946370'}
-03-30 10:52:26 okx 1476 orders-algo 3434817764876214272: effective actualPx=0 actualSz=0.06
-03-30 10:52:26 okx 1478 update executed algo order:
-    datetime_exchange: 2026-03-30 10:52:26.374000+00:00
-    timestamp: 1970-01-01 00:29:34.867946374
-    timestamp_ms: 1774867946.374
-    local_timestamp: 2026-03-30 10:52:26.378917
-    order_id: 3434817764876214272
-    status: Fully Executed
-    side: buy
-    market: BTC-USDT-SWAP
-    expect_price: 67461.3
-    expect_amount_coin: 0.0006
-    expect_amount_usd: 40.47678
-    factual_price: 0.0
-    factual_amount_coin: 0.0006
-    factual_amount_usd: 0.0
-    factual_fee: 0.0
-    client_id: 9563325282984
-    order_type: market
-    algo_id: 3434814881348874240
-    algo_ord_type: trigger
-
-03-30 10:52:26 okx 1350 reason: Unknown
-03-30 10:52:26 okx 1351 tp_cl_id: None
-03-30 10:52:26 okx 1352 client_id_int: 9563325282984
-03-30 10:52:26 okx 1513 expect price is 0 for algo order client_id=9563325282984
-Traceback (most recent call last):
-  File "/home/ubuntu/algobot/core/wrappers.py", line 32, in wrapper
-    result = await func(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/ubuntu/algobot/database.py", line 119, in insert_deal
-    slippage = round((price - target_price) / price, 6)
-                     ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~
-ZeroDivisionError: float division by zero
-
-03-30 10:54:00 okx 725 extend_dataframe_with_candle time: 0.004554271697998047
-03-30 10:54:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.02", "algoClOrdId": 8354451582607, "triggerPx": "67272.34834", "orderPx": -1}
-03-30 10:54:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '8354451582607', 'algoId': '3434820929770119168', 'attachAlgoOrds': [], 'cTime': '1774868040701', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '8354451582607', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '13.443292798200002', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.02', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67272.3', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774868040701'}
-03-30 10:54:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '8354451582607', 'algoId': '3434820929770119168', 'clOrdId': '8354451582607', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:54:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.04", "algoClOrdId": 8792630737219, "triggerPx": "67366.80172", "orderPx": -1}
-03-30 10:54:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '8792630737219', 'algoId': '3434820932420923392', 'attachAlgoOrds': [], 'cTime': '1774868040781', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '8792630737219', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '26.9243542224', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.04', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67366.8', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774868040781'}
-03-30 10:54:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '8792630737219', 'algoId': '3434820932420923392', 'clOrdId': '8792630737219', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:54:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.06", "algoClOrdId": 4617138796114, "triggerPx": "67461.2551", "orderPx": -1}
-03-30 10:54:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '4617138796114', 'algoId': '3434820934635511808', 'attachAlgoOrds': [], 'cTime': '1774868040845', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '4617138796114', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '40.4431842726', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.06', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67461.3', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774868040845'}
-03-30 10:54:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '4617138796114', 'algoId': '3434820934635511808', 'clOrdId': '4617138796114', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:54:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.08", "algoClOrdId": 3119533730625, "triggerPx": "67555.70848", "orderPx": -1}
-03-30 10:54:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '3119533730625', 'algoId': '3434820936850104320', 'attachAlgoOrds': [], 'cTime': '1774868040911', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '3119533730625', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '53.9997030152', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.08', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67555.7', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774868040911'}
-03-30 10:54:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '3119533730625', 'algoId': '3434820936850104320', 'clOrdId': '3119533730625', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:54:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.1", "algoClOrdId": 4261467882434, "triggerPx": "67650.16186", "orderPx": -1}
-03-30 10:54:00 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '4261467882434', 'algoId': '3434820939433803776', 'attachAlgoOrds': [], 'cTime': '1774868040989', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '4261467882434', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '67.594050334', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.1', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67650.2', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774868040989'}
-03-30 10:54:00 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '4261467882434', 'algoId': '3434820939433803776', 'clOrdId': '4261467882434', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:54:00 okx 1777 place_trigger_algo_order POST /api/v5/trade/order-algo body={"instId": "BTC-USDT-SWAP", "tdMode": "cross", "side": "buy", "ordType": "trigger", "sz": "0.01", "algoClOrdId": 4652700182276, "triggerPx": "67744.61524", "orderPx": -1}
-03-30 10:54:01 trade_simulator 2102 
-Timestamp: 2026-03-30 10:51:00
-Current price: 67450.1
-Trade params:
-base_size: 0.00026497827725770786
-max_position: 0.005299565545154157
-trend_strength: 0.5506428371449479
-volatility_score: 0.6388490437167446
-clean_balance: 89.36405649430061
-position: 0.0018
-Trend regime: True
-
-
-03-30 10:54:01 trade_simulator 2103 
-Prediction: 2026-03-30 10:51:00
-Current price: 67450.1
-Volatility score short: 0.5720402855432517
-Volatility score medium: 0.6702496127369938
-Volatility score long: 0.6769296371189049
-Volatility score global: 0.6276583961505362
-Trend strength short: -0.13870772691180377
-Trend strength medium: 1.0449109693351952
-Trend strength long: 1.1041248111952062
-Trend strength global: -0.020923623632305988
-Resistance short: 67928.9
-Resistance medium: 67928.9
-Resistance long: 69843.3
-Resistance global: 75983.8
-Support short: 67188.0
-Support medium: 64930.8
-Support long: 64930.8
-Support global: 64930.8
-BB upper short: 67848.83055583727
-BB upper medium: 68220.54772324073
-BB upper long: 67512.93225226087
-BB upper global: 72561.21636591703
-BB lower short: 67272.76277749609
-BB lower medium: 65903.91477675927
-BB lower long: 65924.68858107245
-BB lower global: 64697.62649122582
-ATR short: 75.56999999999874
-ATR medium: 279.1770833333315
-ATR long: 383.824999999998
-ATR global: 1047.0357142857133
-
-
-03-30 10:54:01 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '0', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '4652700182276', 'algoId': '3434820941849718784', 'attachAlgoOrds': [], 'cTime': '1774868041060', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '4652700182276', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '6.768837198200001', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.01', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67744.6', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774868041060'}
-03-30 10:54:01 okx 1779 place_trigger_algo_order response: {'code': '0', 'data': [{'algoClOrdId': '4652700182276', 'algoId': '3434820941849718784', 'clOrdId': '4652700182276', 'sCode': '0', 'sMsg': '', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:54:01 main 1185 
-Timestamp: 2026-03-30 10:51:00
-Current price: 67450.1
-Trade params:
-base_size: 0.00026497827725770786
-max_position: 0.005299565545154157
-trend_strength: 0.5506428371449479
-volatility_score: 0.6388490437167446
-clean_balance: 89.36405649430061
-position: 0.0011
-Trend regime: True
-
-
-03-30 10:54:01 main 1185 
-Prediction: 2026-03-30 10:51:00
-Current price: 67450.1
-Volatility score short: 0.5720402855432517
-Volatility score medium: 0.6702496127369938
-Volatility score long: 0.6769296371189049
-Volatility score global: 0.6276583961505362
-Trend strength short: -0.13870772691180377
-Trend strength medium: 1.0449109693351952
-Trend strength long: 1.1041248111952062
-Trend strength global: -0.020923623632305988
-Resistance short: 67928.9
-Resistance medium: 67928.9
-Resistance long: 69843.3
-Resistance global: 75983.8
-Support short: 67188.0
-Support medium: 64930.8
-Support long: 64930.8
-Support global: 64930.8
-BB upper short: 67848.83055583727
-BB upper medium: 68220.54772324073
-BB upper long: 67512.93225226087
-BB upper global: 72561.21636591703
-BB lower short: 67272.76277749609
-BB lower medium: 65903.91477675927
-BB lower long: 65924.68858107245
-BB lower global: 64697.62649122582
-ATR short: 75.56999999999874
-ATR medium: 279.1770833333315
-ATR long: 383.824999999998
-ATR global: 1047.0357142857133
-
-
-03-30 10:54:01 okx 728 extend + count time: 0.4416508674621582
-03-30 10:54:12 okx 1388 order={'instType': 'SWAP', 'instId': 'BTC-USDT-SWAP', 'tgtCcy': '', 'ccy': 'USDT', 'tradeQuoteCcy': '', 'ordId': '3434821330739257344', 'clOrdId': 'O3434821330646734848', 'algoClOrdId': '4617138796114', 'algoId': '3434820934635511808', 'tag': '', 'px': '', 'sz': '0.06', 'notionalUsd': '40.4440835256', 'ordType': 'market', 'side': 'buy', 'posSide': 'net', 'tdMode': 'cross', 'accFillSz': '0.06', 'fillNotionalUsd': '40.4440835256', 'avgPx': '67462.8', 'state': 'filled', 'lever': '10', 'pnl': '0', 'feeCcy': 'USDT', 'fee': '-0.02023884', 'rebateCcy': 'USDT', 'rebate': '0', 'category': 'normal', 'uTime': '1774868052643', 'cTime': '1774868052642', 'source': '6', 'reduceOnly': 'false', 'cancelSource': '', 'quickMgnType': '', 'stpId': '', 'stpMode': 'cancel_maker', 'attachAlgoClOrdId': '', 'lastPx': '67462.8', 'isTpLimit': 'false', 'slTriggerPx': '', 'slTriggerPxType': '', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'slOrdPx': '', 'fillPx': '67462.8', 'tradeId': '2458129329', 'fillSz': '0.06', 'fillTime': '1774868052643', 'fillPnl': '0', 'fillFee': '-0.02023884', 'fillFeeCcy': 'USDT', 'execType': 'T', 'fillPxVol': '', 'fillPxUsd': '', 'fillMarkVol': '', 'fillFwdPx': '', 'fillMarkPx': '67449.5', 'fillIdxPx': '67480.6', 'amendSource': '', 'reqId': '', 'amendResult': '', 'code': '0', 'msg': '', 'pxType': '', 'pxUsd': '', 'pxVol': '', 'linkedAlgoOrd': {'algoId': ''}, 'attachAlgoOrds': []}
-03-30 10:54:12 okx 1390 update executed order:
-    datetime_exchange: 2026-03-30 10:54:12.643000+00:00
-    timestamp: 1970-01-01 00:29:34.868052643
-    timestamp_ms: 1774868052.643
-    local_timestamp: 2026-03-30 10:54:12.645956
-    order_id: 3434821330739257344
-    status: Fully Executed
-    side: buy
-    market: BTC-USDT-SWAP
-    expect_price: 0
-    expect_amount_coin: 0.0006
-    expect_amount_usd: 0.0
-    factual_price: 67462.8
-    factual_amount_coin: 0.0006
-    factual_amount_usd: 40.47768
-    factual_fee: 0.0005
-    client_id: O3434821330646734848
-    order_type: market
-
-03-30 10:54:12 okx 1400 Invalid client_id O3434821330646734848 invalid literal for int() with base 10: 'O3434821330646734848'
-03-30 10:54:12 okx 1350 reason: Invalid client_id
-03-30 10:54:12 okx 1351 tp_cl_id: None
-03-30 10:54:12 okx 1352 client_id_int: None
-03-30 10:54:12 okx 1422 expect price is 0 for order O3434821330646734848
-03-30 10:54:12 okx 1473 orders-algo: skip row without algoId/ordId {'actualPx': '-1', 'actualSide': '', 'actualSz': '0', 'advanceOrdType': '', 'algoClOrdId': '4617138796114', 'algoId': '3434820934635511808', 'attachAlgoOrds': [], 'cTime': '1774868040845', 'ccy': 'USDT', 'chaseType': '', 'chaseVal': '', 'clOrdId': '4617138796114', 'failCode': '', 'instId': 'BTC-USDT-SWAP', 'instType': 'SWAP', 'isTradeBorrowMode': 'false', 'lever': '10', 'maxChaseType': '', 'maxChaseVal': '', 'notionalUsd': '40.4431842726', 'ordId': '', 'ordIdList': [''], 'ordPx': '-1', 'ordType': 'trigger', 'posSide': 'net', 'reduceOnly': 'false', 'side': 'buy', 'slOrdPx': '', 'slTriggerPx': '', 'slTriggerPxType': '', 'state': 'live', 'sz': '0.06', 'tag': '', 'tdMode': 'cross', 'tpOrdPx': '', 'tpTriggerPx': '', 'tpTriggerPxType': '', 'tradeQuoteCcy': '', 'triggerPx': '67461.3', 'triggerPxType': 'last', 'triggerTime': '', 'uTime': '1774868052640'}
-03-30 10:54:12 okx 1476 orders-algo 3434821330739257344: effective actualPx=0 actualSz=0.06
-03-30 10:54:12 okx 1478 update executed algo order:
-    datetime_exchange: 2026-03-30 10:54:12.644000+00:00
-    timestamp: 1970-01-01 00:29:34.868052644
-    timestamp_ms: 1774868052.644
-    local_timestamp: 2026-03-30 10:54:12.650813
-    order_id: 3434821330739257344
-    status: Fully Executed
-    side: buy
-    market: BTC-USDT-SWAP
-    expect_price: 67461.3
-    expect_amount_coin: 0.0006
-    expect_amount_usd: 40.47678
-    factual_price: 0.0
-    factual_amount_coin: 0.0006
-    factual_amount_usd: 0.0
-    factual_fee: 0.0
-    client_id: 4617138796114
-    order_type: market
-    algo_id: 3434820934635511808
-    algo_ord_type: trigger
-
-03-30 10:54:12 okx 1350 reason: Unknown
-03-30 10:54:12 okx 1351 tp_cl_id: None
-03-30 10:54:12 okx 1352 client_id_int: 4617138796114
-03-30 10:54:12 okx 1513 expect price is 0 for algo order client_id=4617138796114
-Traceback (most recent call last):
-  File "/home/ubuntu/algobot/core/wrappers.py", line 32, in wrapper
-    result = await func(*args, **kwargs)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/ubuntu/algobot/database.py", line 119, in insert_deal
-    slippage = round((price - target_price) / price, 6)
-                     ~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~
-ZeroDivisionError: float division by zero
-
-03-30 10:57:00 okx 725 extend_dataframe_with_candle time: 0.004486560821533203
-03-30 10:57:00 okx 1797 cancel_trigger_algo_order POST /api/v5/trade/cancel-algos body=[{"instId": "BTC-USDT-SWAP", "algoClOrdId": "3605048269852"}]
-03-30 10:57:00 okx 1799 cancel_trigger_algo_order response: {'code': '1', 'data': [{'algoClOrdId': '3605048269852', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:57:00 okx 1801 cancel_trigger_algo_order error:  {'code': '1', 'data': [{'algoClOrdId': '3605048269852', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:57:00 okx 1797 cancel_trigger_algo_order POST /api/v5/trade/cancel-algos body=[{"instId": "BTC-USDT-SWAP", "algoClOrdId": "5991662407846"}]
-03-30 10:57:00 okx 1799 cancel_trigger_algo_order response: {'code': '1', 'data': [{'algoClOrdId': '5991662407846', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:57:00 okx 1801 cancel_trigger_algo_order error:  {'code': '1', 'data': [{'algoClOrdId': '5991662407846', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:57:00 okx 1797 cancel_trigger_algo_order POST /api/v5/trade/cancel-algos body=[{"instId": "BTC-USDT-SWAP", "algoClOrdId": "8431085033889"}]
-03-30 10:57:00 okx 1799 cancel_trigger_algo_order response: {'code': '1', 'data': [{'algoClOrdId': '8431085033889', 'algoId': '', 'clOrdId': '', 'sCode': '51400', 'sMsg': 'Order cancellation failed as the order has been filled, canceled or does not exist.', 'tag': ''}], 'msg': '', 'newCode': '', 'traceId': ''}
-03-30 10:57:00 okx 1801 cancel_trigger_algo_order error:  {'code': '1', 'data': [{'algoClOrdId': '8431085033889', 'algoId': '', 'clOr
+03-30 13:19:17 trade_simulator 1014 Dt 2024-01-03 13:24 CurPx 44618.444 sz -0.2612 Pos 0.0 AvPx 0.0 Bal 96791.85 trigger_close pnl: 0  i 780956 vol 1751797
+tg px 44672.05 ex px 44618.44354 ord px 44672.05 slip 0.0012 avg slip 0.0012
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44583.326 sz 0.0034 Pos 0.0034 AvPx 44583.326 Bal 96791.82 trigger_limit pnl: 0  i 780970 vol 1751949
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44575.988 sz 0.0069 Pos 0.0103 AvPx 44578.41 Bal 96791.76 trigger_limit pnl: 0  i 780975 vol 1752256
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44568.649 sz 0.0104 Pos 0.0207 AvPx 44573.506 Bal 96791.66 trigger_limit pnl: 0  i 780975 vol 1752720
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44561.31 sz 0.0139 Pos 0.0346 AvPx 44568.607 Bal 96791.54 trigger_limit pnl: 0  i 780976 vol 1753339
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44553.972 sz 0.0173 Pos 0.0519 AvPx 44563.728 Bal 96791.39 trigger_limit pnl: 0  i 780976 vol 1754110
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44546.633 sz 0.0208 Pos 0.0727 AvPx 44558.837 Bal 96791.20 trigger_limit pnl: 0  i 780976 vol 1755037
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44539.295 sz 0.0243 Pos 0.097 AvPx 44553.942 Bal 96789.98 trigger_limit pnl: -1  i 780977 vol 1756119
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44531.956 sz 0.0278 Pos 0.1248 AvPx 44549.044 Bal 96788.74 trigger_limit pnl: -2  i 780977 vol 1757357
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44524.618 sz 0.0312 Pos 0.156 AvPx 44544.159 Bal 96787.46 trigger_limit pnl: -3  i 780977 vol 1758746
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44517.279 sz 0.0347 Pos 0.1907 AvPx 44539.268 Bal 96786.15 trigger_limit pnl: -4  i 780978 vol 1760291
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44509.941 sz 0.0382 Pos 0.2289 AvPx 44534.374 Bal 96784.81 trigger_limit pnl: -5  i 780978 vol 1761991
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44502.602 sz 0.0417 Pos 0.2706 AvPx 44529.477 Bal 96782.44 trigger_limit pnl: -7  i 780978 vol 1763847
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44495.263 sz 0.0451 Pos 0.3157 AvPx 44524.59 Bal 96780.04 trigger_limit pnl: -9  i 780979 vol 1765854
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44487.925 sz 0.0486 Pos 0.3643 AvPx 44519.698 Bal 96777.60 trigger_limit pnl: -11  i 780979 vol 1768016
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44480.586 sz 0.0521 Pos 0.4164 AvPx 44514.805 Bal 96774.14 trigger_limit pnl: -14  i 780979 vol 1770333
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44473.248 sz 0.0556 Pos 0.472 AvPx 44509.909 Bal 96770.65 trigger_limit pnl: -17  i 780980 vol 1772806
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44465.909 sz 0.059 Pos 0.531 AvPx 44505.021 Bal 96767.12 trigger_limit pnl: -20  i 780980 vol 1775429
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44458.571 sz 0.0625 Pos 0.5935 AvPx 44500.129 Bal 96762.57 trigger_limit pnl: -24  i 780980 vol 1778208
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44451.232 sz 0.066 Pos 0.6595 AvPx 44495.236 Bal 96756.98 trigger_limit pnl: -29  i 780981 vol 1781142
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:24 CurPx 44443.893 sz 0.06814 Pos 0.72764 AvPx 44490.427 Bal 96752.37 trigger_limit pnl: -33  i 780981 vol 1784170
+03-30 13:19:17 trade_simulator 1199 stop_loss 
+2024-01-03 13:30:02 
+ sz 0.72764 
+ pnl -122.05 
+ fee 16.13 
+ bal 96647 
+ px 44322.7 
+ avpx 44490.43 
+ vol 1816421
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44268.69 sz 0.0035 Pos 0.0035 AvPx 44268.69 Bal 96647.17 trigger_limit pnl: 0  i 782936 vol 1816576
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44261.235 sz 0.007 Pos 0.0105 AvPx 44263.72 Bal 96647.11 trigger_limit pnl: 0  i 782936 vol 1816886
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44253.78 sz 0.0106 Pos 0.0211 AvPx 44258.726 Bal 96647.01 trigger_limit pnl: 0  i 782936 vol 1817355
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44246.324 sz 0.0141 Pos 0.0352 AvPx 44253.758 Bal 96646.89 trigger_limit pnl: 0  i 782937 vol 1817979
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44238.869 sz 0.0177 Pos 0.0529 AvPx 44248.777 Bal 96646.73 trigger_limit pnl: 0  i 782937 vol 1818762
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44231.414 sz 0.0212 Pos 0.0741 AvPx 44243.809 Bal 96646.55 trigger_limit pnl: 0  i 782937 vol 1819700
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44223.959 sz 0.0247 Pos 0.0988 AvPx 44238.846 Bal 96645.33 trigger_limit pnl: -1  i 782938 vol 1820792
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44216.503 sz 0.0283 Pos 0.1271 AvPx 44233.872 Bal 96644.08 trigger_limit pnl: -2  i 782938 vol 1822044
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44209.048 sz 0.0318 Pos 0.1589 AvPx 44228.904 Bal 96642.80 trigger_limit pnl: -3  i 782938 vol 1823449
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44201.593 sz 0.0354 Pos 0.1943 AvPx 44223.928 Bal 96641.48 trigger_limit pnl: -4  i 782939 vol 1825014
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44194.138 sz 0.0389 Pos 0.2332 AvPx 44218.959 Bal 96640.14 trigger_limit pnl: -5  i 782939 vol 1826733
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44186.683 sz 0.0424 Pos 0.2756 AvPx 44213.993 Bal 96637.76 trigger_limit pnl: -7  i 782939 vol 1828607
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44179.227 sz 0.046 Pos 0.3216 AvPx 44209.02 Bal 96635.36 trigger_limit pnl: -9  i 782940 vol 1830639
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44171.772 sz 0.0495 Pos 0.3711 AvPx 44204.052 Bal 96632.92 trigger_limit pnl: -11  i 782940 vol 1832826
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44164.317 sz 0.0531 Pos 0.4242 AvPx 44199.078 Bal 96629.45 trigger_limit pnl: -14  i 782940 vol 1835171
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44156.862 sz 0.0566 Pos 0.4808 AvPx 44194.108 Bal 96625.95 trigger_limit pnl: -17  i 782941 vol 1837670
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44149.406 sz 0.0602 Pos 0.541 AvPx 44189.134 Bal 96621.42 trigger_limit pnl: -21  i 782941 vol 1840328
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44141.951 sz 0.0637 Pos 0.6047 AvPx 44184.164 Bal 96616.86 trigger_limit pnl: -25  i 782941 vol 1843140
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 13:57 CurPx 44134.496 sz 0.0672 Pos 0.6719 AvPx 44179.196 Bal 96611.26 trigger_limit pnl: -30  i 782942 vol 1846105
+03-30 13:19:17 trade_simulator 1199 stop_loss 
+2024-01-03 13:57:07 
+ sz 0.6719 
+ pnl -113.12 
+ fee 14.79 
+ bal 96513 
+ px 44010.83 
+ avpx 44179.2 
+ vol 1875676
+03-30 13:19:17 trade_simulator 1014 Dt 2024-01-03 14:00 CurPx 43629.105 sz -0.2253 Pos -0.2253 AvPx 43629.105 Bal 96508.44 trigger_open pnl: 0  i 783121 vol 1885506
+tg px 43681.523296 ex px 43629.105468 ord px 43681.523296 slip 0.0012 avg slip 0.0012
+03-30 13:19:17 trade_simulator 1014 Dt 2024-01-03 14:00 CurPx 43567.995 sz -0.06401 Pos -0.28931 AvPx 43615.584 Bal 96520.05 trigger_open pnl: 13  i 783150 vol 1888295
+tg px 43620.339264 ex px 43567.994857 ord px 43620.339264 slip 0.0012 avg slip 0.0012
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43482.067 sz 0.0035 Pos -0.28581 AvPx 43615.584 Bal 96545.48 trigger_limit pnl: 38  i 783183 vol 1888447
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43474.751 sz 0.007 Pos -0.27881 AvPx 43615.584 Bal 96547.41 trigger_limit pnl: 39  i 783183 vol 1888751
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43467.435 sz 0.0106 Pos -0.26821 AvPx 43615.584 Bal 96548.89 trigger_limit pnl: 39  i 783184 vol 1889212
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43460.118 sz 0.0141 Pos -0.25411 AvPx 43615.584 Bal 96550.96 trigger_limit pnl: 39  i 783186 vol 1889825
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43452.802 sz 0.0176 Pos -0.23651 AvPx 43615.584 Bal 96552.67 trigger_limit pnl: 38  i 783187 vol 1890590
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43445.486 sz 0.0212 Pos -0.21531 AvPx 43615.584 Bal 96554.09 trigger_limit pnl: 36  i 783187 vol 1891511
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43438.17 sz 0.0247 Pos -0.19061 AvPx 43615.584 Bal 96555.26 trigger_limit pnl: 33  i 783188 vol 1892584
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43430.854 sz 0.0282 Pos -0.16241 AvPx 43615.584 Bal 96557.22 trigger_limit pnl: 30  i 783188 vol 1893808
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43423.538 sz 0.0318 Pos -0.13061 AvPx 43615.584 Bal 96558.05 trigger_limit pnl: 25  i 783188 vol 1895189
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43416.222 sz 0.0353 Pos -0.09531 AvPx 43615.584 Bal 96558.78 trigger_limit pnl: 19  i 783189 vol 1896722
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43408.906 sz 0.0388 Pos -0.05651 AvPx 43615.584 Bal 96558.46 trigger_limit pnl: 11  i 783189 vol 1898406
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43401.59 sz 0.0424 Pos -0.01411 AvPx 43615.584 Bal 96559.17 trigger_limit pnl: 3  i 783189 vol 1900246
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43394.274 sz 0.0459 Pos 0.03179 AvPx 43394.274 Bal 96558.90 trigger_limit pnl: 0  i 783190 vol 1902238
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43386.958 sz 0.0494 Pos 0.08119 AvPx 43389.822 Bal 96558.47 trigger_limit pnl: 0  i 783190 vol 1904381
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43379.642 sz 0.053 Pos 0.13419 AvPx 43385.801 Bal 96558.01 trigger_limit pnl: 0  i 783191 vol 1906681
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43372.326 sz 0.0565 Pos 0.19069 AvPx 43381.808 Bal 96556.52 trigger_limit pnl: -1  i 783192 vol 1909131
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43365.01 sz 0.06 Pos 0.25069 AvPx 43377.788 Bal 96554.00 trigger_limit pnl: -3  i 783192 vol 1911733
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43357.694 sz 0.0636 Pos 0.31429 AvPx 43373.721 Bal 96551.44 trigger_limit pnl: -5  i 783193 vol 1914491
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43350.377 sz 0.0671 Pos 0.38139 AvPx 43369.614 Bal 96548.86 trigger_limit pnl: -7  i 783193 vol 1917399
+03-30 13:19:17 trade_simulator 920 Dt 2024-01-03 14:01 CurPx 43343.061 sz 0.06911 Pos 0.4505 AvPx 43365.541 Bal 96545.26 trigger_limit pnl: -10  i 783193 vol 1920395
+03-30 13:19:19 trade_simulator 1014 Dt 2024-01-03 20:55 CurPx 42581.281 sz -0.4505 Pos 0.0 AvPx 0.0 Bal 96192.36 trigger_close pnl: 0  i 808021 vol 1939578
+tg px 42632.44 ex px 42581.281072 ord px 42632.44 slip 0.0012 avg slip 0.0012
+03-30 13:19:25 trade_simulator 1014 Dt 2024-01-04 17:30 CurPx 44220.041 sz -0.0034 Pos -0.0034 AvPx 44220.041 Bal 96192.33 trigger_limit pnl: 0  i 882170 vol 1939728
+03-30 13:19:25 trade_simulator 1014 Dt 2024-01-04 17:30 CurPx 44229.054 sz -0.0069 Pos -0.0103 AvPx 44226.079 Bal 96192.27 trigger_limit pnl: 0  i 882170 vol 1940033
+03-30 13:19:25 trade_simulator 1014 Dt 2024-01-04 17:30 CurPx 44238.066 sz -0.0104 Pos -0.0207 AvPx 44232.101 Bal 96192.18 trigger_limit pnl: 0  i 882171 vol 1940493
+03-30 13:19:25 trade_simulator 1014 Dt 2024-01-04 17:30 CurPx 44247.078 sz -0.0139 Pos -0.0346 AvPx 44238.118 Bal 96192.06 trigger_limit pnl: 0  i 882171 vol 1941108
+03-30 13:19:25 trade_simulator 1014 Dt 2024-01-04 17:30 CurPx 44256.09 sz -0.0174 Pos -0.052 AvPx 44244.132 Bal 96191.90 trigger_limit pnl: 0  i 882171 vol 1941879
+03-30 13:19:25 trade_simulator 1014 Dt 2024-01-04 17:30 CurPx 44265.102 sz -0.0209 Pos -0.0729 AvPx 44250.144 Bal 96190.72 trigger_limit pnl: -1  i 882173 vol 1942804
+03-30 13:19:25 trade_simulator 1014 Dt 2024-01-04 17:32 CurPx 44274.115 sz -0.0243 Pos -0.0972 AvPx 44256.137 Bal 96190.50 trigger_limit pnl: -1  i 882250 vol 1943880
+03-30 13:19:25 trade_simulator 1014 Dt 2024-01-04 17:32 CurPx 44283.127 sz -0.0278 Pos -0.125 AvPx 44262.139 Bal 96189.26 trigger_limit pnl: -2  i 882251 vol 1945111
+03-30 13:19:25 trade_simulator 1014 Dt 2024-01-04 17:32 CurPx 44292.139 sz -0.0313 Pos -0.1563 AvPx 44268.147 Bal 96187.98 trigger_limit pnl: -3  i 882260 vol 1946497
+03-30 13:19:25 trade_simulator 1014 Dt 2024-01-04 17:32 CurPx 44301.151 sz -0.0348 Pos -0.1911 AvPx 44274.157 Bal 96185.67 trigger_limit pnl: -5  i 882260 vol 1948039
+03-30 13:19:25 trade_simulator 1014 Dt 2024-01-04 17:32 CurPx 44310.163 sz -0.0383 Pos -0.2294 AvPx 44280.168 Bal 96184.33 trigger_limit pnl: -6  i 882261 vol 1949736
+03-30 13:19:25 trade_simulator 1014 Dt 2024-01-04 17:32 CurPx 44319.175 sz -0.0418 Pos -0.2712 AvPx 44286.181 Bal 96181.96 trigger_limit pnl: -8  i 882261 vol 1951588
+03-30 13:19:25 trade_simulator 1014 Dt 2024-01-04 17:32 CurPx 44328.188 sz -0.0453 Pos -0.3165 AvPx 44292.193 Bal 96178.56 trigger_limit pnl: -11  i 882264 vol 1953596
+03-30 13:19:25 trade_simulator 920 Dt 2024-01-04 17:34 CurPx 44129.711 sz 0.06312 Pos -0.25338 AvPx 44292.193 Bal 96239.42 trigger_open pnl: 41  i 882362 vol 1956382
+tg px 44076.818572 ex px 44129.710754 ord px 44076.818572 slip 0.0012 avg slip 0.0012
+03-30 13:19:25 trade_simulator 920 Dt 2024-01-04 17:46 CurPx 44067.821 sz 0.2223 Pos -0.03108 AvPx 44292.193 Bal 96249.40 trigger_open pnl: 6  i 883106 vol 1966178
+tg px 44015.002958 ex px 44067.820962 ord px 44015.002958 slip 0.0012 avg slip 0.0012
+03-30 13:19:25 trade_simulator 920 Dt 2024-01-04 18:03 CurPx 44125.737 sz 0.03108 Pos 0.0 AvPx 0.0 Bal 96247.89 trigger_close pnl: 0  i 884096 vol 1967550
+tg px 44072.85 ex px 44125.73742 ord px 44072.85 slip 0.0012 avg slip 0.0012
+03-30 13:19:25 trade_simulator 920 Dt 2024-01-04 18:03 CurPx 44138.656 sz 0.1782 Pos 0.1782 AvPx 44138.656 Bal 96243.96 trigger_open pnl: 0  i 884096 vol 1975415
+tg px 44085.75344 ex px 44138.656344 ord px 44085.75344 slip 0.0012 avg slip 0.0012
+03-30 13:19:25 trade_simulator 920 Dt 2024-01-04 18:04 CurPx 44076.88 sz 0.1336 Pos 0.3118 AvPx 44112.187 Bal 96230.01 trigger_open pnl: -11  i 884178 vol 1981304
+tg px 44024.05145 ex px 44076.880312 ord px 44024.05145 slip 0.0012 avg slip 0.0012
+03-30 13:19:27 trade_simulator 1014 Dt 2024-01-05 00:18 CurPx 44709.833 sz -0.0034 Pos 0.3084 AvPx 44112.187 Bal 96427.02 trigger_limit pnl: 184  i 906630 vol 1981456
+03-30 13:19:27 trade_simulator 1014 Dt 2024-01-05 00:18 CurPx 44718.915 sz -0.0068 Pos 0.3016 AvPx 44112.187 Bal 96429.08 trigger_limit pnl: 182  i 906643 vol 1981760
+03-30 13:19:27 trade_simulator 1014 Dt 2024-01-05 00:18 CurPx 44727.997 sz -0.0103 Pos 0.2913 AvPx 44112.187 Bal 96432.33 trigger_limit pnl: 179  i 906645 vol 1982220
+03-30 13:19:28 trade_simulator 1014 Dt 2024-01-05 03:51 CurPx 43028.304 sz -0.2913 Pos 0.0 AvPx 0.0 Bal 95931.33 trigger_close pnl: 0  i 919395 vol 1994755
+tg px 43080.0 ex px 43028.304 ord px 43080.0 slip 0.0012 avg slip 0.0012
+03-30 13:19:28 trade_simulator 1014 Dt 2024-01-05 03:51 CurPx 42982.186 sz -0.0455 Pos -0.0455 AvPx 42982.186 Bal 95930.35 trigger_open pnl: 0  i 919395 vol 1996710
+tg px 43033.8268 ex px 42982.186208 ord px 43033.8268 slip 0.0012 avg slip 0.0012
+03-30 13:19:28 trade_simulator 1014 Dt 2024-01-05 03:51 CurPx 42921.947 sz -0.0911 Pos -0.1366 AvPx 42942.012 Bal 95930.40 trigger_open pnl: 2  i 919400 vol 2000621
+tg px 42973.5148 ex px 42921.946582 ord px 42973.5148 slip 0.0012 avg slip 0.0012
+03-30 13:19:28 trade_simulator 1014 Dt 2024-01-05 03:52 CurPx 42861.707 sz -0.1367 Pos -0.2733 AvPx 42901.845 Bal 95935.47 trigger_open pnl: 10  i 919441 vol 2006480
+tg px 42913.2028 ex px 42861.706957 ord px 42913.2028 slip 0.0012 avg slip 0.0012
+03-30 13:19:28 trade_simulator 1014 Dt 2024-01-05 03:52 CurPx 42801.467 sz -0.1823 Pos -0.4556 AvPx 42861.681 Bal 95948.56 trigger_open pnl: 27  i 919443 vol 2014282
+tg px 42852.8908 ex px 42801.467331 ord px 42852.8908 slip 0.0012 avg slip 0.0012
+03-30 13:19:34 trade_simulator 920 Dt 2024-01-06 01:06 CurPx 44298.575 sz 0.4556 Pos 0.0 AvPx 0.0 Bal 95256.82 trigger_close pnl: 0  i 995876 vol 2034465
+tg px 44245.48 ex px 44298.574576 ord px 44245.48 slip 0.0012 avg slip 0.0012
+03-30 13:19:34 trade_simulator 920 Dt 2024-01-06 01:06 CurPx 44287.774 sz 0.06286 Pos 0.06286 AvPx 44287.774 Bal 95255.43 trigger_open pnl: 0  i 995880 vol 2037249
+tg px 44234.692456 ex px 44287.774087 ord px 44234.692456 slip 0.0012 avg slip 0.0012
+03-30 13:19:34 trade_simulator 920 Dt 2024-01-06 01:07 CurPx 44225.756 sz 0.2212 Pos 0.28406 AvPx 44239.48 Bal 95247.54 trigger_open pnl: -3  i 995987 vol 2047032
+tg px 44172.748784 ex px 44225.756083 ord px 44172.748784 slip 0.0012 avg slip 0.0012
+03-30 13:19:34 trade_simulator 920 Dt 2024-01-06 01:17 CurPx 44163.738 sz 0.1769 Pos 0.46096 AvPx 44210.413 Bal 95225.63 trigger_open pnl: -21  i 996548 vol 2054844
+tg px 44110.805112 ex px 44163.738078 ord px 44110.805112 slip 0.0012 avg slip 0.0012
+03-30 13:19:41 trade_simulator 1014 Dt 2024-01-07 02:39 CurPx 44169.886 sz -0.0034 Pos 0.45756 AvPx 44210.413 Bal 95228.47 trigger_limit pnl: -18  i 1087867 vol 2054994
+03-30 13:19:41 trade_simulator 1014 Dt 2024-01-07 02:39 CurPx 44179.62 sz -0.0069 Pos 0.45066 AvPx 44210.413 Bal 95233.19 trigger_limit pnl: -13  i 1087883 vol 2055299
+03-30 13:19:41 trade_simulator 1014 Dt 2024-01-07 02:39 CurPx 44189.354 sz -0.0103 Pos 0.44036 AvPx 44210.413 Bal 95236.89 trigger_limit pnl: -9  i 1087886 vol 2055754
+03-30 13:19:41 trade_simulator 1014 Dt 2024-01-07 02:49 CurPx 44199.088 sz -0.0138 Pos 0.42656 AvPx 44210.413 Bal 95241.61 trigger_limit pnl: -4  i 1088479 vol 2056364
+03-30 13:19:41 trade_simulator 1014 Dt 2024-01-07 02:49 CurPx 44208.823 sz -0.0172 Pos 0.40936 AvPx 44210.413 Bal 95245.43 trigger_limit pnl: 0  i 1088482 vol 2057125
+03-30 13:19:41 trade_simulator 1014 Dt 2024-01-07 02:49 CurPx 44218.557 sz -0.0207 Pos 0.38866 AvPx 44210.413 Bal 95248.41 trigger_limit pnl: 3  i 1088496 vol 2058040
+03-30 13:19:41 trade_simulator 1014 Dt 2024-01-07 02:49 CurPx 44228.291 sz -0.0241 Pos 0.36456 AvPx 44210.413 Bal 95251.63 trigger_limit pnl: 6  i 1088496 vol 2059106
+03-30 13:19:41 trade_simulator 1014 Dt 2024-01-07 02:50 CurPx 44238.025 sz -0.0276 Pos 0.33696 AvPx 44210.413 Bal 95255.15 trigger_limit pnl: 9  i 1088521 vol 2060327
+03-30 13:19:41 trade_simulator 1014 Dt 2024-01-07 02:50 CurPx 44247.759 sz -0.031 Pos 0.30596 AvPx 44210.413 Bal 95258.03 trigger_limit pnl: 11  i 1088568 vol 2061698
+03-30 13:19:41 trade_simulator 1014 Dt 2024-01-07 02:50 CurPx 44257.494 sz -0.0345 Pos 0.27146 AvPx 44210.413 Bal 95260.35 trigger_limit pnl: 12  i 1088573 vol 2063225
+03-30 13:19:45 trade_simulator 1014 Dt 2024-01-07 15:30 CurPx 44421.049 sz -0.0034 Pos 0.26806 AvPx 44210.413 Bal 95305.04 trigger_limit pnl: 56  i 1134165 vol 2063376
+03-30 13:19:45 trade_simulator 1014 Dt 2024-01-07 15:30 CurPx 44430.674 sz -0.0068 Pos 0.26126 AvPx 44210.413 Bal 95307.47 trigger_limit pnl: 57  i 1134166 vol 2063679
+03-30 13:19:45 trade_simulator 1014 Dt 2024-01-07 15:30 CurPx 44440.299 sz -0.0103 Pos 0.25096 AvPx 44210.413 Bal 95309.75 trigger_limit pnl: 57  i 1134168 vol 2064136
+03-30 13:19:45 trade_simulator 1014 Dt 2024-01-07 15:30 CurPx 44449.924 sz -0.0137 Pos 0.23726 AvPx 44210.413 Bal 95311.91 trigger_limit pnl: 56  i 1134173 vol 2064745
+03-30 13:19:45 trade_simulator 1014 Dt 2024-01-07 16:05 CurPx 44471.324 sz -0.0034 Pos 0.23386 AvPx 44210.413 Bal 95317.77 trigger_limit pnl: 61  i 1136231 vol 2064896
+^Z
+zsh: suspended  python3 trade_simulator.py config_btc.ini
+(venv) (base) botnet@MacBook-Air-Botnet mm_position_bot % 
