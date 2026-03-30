@@ -395,6 +395,8 @@ class OKXClient:
                     await loop.create_task(self._subscribe_candles(ws))
                     # self.candles = self._candles_request([], '1s', int((time.time() - 200) * 1000))
                 elif connection_type == 'trigger_orders':
+                    await loop.create_task(self._login(ws))
+                    await asyncio.sleep(0.3)
                     await loop.create_task(self._subscribe_trigger_orders(ws))
                     # await loop.create_task(self._subscribe_orderbook(ws))
                 elif connection_type == 'trades':
