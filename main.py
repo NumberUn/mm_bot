@@ -1238,6 +1238,9 @@ class MMBot:
             self.ask_orders = ask_orders
             await self.manage_orders()
         else:
+            for o in self.bid_orders + self.ask_orders:
+                if o.is_algo_order:
+                    self.client.cancel_trigger_algo_order(o.client_id, o.order_id)
             # if self.min_size_treshold > abs(position):
             if len(self.bid_orders + self.ask_orders) > 0:
                 self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
@@ -1295,6 +1298,9 @@ class MMBot:
             self.print(message)
         if len(self.bid_orders + self.ask_orders) > 0:
             self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+        for o in self.bid_orders + self.ask_orders:
+            if o.is_algo_order:
+                self.client.cancel_trigger_algo_order(o.client_id, o.order_id)
         self.bid_orders = []
         self.ask_orders = []
         self.batch_orders_response = {}
@@ -1427,10 +1433,10 @@ class MMBot:
                     await self.telegram.async_send_message(message, TG_Groups.AlertGroup)
 
     @try_exc_async
-    async def check_for_triggers(self, orderbook, ts_ob, ts_ms):
-        self.print(f"check_for_triggers inner ping: {time.time() - ts_ms} sec")
-        self.print(f"check_for_triggers outer ping: {ts_ms - ts_ob} sec")
-        price = orderbook['ask_price']
+    async def check_for_triggers(self, price):
+        # self.print(f"check_for_triggers inner ping: {time.time() - ts_ms} sec")
+        # self.print(f"check_for_triggers outer ping: {ts_ms - ts_ob} sec")
+        # price = orderbook['ask_price']
         for o in self.bid_orders:
             if o.trigger_price != None:
                 if o.trigger_price <= price and not o.placed:
@@ -1448,7 +1454,7 @@ class MMBot:
                     self.bid_orders.remove(o)
                     # if o.order_subtype.startswith('trigger'):
                         # self.client.position['top_pnl'] = 0
-        price = orderbook['bid_price']
+        # price = orderbook['bid_price']
         for o in self.ask_orders:
             if o.trigger_price != None:
                 if o.trigger_price >= price and not o.placed:
@@ -1587,6 +1593,12 @@ class MMBot:
                         orders_to_place.append(o)
                     elif o.placed and o.to_change:
                         orders_to_change.append(o)
+                else:
+                    if o.trigger_price != None:
+                        if not o.placed:
+                            resp = self.client.place_trigger_algo_order(o.order_side, o.size, o.trigger_price, o.client_id)
+                        elif o.placed and o.to_change:
+                            resp = self.client.amend_trigger_algo_order(o.trigger_price, o.size, o.client_id, o.order_id)
         else:
             for o in self.bid_orders[:self.mm_web_depth] + self.ask_orders[:self.mm_web_depth]:
                 if not o.is_algo_order:
@@ -1594,6 +1606,12 @@ class MMBot:
                         orders_to_place.append(o)
                     elif o.placed and o.to_change:
                         orders_to_change.append(o)
+                else:
+                    if o.trigger_price != None:
+                        if not o.placed:
+                            resp = self.client.place_trigger_algo_order(o.order_side, o.size, o.trigger_price, o.client_id)
+                        elif o.placed and o.to_change:
+                            resp = self.client.amend_trigger_algo_order(o.trigger_price, o.size, o.client_id, o.order_id)
 
         response_place = []
         response_change = []
@@ -1770,6 +1788,9 @@ class MMBot:
                 try:
                     if len(self.bid_orders + self.ask_orders) > 0:
                         self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+                    for o in self.bid_orders + self.ask_orders:
+                        if o.is_algo_order:
+                            self.client.cancel_trigger_algo_order(o.client_id, o.order_id)
                     self.bid_orders = []
                     self.ask_orders = []
                     self.batch_orders_response = {}

@@ -330,6 +330,7 @@ class MarketMakingSimulator:
         self._trailing_peak_price = 0.0
         self.max_idle_minutes = float(self.settings.get('MAX_IDLE_MINUTES', 0))
         self._last_fill_time: Optional[pd.Timestamp] = None
+        self.slippages: List[float] = []
         if start_position != 0.0:
             if start_position > 0:
                 self.position.add_long(start_position, start_pos_price, pd.Timestamp.now())
@@ -572,18 +573,20 @@ class MarketMakingSimulator:
         fills at prices the market never actually traded at.
         """
         if order.is_algo_order and order.trigger_price:
+            # Live OKX: trigger fires then ordType=market — fill near path/ask(bid) price, not order.price.
+            # Using order.price here made sim systematically cheaper than real (especially on buys).
             if order.order_side == OrderType.BID:
                 if order.trigger_price and current_price > order.trigger_price:
+                    real_price = order.trigger_price * (1 + self.slippage)
                     if order.order_subtype == "trigger_open":
                         self.position.close_price = 0
-                        self.position.top_pnl = 0
-                    return True, order.price
+                    return True, real_price
             elif order.order_side == OrderType.ASK:
                 if order.trigger_price and current_price <= order.trigger_price:
+                    real_price = order.trigger_price * (1 - self.slippage)
                     if order.order_subtype == "trigger_open":
                         self.position.close_price = 0
-                        self.position.top_pnl = 0
-                    return True, order.price
+                    return True, real_price
         else:
             # Regular limit orders
             if order.order_side == OrderType.BID:
@@ -860,7 +863,11 @@ class MarketMakingSimulator:
                 message = f"SIMULATOR:\n"
                 message += f"Executed order: {order.order_subtype}\n"
                 message += f"Datetime: {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')}\n"
-                message += f"Price {round(current_price, 6)}\n" 
+                message += f"Price {round(current_price, 6)}\n"
+                message += f"Execution price {round(execution_price, 6)}\n"
+                message += f"Order price {round(order.price, 6)}\n"
+                if order.trigger_price:
+                    message += f"Trigger price {round(order.trigger_price, 6)}\n"
                 message += f"Size, coin: {round(change, 5)}\n"
                 message += f"Size, USD: {round(trade_value, 2)}\n"
                 message += f"Deals P&L, USD: {round(self.position.realized_pnl, 2)}\n"
@@ -888,6 +895,11 @@ class MarketMakingSimulator:
                 to_print += f"CurPx {round(current_price, 3)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
                 to_print += f"AvPx {round(self.position.avg_entry_price, 3)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
                 to_print += f" i {candle_index} vol {int(self.volume)}"
+                if order.trigger_price:
+                    real_slippage = (execution_price - order.trigger_price) / order.trigger_price
+                    self.slippages.append(real_slippage)
+                    avg_slippage = sum(self.slippages) / len(self.slippages)
+                    to_print += f"\ntg px {round(order.trigger_price, 6)} ex px {round(execution_price, 6)} ord px {round(order.price, 6)} slip {round(real_slippage, 6)} avg slip {round(avg_slippage, 6)}"
                 self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance, candle_index)
@@ -945,7 +957,11 @@ class MarketMakingSimulator:
                 message = f"SIMULATOR:\n"
                 message += f"Executed order: {order.order_subtype}\n"
                 message += f"Datetime: {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')}\n"
-                message += f"Price, USD: {round(current_price, 6)}\n" 
+                message += f"Price, USD: {round(current_price, 6)}\n"
+                message += f"Execution price {round(execution_price, 6)}\n"
+                message += f"Order price {round(order.price, 6)}\n"
+                if order.trigger_price:
+                    message += f"Trigger price {round(order.trigger_price, 6)}\n"
                 message += f"Size, coin: {round(change, 5)}\n"
                 message += f"Size, USD: {round(trade_value, 2)}\n"
                 message += f"Deals P&L, USD: {round(self.position.realized_pnl, 2)}\n"
@@ -973,6 +989,11 @@ class MarketMakingSimulator:
                 to_print += f"CurPx {round(current_price, 3)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
                 to_print += f"AvPx {round(self.position.avg_entry_price, 3)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
                 to_print += f" i {candle_index} vol {int(self.volume)}"
+                if order.trigger_price:
+                    real_slippage = (order.trigger_price - execution_price) / order.trigger_price
+                    self.slippages.append(real_slippage)
+                    avg_slippage = sum(self.slippages) / len(self.slippages)
+                    to_print += f"\ntg px {round(order.trigger_price, 6)} ex px {round(execution_price, 6)} ord px {round(order.price, 6)} slip {round(real_slippage, 6)} avg slip {round(avg_slippage, 6)}"
                 self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance, candle_index)
@@ -2823,10 +2844,10 @@ if __name__ == "__main__":
     # last_executed_order = None
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
-                                    start_balance=88.23, 
+                                    start_balance=100000, 
                                     lite_mode=False,
-                                    start_position=-0.0018, #-0.0697,
-                                    start_pos_price=66495.33, #99833.25,
+                                    start_position=0, #-0.0697,
+                                    start_pos_price=0, #99833.25,
                                     last_executed_order=None, #last_executed_order,
                                     source_name=config['SETTINGS']['SEC_CANDLES'])
 

@@ -374,16 +374,16 @@ class OrderWebCounter:
             if type == OrderType.ASK:
                 # Sell: fire when price drops to trigger (below target); target fill = order_price.
                 order_price = open_price + (self.open_web_depth - i) * spread_abs
-                trigger_price = order_price * (1 - self.slippage)
+                # trigger_price = order_price * (1 - self.slippage)
             else:
                 # Buy: fire when price rises to trigger (above target); target fill = order_price.
                 order_price = open_price - (self.open_web_depth - i) * spread_abs
-                trigger_price = order_price * (1 + self.slippage)
+                # trigger_price = order_price * (1 + self.slippage)
             order = Order(
                 client_id=self.get_client_id(),
                 order_side=type,
                 price=order_price,
-                trigger_price=trigger_price,
+                trigger_price=order_price,
                 size=size,
                 timestamp=current_time,
                 # OKX algo order fields

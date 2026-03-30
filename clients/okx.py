@@ -394,8 +394,9 @@ class OKXClient:
                 if connection_type == 'candles':
                     await loop.create_task(self._subscribe_candles(ws))
                     # self.candles = self._candles_request([], '1s', int((time.time() - 200) * 1000))
-                elif connection_type == 'orderbook':
-                    await loop.create_task(self._subscribe_orderbook(ws))
+                elif connection_type == 'trigger_orders':
+                    await loop.create_task(self._subscribe_trigger_orders(ws))
+                    # await loop.create_task(self._subscribe_orderbook(ws))
                 elif connection_type == 'trades':
                     await loop.create_task(self._subscribe_public_trades(ws))
                     loop.create_task(self._update_new_candle())
@@ -430,13 +431,15 @@ class OKXClient:
                 await self._update_orders(obj, loop)
             elif channel == 'account':
                 await self._update_account(obj)
-            elif channel == 'bbo-tbt':
-                await self._update_orderbook(obj)
+            # elif channel == 'bbo-tbt':
+            #     await self._update_orderbook(obj)
             elif channel == 'positions':
                 await self._update_positions(obj)
             elif channel == 'trades-all':
                 await self._update_public_trades(obj, loop)
-    
+            elif channel == 'orders-algo':
+                await self._update_trigger_orders(obj, loop)
+
     @try_exc_async
     async def _update_new_candle(self):
         while True:
@@ -538,7 +541,6 @@ class OKXClient:
             self.local_candle[7] += 1
             if self.last_trade_px != px:
                 # if self.bot:
-                # #     # if last_ask != self.orderbook['asks'][0][0] or last_bid != self.orderbook['bids'][0][0]:
                 #     await self.bot.check_for_triggers(px)
                 #     await asyncio.sleep(0)
                 self.last_trade_px = px
@@ -831,6 +833,16 @@ class OKXClient:
                         "instType": "SWAP",
                         "instFamily": market.split('-SWAP')[0],
                         "instId": market}]}
+        await ws.send_json(msg)
+    
+    @try_exc_async
+    async def _subscribe_trigger_orders(self, ws):
+        msg = {"id": self.id_generator(),
+                "op": "subscribe",
+                "args": [{"channel": "orders-algo",
+                        "instType": "SWAP",
+                        "instFamily": self.instrument['instrument_id'].split('-SWAP')[0],
+                        "instId": self.instrument['instrument_id']}]}
         await ws.send_json(msg)
 
     @try_exc_async
@@ -1175,6 +1187,110 @@ class OKXClient:
             return OrderStatus.NOT_EXECUTED
 
     @try_exc_regular
+    def get_algo_order_status(self, order: dict) -> str:
+        """Map ``orders-algo`` push ``state`` to :class:`OrderStatus` values.
+        See OKX WS Algo orders channel: live, effective, canceled, order_failed, etc."""
+        state = (order.get('state') or '').strip()
+        if state == 'live':
+            return OrderStatus.NEW
+        if state == 'effective':
+            return OrderStatus.FULLY_EXECUTED
+        if state == 'partially_effective':
+            return OrderStatus.PARTIALLY_EXECUTED
+        if state == 'canceled':
+            asz = float(order.get('actualSz') or 0)
+            return OrderStatus.PARTIALLY_EXECUTED if asz > 0 else OrderStatus.NOT_EXECUTED
+        if state in ('order_failed', 'partially_failed'):
+            return OrderStatus.NOT_EXECUTED
+        return OrderStatus.NEW
+
+    @try_exc_regular
+    def reformat_algo_order(self, order: dict) -> dict:
+        """Normalize ``orders-algo`` payload to the same shape as :meth:`reformat_order`."""
+        contract_value = self.get_contract_value()
+        status = self.get_algo_order_status(order)
+        u_time = order.get('uTime') or order.get('cTime') or '0'
+        try:
+            u_ms = int(u_time)
+        except (TypeError, ValueError):
+            u_ms = 0
+
+        fact_price = float(order.get('actualPx') or 0) if order.get('actualPx') not in (None, '') else 0.0
+        actual_sz_contracts = float(order.get('actualSz') or 0) if order.get('actualSz') not in (None, '') else 0.0
+        factual_amount_coin = actual_sz_contracts / contract_value if contract_value else 0.0
+        usd_size = actual_sz_contracts * fact_price / contract_value if contract_value and fact_price else 0.0
+        real_fee = 0.0
+
+        ord_px_raw = order.get('ordPx')
+        ord_px_s = str(ord_px_raw).strip() if ord_px_raw is not None else ''
+        if ord_px_s and ord_px_s != '-1':
+            try:
+                expect_price = float(ord_px_s)
+            except ValueError:
+                expect_price = 0.0
+        else:
+            expect_price = 0.0
+        for key in ('triggerPx', 'tpTriggerPx', 'slTriggerPx', 'last'):
+            raw = order.get(key)
+            if raw not in (None, ''):
+                try:
+                    expect_price = float(raw)
+                    break
+                except ValueError:
+                    continue
+
+        sz_raw = order.get('sz') or '0'
+        try:
+            sz_contracts = float(sz_raw)
+        except (TypeError, ValueError):
+            sz_contracts = 0.0
+        if expect_price > 0 and sz_contracts:
+            expect_amount_usd = expect_price * sz_contracts / contract_value if contract_value else 0.0
+        else:
+            expect_amount_usd = usd_size
+
+        child_ord_id = (order.get('ordId') or '').strip()
+        if not child_ord_id:
+            oid_list = order.get('ordIdList') or []
+            if isinstance(oid_list, list) and oid_list:
+                child_ord_id = str(oid_list[0])
+        if not child_ord_id:
+            lo = order.get('linkedOrd') or {}
+            if isinstance(lo, dict) and lo.get('ordId'):
+                child_ord_id = str(lo['ordId'])
+        if not child_ord_id:
+            child_ord_id = str(order.get('algoId') or '')
+
+        client_raw = (order.get('clOrdId') or order.get('algoClOrdId') or '').strip()
+        ord_type_algo = (order.get('ordType') or '').lower()
+        if ord_px_s == '-1' or (not ord_px_s and ord_type_algo in ('trigger', 'conditional', 'oco')):
+            reported_type = 'market'
+        else:
+            reported_type = 'limit'
+
+        return {
+            'datetime_exchange': datetime.datetime.fromtimestamp(u_ms / 1000, datetime.timezone.utc),
+            'timestamp': pd.Timestamp(u_ms),
+            'timestamp_ms': u_ms / 1000,
+            'local_timestamp': pd.Timestamp.now(),
+            'order_id': child_ord_id,
+            'status': status,
+            'side': (order.get('side') or 'buy').lower(),
+            'market': order.get('instId', ''),
+            'expect_price': expect_price,
+            'expect_amount_coin': sz_contracts / contract_value if contract_value else 0.0,
+            'expect_amount_usd': expect_amount_usd,
+            'factual_price': fact_price,
+            'factual_amount_coin': factual_amount_coin,
+            'factual_amount_usd': usd_size,
+            'factual_fee': real_fee,
+            'client_id': client_raw,
+            'order_type': reported_type,    
+            'algo_id': str(order.get('algoId') or ''),
+            'algo_ord_type': order.get('ordType', ''),
+        }
+
+    @try_exc_regular
     def get_contract_value(self):
         return self.instrument['contract_value']
 
@@ -1324,6 +1440,93 @@ class OKXClient:
                     self.orders.pop(order['ordId'], None)
                     continue
                 self.orders.update({order['ordId']: result})
+
+    @try_exc_regular
+    def _algo_ws_storage_key(self, order: dict) -> str:
+        """Stable dict key for ``self.orders`` when ``ordId`` may be empty on algo updates."""
+        oid = (order.get('ordId') or '').strip()
+        if oid:
+            return oid
+        oid_list = order.get('ordIdList') or []
+        if isinstance(oid_list, list) and oid_list:
+            return str(oid_list[0])
+        lo = order.get('linkedOrd') or {}
+        if isinstance(lo, dict) and lo.get('ordId'):
+            return str(lo['ordId'])
+        return str(order.get('algoId') or '')
+
+    @try_exc_async
+    async def _update_trigger_orders(self, obj, loop):
+        """Algo-order pushes (``orders-algo``): mirror :meth:`_update_orders` using :meth:`reformat_algo_order`."""
+        if not getattr(self, 'database', None):
+            self.print("orders-algo: database not initialized yet, skip")
+            return
+        if not obj.get('data') or not obj.get('arg'):
+            return
+        self.print(f"orders-algo update: {obj.get('data')}")
+        for order in obj.get('data'):
+            result = self.reformat_algo_order(order)
+            storage_key = self._algo_ws_storage_key(order)
+            if not storage_key:
+                self.print(f"orders-algo: skip row without algoId/ordId {order}")
+                continue
+            if result['factual_amount_coin']:
+                self.print(f"orders-algo {storage_key}: {order.get('state')} actualPx={order.get('actualPx')} actualSz={order.get('actualSz')}")
+                to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
+                self.print(f"update executed algo order:\n{to_print}\n")
+                try:
+                    cid = result['client_id']
+                    client_id_int = int(cid) if cid else None
+                    if client_id_int and self.bot:
+                        sent_data = self.bot.sent_orders_exp_px.get(
+                            client_id_int, {'price': 0, 'reason': 'Unknown', 'timestamp': 0})
+                    else:
+                        sent_data = {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
+                except Exception as e:
+                    client_id_int = None
+                    self.print(f"Invalid algo client_id {result['client_id']} {e}")
+                    sent_data = {'price': 0, 'reason': 'Invalid client_id', 'timestamp': 0}
+                expect_price = sent_data['price']
+                reason = self.get_order_subtype(sent_data, client_id_int)
+                try:
+                    ping = float(result['timestamp_ms']) - float(sent_data['timestamp'])
+                except (TypeError, ValueError):
+                    ping = 0.0
+                q_old = float(self.position['amount'])
+                e_old = float(self.position.get('entry_price') or 0.0)
+                fill_q = float(result['factual_amount_coin'])
+                fill_px = float(result['factual_price'])
+                if fill_px <= 0:
+                    fill_px = float(result.get('expect_price') or 0.0)
+                if result['side'] == 'buy':
+                    self.position['amount'] = self.position['amount'] + result['factual_amount_coin']
+                    self.position['amount_usd'] = self.position['amount_usd'] + result['factual_amount_usd']
+                else:
+                    self.position['amount'] = self.position['amount'] - result['factual_amount_coin']
+                    self.position['amount_usd'] = self.position['amount_usd'] - result['factual_amount_usd']
+                q_new = float(self.position['amount'])
+                self.position['entry_price'] = self._avg_entry_after_fill(
+                    q_old, e_old, result['side'], fill_q, fill_px, q_new)
+                if expect_price == 0 or expect_price is None:
+                    self.print(f"expect price is 0 for algo order client_id={result['client_id']}")
+                    expect_price = result['expect_price']
+                loop.create_task(
+                    self.database.insert_deal(result, self.position, self.get_balance(), expect_price, ping, reason))
+                await asyncio.sleep(0)
+                if self.bot and result['status'] == OrderStatus.FULLY_EXECUTED:
+                    self.bot.last_sent_order = result if result['order_type'] == 'limit' else None
+                    loop.create_task(self.bot.update_order_web(result))
+                    await asyncio.sleep(0)
+                if result['status'] == OrderStatus.FULLY_EXECUTED:
+                    self.orders.pop(storage_key, None)
+                    continue
+            if result['status'] == OrderStatus.NOT_EXECUTED:
+                if result['client_id'] != '':
+                    if self.bot and result['client_id'] == str(self.bot.take_profit_order.get('client_id')):
+                        self.bot.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
+                self.orders.pop(storage_key, None)
+                continue
+            self.orders[storage_key] = result
 
     @try_exc_regular
     def get_candles(self, timeframe: int, days: float, symbol: str = None, start_date: str = None):
@@ -1508,13 +1711,23 @@ class OKXClient:
                                                                   self.WS_CND])
         wst_trades.daemon = True
         wst_trades.start()
+        wst_trades = threading.Thread(target=self._run_ws, args=['trades', 
+                                                                  asyncio.new_event_loop(), 
+                                                                  self.WS_CND])
+        wst_trades.daemon = True
+        wst_trades.start()
+        wst_trigger_orders = threading.Thread(target=self._run_ws, args=['trigger_orders', 
+                                                                  asyncio.new_event_loop(), 
+                                                                  self.WS_CND])
+        wst_trigger_orders.daemon = True
+        wst_trigger_orders.start()
         # Disabled: public_trades WS loop was only running a legacy 1s local-candle builder.
         # We already subscribe to candle1s in the candles WS.
-        wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
-                                                                  uvloop.new_event_loop(), 
-                                                                  self.WS_PBL])
-        wst_orderbook.daemon = True
-        wst_orderbook.start()
+        # wst_orderbook = threading.Thread(target=self._run_ws, args=['orderbook', 
+        #                                                           uvloop.new_event_loop(), 
+        #                                                           self.WS_PBL])
+        # wst_orderbook.daemon = True
+        # wst_orderbook.start()
         wst_orders = threading.Thread(target=self._run_order_loop, args=[self.order_loop, queue, queue_response])
         wst_orders.daemon = True
         wst_orders.start()
@@ -1536,33 +1749,85 @@ class OKXClient:
         headers = self.get_private_headers('POST', way, body_json)
         requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
 
-    # @try_exc_async
-    # async def place_algo_order(self, price, size, side, client_id=None, reduceOnly=False):
-    #     way = '/api/v5/trade/order-algo'
-    #     {
-    #         "instId": self.instrument['instrument_id'],
-    #         "side": "buy",
-    #         "tdMode": "cross",
-    #         "posSide": "net",
-    #         "sz": "1",
-    #         "ordType": "trigger",
-    #         "triggerPx": "25920",
-    #         "triggerPxType": "last",
-    #         "orderPx": "-1",
-    #         "attachAlgoOrds": [{
-    #             "attachAlgoClOrdId": "",
-    #             "slTriggerPx": "100",
-    #             "slOrdPx": "600",
-    #             "tpTriggerPx": "25921",
-    #             "tpOrdPx": "2001"
-    #         }]
-    #     }
-    #     body = {
-    #         "instId": self.instrument['instrument_id'],
-    #         "tdMode": "cross",
-    #         "ordType": "limit",
-    #     }
-    #     return await self.place_batch_orders([order])
+    @try_exc_regular
+    def place_trigger_algo_order(self, side, sz_coin, trigger_px, client_id) -> dict:
+        if side == OrderType.BID or side == "buy":
+            side_s = "buy"
+        elif side == OrderType.ASK or side == "sell":
+            side_s = "sell"
+        contract_value = self.get_contract_value()
+        sz_body = str(round(float(sz_coin) * contract_value, 2))
+        body: dict = {
+            "instId": self.instrument["instrument_id"],
+            "tdMode": "cross",
+            "side": side_s,
+            "ordType": "trigger",
+            "sz": sz_body,
+            'algoClOrdId': client_id,
+            "triggerPx": self.convert_order_price_to_string(float(trigger_px)),
+            # "triggerPxType": "last",
+            "orderPx": -1,
+        }
+        way = "/api/v5/trade/order-algo"
+        body_json = json.dumps(body)
+        headers = self.get_private_headers("POST", way, body_json)
+        headers.update(self.headers)
+        self.print(f"place_trigger_algo_order POST {way} body={body_json}")
+        resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+        self.print(f"place_trigger_algo_order response: {resp}")
+        if resp.get("code") != "0":
+            self.print(f"place_trigger_algo_order error: {resp.get('msg')} {resp}")
+        return resp
+
+    @try_exc_regular
+    def cancel_trigger_algo_order(self, client_id = None, order_id = None) -> dict:
+        if client_id:
+            body: dict = {
+                "instId": self.instrument["instrument_id"],
+                "algoClOrdId": client_id,
+            }
+        elif order_id:
+            body: dict = {
+                "instId": self.instrument["instrument_id"],
+                "ordId": order_id,
+            }
+        way = "/api/v5/trade/cancel-algos"
+        body_json = json.dumps(body)
+        headers = self.get_private_headers("POST", way, body_json)
+        headers.update(self.headers)
+        self.print(f"cancel_trigger_algo_order POST {way} body={body_json}")
+        resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+        self.print(f"cancel_trigger_algo_order response: {resp}")
+        if resp.get("code") != "0":
+            self.print(f"cancel_trigger_algo_order error: {resp.get('msg')} {resp}")
+        return resp
+    
+    @try_exc_regular
+    def amend_trigger_algo_order(self, new_px, new_sz, client_id = None, order_id = None) -> dict:
+        if client_id:
+            body: dict = {
+                "instId": self.instrument["instrument_id"],
+                "algoClOrdId": client_id,
+                "newSz": str(new_sz),
+                "newTriggerPx": self.convert_order_price_to_string(new_px),
+            }
+        elif order_id:
+            body: dict = {
+                "instId": self.instrument["instrument_id"],
+                "ordId": order_id,
+                "newTriggerPx": self.convert_order_price_to_string(new_px),
+                "newSz": str(new_sz),
+            }
+        way = "/api/v5/trade/amend-algos"
+        body_json = json.dumps(body)
+        headers = self.get_private_headers("POST", way, body_json)
+        headers.update(self.headers)
+        self.print(f"amend_trigger_algo_order POST {way} body={body_json}")
+        resp = requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
+        self.print(f"amend_trigger_algo_order response: {resp}")
+        if resp.get("code") != "0":
+            self.print(f"amend_trigger_algo_order error: {resp.get('msg')} {resp}")
+        return resp
 
     def convert_order_price_to_string(self, price):
         if 'e-' in str(price):
