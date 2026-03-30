@@ -1465,7 +1465,7 @@ class OKXClient:
             return
         if not obj.get('data') or not obj.get('arg'):
             return
-        self.print(f"orders-algo update: {obj.get('data')}")
+        # self.print(f"orders-algo update: {obj.get('data')}")
         for order in obj.get('data'):
             result = self.reformat_algo_order(order)
             storage_key = self._algo_ws_storage_key(order)
