@@ -1296,6 +1296,26 @@ class OKXClient:
     def get_contract_value(self):
         return self.instrument['contract_value']
 
+    @staticmethod
+    def _rest_client_id_for_fills(order: dict) -> str:
+        """Prefer ``algoClOrdId`` — child market orders use ``clOrdId`` like ``O3434...``."""
+        ac = (order.get('algoClOrdId') or '').strip()
+        if ac:
+            return ac
+        return (order.get('clOrdId') or '').strip()
+
+    @staticmethod
+    def _client_id_int_for_sent_map(client_id_str) -> int | None:
+        if client_id_str is None or client_id_str == '':
+            return None
+        s = str(client_id_str).strip()
+        if s.isdigit():
+            return int(s)
+        try:
+            return int(s)
+        except ValueError:
+            return None
+
     @try_exc_regular
     def reformat_order(self, order):
         market = order['instId']
@@ -1324,7 +1344,7 @@ class OKXClient:
             'factual_amount_coin': float(order['fillSz']) / contract_value if order['fillSz'] else 0,
             'factual_amount_usd': usd_size,
             'factual_fee': real_fee,
-            'client_id': order['clOrdId'],
+            'client_id': self._rest_client_id_for_fills(order),
             'order_type': order['ordType']
         }
 
@@ -1343,10 +1363,11 @@ class OKXClient:
     @try_exc_regular
     def get_order_subtype(self, sent_data, client_id_int):
         reason = sent_data['reason']
+        tp_cl_id = None
         if self.bot:
-            if tp_cl_id := self.bot.take_profit_order.get('client_id'):
-                if client_id_int == tp_cl_id:
-                    reason = 'take_profit'
+            tp_cl_id = self.bot.take_profit_order.get('client_id')
+            if tp_cl_id and client_id_int == tp_cl_id:
+                reason = 'take_profit'
             self.print(f"reason: {reason}")
             self.print(f"tp_cl_id: {tp_cl_id}")
             self.print(f"client_id_int: {client_id_int}")
@@ -1389,16 +1410,12 @@ class OKXClient:
                     to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
                     self.print(f"update executed order:\n{to_print}\n")
                     # Handle empty client_id (e.g., exchange-triggered stop loss/take profit)
-                    try:
-                        client_id_int = int(result['client_id']) if result['client_id'] else None
-                        if client_id_int:
-                            sent_data = self.bot.sent_orders_exp_px.get(client_id_int, {'price': 0, 'reason': 'Unknown', 'timestamp': 0})  
-                        else:
-                            sent_data = {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
-                    except Exception as e:
-                        client_id_int = None
-                        self.print(f"Invalid client_id {result['client_id']} {e}")
-                        sent_data = {'price': 0, 'reason': 'Invalid client_id', 'timestamp': 0}
+                    client_id_int = self._client_id_int_for_sent_map(result['client_id'])
+                    if client_id_int is not None:
+                        sent_data = self.bot.sent_orders_exp_px.get(
+                            client_id_int, {'price': 0, 'reason': 'Unknown', 'timestamp': 0})
+                    else:
+                        sent_data = {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
                     expect_price = sent_data['price']
                     reason = self.get_order_subtype(sent_data, client_id_int)
                     ping = result['timestamp_ms'] - sent_data['timestamp']
@@ -1450,8 +1467,11 @@ class OKXClient:
         if oid:
             return oid
         oid_list = order.get('ordIdList') or []
-        if isinstance(oid_list, list) and oid_list:
-            return str(oid_list[0])
+        if isinstance(oid_list, list):
+            for x in oid_list:
+                xs = str(x).strip() if x is not None else ''
+                if xs:
+                    return xs
         lo = order.get('linkedOrd') or {}
         if isinstance(lo, dict) and lo.get('ordId'):
             return str(lo['ordId'])
@@ -1476,18 +1496,12 @@ class OKXClient:
                 self.print(f"orders-algo {storage_key}: {order.get('state')} actualPx={order.get('actualPx')} actualSz={order.get('actualSz')}")
                 to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
                 self.print(f"update executed algo order:\n{to_print}\n")
-                try:
-                    cid = result['client_id']
-                    client_id_int = int(cid) if cid else None
-                    if client_id_int and self.bot:
-                        sent_data = self.bot.sent_orders_exp_px.get(
-                            client_id_int, {'price': 0, 'reason': 'Unknown', 'timestamp': 0})
-                    else:
-                        sent_data = {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
-                except Exception as e:
-                    client_id_int = None
-                    self.print(f"Invalid algo client_id {result['client_id']} {e}")
-                    sent_data = {'price': 0, 'reason': 'Invalid client_id', 'timestamp': 0}
+                client_id_int = self._client_id_int_for_sent_map(result['client_id'])
+                if client_id_int is not None and self.bot:
+                    sent_data = self.bot.sent_orders_exp_px.get(
+                        client_id_int, {'price': 0, 'reason': 'Unknown', 'timestamp': 0})
+                else:
+                    sent_data = {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
                 expect_price = sent_data['price']
                 reason = self.get_order_subtype(sent_data, client_id_int)
                 try:

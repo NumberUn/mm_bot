@@ -366,7 +366,7 @@ class OrderWebCounter:
             return order, total_size - size
         return None, total_size
 
-    def create_open_order(self, type, order_size, i, total_size, open_price, spread_abs, current_time):
+    def create_open_order(self, type, order_size, i, total_size, open_price, spread_abs, current_time, ref_last_px: float):
         if order_size >= self.min_size and total_size > 0:
             size = self.client.fit_size(order_size)
             if size >= total_size or i+1 == self.open_web_depth:
@@ -384,6 +384,7 @@ class OrderWebCounter:
                 order_side=type,
                 price=order_price,
                 trigger_price=order_price,
+                trigger_ref_last_px=float(ref_last_px),
                 size=size,
                 timestamp=current_time,
                 # OKX algo order fields
@@ -437,6 +438,7 @@ class OrderWebCounter:
                     size=abs(position),
                     timestamp=current_time,
                     trigger_price=current_price,
+                    trigger_ref_last_px=float(current_price),
                     order_subtype="trigger_close",
                     is_algo_order=True
                 )
@@ -455,7 +457,8 @@ class OrderWebCounter:
                                                                     total_size, 
                                                                     start_price, 
                                                                     spread_open, 
-                                                                    current_time)
+                                                                    current_time,
+                                                                    current_price)
                         if order:
                             bids.append(order)
             else:
@@ -494,6 +497,7 @@ class OrderWebCounter:
                     size=abs(position),
                     timestamp=current_time,
                     trigger_price=current_price,
+                    trigger_ref_last_px=float(current_price),
                     order_subtype="trigger_close",
                     is_algo_order=True
                 )
@@ -512,7 +516,8 @@ class OrderWebCounter:
                                                                     total_size, 
                                                                     start_price, 
                                                                     spread_open, 
-                                                                    current_time)
+                                                                    current_time,
+                                                                    current_price)
                         if order:
                             asks.append(order)
             else:

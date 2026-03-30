@@ -1433,12 +1433,15 @@ class MMBot:
                     await self.telegram.async_send_message(message, TG_Groups.AlertGroup)
 
     @try_exc_async
-    async def check_for_triggers(self, price):
-        # self.print(f"check_for_triggers inner ping: {time.time() - ts_ms} sec")
-        # self.print(f"check_for_triggers outer ping: {ts_ms - ts_ob} sec")
-        # price = orderbook['ask_price']
+    async def check_for_triggers(self, orderbook, ts_ob=None, ts_ms=None):
+        """Orderbook-driven trigger check. Skip ``is_algo_order`` — OKX fires those on-exchange."""
+        if not isinstance(orderbook, dict) or 'ask_price' not in orderbook:
+            return
+        ask_px = float(orderbook['ask_price'])
+        bid_px = float(orderbook['bid_price'])
+        price = (ask_px + bid_px) / 2.0
         for o in self.bid_orders:
-            if o.trigger_price != None:
+            if o.trigger_price != None and not o.is_algo_order:
                 if o.trigger_price <= price and not o.placed:
                     o.placed = True
                     self.queue.put_nowait(('create_order', 
@@ -1454,9 +1457,8 @@ class MMBot:
                     self.bid_orders.remove(o)
                     # if o.order_subtype.startswith('trigger'):
                         # self.client.position['top_pnl'] = 0
-        # price = orderbook['bid_price']
         for o in self.ask_orders:
-            if o.trigger_price != None:
+            if o.trigger_price != None and not o.is_algo_order:
                 if o.trigger_price >= price and not o.placed:
                     o.placed = True
                     self.queue.put_nowait(('create_order', 
@@ -1597,8 +1599,22 @@ class MMBot:
                     if o.trigger_price != None:
                         if not o.placed:
                             resp = self.client.place_trigger_algo_order(o.order_side, o.size, o.trigger_price, o.client_id)
+                            if resp.get('code') == '0' and resp.get('data'):
+                                o.order_id = resp['data'][0]['algoId']
+                                o.placed = True
+                                o.to_change = False
+                                self.sent_orders_exp_px[o.client_id] = {
+                                    'price': o.trigger_price,
+                                    'reason': o.order_subtype,
+                                    'timestamp': time.time()}
                         elif o.placed and o.to_change:
                             resp = self.client.amend_trigger_algo_order(o.trigger_price, o.size, o.client_id, o.order_id)
+                            if resp.get('code') == '0':
+                                o.to_change = False
+                                self.sent_orders_exp_px[o.client_id] = {
+                                    'price': o.trigger_price,
+                                    'reason': o.order_subtype,
+                                    'timestamp': time.time()}
         else:
             for o in self.bid_orders[:self.mm_web_depth] + self.ask_orders[:self.mm_web_depth]:
                 if not o.is_algo_order:
@@ -1610,9 +1626,23 @@ class MMBot:
                     if o.trigger_price != None:
                         if not o.placed:
                             resp = self.client.place_trigger_algo_order(o.order_side, o.size, o.trigger_price, o.client_id)
+                            if resp.get('code') == '0' and resp.get('data'):
+                                o.order_id = resp['data'][0]['algoId']
+                                o.placed = True
+                                o.to_change = False
+                                self.sent_orders_exp_px[o.client_id] = {
+                                    'price': o.trigger_price,
+                                    'reason': o.order_subtype,
+                                    'timestamp': time.time()}
                         elif o.placed and o.to_change:
                             resp = self.client.amend_trigger_algo_order(o.trigger_price, o.size, o.client_id, o.order_id)
-
+                            if resp.get('code') == '0':
+                                o.to_change = False
+                                self.sent_orders_exp_px[o.client_id] = {
+                                    'price': o.trigger_price,
+                                    'reason': o.order_subtype,
+                                    'timestamp': time.time()}
+                            
         response_place = []
         response_change = []
         # Place regular orders in batches
