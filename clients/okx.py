@@ -1783,16 +1783,13 @@ class OKXClient:
 
     @try_exc_regular
     def cancel_trigger_algo_order(self, client_id = None, order_id = None) -> dict:
+        inst = self.instrument["instrument_id"]
         if client_id:
-            body: dict = {
-                "instId": self.instrument["instrument_id"],
-                "algoClOrdId": client_id,
-            }
+            body = [{"instId": inst, "algoClOrdId": str(client_id)}]
         elif order_id:
-            body: dict = {
-                "instId": self.instrument["instrument_id"],
-                "ordId": order_id,
-            }
+            body = [{"instId": inst, "algoId": str(order_id)}]
+        else:
+            return {"code": "-1", "msg": "cancel_trigger_algo_order: client_id or order_id required", "data": []}
         way = "/api/v5/trade/cancel-algos"
         body_json = json.dumps(body)
         headers = self.get_private_headers("POST", way, body_json)
@@ -1806,20 +1803,30 @@ class OKXClient:
     
     @try_exc_regular
     def amend_trigger_algo_order(self, new_px, new_sz, client_id = None, order_id = None) -> dict:
+        """Amend trigger algo; ``order_id`` is OKX ``algoId`` (not child ``ordId``).
+        ``new_sz`` is in coin, same as :meth:`place_trigger_algo_order` ``sz_coin``."""
+        inst = self.instrument["instrument_id"]
+        px_s = self.convert_order_price_to_string(new_px)
+        contract_value = self.get_contract_value()
+        sz_s = str(round(float(new_sz) * contract_value, 2))
         if client_id:
             body: dict = {
-                "instId": self.instrument["instrument_id"],
-                "algoClOrdId": client_id,
-                "newSz": str(new_sz),
-                "newTriggerPx": self.convert_order_price_to_string(new_px),
+                "instId": inst,
+                "algoClOrdId": str(client_id),
+                "newSz": sz_s,
+                "newTriggerPx": px_s,
+                "newOrdPx": "-1",
             }
         elif order_id:
             body: dict = {
-                "instId": self.instrument["instrument_id"],
-                "ordId": order_id,
-                "newTriggerPx": self.convert_order_price_to_string(new_px),
-                "newSz": str(new_sz),
+                "instId": inst,
+                "algoId": str(order_id),
+                "newSz": sz_s,
+                "newTriggerPx": px_s,
+                "newOrdPx": "-1",
             }
+        else:
+            return {"code": "-1", "msg": "amend_trigger_algo_order: client_id or order_id required", "data": []}
         way = "/api/v5/trade/amend-algos"
         body_json = json.dumps(body)
         headers = self.get_private_headers("POST", way, body_json)
@@ -1829,6 +1836,22 @@ class OKXClient:
         self.print(f"amend_trigger_algo_order response: {resp}")
         if resp.get("code") != "0":
             self.print(f"amend_trigger_algo_order error: {resp.get('msg')} {resp}")
+        return resp
+
+    @try_exc_regular
+    def get_algo_order_details(self, algo_id=None, algo_cl_ord_id=None) -> dict:
+        """GET /api/v5/trade/order-algo — returns ``data[0]`` with ``cTime`` / ``uTime`` (ms)."""
+        if algo_id:
+            way = f"/api/v5/trade/order-algo?algoId={algo_id}"
+        elif algo_cl_ord_id:
+            way = f"/api/v5/trade/order-algo?algoClOrdId={algo_cl_ord_id}"
+        else:
+            return {"code": "-1", "msg": "algo_id or algo_cl_ord_id required", "data": []}
+        headers = self.get_private_headers("GET", way)
+        headers.update(self.headers)
+        resp = requests.get(url=self.BASE_URL + way, headers=headers, timeout=30).json()
+        if resp.get("code") != "0":
+            self.print(f"get_algo_order_details error: {resp.get('msg')} {resp}")
         return resp
 
     def convert_order_price_to_string(self, price):
@@ -2190,6 +2213,76 @@ class OKXClient:
         self.print(f"Funding rate error: {data}")
         return None
 
+def _algo_rest_latency_demo(client: OKXClient) -> None:
+    """Create trigger algo → amend → cancel; print RTT and exchange timestamps vs local send time."""
+    from time import perf_counter
+
+    price = client.get_current_price()
+    if not price:
+        ob = client.get_orderbook_http()
+        price = (ob["bids"][0][0] + ob["asks"][0][0]) / 2
+    trigger_px = client.fit_price(price * 0.25)
+    amended_px = client.fit_price(price * 0.26)
+    sz_coin = client.fit_size(max(float(client.instrument["min_size"]), 0.001))
+    client_id = str(int(time.time() * 1000))[-32:]
+
+    print("[algo-test] --- place ---")
+    t_send_ns = time.time_ns()
+    t0 = perf_counter()
+    resp = client.place_trigger_algo_order(OrderType.BID, sz_coin, trigger_px, client_id)
+    t1 = perf_counter()
+    print(f"[algo-test] place internal ping (HTTP RTT): {(t1 - t0) * 1000:.2f} ms")
+    if resp.get("code") != "0" or not resp.get("data"):
+        print(f"[algo-test] place failed: {resp}")
+        return
+    algo_id = resp["data"][0].get("algoId")
+    print(f"[algo-test] place algoId={algo_id}")
+
+    t2 = perf_counter()
+    det = client.get_algo_order_details(algo_id=algo_id)
+    t3 = perf_counter()
+    print(f"[algo-test] GET order-algo internal ping: {(t3 - t2) * 1000:.2f} ms")
+    row = (det.get("data") or [{}])[0]
+    ctime = int(row.get("cTime") or 0)
+    send_ms = t_send_ns / 1e6
+    print(
+        f"[algo-test] place: local_wall_ms≈{send_ms:.2f}, exchange cTime_ms={ctime}, "
+        f"Δ≈{ctime - send_ms:.2f} ms (OKX ms vs local wall — includes clock skew)"
+    )
+
+    print("[algo-test] --- amend ---")
+    t_send_amend_ns = time.time_ns()
+    t4 = perf_counter()
+    aresp = client.amend_trigger_algo_order(amended_px, sz_coin, client_id=client_id)
+    t5 = perf_counter()
+    print(f"[algo-test] amend internal ping (HTTP RTT): {(t5 - t4) * 1000:.2f} ms")
+    print(f"[algo-test] amend resp tail: code={aresp.get('code')} data={aresp.get('data')}")
+
+    t6 = perf_counter()
+    det2 = client.get_algo_order_details(algo_id=algo_id)
+    t7 = perf_counter()
+    print(f"[algo-test] GET order-algo internal ping (after amend): {(t7 - t6) * 1000:.2f} ms")
+    row2 = (det2.get("data") or [{}])[0]
+    utime = int(row2.get("uTime") or 0)
+    send_amend_ms = t_send_amend_ns / 1e6
+    trig = row2.get("triggerPx", "")
+    print(
+        f"[algo-test] amend: local_wall_ms≈{send_amend_ms:.2f}, exchange uTime_ms={utime}, "
+        f"Δ≈{utime - send_amend_ms:.2f} ms; triggerPx now={trig}"
+    )
+
+    print("[algo-test] --- cancel ---")
+    t_send_cx_ns = time.time_ns()
+    t8 = perf_counter()
+    cresp = client.cancel_trigger_algo_order(client_id=client_id)
+    t9 = perf_counter()
+    print(f"[algo-test] cancel internal ping (HTTP RTT): {(t9 - t8) * 1000:.2f} ms")
+    print(f"[algo-test] cancel resp tail: code={cresp.get('code')} data={cresp.get('data')}")
+    send_cx_ms = t_send_cx_ns / 1e6
+    print(f"[algo-test] cancel: local_wall_ms≈{send_cx_ms:.2f}")
+    print("[algo-test] done.")
+
+
 if __name__ == "__main__":
     import configparser
     import sys
@@ -2209,10 +2302,13 @@ if __name__ == "__main__":
     #     ])
     #     candles.append(candle)
     client = OKXClient(config['OKX'], config['SETTINGS'], candles=None)
-    # q = asyncio.Queue()
-    # q_response = asyncio.Queue()
-    # client.run(q, q_response)
-    # # # # pos = client.get_position()
+    if len(sys.argv) > 2 and sys.argv[2] == "--algo-test":
+        _algo_rest_latency_demo(client)
+        raise SystemExit(0)
+    q = asyncio.Queue()
+    q_response = asyncio.Queue()
+    client.run(q, q_response)
+    # # # pos = client.get_position()
     # # # # print(pos)
     # # client.cancel_all_orders()
     # # if pos > 0:
