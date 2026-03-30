@@ -1427,7 +1427,9 @@ class MMBot:
                     await self.telegram.async_send_message(message, TG_Groups.AlertGroup)
 
     @try_exc_async
-    async def check_for_triggers(self, orderbook):
+    async def check_for_triggers(self, orderbook, ts_ob, ts_ms):
+        self.print(f"check_for_triggers inner ping: {time.time() - ts_ms} sec")
+        self.print(f"check_for_triggers outer ping: {ts_ms - ts_ob} sec")
         price = orderbook['ask_price']
         for o in self.bid_orders:
             if o.trigger_price != None:

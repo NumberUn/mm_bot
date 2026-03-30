@@ -571,7 +571,7 @@ class OKXClient:
         # self.print(f"ping: {ts_ms - ts_ob}\n")
         if self.bot:
             if last_ask != orderbook['ask_price'] or last_bid != orderbook['bid_price']:
-                await self.bot.check_for_triggers(orderbook)
+                await self.bot.check_for_triggers(orderbook, ts_ob, ts_ms)
         self.orderbook = orderbook
         
 
