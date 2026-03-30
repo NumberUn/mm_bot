@@ -1965,22 +1965,22 @@ class MarketMakingSimulator:
 
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
-            self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_trailing_stop(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_stoploss(candle.high, candle.timestamp, candle_index, prediction, live_mode)
+            # self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
+            # self.check_trailing_stop(candle.high, candle.timestamp, candle_index, prediction, live_mode)
+            # self.check_stoploss(candle.high, candle.timestamp, candle_index, prediction, live_mode)
 
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_trailing_stop(candle.low, candle.timestamp, candle_index, prediction, live_mode)
+            # self.check_trailing_stop(candle.low, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.low, candle.timestamp, candle_index, prediction, live_mode)
 
             # LAST MOVE FROM LOW TO CLOSE
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_trailing_stop(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            # self.check_trailing_stop(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         elif candle.open <= candle.close:
@@ -1991,21 +1991,21 @@ class MarketMakingSimulator:
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_trailing_stop(candle.low, candle.timestamp, candle_index, prediction, live_mode)
+            # self.check_trailing_stop(candle.low, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.low, candle.timestamp, candle_index, prediction, live_mode)
 
         # SECOND MOVE FROM LOW TO HIGH (ASKS)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_trailing_stop(candle.high, candle.timestamp, candle_index, prediction, live_mode)
+            # self.check_trailing_stop(candle.high, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.high, candle.timestamp, candle_index, prediction, live_mode)
             
             # LAST MOVE FROM HIGH TO CLOSE
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_trailing_stop(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            # self.check_trailing_stop(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
@@ -2033,6 +2033,7 @@ class MarketMakingSimulator:
         #     return  # Skip order creation during cooldown
             
         if self.last_prediction != prediction:
+            self.last_prediction = prediction
             # if df is not None:
             #     self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=prediction)
             # else:
@@ -2096,7 +2097,7 @@ class MarketMakingSimulator:
             # so intrabar check_* could still execute them (see btc_log trigger_open with Trend regime: False).
             # self.bid_orders = bid_orders
             # self.ask_orders = ask_orders
-        self.last_prediction = prediction
+        
         
 
     def simulate_single_candle(self, candle: Candle, prediction: PredictionResult = None):
@@ -2822,10 +2823,10 @@ if __name__ == "__main__":
     # last_executed_order = None
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
-                                    start_balance=100000, 
+                                    start_balance=88.23, 
                                     lite_mode=False,
-                                    start_position=0, #-0.0697,
-                                    start_pos_price=0, #99833.25,
+                                    start_position=-0.0018, #-0.0697,
+                                    start_pos_price=66495.33, #99833.25,
                                     last_executed_order=None, #last_executed_order,
                                     source_name=config['SETTINGS']['SEC_CANDLES'])
 
