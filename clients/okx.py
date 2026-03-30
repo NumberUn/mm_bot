@@ -2302,9 +2302,9 @@ if __name__ == "__main__":
     #     ])
     #     candles.append(candle)
     client = OKXClient(config['OKX'], config['SETTINGS'], candles=None)
-    if len(sys.argv) > 2 and sys.argv[2] == "--algo-test":
-        _algo_rest_latency_demo(client)
-        raise SystemExit(0)
+    # if len(sys.argv) > 2 and sys.argv[2] == "--algo-test":
+        
+    #     raise SystemExit(0)
     q = asyncio.Queue()
     q_response = asyncio.Queue()
     client.run(q, q_response)
@@ -2326,9 +2326,10 @@ if __name__ == "__main__":
     #                             'client_id': '1',
     #                             'reduceOnly': False}))
     # client.test_batch_orders()
-    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=1, start_date='2026-03-29 18:30:00')
+    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=1, start_date='2026-03-29 18:30:00')
     while True:
         time.sleep(1)
+        _algo_rest_latency_demo(client)
         # client.close_position()
 
         # print(client.get_position())
