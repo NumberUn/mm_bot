@@ -1323,21 +1323,44 @@ class MMBot:
         # top_pnl = position['top_pnl']
         if size > 0:
             # pnl = (price - entry_price) * size
+            client_id = self.client.get_client_id()
             stop_loss_price = (1 - stop_loss) * entry_price * (1 - self.slippage)
-            if current_price <= stop_loss_price:
+            stop_loss_price = self.client.fit_price(stop_loss_price)
+            if self.stoploss_order['price'] != stop_loss_price:
+                if self.stoploss_order['client_id'] != None:
+                    resp = self.client.amend_trigger_algo_order(stop_loss_price, size, self.stoploss_order['client_id'], self.stoploss_order['order_id'])
+                else:
+                    resp = self.client.place_trigger_algo_order(OrderType.ASK, size, stop_loss_price, client_id, type = 'stop_loss')
+                self.stoploss_order = {'client_id': str(client_id), 
+                                        'price': stop_loss_price, 
+                                        'size': size, 
+                                        'side': OrderType.ASK,
+                                        'order_id': resp['data'][0]['algoId']}
+            # if current_price <= stop_loss_price:
                 # orderbook = self.client.get_orderbook()
-                self._activate_cooldown()
-                await self.close_position(reason='Stop loss reached')
-                # Activate cooldown after stop loss
-                return True
+                # self._activate_cooldown()
+                # await self.close_position(reason='Stop loss reached')
+                # # Activate cooldown after stop loss
+                # return True
         elif size < 0:
             stop_loss_price = (1 + stop_loss) * entry_price * (1 + self.slippage)
-            if current_price >= stop_loss_price:
+            stop_loss_price = self.client.fit_price(stop_loss_price)
+            if self.stoploss_order['price'] != stop_loss_price:
+                if self.stoploss_order['client_id'] != None:
+                    resp = self.client.amend_trigger_algo_order(stop_loss_price, size, self.stoploss_order['client_id'], self.stoploss_order['order_id'])
+                else:
+                    resp = self.client.place_trigger_algo_order(OrderType.BID, size, stop_loss_price, client_id, type = 'stop_loss')
+                self.stoploss_order = {'client_id': str(client_id), 
+                                        'price': stop_loss_price, 
+                                        'size': size, 
+                                        'side': OrderType.BID,
+                                        'order_id': resp['data'][0]['algoId']}
+            # if current_price >= stop_loss_price:
                 #  = self.client.get_orderbook()
-                self._activate_cooldown()
-                await self.close_position(reason='Stop loss reached')
-                # Activate cooldown after stop loss
-                return True
+                # self._activate_cooldown()
+                # await self.close_position(reason='Stop loss reached')
+                # # Activate cooldown after stop loss
+                # return True
         return False
 
     # @try_exc_async

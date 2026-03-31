@@ -1769,24 +1769,69 @@ class OKXClient:
         requests.post(url=self.BASE_URL + way, headers=headers, data=body_json).json()
 
     @try_exc_regular
-    def place_trigger_algo_order(self, side, sz_coin, trigger_px, client_id) -> dict:
+    def get_algo_orders_list(self) -> list:
+        """GET pending algo orders (trigger + conditional) for current SWAP ``instId``."""
+        inst_id = self.instrument["instrument_id"]
+        merged: list = []
+        for ord_type in ("trigger", "conditional"):
+            way = f"/api/v5/trade/orders-algo-pending?instType=SWAP&instId={inst_id}&ordType={ord_type}"
+            headers = self.get_private_headers("GET", way)
+            headers.update(self.headers)
+            resp = requests.get(url=self.BASE_URL + way, headers=headers, timeout=30).json()
+            self.print(
+                f"get_algo_orders_list ordType={ord_type}: code={resp.get('code')} "
+                f"n={len(resp.get('data') or [])}"
+            )
+            if resp.get("code") == "0" and resp.get("data"):
+                merged.extend(resp["data"])
+        return merged
+
+    @try_exc_regular
+    def cancel_all_algo_orders(self) -> list:
+        """Cancel every pending row returned by :meth:`get_algo_orders_list`."""
+        orders = self.get_algo_orders_list()
+        results: list = []
+        for order in orders:
+            cid = (order.get("algoClOrdId") or "").strip()
+            aid = (order.get("algoId") or "").strip()
+            if cid:
+                results.append(self.cancel_trigger_algo_order(client_id=cid))
+            elif aid:
+                results.append(self.cancel_trigger_algo_order(order_id=aid))
+        self.print(f"cancel_all_algo_orders: submit cancel {len(results)} for {len(orders)} pending row(s)")
+        return results
+
+    @try_exc_regular
+    def place_trigger_algo_order(self, side, sz_coin, trigger_px, client_id, type = 'trigger') -> dict:
         if side == OrderType.BID or side == "buy":
             side_s = "buy"
         elif side == OrderType.ASK or side == "sell":
             side_s = "sell"
         contract_value = self.get_contract_value()
         sz_body = str(round(float(sz_coin) * contract_value, 2))
-        body: dict = {
-            "instId": self.instrument["instrument_id"],
-            "tdMode": "cross",
-            "side": side_s,
-            "ordType": "trigger",
-            "sz": sz_body,
-            'algoClOrdId': client_id,
-            "triggerPx": self.convert_order_price_to_string(float(trigger_px)),
-            # "triggerPxType": "last",
-            "orderPx": -1,
-        }
+        if type == 'stop_loss':
+            body: dict = {
+                "instId": self.instrument["instrument_id"],
+                "tdMode": "cross",
+                "side": side_s,
+                "ordType": "conditional",
+                "slTriggerPx": self.convert_order_price_to_string(float(trigger_px)),
+                'algoClOrdId': client_id,
+                'reduceOnly': 'true',
+                'slOrdPx': -1
+            }
+        elif type == 'trigger':
+            body: dict = {
+                "instId": self.instrument["instrument_id"],
+                "tdMode": "cross",
+                "side": side_s,
+                "ordType": "trigger",
+                "sz": sz_body,
+                'algoClOrdId': client_id,
+                "triggerPx": self.convert_order_price_to_string(float(trigger_px)),
+                # "triggerPxType": "last",
+                "orderPx": -1,
+            }
         way = "/api/v5/trade/order-algo"
         body_json = json.dumps(body)
         headers = self.get_private_headers("POST", way, body_json)
@@ -2300,6 +2345,45 @@ def _algo_rest_latency_demo(client: OKXClient) -> None:
     print("[algo-test] done.")
 
 
+def _test_algo_pending_list_and_cancel_all(client: OKXClient, n_place: int = 2) -> None:
+    """Place ``n_place`` far buy triggers, list pending via REST, cancel all, list again."""
+    price = client.get_current_price()
+    if not price:
+        ob = client.get_orderbook_http()
+        price = (ob["bids"][0][0] + ob["asks"][0][0]) / 2
+    sz_coin = client.fit_size(max(float(client.instrument["min_size"]), 0.001))
+    base = str(int(time.time() * 1000))
+
+    print("[algo-pending-test] --- list before (should include any pre-existing pendings) ---")
+    before = client.get_algo_orders_list()
+    print(f"[algo-pending-test] pending rows: {len(before)}")
+
+    print(f"[algo-pending-test] --- place {n_place} trigger BUY (far below market) ---")
+    placed_ids: list[str] = []
+    for i in range(n_place):
+        cid = (base + str(i))[-32:]
+        trig = client.fit_price(price * (0.18 + 0.02 * i))
+        resp = client.place_trigger_algo_order(OrderType.BID, sz_coin, trig, cid)
+        ok = resp.get("code") == "0"
+        print(f"[algo-pending-test] place[{i}] client_id={cid} trigger={trig} ok={ok}")
+        if ok:
+            placed_ids.append(cid)
+
+    time.sleep(0.8)
+    print("[algo-pending-test] --- get_algo_orders_list after place ---")
+    mid = client.get_algo_orders_list()
+    print(f"[algo-pending-test] pending rows: {len(mid)} (our client ids: {placed_ids})")
+
+    print("[algo-pending-test] --- cancel_all_algo_orders ---")
+    client.cancel_all_algo_orders()
+
+    time.sleep(0.8)
+    print("[algo-pending-test] --- get_algo_orders_list after cancel ---")
+    after = client.get_algo_orders_list()
+    print(f"[algo-pending-test] pending rows: {len(after)} (expect 0 if nothing else pending)")
+    print("[algo-pending-test] done.")
+
+
 if __name__ == "__main__":
     import configparser
     import sys
@@ -2319,8 +2403,17 @@ if __name__ == "__main__":
     #     ])
     #     candles.append(candle)
     client = OKXClient(config['OKX'], config['SETTINGS'], candles=None)
-    # if len(sys.argv) > 2 and sys.argv[2] == "--algo-test":
+    # if len(sys.argv) > 2 and sys.argv[2] == "--algo-pending-test":
+    #     n = 2
+    #     if len(sys.argv) > 3:
+    #         try:
+    #             n = max(1, int(sys.argv[3]))
+    #         except ValueError:
+    #             pass
         
+    #     raise SystemExit(0)
+    # if len(sys.argv) > 2 and sys.argv[2] == "--algo-test":
+    #     _algo_rest_latency_demo(client)
     #     raise SystemExit(0)
     q = asyncio.Queue()
     q_response = asyncio.Queue()
@@ -2347,6 +2440,7 @@ if __name__ == "__main__":
     while True:
         time.sleep(1)
         _algo_rest_latency_demo(client)
+        _test_algo_pending_list_and_cancel_all(client, n_place=3)
         # client.close_position()
 
         # print(client.get_position())
