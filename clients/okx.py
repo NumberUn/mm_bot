@@ -1366,10 +1366,14 @@ class OKXClient:
         reason = sent_data['reason']
         if self.bot:
             if tp_cl_id := self.bot.take_profit_order.get('client_id'):
-                if client_id_int == tp_cl_id:
+                if int(client_id_int) == int(tp_cl_id):
                     reason = 'take_profit'
+            elif sl_cl_id := self.bot.stop_loss_order.get('client_id'):
+                if int(client_id_int) == int(sl_cl_id):
+                    reason = 'stop_loss'
             self.print(f"reason: {reason}")
             self.print(f"tp_cl_id: {tp_cl_id}")
+            self.print(f"sl_cl_id: {sl_cl_id}")
             self.print(f"client_id_int: {client_id_int}")
         return reason
 
