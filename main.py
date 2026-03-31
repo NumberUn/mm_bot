@@ -1132,7 +1132,7 @@ class MMBot:
         return False
 
     @try_exc_async
-    async def count_order_web(self):
+    async def count_order_web(self, last_price: float = None):
         if not self.ready or getattr(self, 'simulator', None) is None:
             return
         await self.check_takeprofit()
@@ -1181,9 +1181,9 @@ class MMBot:
             self.print(f"No dataframe")
             return [], []
         candle_index = len(df['short']) - 1
-        await self.create_and_manage_order_web(candle_index=candle_index, current_price=self.prediction.current_price)
+        await self.create_and_manage_order_web(candle_index=candle_index, current_price=self.prediction.current_price, last_price=last_price)
 
-    async def create_and_manage_order_web(self, candle_index: int, current_price: float, last_executed_order: Order = None):
+    async def create_and_manage_order_web(self, candle_index: int, current_price: float, last_executed_order: Order = None, last_price: float = None):
         # self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
         position = float(self.client.get_position())
         balance_usd = self.client.get_balance()
@@ -1204,7 +1204,8 @@ class MMBot:
             prediction=self.prediction,
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders,
-            trend_regime=self.trend_regime
+            trend_regime=self.trend_regime,
+            last_price=last_price
         )
         # if trend_regime != self.trend_regime:
         #     cancel_orders = self.bid_orders + self.ask_orders

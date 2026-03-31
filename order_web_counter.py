@@ -404,7 +404,9 @@ class OrderWebCounter:
                                     current_time: pd.Timestamp, 
                                     prediction: PredictionResult, 
                                     trend_strength: float, 
-                                    position: float = 0.0):
+                                    position: float = 0.0,
+                                    last_price: float = None):
+        current_price = last_price if last_price is not None else current_price
         params = self.trade_params
         asks = []
         bids = []
@@ -566,7 +568,8 @@ class OrderWebCounter:
                          prediction: PredictionResult,
                          bid_orders: list[Order],
                          ask_orders: list[Order],
-                         trend_regime: bool):
+                         trend_regime: bool,
+                         last_price: float = None):
         """Create a new order web around the current price"""
         self.update_market_indicators(candle_index=candle_index, current_price=current_price, prediction=prediction)
         trend_for_skew = self._get_signal_by_timeframe(prediction, self.trend_skew_timeframe, 'trend')
@@ -597,7 +600,7 @@ class OrderWebCounter:
                 if trend_regime and (len(bid_orders) > 0 or len(ask_orders) > 0):
                     return bid_orders, ask_orders, True
                 else:
-                    return self.create_trend_prevention_web(current_price, current_time, prediction, trend_strength_weighted, position)
+                    return self.create_trend_prevention_web(current_price, current_time, prediction, trend_strength_weighted, position, last_price)
         return [], [], False
         # Only skip order creation if params unchanged AND we already have orders
         # When orders are empty (e.g., after position close), we must create new orders

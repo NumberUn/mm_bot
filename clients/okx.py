@@ -715,7 +715,7 @@ class OKXClient:
                     await self.bot.manage_stop_loss(candle_obj.close)
                     if self.bot.ready and self.bot.prediction:
                         if not self.first_count_done:
-                            await self.bot.count_order_web()
+                            await self.bot.count_order_web(last_price=candle_obj.close)
                             self.first_count_done = True
                 loop.create_task(self.compare_candles(candle_obj))
                 continue
