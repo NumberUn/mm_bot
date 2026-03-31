@@ -1814,6 +1814,7 @@ class OKXClient:
                 "instId": self.instrument["instrument_id"],
                 "tdMode": "cross",
                 "side": side_s,
+                "sz": sz_body,
                 "ordType": "conditional",
                 "slTriggerPx": self.convert_order_price_to_string(float(trigger_px)),
                 'algoClOrdId': client_id,
