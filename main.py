@@ -1324,19 +1324,22 @@ class MMBot:
         # top_pnl = position['top_pnl']
         if size > 0:
             # pnl = (price - entry_price) * size
-            client_id = self.client.get_client_id()
             stop_loss_price = (1 - stop_loss) * entry_price * (1 - self.slippage)
             stop_loss_price = self.client.fit_price(stop_loss_price)
             if self.stop_loss_order['price'] != stop_loss_price:
                 if self.stop_loss_order['client_id'] != None:
                     resp = self.client.amend_trigger_algo_order(stop_loss_price, size, self.stop_loss_order['client_id'], self.stop_loss_order['order_id'])
+                    cid = self.stop_loss_order['client_id']
                 else:
-                    resp = self.client.place_trigger_algo_order(OrderType.ASK, size, stop_loss_price, client_id, type = 'stop_loss')
-                self.stop_loss_order = {'client_id': str(client_id), 
-                                        'price': stop_loss_price, 
-                                        'size': size, 
+                    nid = self.client.get_client_id()
+                    resp = self.client.place_trigger_algo_order(OrderType.ASK, size, stop_loss_price, nid, type='stop_loss')
+                    cid = str(nid)
+                row = (resp.get('data') or [{}])[0]
+                self.stop_loss_order = {'client_id': cid,
+                                        'price': stop_loss_price,
+                                        'size': size,
                                         'side': OrderType.ASK,
-                                        'order_id': resp['data'][0]['algoId']}
+                                        'order_id': row.get('algoId') or self.stop_loss_order.get('order_id')}
             # if current_price <= stop_loss_price:
                 # orderbook = self.client.get_orderbook()
                 # self._activate_cooldown()
@@ -1349,13 +1352,17 @@ class MMBot:
             if self.stop_loss_order['price'] != stop_loss_price:
                 if self.stop_loss_order['client_id'] != None:
                     resp = self.client.amend_trigger_algo_order(stop_loss_price, size, self.stop_loss_order['client_id'], self.stop_loss_order['order_id'])
+                    cid = self.stop_loss_order['client_id']
                 else:
-                    resp = self.client.place_trigger_algo_order(OrderType.BID, size, stop_loss_price, client_id, type = 'stop_loss')
-                self.stop_loss_order = {'client_id': str(client_id), 
-                                        'price': stop_loss_price, 
-                                        'size': size, 
+                    nid = self.client.get_client_id()
+                    resp = self.client.place_trigger_algo_order(OrderType.BID, size, stop_loss_price, nid, type='stop_loss')
+                    cid = str(nid)
+                row = (resp.get('data') or [{}])[0]
+                self.stop_loss_order = {'client_id': cid,
+                                        'price': stop_loss_price,
+                                        'size': size,
                                         'side': OrderType.BID,
-                                        'order_id': resp['data'][0]['algoId']}
+                                        'order_id': row.get('algoId') or self.stop_loss_order.get('order_id')}
             # if current_price >= stop_loss_price:
                 #  = self.client.get_orderbook()
                 # self._activate_cooldown()
@@ -1601,9 +1608,10 @@ class MMBot:
         else:
             self.print(f"Order fully executed: {deal}")
         # Rebuild/expand web from shared logic using latest state
-        await self.create_and_manage_order_web(candle_index=len(self.prediction_module.compute_data_df['short']) - 1, 
-                                                current_price=deal['factual_price'],
-                                                last_executed_order=self.last_executed_order)
+        if not self.trend_regime:
+            await self.create_and_manage_order_web(candle_index=len(self.prediction_module.compute_data_df['short']) - 1, 
+                                                    current_price=deal['factual_price'],
+                                                    last_executed_order=self.last_executed_order)
 
     @try_exc_async
     async def manage_orders(self):
