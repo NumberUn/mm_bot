@@ -384,7 +384,7 @@ class OrderWebCounter:
                 order_side=type,
                 price=order_price,
                 trigger_price=order_price,
-                trigger_ref_last_px=float(ref_last_px),
+                # trigger_ref_last_px=float(ref_last_px),
                 size=size,
                 timestamp=current_time,
                 # OKX algo order fields
@@ -438,7 +438,7 @@ class OrderWebCounter:
                     size=abs(position),
                     timestamp=current_time,
                     trigger_price=current_price,
-                    trigger_ref_last_px=float(current_price),
+                    # trigger_ref_last_px=float(current_price),
                     order_subtype="trigger_close",
                     is_algo_order=True
                 )
@@ -497,7 +497,7 @@ class OrderWebCounter:
                     size=abs(position),
                     timestamp=current_time,
                     trigger_price=current_price,
-                    trigger_ref_last_px=float(current_price),
+                    # trigger_ref_last_px=float(current_price),
                     order_subtype="trigger_close",
                     is_algo_order=True
                 )
