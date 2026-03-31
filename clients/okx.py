@@ -1345,7 +1345,7 @@ class OKXClient:
             'factual_amount_coin': float(order['fillSz']) / contract_value if order['fillSz'] else 0,
             'factual_amount_usd': usd_size,
             'factual_fee': real_fee,
-            'client_id': order['clOrdId'],
+            'client_id': self._rest_client_id_for_fills(order),
             'order_type': order['ordType']
         }
 
@@ -1365,12 +1365,17 @@ class OKXClient:
     def get_order_subtype(self, sent_data, client_id_int):
         reason = sent_data['reason']
         if self.bot:
-            if tp_cl_id := self.bot.take_profit_order.get('client_id'):
-                if int(client_id_int) == int(tp_cl_id):
-                    reason = 'take_profit'
-            elif sl_cl_id := self.bot.stop_loss_order.get('client_id'):
-                if int(client_id_int) == int(sl_cl_id):
-                    reason = 'stop_loss'
+            tp_cl_id = self.bot.take_profit_order.get('client_id')
+            sl_cl_id = self.bot.stop_loss_order.get('client_id')
+            if client_id_int is not None:
+                try:
+                    cid = int(client_id_int)
+                    if tp_cl_id is not None and cid == int(tp_cl_id):
+                        reason = 'take_profit'
+                    elif sl_cl_id is not None and cid == int(sl_cl_id):
+                        reason = 'stop_loss'
+                except (TypeError, ValueError):
+                    pass
             self.print(f"reason: {reason}")
             self.print(f"tp_cl_id: {tp_cl_id}")
             self.print(f"sl_cl_id: {sl_cl_id}")
@@ -1413,17 +1418,12 @@ class OKXClient:
                     self.print(f"{order=}")
                     to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
                     self.print(f"update executed order:\n{to_print}\n")
-                    # Handle empty client_id (e.g., exchange-triggered stop loss/take profit)
-                    try:
-                        client_id_int = int(result['client_id']) if result['client_id'] else None
-                        if client_id_int:
-                            sent_data = self.bot.sent_orders_exp_px.get(client_id_int, {'price': 0, 'reason': 'Unknown', 'timestamp': 0})  
-                        else:
-                            sent_data = {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
-                    except Exception as e:
-                        client_id_int = None
-                        self.print(f"Invalid client_id {result['client_id']} {e}")
-                        sent_data = {'price': 0, 'reason': 'Invalid client_id', 'timestamp': 0}
+                    client_id_int = self._client_id_int_for_sent_map(result['client_id'])
+                    if client_id_int is not None and self.bot:
+                        sent_data = self.bot.sent_orders_exp_px.get(
+                            client_id_int, {'price': 0, 'reason': 'Unknown', 'timestamp': 0})
+                    else:
+                        sent_data = {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
                     expect_price = sent_data['price']
                     reason = self.get_order_subtype(sent_data, client_id_int)
                     ping = result['timestamp_ms'] - sent_data['timestamp']
@@ -1447,10 +1447,16 @@ class OKXClient:
                         self.print(f"expect price is 0 for order {result['client_id']}")
                         # self.print(f"{self.bot.sent_orders_exp_px=}")
                         expect_price = result['expect_price']
+                    deal_row = {**result, 'factual_price': fill_px or result.get('factual_price') or 0}
                     loop.create_task(
-                        self.database.insert_deal(result, self.position, self.get_balance(), expect_price, ping, reason))
+                        self.database.insert_deal(deal_row, self.position, self.get_balance(), expect_price, ping, reason))
                     await asyncio.sleep(0)
                     if self.bot and result['status'] == OrderStatus.FULLY_EXECUTED:
+                        if self.bot.stop_loss_order.get('client_id') is not None and str(
+                            self.bot.stop_loss_order['client_id']
+                        ) == str(result['client_id']):
+                            self.bot.stop_loss_order = {
+                                'client_id': None, 'price': None, 'size': None, 'side': None}
                         self.bot.last_sent_order = result if result['order_type'] == 'limit' else None
                         loop.create_task(self.bot.update_order_web(result))
                         await asyncio.sleep(0)
@@ -1534,10 +1540,16 @@ class OKXClient:
                 if expect_price == 0 or expect_price is None:
                     self.print(f"expect price is 0 for algo order client_id={result['client_id']}")
                     expect_price = result['expect_price']
+                deal_row = {**result, 'factual_price': fill_px or result.get('factual_price') or 0}
                 loop.create_task(
-                    self.database.insert_deal(result, self.position, self.get_balance(), expect_price, ping, reason))
+                    self.database.insert_deal(deal_row, self.position, self.get_balance(), expect_price, ping, reason))
                 await asyncio.sleep(0)
                 if self.bot and result['status'] == OrderStatus.FULLY_EXECUTED:
+                    if self.bot.stop_loss_order.get('client_id') is not None and str(
+                        self.bot.stop_loss_order['client_id']
+                    ) == str(result['client_id']):
+                        self.bot.stop_loss_order = {
+                            'client_id': None, 'price': None, 'size': None, 'side': None}
                     self.bot.last_sent_order = result if result['order_type'] == 'limit' else None
                     loop.create_task(self.bot.update_order_web(result))
                     await asyncio.sleep(0)

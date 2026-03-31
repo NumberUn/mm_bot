@@ -96,7 +96,7 @@ class Database:
     async def insert_deal(self, order_result, position, balance, target_price, ping, reason='Unknown'):
         timestamp = int(time.time() * 1000)
         side = order_result['side']
-        price = order_result['factual_price']
+        price = float(order_result.get('factual_price') or 0) or float(order_result.get('expect_price') or 0)
         size = order_result['factual_amount_coin']
         order_id = order_result['order_id']
         client_id = order_result['client_id']
@@ -110,15 +110,20 @@ class Database:
             elif profit == 0:
                 reason = 'limit order'
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'
+        expect_px = float(target_price) if target_price is not None else 0.0
         columns = 'timestamp, price, size, side, expect_price, order_id, profit, client_id, order_type, reason, balance, position_after, avg_entry_price'
-        values = f"{timestamp}, {price}, {size}, '{side}', {target_price}, '{order_id}', {profit}, '{client_id}', '{order_type}', '{reason}', {balance}, {position['amount']}, {entry_price}"
+        values = f"{timestamp}, {price}, {size}, '{side}', {expect_px}, '{order_id}', {profit}, '{client_id}', '{order_type}', '{reason}', {balance}, {position['amount']}, {entry_price}"
         self.cursor.execute(f"INSERT INTO {table_name} ({columns}) VALUES ({values})")
         # hedged, profit, hedged_size = self.update_hedged_deal(table_name, price, size, timestamp, position)
         self.conn.commit()
-        if side == 'buy':
-            slippage = round((price - target_price) / price, 6)
+        tp = expect_px
+        if price and tp:
+            if side == 'buy':
+                slippage = round((price - tp) / price, 6)
+            else:
+                slippage = round((tp - price) / price, 6)
         else:
-            slippage = round((target_price - price) / price, 6)
+            slippage = 0.0
         total_deals = self.cursor.execute(f"SELECT COUNT(*) FROM buy_deals").fetchone()[0]
         total_deals += self.cursor.execute(f"SELECT COUNT(*) FROM sell_deals").fetchone()[0]
         size_usdt = round(size * price, 2)
@@ -129,7 +134,7 @@ class Database:
             'timestamp': timestamp,
             'ping seconds': ping,
             'price': price,
-            'target_price': target_price,
+            'target_price': expect_px,
             'slippage': slippage,
             'size, coin': size,
             'size, usdt': size_usdt,

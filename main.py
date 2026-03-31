@@ -1402,6 +1402,12 @@ class MMBot:
         current_tp_order = self.take_profit_order
         if takeprofit_treshold:
             position_size = position['amount']
+            if abs(position_size) < self.order_web_counter.min_size_treshold:
+                if current_tp_order['client_id'] is not None:
+                    self.queue.put_nowait(('cancel_order', {'order_id': None, 'client_id': str(current_tp_order['client_id'])}))
+                    self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
+                    self.print('Take profit order cancelled (position ~flat)')
+                return
             take_profit = self.get_takeprofit(self.prediction)
             if position_size > 0:
                 take_profit_price = self.client.fit_price(position['entry_price'] * (1 + take_profit))
