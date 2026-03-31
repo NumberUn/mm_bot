@@ -58,6 +58,7 @@ class OKXClient:
         self.fee_maker = 0.0002
         self.fee_taker = 0.0005
         self.cancel_all_orders()
+        self.cancel_all_algo_orders()
         self.orders = self._get_all_orders()
         self.last_trade_px = 0
         self.restart_ws = False

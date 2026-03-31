@@ -69,6 +69,7 @@ class MMBot:
             self.print(f"Order subtype: {self.last_executed_order.order_subtype}")
 
         self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
+        self.stop_loss_order = {'client_id': None, 'order_id': None, 'price': None, 'size': None, 'side': None}
         self.sent_orders_exp_px = {}
         self.trend_regime = False
         self.prediction = None
@@ -1326,12 +1327,12 @@ class MMBot:
             client_id = self.client.get_client_id()
             stop_loss_price = (1 - stop_loss) * entry_price * (1 - self.slippage)
             stop_loss_price = self.client.fit_price(stop_loss_price)
-            if self.stoploss_order['price'] != stop_loss_price:
-                if self.stoploss_order['client_id'] != None:
-                    resp = self.client.amend_trigger_algo_order(stop_loss_price, size, self.stoploss_order['client_id'], self.stoploss_order['order_id'])
+            if self.stop_loss_order['price'] != stop_loss_price:
+                if self.stop_loss_order['client_id'] != None:
+                    resp = self.client.amend_trigger_algo_order(stop_loss_price, size, self.stop_loss_order['client_id'], self.stop_loss_order['order_id'])
                 else:
                     resp = self.client.place_trigger_algo_order(OrderType.ASK, size, stop_loss_price, client_id, type = 'stop_loss')
-                self.stoploss_order = {'client_id': str(client_id), 
+                self.stop_loss_order = {'client_id': str(client_id), 
                                         'price': stop_loss_price, 
                                         'size': size, 
                                         'side': OrderType.ASK,
@@ -1345,12 +1346,12 @@ class MMBot:
         elif size < 0:
             stop_loss_price = (1 + stop_loss) * entry_price * (1 + self.slippage)
             stop_loss_price = self.client.fit_price(stop_loss_price)
-            if self.stoploss_order['price'] != stop_loss_price:
-                if self.stoploss_order['client_id'] != None:
-                    resp = self.client.amend_trigger_algo_order(stop_loss_price, size, self.stoploss_order['client_id'], self.stoploss_order['order_id'])
+            if self.stop_loss_order['price'] != stop_loss_price:
+                if self.stop_loss_order['client_id'] != None:
+                    resp = self.client.amend_trigger_algo_order(stop_loss_price, size, self.stop_loss_order['client_id'], self.stop_loss_order['order_id'])
                 else:
                     resp = self.client.place_trigger_algo_order(OrderType.BID, size, stop_loss_price, client_id, type = 'stop_loss')
-                self.stoploss_order = {'client_id': str(client_id), 
+                self.stop_loss_order = {'client_id': str(client_id), 
                                         'price': stop_loss_price, 
                                         'size': size, 
                                         'side': OrderType.BID,
