@@ -1413,6 +1413,8 @@ class OKXClient:
     async def _update_orders(self, obj, loop):
         if obj.get('data') and obj.get('arg'):
             for order in obj.get('data'):
+                if order.get('algoId') != '':
+                    continue
                 result = self.reformat_order(order)
                 if result['factual_amount_coin']:
                     self.print(f"{order=}")
