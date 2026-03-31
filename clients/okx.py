@@ -2368,6 +2368,22 @@ def _test_algo_pending_list_and_cancel_all(client: OKXClient, n_place: int = 2) 
         print(f"[algo-pending-test] place[{i}] client_id={cid} trigger={trig} ok={ok}")
         if ok:
             placed_ids.append(cid)
+    position = client.get_position()
+    if position != 0:
+        if position > 0:
+            side = OrderType.ASK
+            sz_coin = position
+            px = client.fit_price(price * 0.9)
+        else:
+            side = OrderType.BID
+            sz_coin = abs(position)
+            px = client.fit_price(price * 1.1)
+        cid = (base + str(i))[-32:]
+        resp = client.place_trigger_algo_order(side, sz_coin, px, cid, type='stop_loss')
+        ok = resp.get("code") == "0"
+        print(f"[algo-pending-test] place[{i}] client_id={cid} trigger={px} ok={ok}")
+        if ok:
+            placed_ids.append(cid)
 
     time.sleep(0.8)
     print("[algo-pending-test] --- get_algo_orders_list after place ---")
