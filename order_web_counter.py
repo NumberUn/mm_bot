@@ -423,11 +423,12 @@ class OrderWebCounter:
         pos_treshold = total_size * self.max_pos_treshold
         if trend_strength > 0:  # Strong uptrend
             if self.threshold_distance == 'MEDIUM':
-                distance = prediction.resistance_medium - current_price
+                res = prediction.resistance_medium
             elif self.threshold_distance == 'LONG':
-                distance = prediction.resistance_long - current_price
+                res = prediction.resistance_long
             elif self.threshold_distance == 'SHORT':
-                distance = prediction.resistance_short - current_price
+                res = prediction.resistance_short
+            distance = res - current_price if res > current_price else 0
             start_price = current_price + distance * self.support_resistance_start
             finish_price = current_price + distance * self.support_resistance_end
             if position <= -self.min_size_treshold:
@@ -482,11 +483,12 @@ class OrderWebCounter:
             return bids, asks, True
         elif trend_strength < 0:  # Strong downtrend
             if self.threshold_distance == 'MEDIUM':
-                distance = current_price - prediction.support_medium
+                sup = prediction.support_medium
             elif self.threshold_distance == 'LONG':
-                distance = current_price - prediction.support_long
+                sup = prediction.support_long
             elif self.threshold_distance == 'SHORT':
-                distance = current_price - prediction.support_short
+                sup = prediction.support_short
+            distance = current_price - sup if sup < current_price else 0
             start_price = current_price - distance * self.support_resistance_start
             finish_price = current_price - distance * self.support_resistance_end
             if position >= self.min_size_treshold:
