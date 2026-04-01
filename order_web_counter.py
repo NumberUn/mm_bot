@@ -420,7 +420,7 @@ class OrderWebCounter:
         
         spread_treshold = current_price * self.base_fee
         min_treshold = self.support_resistance_min_step * spread_treshold
-        max_treshold = self.support_resistance_max_step * spread_treshold
+        # max_treshold = self.support_resistance_max_step * spread_treshold
         total_size = close_web_size = params['max_position'] * self.trend_regime_gain
         pos_treshold = total_size * self.max_pos_treshold
         if trend_strength > 0:  # Strong uptrend
@@ -430,9 +430,9 @@ class OrderWebCounter:
                 res = prediction.resistance_long
             elif self.threshold_distance == 'SHORT':
                 res = prediction.resistance_short
-            distance = res - current_price if res > current_price else min_treshold
-            start_price = current_price + distance * self.support_resistance_start
-            finish_price = current_price + distance * self.support_resistance_end
+            start_price = max(res, current_price) + min_treshold
+            # start_price = current_price + distance * self.support_resistance_start
+            # finish_price = current_price + distance * self.support_resistance_end
             if position <= -self.min_size_treshold:
                 close_order = Order(
                     client_id=self.get_client_id(),
@@ -448,7 +448,7 @@ class OrderWebCounter:
                 bids.append(close_order)
             
             if position < pos_treshold:
-                spread_open = min(max((finish_price - start_price) / self.open_web_depth, min_treshold), max_treshold)
+                spread_open = min_treshold
                 if position > 0:
                     total_size -= position
                 for i in range(self.open_web_depth):
@@ -490,9 +490,10 @@ class OrderWebCounter:
                 sup = prediction.support_long
             elif self.threshold_distance == 'SHORT':
                 sup = prediction.support_short
-            distance = current_price - sup if sup < current_price else min_treshold
-            start_price = current_price - distance * self.support_resistance_start
-            finish_price = current_price - distance * self.support_resistance_end
+            start_price = min(sup, current_price) - min_treshold
+            # distance = current_price - sup if sup < current_price else min_treshold
+            # start_price = current_price - distance * self.support_resistance_start
+            # finish_price = current_price - distance * self.support_resistance_end
             if position >= self.min_size_treshold:
                 close_order = Order(
                     client_id=self.get_client_id(),
@@ -510,7 +511,7 @@ class OrderWebCounter:
             if position > -pos_treshold:
                 if position < 0:
                     total_size += position
-                spread_open = min(max((start_price - finish_price) / self.open_web_depth, min_treshold), max_treshold)
+                spread_open = min_treshold
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
                     if order_size > 0:
