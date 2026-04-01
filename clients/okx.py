@@ -542,7 +542,7 @@ class OKXClient:
                                     0,
                                     0]
                 if timeframe == 'second':
-                    if self.bot and self.bot.prediction and self.local_candle[1] != 0:
+                    if self.bot and self.bot.prediction and self.local_candle[timeframe][1] != 0:
                         self.bot.simulator.simulate_single_candle(candle_to_count, prediction=self.bot.prediction)
                 else:
                     frame_name = self.frame_map[self.candles_minutes[timeframe]]
