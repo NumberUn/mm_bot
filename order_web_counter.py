@@ -430,7 +430,7 @@ class OrderWebCounter:
                 res = prediction.resistance_long
             elif self.threshold_distance == 'SHORT':
                 res = prediction.resistance_short
-            distance = res - current_price if res > current_price else 0
+            distance = res - current_price if res > current_price else min_treshold
             start_price = current_price + distance * self.support_resistance_start
             finish_price = current_price + distance * self.support_resistance_end
             if position <= -self.min_size_treshold:
@@ -490,7 +490,7 @@ class OrderWebCounter:
                 sup = prediction.support_long
             elif self.threshold_distance == 'SHORT':
                 sup = prediction.support_short
-            distance = current_price - sup if sup < current_price else 0
+            distance = current_price - sup if sup < current_price else min_treshold
             start_price = current_price - distance * self.support_resistance_start
             finish_price = current_price - distance * self.support_resistance_end
             if position >= self.min_size_treshold:
