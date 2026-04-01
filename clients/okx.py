@@ -93,9 +93,17 @@ class OKXClient:
             'long': [0, 0, 0, 0, 0, 0, 0, 0],
             'global': [0, 0, 0, 0, 0, 0, 0, 0]
         }
-        self.last_candles = {}
+        self.last_candles = {'second': {},
+                             'short': {},
+                             'medium': {},
+                             'long': {},
+                             'global': {}}
         self.first_count_done = False
-        self.last_candle_ts = time.time()
+        self.last_candle_ts = {'second': time.time(),
+                               'short': time.time(),
+                               'medium': time.time(),
+                               'long': time.time(),
+                               'global': time.time()}
         self.pings = []
         self.candles = []
         self.last_candle_update = {'second': int(time.time() * 1000),
