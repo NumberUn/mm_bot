@@ -558,7 +558,7 @@ class OKXClient:
                     self.bot.prediction_module.extend_dataframe_with_candle(candle_to_count, frame=frame_name, bot=self.bot)
                     self.print(f"extend_dataframe_with_candle time: {time.time() - time_start}")
                     if self.bot.ready:
-                        await self.bot.count_order_web(last_price=candle_to_count[4])
+                        await self.bot.count_order_web(last_price=candle_to_count.close)
                     self.print(f"extend + count time: {time.time() - time_start}")
             # self.candles.insert(0, Candle(self.local_candle))
     
