@@ -85,6 +85,10 @@ class OKXClient:
                                 'medium': int(settings['MEDIUM_TIMEFRAME']),
                                 'long': int(settings['LONG_TIMEFRAME']),
                                 'global': int(settings['GLOBAL_TIMEFRAME'])}
+        self.first_candle_processed = {'short': False,
+                                       'medium': False,
+                                       'long': False,
+                                       'global': False}
         self.request_ids = dict()
         self.local_candle = {
             'second': [0, 0, 0, 0, 0, 0, 0, 0],
@@ -471,7 +475,7 @@ class OKXClient:
     @try_exc_async
     async def _update_new_candle(self):
         while True:
-            await asyncio.sleep(0.001)
+            await asyncio.sleep(0.003)
             await self._check_for_new_candle_end()
             now_mono = time.monotonic()
             if now_mono - self._tf_watchdog_monotonic >= 0.5:
@@ -547,6 +551,8 @@ class OKXClient:
                     if self.bot and self.bot.prediction and self.local_candle[timeframe][1] != 0:
                         self.bot.simulator.simulate_single_candle(candle_to_count, prediction=self.bot.prediction)
                 else:
+                    if not self.first_candle_processed[timeframe]:
+                        continue
                     frame_name = self.frame_map[self.candles_minutes[timeframe]]
                     time_start = time.time()
                     self.bot.prediction_module.extend_dataframe_with_candle(candle_to_count, frame=frame_name, bot=self.bot)
@@ -757,6 +763,15 @@ class OKXClient:
                             self.first_count_done = True
                 continue
             if self.bot and getattr(self.bot, 'prediction_module', None):
+                if not self.first_candle_processed[timeframe_name]:
+                    self.first_candle_processed[timeframe_name] = True
+                    frame_name = self.frame_map[self.candles_minutes[timeframe_name]]
+                    time_start = time.time()
+                    self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name, bot=self.bot)
+                    self.print(f"extend_dataframe_with_candle time: {time.time() - time_start}")
+                    if self.bot.ready:
+                        await self.bot.count_order_web()
+                    self.print(f"extend + count time: {time.time() - time_start}")
                 frame_name = self.frame_map[self.candles_minutes[timeframe_name]]
                 if frame_name == 'short':
                     self.bot.append_candle_to_csv(candle_obj)
