@@ -99,18 +99,20 @@ class OKXClient:
                              'long': {},
                              'global': {}}
         self.first_count_done = False
-        self.last_candle_ts = {'second': time.time(),
-                               'short': time.time(),
-                               'medium': time.time(),
-                               'long': time.time(),
-                               'global': time.time()}
+        # Open time of the *current* bar, aligned to OKX-style boundaries (floor to period from Unix epoch).
+        # Matches closed-candle ts from WS; avoids one arbitrary shared time.time() for all TFs.
+        now_sec = time.time()
+        now_ms = int(now_sec * 1000)
+        self.last_candle_ts = {}
+        self.last_candle_update = {}
+        for tf in ('second', 'short', 'medium', 'long', 'global'):
+            period = self.candles_seconds[tf]
+            aligned_sec = (int(now_sec) // period) * period
+            self.last_candle_ts[tf] = aligned_sec
+            period_ms = period * 1000
+            self.last_candle_update[tf] = (now_ms // period_ms) * period_ms
         self.pings = []
         self.candles = []
-        self.last_candle_update = {'second': int(time.time() * 1000),
-                                   'short': int(time.time() * 1000),
-                                   'medium': int(time.time() * 1000),
-                                   'long': int(time.time() * 1000),
-                                   'global': int(time.time() * 1000)}
         self._last_ghost_check_mono = time.monotonic()
         # --- Streaming aggregation state (SHORT -> MEDIUM/LONG/GLOBAL) ---
         # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
