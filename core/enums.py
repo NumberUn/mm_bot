@@ -231,6 +231,7 @@ class Order:
     to_change: bool = False
     # Algo order fields for OKX
     trigger_price: Optional[float] = None
+    trigger_ref_last_px: Optional[float] = None  # last at placement; with path_low/high fixes sim fills
     order_subtype: str = "limit"  # "limit", "trigger", "stop_loss", "take_profit"
     is_algo_order: bool = False  # True for algo orders (trigger, TP/SL)
 

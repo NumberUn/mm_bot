@@ -270,7 +270,8 @@ class MarketMakingSimulator:
         self.last_executed_order = last_executed_order
         self.prediction = None
         self.last_prediction = None
-
+        self.last_candle = None
+        
         # Trading state
         self.bid_orders: List[Order] = []
         self.ask_orders: List[Order] = []
@@ -566,27 +567,56 @@ class MarketMakingSimulator:
         message += f"ATR global: {prediction.atr_global}\n\n"
         return message
 
-    def should_order_execute(self, order: Order, current_price: float) -> tuple[bool, float]:
+    def should_order_execute(
+        self,
+        order: Order,
+        current_price: float,
+        path_low: Optional[float] = None,
+        path_high: Optional[float] = None,
+    ) -> tuple[bool, float]:
         """Check if order should execute and return execution price.
         For limit orders, clamps fill price to candle price when the order is
         placed unreasonably far from the market (> 5% gap), preventing phantom
         fills at prices the market never actually traded at.
+        For algo triggers: OKX-style ref vs triggerPx, plus path_low/path_high = envelope
+        (this 1s + previous 1s) so a level must lie in traded range, not only a single tick.
         """
-        if order.is_algo_order and order.trigger_price:
-            # Live OKX: trigger fires then ordType=market — fill near path/ask(bid) price, not order.price.
-            # Using order.price here made sim systematically cheaper than real (especially on buys).
+        if order.is_algo_order and order.trigger_price is not None:
+            trig_px = float(order.trigger_price)
+            tick = float(current_price)
+            ref_o = order.trigger_ref_last_px
+            ref = float(ref_o) if ref_o is not None else trig_px
+            pl = float(path_low) if path_low is not None else tick
+            ph = float(path_high) if path_high is not None else tick
+            if pl > ph:
+                pl, ph = ph, pl
+            # Necessary: combined window must have traded through trigger (touch)
             if order.order_side == OrderType.BID:
-                if order.trigger_price and current_price > order.trigger_price:
-                    real_price = order.trigger_price * (1 + self.slippage)
-                    if order.order_subtype == "trigger_open":
-                        self.position.close_price = 0
-                    return True, real_price
-            elif order.order_side == OrderType.ASK:
-                if order.trigger_price and current_price <= order.trigger_price:
-                    real_price = order.trigger_price * (1 - self.slippage)
-                    if order.order_subtype == "trigger_open":
-                        self.position.close_price = 0
-                    return True, real_price
+                if trig_px >= ref:
+                    if ph < trig_px:
+                        return False, 0.0
+                else:
+                    if pl > trig_px:
+                        return False, 0.0
+            else:
+                if trig_px <= ref:
+                    if pl > trig_px:
+                        return False, 0.0
+                else:
+                    if ph < trig_px:
+                        return False, 0.0
+            # OKX last-tick rule at this intrabar checkpoint
+            if order.order_side == OrderType.BID:
+                if not ((trig_px >= ref and tick >= trig_px) or (trig_px < ref and tick <= trig_px)):
+                    return False, 0.0
+                real_price = trig_px * (1 + self.slippage)
+            else:
+                if not ((trig_px <= ref and tick <= trig_px) or (trig_px > ref and tick >= trig_px)):
+                    return False, 0.0
+                real_price = trig_px * (1 - self.slippage)
+            if order.order_subtype == "trigger_open":
+                self.position.close_price = 0
+            return True, real_price
         else:
             # Regular limit orders
             if order.order_side == OrderType.BID:
@@ -1857,29 +1887,41 @@ class MarketMakingSimulator:
         plt.close(fig)
         return None
 
-    def check_asks(self, price, timestamp, candle_index, live_mode: bool = False):
-        # price = float(price) if isinstance(price, str) else price
+    def check_asks(
+        self,
+        price: float,
+        path_low: float,
+        path_high: float,
+        timestamp,
+        candle_index: int,
+        live_mode: bool = False,
+    ):
         for ask_order in list(self.ask_orders):
-            should_execute, execution_price = self.should_order_execute(ask_order, price)
+            should_execute, execution_price = self.should_order_execute(
+                ask_order, price, path_low=path_low, path_high=path_high
+            )
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, live_mode)
-                self.check_asks(execution_price, timestamp, candle_index, live_mode)
+                self.check_asks(price, path_low, path_high, timestamp, candle_index, live_mode)
                 break
-            # else:
-            #     return
-        # self.check_top_pnl(price, timestamp, candle_index)
-    
-    def check_bids(self, price, timestamp, candle_index, live_mode: bool = False):
-        # price = float(price) if isinstance(price, str) else price
+
+    def check_bids(
+        self,
+        price: float,
+        path_low: float,
+        path_high: float,
+        timestamp,
+        candle_index: int,
+        live_mode: bool = False,
+    ):
         for bid_order in list(self.bid_orders):
-            should_execute, execution_price = self.should_order_execute(bid_order, price)
+            should_execute, execution_price = self.should_order_execute(
+                bid_order, price, path_low=path_low, path_high=path_high
+            )
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, live_mode)
-                self.check_bids(execution_price, timestamp, candle_index, live_mode)
+                self.check_bids(price, path_low, path_high, timestamp, candle_index, live_mode)
                 break
-            # else:
-            #     return
-        # self.check_top_pnl(price, timestamp, candle_index)
     
     def check_top_pnl(self, price: float, timestamp: pd.Timestamp, candle_index: int, live_mode: bool = False):
         pnl = self.position.get_pnl(price)
@@ -1977,56 +2019,46 @@ class MarketMakingSimulator:
         # Get current market conditions
         # Create order web only if we don't have any orders
         # Execute orders that are triggered by the candle
-        # IF OPEN IS HIGHER THAN CLOSE:
-        if candle.open >= candle.close:
-        # FIRST MOVE FROM OPEN TO HIGH (ASKS)
-            # self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
-            # self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
-            # self.check_take_profit(candle.open, candle.timestamp, candle_index, prediction, live_mode)
+        # Envelope: optional union with previous 1s candle so algo triggers see [path_low, path_high].
+        if self.last_candle is not None:
+            path_low = min(float(self.last_candle.low), float(candle.low))
+            path_high = max(float(self.last_candle.high), float(candle.high))
+        else:
+            path_low = float(candle.low)
+            path_high = float(candle.high)
 
-            self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
-            self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
+        if candle.open >= candle.close:
+            # Bearish 1s: open -> high -> low -> close
+            self.check_bids(candle.high, path_low, path_high, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.high, path_low, path_high, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-            # self.check_trailing_stop(candle.high, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.high, candle.timestamp, candle_index, prediction, live_mode)
 
-        # SECOND MOVE FROM HIGH TO LOW (BIDS)
-            self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
-            self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.low, path_low, path_high, candle.timestamp, candle_index, live_mode)
+            self.check_bids(candle.low, path_low, path_high, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
-            # self.check_trailing_stop(candle.low, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.low, candle.timestamp, candle_index, prediction, live_mode)
 
-            # LAST MOVE FROM LOW TO CLOSE
-            self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
-            self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
+            self.check_bids(candle.close, path_low, path_high, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.close, path_low, path_high, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
-            # self.check_trailing_stop(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
-        elif candle.open <= candle.close:
-            # self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
-            # self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
-            # self.check_take_profit(candle.open, candle.timestamp, candle_index, prediction, live_mode)
-
-            self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
-            self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
+        else:
+            # Bullish 1s: open -> low -> high -> close
+            self.check_bids(candle.low, path_low, path_high, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.low, path_low, path_high, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
-            # self.check_trailing_stop(candle.low, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.low, candle.timestamp, candle_index, prediction, live_mode)
 
-        # SECOND MOVE FROM LOW TO HIGH (ASKS)
-            self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
-            self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.high, path_low, path_high, candle.timestamp, candle_index, live_mode)
+            self.check_bids(candle.high, path_low, path_high, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-            # self.check_trailing_stop(candle.high, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-            
-            # LAST MOVE FROM HIGH TO CLOSE
-            self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
-            self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
+
+            self.check_bids(candle.close, path_low, path_high, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.close, path_low, path_high, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
-            # self.check_trailing_stop(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
@@ -2052,7 +2084,7 @@ class MarketMakingSimulator:
         #     self.ask_orders = []
         #     self.last_prediction = prediction
         #     return  # Skip order creation during cooldown
-            
+        self.last_candle = candle
         if self.last_prediction != prediction:
             self.last_prediction = prediction
             # if df is not None:
