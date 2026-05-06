@@ -39,6 +39,15 @@ class MMBot:
     def __init__(self):
         self.file_name = str(__file__).split('/')[-1].split('.')[0]
         self.telegram = Telegram()
+        # Expose the [SETTINGS] block as self.settings so methods (run_modules,
+        # OKX watchdog) can read it without relying on the module-level global.
+        # The module-level `settings = config['SETTINGS']` (line 36) is kept for
+        # legacy code paths that read it directly.
+        self.settings = settings
+        # Watchdog flag in clients/okx.py:_watch_closed_candles_freshness checks
+        # this to skip its check during a soft-reload. Initialised False;
+        # set to True only inside the (currently disabled) soft-reload codepath.
+        self._soft_reload_in_progress = False
         self.debug = False
         self.bid_orders = []
         self.ask_orders = []
