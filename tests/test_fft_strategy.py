@@ -384,10 +384,13 @@ class TestFFTStrategyEntry:
             ask_orders=[],
             trend_regime=None,
         )
-        assert len(bids) == 1, f"Expected 1 BID order on cross_up, got {len(bids)}"
-        assert bids[0].order_side.value == 'bid'
-        assert bids[0].size > 0
-        assert asks == []
+        entry_bids = [o for o in bids if o.order_subtype == 'limit_taker']
+        assert len(entry_bids) == 1, f"Expected 1 BID entry order on cross_up, got {len(bids)}"
+        assert entry_bids[0].order_side.value == 'bid'
+        assert entry_bids[0].size > 0
+        # asks may include sl_trigger / tp_trigger algo orders — no immediate close expected
+        limit_taker_asks = [o for o in asks if o.order_subtype == 'limit_taker']
+        assert limit_taker_asks == []
 
     def test_strategy_short_entry_on_cross_down_vma_disabled(self):
         """
@@ -411,9 +414,12 @@ class TestFFTStrategyEntry:
             ask_orders=[],
             trend_regime=None,
         )
-        assert len(asks) == 1, f"Expected 1 ASK order on cross_down, got {len(asks)}"
-        assert asks[0].order_side.value == 'ask'
-        assert bids == []
+        entry_asks = [o for o in asks if o.order_subtype == 'limit_taker']
+        assert len(entry_asks) == 1, f"Expected 1 ASK entry order on cross_down, got {len(asks)}"
+        assert entry_asks[0].order_side.value == 'ask'
+        # bids may include sl_trigger / tp_trigger algo orders — no immediate close expected
+        limit_taker_bids = [o for o in bids if o.order_subtype == 'limit_taker']
+        assert limit_taker_bids == []
 
     def test_strategy_no_cross_no_orders(self):
         """Same sign on both filtered values → no cross → no orders."""
@@ -504,9 +510,10 @@ class TestFFTStrategyAroonClose:
         assert bids == []
 
 
-class TestFFTStrategySLTP:
+class TestFFTStrategySLTPTriggers:
+    """Tests for algo-trigger SL/TP orders emitted at entry."""
 
-    def _setup_strategy(self, **extra):
+    def _build(self, extra=None):
         n = 256
         close = np.full(n, 100.0)
         strategy, pm, df_short = _build_strategy(
@@ -515,40 +522,165 @@ class TestFFTStrategySLTP:
                 'VMA_USE': '0',
                 'AROON_USE_LONG': '0',
                 'AROON_USE_SHORT': '0',
-                **extra,
+                **(extra or {}),
             },
             n_short=n,
             close_short=close,
         )
-        # Seed so no cross fires
+        return strategy, df_short
+
+    def _call(self, strategy, df_short, position, price=100.0, cross_up=False, cross_down=False):
+        if cross_up:
+            strategy._prev_filtered = -1.0
+            strategy._cached_filtered = 1.0
+        elif cross_down:
+            strategy._prev_filtered = 1.0
+            strategy._cached_filtered = -1.0
+        else:
+            strategy._prev_filtered = 1.0
+            strategy._cached_filtered = 1.0
+        strategy._last_compute_ts = df_short.index[-1]
+        strategy._cached_vma_color = 'blue'
+        strategy._cross_consumed = False
+        return strategy.create_order_web(
+            candle_index=0,
+            current_price=price,
+            current_time=df_short.index[-1],
+            last_executed_order=None,
+            position=position,
+            balance=1000.0,
+            prediction=None,
+            bid_orders=[],
+            ask_orders=[],
+            trend_regime=None,
+        )
+
+    def test_sl_trigger_emitted_at_long_entry(self):
+        """cross_up with SL enabled → BID entry order + ASK sl_trigger in return."""
+        strategy, df_short = self._build(extra={
+            'USE_STOP_LOSS_LONG': '1',
+            'STOP_LOSS_LONG_PCT': '7.5',
+            'USE_TAKE_PROFIT_LONG': '0',
+        })
+        bids, asks, _ = self._call(strategy, df_short, position=0.0, price=100.0, cross_up=True)
+
+        entry_bids = [o for o in bids if o.order_subtype == 'limit_taker']
+        sl_asks = [o for o in asks if o.order_subtype == 'sl_trigger']
+        assert len(entry_bids) == 1, f"Expected 1 BID entry, got {entry_bids}"
+        assert len(sl_asks) == 1, f"Expected 1 ASK sl_trigger, got {sl_asks}"
+        assert sl_asks[0].is_algo_order is True
+        assert sl_asks[0].order_side.value == 'ask'
+        expected_trigger = round(100.0 * (1.0 - 0.075), 2)
+        assert sl_asks[0].trigger_price == pytest.approx(expected_trigger, abs=0.01)
+
+    def test_tp_trigger_emitted_at_short_entry(self):
+        """cross_down with TP enabled → ASK entry + BID tp_trigger."""
+        strategy, df_short = self._build(extra={
+            'USE_STOP_LOSS_SHORT': '0',
+            'USE_TAKE_PROFIT_SHORT': '1',
+            'TAKE_PROFIT_SHORT_PCT': '50.0',
+        })
+        bids, asks, _ = self._call(strategy, df_short, position=0.0, price=100.0, cross_down=True)
+
+        entry_asks = [o for o in asks if o.order_subtype == 'limit_taker']
+        tp_bids = [o for o in bids if o.order_subtype == 'tp_trigger']
+        assert len(entry_asks) == 1, f"Expected 1 ASK entry, got {entry_asks}"
+        assert len(tp_bids) == 1, f"Expected 1 BID tp_trigger, got {tp_bids}"
+        assert tp_bids[0].is_algo_order is True
+        assert tp_bids[0].order_side.value == 'bid'
+        expected_trigger = round(100.0 * (1.0 - 0.50), 2)
+        assert tp_bids[0].trigger_price == pytest.approx(expected_trigger, abs=0.01)
+
+    def test_triggers_persist_across_calls_while_position_open(self):
+        """After entry, subsequent calls with position=long must include pending triggers."""
+        strategy, df_short = self._build(extra={
+            'USE_STOP_LOSS_LONG': '1',
+            'STOP_LOSS_LONG_PCT': '7.5',
+            'USE_TAKE_PROFIT_LONG': '1',
+            'TAKE_PROFIT_LONG_PCT': '105.0',
+        })
+        # Entry call
+        self._call(strategy, df_short, position=0.0, price=100.0, cross_up=True)
+        assert strategy._pending_sl_order is not None
+        assert strategy._pending_tp_order is not None
+
+        # Subsequent call with position open, no cross
+        strategy._prev_filtered = 1.0
+        strategy._cached_filtered = 1.0
+        strategy._cross_consumed = False
+        bids2, asks2, _ = strategy.create_order_web(
+            candle_index=1,
+            current_price=100.0,
+            current_time=df_short.index[-1],
+            last_executed_order=None,
+            position=0.01,
+            balance=1000.0,
+            prediction=None,
+            bid_orders=[],
+            ask_orders=[],
+            trend_regime=None,
+        )
+        sl_asks = [o for o in asks2 if o.order_subtype == 'sl_trigger']
+        tp_asks = [o for o in asks2 if o.order_subtype == 'tp_trigger']
+        assert len(sl_asks) == 1, "sl_trigger must persist in ask_orders"
+        assert len(tp_asks) == 1, "tp_trigger must persist in ask_orders"
+
+    def test_triggers_cleared_after_position_flat(self):
+        """After position goes flat, pending triggers are cleared."""
+        strategy, df_short = self._build(extra={
+            'USE_STOP_LOSS_LONG': '1',
+            'STOP_LOSS_LONG_PCT': '7.5',
+            'USE_TAKE_PROFIT_LONG': '1',
+            'TAKE_PROFIT_LONG_PCT': '105.0',
+        })
+        # Entry call with flat → enters long
+        self._call(strategy, df_short, position=0.0, price=100.0, cross_up=True)
+        assert strategy._pending_sl_order is not None
+
+        # Next call with position=0 (flat — SL/TP filled by simulator)
+        strategy._prev_filtered = 1.0
+        strategy._cached_filtered = 1.0
+        strategy._cross_consumed = False
+        bids_flat, asks_flat, _ = strategy.create_order_web(
+            candle_index=2,
+            current_price=100.0,
+            current_time=df_short.index[-1],
+            last_executed_order=None,
+            position=0.0,
+            balance=1000.0,
+            prediction=None,
+            bid_orders=[],
+            ask_orders=[],
+            trend_regime=None,
+        )
+        assert strategy._pending_sl_order is None
+        assert strategy._pending_tp_order is None
+        sl_orders = [o for o in asks_flat if o.order_subtype == 'sl_trigger']
+        tp_orders = [o for o in asks_flat if o.order_subtype == 'tp_trigger']
+        assert sl_orders == [], "No sl_trigger should be in return when position is flat"
+        assert tp_orders == [], "No tp_trigger should be in return when position is flat"
+
+    def test_no_old_hard_sl_close_orders(self):
+        """Price below SL threshold should NOT emit an immediate close order (hard SL removed)."""
+        strategy, df_short = self._build(extra={
+            'USE_STOP_LOSS_LONG': '1',
+            'STOP_LOSS_LONG_PCT': '7.5',
+        })
+        # Seed avg entry at 100 and position held
+        strategy._tracked_avg_entry = 100.0
         strategy._prev_filtered = 1.0
         strategy._cached_filtered = 1.0
         strategy._last_compute_ts = df_short.index[-1]
         strategy._cached_vma_color = 'blue'
-        return strategy, df_short
+        strategy._cross_consumed = False
 
-    def test_strategy_close_long_on_hard_sl(self):
-        """
-        avg_entry=100, current_price=91 (9% drop) with SL_PCT=7.5% → close ASK emitted.
-        """
-        strategy, df_short = self._setup_strategy(
-            USE_STOP_LOSS_LONG='1',
-            STOP_LOSS_LONG_PCT='7.5',
-        )
-
-        fake_last = Order(
-            client_id=1,
-            order_side=OrderType.BID,
-            price=100.0,
-            size=0.01,
-            timestamp=pd.Timestamp.now(),
-        )
-
+        # Price 8.5% below entry (below 7.5% SL)
+        price_below_sl = 100.0 * (1.0 - 0.085)
         bids, asks, _ = strategy.create_order_web(
             candle_index=0,
-            current_price=91.0,  # 9% below entry → triggers SL at 7.5%
+            current_price=price_below_sl,
             current_time=df_short.index[-1],
-            last_executed_order=fake_last,
+            last_executed_order=None,
             position=0.01,
             balance=1000.0,
             prediction=None,
@@ -556,42 +688,9 @@ class TestFFTStrategySLTP:
             ask_orders=[],
             trend_regime=None,
         )
-        assert len(asks) == 1, f"Expected close ASK from SL, got {asks}"
-        assert asks[0].order_side.value == 'ask'
-        assert bids == []
-
-    def test_strategy_close_long_on_hard_tp(self):
-        """
-        avg_entry=100, current_price=210 (110% gain) with TP_PCT=105% → close ASK emitted.
-        """
-        strategy, df_short = self._setup_strategy(
-            USE_TAKE_PROFIT_LONG='1',
-            TAKE_PROFIT_LONG_PCT='105.0',
-        )
-
-        fake_last = Order(
-            client_id=1,
-            order_side=OrderType.BID,
-            price=100.0,
-            size=0.01,
-            timestamp=pd.Timestamp.now(),
-        )
-
-        bids, asks, _ = strategy.create_order_web(
-            candle_index=0,
-            current_price=210.0,  # +110% above entry → triggers TP at 105%
-            current_time=df_short.index[-1],
-            last_executed_order=fake_last,
-            position=0.01,
-            balance=1000.0,
-            prediction=None,
-            bid_orders=[],
-            ask_orders=[],
-            trend_regime=None,
-        )
-        assert len(asks) == 1, f"Expected close ASK from TP, got {asks}"
-        assert asks[0].order_side.value == 'ask'
-        assert bids == []
+        # No immediate close order (hard SL block removed — SL handled via trigger)
+        limit_taker_asks = [o for o in asks if o.order_subtype == 'limit_taker']
+        assert limit_taker_asks == [], f"No immediate close-ask expected, got {limit_taker_asks}"
 
 
 # ===========================================================================
@@ -664,9 +763,11 @@ class TestFFTStrategyAvgEntryTracking:
             trend_regime=None,
         )
 
-        # Neither SL nor TP should fire
+        # No close orders. Pending triggers (sl_trigger / tp_trigger) may appear — that is
+        # expected and correct. No limit_taker close orders should be present.
+        immediate_close_asks = [o for o in asks2 if o.order_subtype == 'limit_taker']
         assert bids2 == [], f"Expected no bids in Call 2, got {bids2}"
-        assert asks2 == [], f"Expected no asks in Call 2, got {asks2}"
+        assert immediate_close_asks == [], f"Expected no immediate close orders in Call 2"
 
         # avg entry should be pinned to the entry price from Call 1
         assert strategy._tracked_avg_entry == entry_price, (
@@ -746,15 +847,15 @@ class TestFFTStrategyAvgEntryTracking:
         assert len(asks3) == 1, "Step 3 should emit ASK for short entry"
         # _prev_position reset to 0 after entry emit
 
-        # === Step 4: position=-long_size, price at 120 (+9% from 110 → SL at 8%) ===
+        # === Step 4: position=-long_size, no cross — hold short ===
+        # SL/TP are now algo-triggers, not hard in-loop checks. The pending sl_trigger
+        # should be returned in bid_orders (algo, is_algo_order=True).
         strategy._prev_filtered = -1.0
         strategy._cached_filtered = -1.0  # still below zero, no new cross
 
-        price_sl = short_entry_price * 1.09  # ~119.9, above 8% SL threshold
-
         bids4, asks4, _ = strategy.create_order_web(
             candle_index=3,
-            current_price=price_sl,
+            current_price=short_entry_price,
             current_time=df_short.index[-1],
             last_executed_order=None,
             position=-long_size,
@@ -765,10 +866,10 @@ class TestFFTStrategyAvgEntryTracking:
             trend_regime=None,
         )
 
-        # SL should fire: current_price >= short_entry_price * 1.08
-        assert len(bids4) == 1, f"Expected close BID from SL on short, got {bids4}"
-        assert bids4[0].order_side.value == 'bid'
-        assert asks4 == []
+        # The pending sl_trigger BID should persist in bid_orders
+        sl_bids = [o for o in bids4 if o.order_subtype == 'sl_trigger']
+        assert len(sl_bids) == 1, f"Expected sl_trigger BID to persist, got {bids4}"
+        assert sl_bids[0].is_algo_order is True
 
         # _tracked_avg_entry must be the SHORT entry price, not the long's
         assert strategy._tracked_avg_entry == short_entry_price, (
@@ -828,19 +929,23 @@ class TestFFTStrategyReentryGuard:
         strategy._last_compute_ts = ts
         strategy._cross_consumed = False
 
-        # Call 1: flat → should get 1 BID
+        # Call 1: flat → should get 1 BID entry + possible sl/tp algo triggers in asks
         bids1, asks1, _ = self._call(strategy, df_short, position=0.0, current_time=ts)
-        assert len(bids1) == 1, f"Call 1: expected 1 BID, got {len(bids1)}"
-        assert asks1 == []
+        entry_bids1 = [o for o in bids1 if o.order_subtype == 'limit_taker']
+        assert len(entry_bids1) == 1, f"Call 1: expected 1 BID entry, got {len(bids1)}"
+        limit_taker_asks1 = [o for o in asks1 if o.order_subtype == 'limit_taker']
+        assert limit_taker_asks1 == [], f"Call 1: expected no limit_taker ASKs, got {asks1}"
 
         # Simulate fill: _cross_consumed is True; position is now long
-        long_size = bids1[0].size
+        long_size = entry_bids1[0].size
         # Do NOT reset cached signal (same compute bar)
 
-        # Call 2: position=long_size, same ts → re-entry must be blocked
+        # Call 2: position=long_size, same ts → re-entry must be blocked.
+        # Pending algo-triggers may appear in asks (sl_trigger / tp_trigger) — that is correct.
         bids2, asks2, _ = self._call(strategy, df_short, position=long_size, current_time=ts)
         assert bids2 == [], f"Call 2: expected 0 BIDs (re-entry blocked), got {len(bids2)}"
-        assert asks2 == []
+        non_trigger_asks = [o for o in asks2 if o.order_subtype == 'limit_taker']
+        assert non_trigger_asks == [], f"Call 2: expected no limit_taker asks, got {non_trigger_asks}"
 
     def test_no_recursive_reentry_after_close_and_flip(self):
         """
@@ -860,11 +965,14 @@ class TestFFTStrategyReentryGuard:
         strategy._cross_consumed = False
         strategy._tracked_avg_entry = 100.0  # pretend we entered at 100
 
-        # Call 1: long position → flip to short
+        # Call 1: long position → flip to short.
+        # asks1 should have close-long ASK + enter-short ASK.
+        # bids1 may contain sl_trigger / tp_trigger for the short entry.
         bids1, asks1, _ = self._call(strategy, df_short, position=long_size, current_time=ts)
-        # Should have close-long ASK and enter-short ASK
-        assert len(asks1) == 2, f"Call 1: expected 2 ASKs (close+enter), got {asks1}"
-        assert bids1 == []
+        limit_taker_asks1 = [o for o in asks1 if o.order_subtype == 'limit_taker']
+        assert len(limit_taker_asks1) == 2, f"Call 1: expected 2 limit_taker ASKs (close+enter), got {asks1}"
+        limit_taker_bids1 = [o for o in bids1 if o.order_subtype == 'limit_taker']
+        assert limit_taker_bids1 == [], f"Call 1: expected no limit_taker BIDs, got {bids1}"
         assert strategy._cross_consumed is True
 
         # Call 2: position=0 (close-long filled), same ts
@@ -872,11 +980,14 @@ class TestFFTStrategyReentryGuard:
         assert bids2 == [], f"Call 2: expected 0 BIDs, got {bids2}"
         assert asks2 == [], f"Call 2: expected 0 ASKs, got {asks2}"
 
-        # Call 3: position=-short_size (enter-short filled), same ts
-        short_size = asks1[1].size
+        # Call 3: position=-short_size (enter-short filled), same ts.
+        # Pending algo-triggers (sl_trigger / tp_trigger) may appear in bid_orders — correct.
+        short_size = limit_taker_asks1[1].size
         bids3, asks3, _ = self._call(strategy, df_short, position=-short_size, current_time=ts)
-        assert bids3 == [], f"Call 3: expected 0 BIDs, got {bids3}"
-        assert asks3 == [], f"Call 3: expected 0 ASKs, got {asks3}"
+        non_trigger_bids3 = [o for o in bids3 if o.order_subtype == 'limit_taker']
+        non_trigger_asks3 = [o for o in asks3 if o.order_subtype == 'limit_taker']
+        assert non_trigger_bids3 == [], f"Call 3: expected 0 limit_taker BIDs, got {bids3}"
+        assert non_trigger_asks3 == [], f"Call 3: expected 0 limit_taker ASKs, got {asks3}"
 
     def test_cross_consumed_resets_on_new_compute_bar(self):
         """
@@ -919,7 +1030,8 @@ class TestFFTStrategyReentryGuard:
 
         bids2, asks2, _ = self._call(strategy, df_short, position=long_size, current_time=ts2)
         assert bids2 == [], f"Bar 2: expected 0 BIDs, got {bids2}"
-        assert asks2 == [], f"Bar 2: expected 0 ASKs, got {asks2}"
+        non_trigger_asks2 = [o for o in asks2 if o.order_subtype == 'limit_taker']
+        assert non_trigger_asks2 == [], f"Bar 2: expected 0 limit_taker ASKs, got {asks2}"
 
         # --- Bar 3: cross_down ---
         strategy._prev_filtered = 1.0

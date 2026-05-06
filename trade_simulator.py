@@ -834,6 +834,18 @@ class MarketMakingSimulator:
                 self.trend_trigger_open['i'] += 1
                 self.trend_trigger_open['volume'] += execution_price * closed_size
                 self.trend_trigger_open['pnl'] += realized_from_close_ex_fee
+            elif order.order_subtype == 'sl_trigger':
+                self.stop_losses['i'] += 1
+                self.stop_losses['volume'] += execution_price * closed_size
+                self.stop_losses['pnl'] += realized_from_close_ex_fee
+                if closed_size > 0:
+                    self.stop_loss_pnl_curve.append((candle_index, realized_from_close_ex_fee))
+            elif order.order_subtype == 'tp_trigger':
+                self.take_profits['i'] += 1
+                self.take_profits['volume'] += execution_price * closed_size
+                self.take_profits['pnl'] += realized_from_close_ex_fee
+                if closed_size > 0:
+                    self.take_profit_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change
             pnl = int(self.position.get_pnl(current_price))
@@ -918,6 +930,18 @@ class MarketMakingSimulator:
                 self.trend_trigger_open['i'] += 1
                 self.trend_trigger_open['volume'] += execution_price * closed_size
                 self.trend_trigger_open['pnl'] += realized_from_close_ex_fee
+            elif order.order_subtype == 'sl_trigger':
+                self.stop_losses['i'] += 1
+                self.stop_losses['volume'] += execution_price * closed_size
+                self.stop_losses['pnl'] += realized_from_close_ex_fee
+                if closed_size > 0:
+                    self.stop_loss_pnl_curve.append((candle_index, realized_from_close_ex_fee))
+            elif order.order_subtype == 'tp_trigger':
+                self.take_profits['i'] += 1
+                self.take_profits['volume'] += execution_price * closed_size
+                self.take_profits['pnl'] += realized_from_close_ex_fee
+                if closed_size > 0:
+                    self.take_profit_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change (do not add to balance yet)
             pnl = int(self.position.get_pnl(current_price))

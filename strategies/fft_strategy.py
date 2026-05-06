@@ -141,6 +141,10 @@ class FFTStrategy(BaseStrategy):
 
         self._cross_consumed: bool = False  # True after we acted on the current compute bar's cross
 
+        # Pending algo-trigger orders for SL and TP (filled by simulator on any intrabar tick)
+        self._pending_sl_order: Order | None = None
+        self._pending_tp_order: Order | None = None
+
         self._debug = settings.get('STRATEGY_DEBUG', '0') == '1'
 
     # ------------------------------------------------------------------
@@ -375,6 +379,44 @@ class FFTStrategy(BaseStrategy):
             index=0,
         )
 
+    def _make_sl_trigger(self, side: OrderType, trigger_px: float, size: float,
+                         current_time) -> Order:
+        """SL trigger: fires when price reaches trigger_px."""
+        if side == OrderType.ASK:                 # close long: trigger when price drops
+            order_price = self.client.fit_price(trigger_px * (1.0 - self.slippage))
+        else:                                     # close short: trigger when price rises
+            order_price = self.client.fit_price(trigger_px * (1.0 + self.slippage))
+        return Order(
+            client_id=self.get_client_id(),
+            order_side=side,
+            price=order_price,
+            size=self.client.fit_size(size),
+            timestamp=current_time,
+            trigger_price=self.client.fit_price(trigger_px),
+            order_subtype='sl_trigger',
+            is_algo_order=True,
+            index=0,
+        )
+
+    def _make_tp_trigger(self, side: OrderType, trigger_px: float, size: float,
+                         current_time) -> Order:
+        """TP trigger: fires when price reaches trigger_px."""
+        if side == OrderType.ASK:                 # close long, trigger above entry
+            order_price = self.client.fit_price(trigger_px * (1.0 - self.slippage))
+        else:                                     # close short, trigger below entry
+            order_price = self.client.fit_price(trigger_px * (1.0 + self.slippage))
+        return Order(
+            client_id=self.get_client_id(),
+            order_side=side,
+            price=order_price,
+            size=self.client.fit_size(size),
+            timestamp=current_time,
+            trigger_price=self.client.fit_price(trigger_px),
+            order_subtype='tp_trigger',
+            is_algo_order=True,
+            index=0,
+        )
+
     def _make_enter_short_order(self, current_price: float, order_size: float,
                                  current_time) -> Order:
         price = self.client.fit_price(current_price * (1.0 - self.slippage))
@@ -429,6 +471,8 @@ class FFTStrategy(BaseStrategy):
             self._tsl_price = 0.0
             self._ttp_price = 0.0
             self._ttp_active = False
+            self._pending_sl_order = None
+            self._pending_tp_order = None
 
         # ------------------------------------------------------------------
         # Compute signal
@@ -502,28 +546,6 @@ class FFTStrategy(BaseStrategy):
                     close_reason = 'TrailingTP'
                     close_bid_order = self._make_close_short_order(current_price, position, current_time)
 
-            # ---- Hard SL -----------------------------------------------
-            if has_long and self._use_sl_long and close_reason is None and avg_entry > 0:
-                if current_price <= avg_entry * (1.0 - self._sl_long_pct):
-                    close_reason = 'SL'
-                    close_ask_order = self._make_close_long_order(current_price, position, current_time)
-
-            if has_short and self._use_sl_short and close_reason is None and avg_entry > 0:
-                if current_price >= avg_entry * (1.0 + self._sl_short_pct):
-                    close_reason = 'SL'
-                    close_bid_order = self._make_close_short_order(current_price, position, current_time)
-
-            # ---- Hard TP -----------------------------------------------
-            if has_long and self._use_tp_long and close_reason is None and avg_entry > 0:
-                if current_price >= avg_entry * (1.0 + self._tp_long_pct):
-                    close_reason = 'TP'
-                    close_ask_order = self._make_close_long_order(current_price, position, current_time)
-
-            if has_short and self._use_tp_short and close_reason is None and avg_entry > 0:
-                if current_price <= avg_entry * (1.0 - self._tp_short_pct):
-                    close_reason = 'TP'
-                    close_bid_order = self._make_close_short_order(current_price, position, current_time)
-
             # ---- Aroon cross exit --------------------------------------
             if has_long and self._aroon_use_long and close_reason is None:
                 aroon_long_cross = (aroon_lu < self._aroon_upper_long_req and
@@ -557,6 +579,8 @@ class FFTStrategy(BaseStrategy):
             if close_bid_order is not None:
                 bid_orders.append(close_bid_order)
             self._reset_trailing()
+            self._pending_sl_order = None
+            self._pending_tp_order = None
             if self._debug:
                 direction = 'LONG' if close_ask_order else 'SHORT'
                 self.print(f"[FFT] CLOSE {direction} by={close_reason} @{current_price:.2f} entry={avg_entry:.2f}")
@@ -607,6 +631,8 @@ class FFTStrategy(BaseStrategy):
                         close_ord = self._make_close_short_order(current_price, position, current_time)
                         bid_orders.append(close_ord)
                         self._reset_trailing()
+                        self._pending_sl_order = None
+                        self._pending_tp_order = None
                         self._cross_consumed = True
                         if self._debug:
                             self.print(f"[FFT] CLOSE SHORT (flip to long) @{current_price:.2f}")
@@ -618,6 +644,17 @@ class FFTStrategy(BaseStrategy):
                         # Capture entry price for avg_entry tracking
                         self._tracked_avg_entry = current_price
                         self._cross_consumed = True
+                        # Pre-emit algo-trigger SL/TP that fire on any intrabar tick.
+                        if self._use_sl_long:
+                            sl_px = current_price * (1.0 - self._sl_long_pct)
+                            self._pending_sl_order = self._make_sl_trigger(
+                                OrderType.ASK, sl_px, order_size, current_time)
+                            ask_orders.append(self._pending_sl_order)
+                        if self._use_tp_long:
+                            tp_px = current_price * (1.0 + self._tp_long_pct)
+                            self._pending_tp_order = self._make_tp_trigger(
+                                OrderType.ASK, tp_px, order_size, current_time)
+                            ask_orders.append(self._pending_tp_order)
                         if self._debug:
                             self.print(f"[FFT] ENTER LONG @{current_price:.2f} size={order_size:.6f} balance={balance:.2f}")
                     elif has_long:
@@ -628,6 +665,8 @@ class FFTStrategy(BaseStrategy):
                         close_ord = self._make_close_short_order(current_price, position, current_time)
                         bid_orders.append(close_ord)
                         self._reset_trailing()
+                        self._pending_sl_order = None
+                        self._pending_tp_order = None
                         if self._debug:
                             self.print(f"[FFT] CLOSE SHORT (vma filter blocked long entry) @{current_price:.2f}")
                     self._cross_consumed = True
@@ -637,6 +676,8 @@ class FFTStrategy(BaseStrategy):
                     close_ord = self._make_close_short_order(current_price, position, current_time)
                     bid_orders.append(close_ord)
                     self._reset_trailing()
+                    self._pending_sl_order = None
+                    self._pending_tp_order = None
                     if self._debug:
                         self.print(f"[FFT] CLOSE SHORT (vma filter failed) @{current_price:.2f}")
                 self._cross_consumed = True
@@ -656,6 +697,8 @@ class FFTStrategy(BaseStrategy):
                         close_ord = self._make_close_long_order(current_price, position, current_time)
                         ask_orders.append(close_ord)
                         self._reset_trailing()
+                        self._pending_sl_order = None
+                        self._pending_tp_order = None
                         self._cross_consumed = True
                         if self._debug:
                             self.print(f"[FFT] CLOSE LONG (flip to short) @{current_price:.2f}")
@@ -667,6 +710,17 @@ class FFTStrategy(BaseStrategy):
                         # Capture entry price for avg_entry tracking
                         self._tracked_avg_entry = current_price
                         self._cross_consumed = True
+                        # Pre-emit algo-trigger SL/TP that fire on any intrabar tick.
+                        if self._use_sl_short:
+                            sl_px = current_price * (1.0 + self._sl_short_pct)
+                            self._pending_sl_order = self._make_sl_trigger(
+                                OrderType.BID, sl_px, order_size, current_time)
+                            bid_orders.append(self._pending_sl_order)
+                        if self._use_tp_short:
+                            tp_px = current_price * (1.0 - self._tp_short_pct)
+                            self._pending_tp_order = self._make_tp_trigger(
+                                OrderType.BID, tp_px, order_size, current_time)
+                            bid_orders.append(self._pending_tp_order)
                         if self._debug:
                             self.print(f"[FFT] ENTER SHORT @{current_price:.2f} size={order_size:.6f} balance={balance:.2f}")
                     elif has_short:
@@ -676,6 +730,8 @@ class FFTStrategy(BaseStrategy):
                         close_ord = self._make_close_long_order(current_price, position, current_time)
                         ask_orders.append(close_ord)
                         self._reset_trailing()
+                        self._pending_sl_order = None
+                        self._pending_tp_order = None
                         if self._debug:
                             self.print(f"[FFT] CLOSE LONG (allow_short disabled) @{current_price:.2f}")
                     self._cross_consumed = True
@@ -684,9 +740,27 @@ class FFTStrategy(BaseStrategy):
                     close_ord = self._make_close_long_order(current_price, position, current_time)
                     ask_orders.append(close_ord)
                     self._reset_trailing()
+                    self._pending_sl_order = None
+                    self._pending_tp_order = None
                     if self._debug:
                         self.print(f"[FFT] CLOSE LONG (vma filter failed) @{current_price:.2f}")
                 self._cross_consumed = True
+
+        # ------------------------------------------------------------------
+        # Persist pending SL/TP triggers across every call. The simulator
+        # replaces its bid_orders/ask_orders with what we return, so we must
+        # include our triggers every time.
+        # ------------------------------------------------------------------
+        if self._pending_sl_order is not None and abs(position) > self.min_size_treshold:
+            if self._pending_sl_order.order_side == OrderType.ASK:
+                ask_orders.append(self._pending_sl_order)
+            else:
+                bid_orders.append(self._pending_sl_order)
+        if self._pending_tp_order is not None and abs(position) > self.min_size_treshold:
+            if self._pending_tp_order.order_side == OrderType.ASK:
+                ask_orders.append(self._pending_tp_order)
+            else:
+                bid_orders.append(self._pending_tp_order)
 
         # ------------------------------------------------------------------
         # Populate trade_params and first_bid/ask prices
