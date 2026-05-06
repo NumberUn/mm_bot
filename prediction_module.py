@@ -1,6 +1,5 @@
 from multiprocessing.reduction import DupFd
 import numpy as np
-from numpy._core.numerictypes import long
 import pandas as pd
 from typing import List, Dict
 import configparser
@@ -63,7 +62,7 @@ class PredictionModule:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(datetime.datetime.now().strftime('%m-%d %H:%M:%S'), self.file_name, line_number, *args, **kwargs)
+        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
 
     @staticmethod
     def get_lookback_size_candles() -> int:
@@ -144,7 +143,7 @@ class PredictionModule:
         delta = df['close'].diff()
         gain = (delta.where(delta > 0, 0)).rolling(window=window_size).mean()
         loss = (-delta.where(delta < 0, 0)).rolling(window=window_size).mean()
-        rs = gain / loss.replace(0, float('nan'))
+        rs = gain / loss  # Avoid division by zero
         df['rsi'] = 100 - (100 / (1 + rs))
         
         # Bollinger Bands
@@ -153,7 +152,7 @@ class PredictionModule:
         bb_std = df['close'].rolling(window=window_size).std(ddof=1)
         df['bb_upper'] = df['bb_middle'] + (bb_std * 2)
         df['bb_lower'] = df['bb_middle'] - (bb_std * 2)
-        df['bb_width'] = (df['bb_upper'] - df['bb_lower']) / df['bb_middle'].replace(0, float('nan'))
+        df['bb_width'] = (df['bb_upper'] - df['bb_lower']) / df['bb_middle']
         
         # ATR (window 30) - Fixed for oldest-first data
         high_low = df['high'] - df['low']
@@ -177,6 +176,128 @@ class PredictionModule:
         # Support and Resistance levels (use 20 for short-term context)
         df['support'] = df['low'].rolling(window=window_size).min()
         df['resistance'] = df['high'].rolling(window=window_size).max()
+
+        # ---- Parkinson volatility (high-low range estimator) ----
+        log_hl = np.log(df['high'] / df['low'])
+        df['parkinson_vol'] = np.sqrt(
+            (1.0 / (4.0 * window_size * np.log(2))) *
+            (log_hl ** 2).rolling(window=window_size).sum()
+        )
+
+        # ---- Yang-Zhang volatility (OHLC estimator) ----
+        log_oc = np.log(df['open'] / df['close'].shift(1))   # overnight return
+        log_co = np.log(df['close'] / df['open'])             # open-to-close
+        log_ho = np.log(df['high'] / df['open'])
+        log_lo = np.log(df['low'] / df['open'])
+        log_hc = np.log(df['high'] / df['close'])
+        log_lc = np.log(df['low'] / df['close'])
+
+        sigma_overnight = log_oc.rolling(window=window_size).var()
+        sigma_close = log_co.rolling(window=window_size).var()
+        rogers_satchell = (log_ho * log_hc + log_lo * log_lc).rolling(window=window_size).mean()
+        k_yz = 0.34 / (1.34 + (window_size + 1) / max(window_size - 1, 1))
+        df['yang_zhang_vol'] = np.sqrt(
+            sigma_overnight + k_yz * sigma_close + (1.0 - k_yz) * rogers_satchell
+        )
+
+        # ---- Wiener process noise (random walk benchmark) ----
+        # Seeded from candle timestamp for reproducibility in backtest
+        close_returns = df['close'].pct_change()
+        realized_std = close_returns.rolling(window=window_size).std()
+        # Generate reproducible random noise per row using cumulative sum of N(0,1)
+        rng = np.random.default_rng(seed=42)
+        noise = rng.standard_normal(len(df))
+        wiener_raw = pd.Series(noise, index=df.index).rolling(window=window_size).sum() / np.sqrt(window_size)
+        df['wiener_noise'] = wiener_raw * realized_std
+
+        # ---- POC / VAH / VAL (Volume Profile) ----
+        num_bins = 50
+        poc_arr = np.full(len(df), np.nan)
+        vah_arr = np.full(len(df), np.nan)
+        val_arr = np.full(len(df), np.nan)
+        value_area_pct = 0.70
+
+        for i in range(window_size, len(df)):
+            sl = df.iloc[i - window_size:i]
+            price_min = float(sl['low'].min())
+            price_max = float(sl['high'].max())
+            if price_min >= price_max:
+                poc_arr[i] = (price_min + price_max) / 2.0
+                vah_arr[i] = price_max
+                val_arr[i] = price_min
+                continue
+            bin_edges = np.linspace(price_min, price_max, num_bins + 1)
+            typical = (sl['high'].values + sl['low'].values + sl['close'].values) / 3.0
+            vols = sl['volume_coin'].values.astype(float)
+            bin_idx = np.clip(np.digitize(typical, bin_edges) - 1, 0, num_bins - 1)
+            profile = np.zeros(num_bins)
+            np.add.at(profile, bin_idx, vols)
+            total_vol = profile.sum()
+            if total_vol == 0:
+                poc_arr[i] = (price_min + price_max) / 2.0
+                vah_arr[i] = price_max
+                val_arr[i] = price_min
+                continue
+            poc_bin = int(np.argmax(profile))
+            poc_arr[i] = (bin_edges[poc_bin] + bin_edges[poc_bin + 1]) / 2.0
+            # Value Area expansion
+            target_vol = total_vol * value_area_pct
+            va_vol = profile[poc_bin]
+            upper_i, lower_i = poc_bin, poc_bin
+            while va_vol < target_vol:
+                up_avail = profile[upper_i + 1] if upper_i + 1 < num_bins else 0.0
+                lo_avail = profile[lower_i - 1] if lower_i - 1 >= 0 else 0.0
+                if up_avail >= lo_avail and upper_i + 1 < num_bins:
+                    upper_i += 1
+                    va_vol += profile[upper_i]
+                elif lower_i - 1 >= 0:
+                    lower_i -= 1
+                    va_vol += profile[lower_i]
+                else:
+                    break
+            vah_arr[i] = bin_edges[upper_i + 1]
+            val_arr[i] = bin_edges[lower_i]
+
+        df['poc'] = poc_arr
+        df['vah'] = vah_arr
+        df['val'] = val_arr
+
+        # ---- CHoCH (Change of Character) ----
+        swing_len = max(2, window_size // 4)
+        full_swing_window = 2 * swing_len + 1
+        swing_high_prices = df['high'].rolling(window=full_swing_window, center=True).max()
+        swing_low_prices = df['low'].rolling(window=full_swing_window, center=True).min()
+
+        is_swing_high = (df['high'] == swing_high_prices)
+        is_swing_low = (df['low'] == swing_low_prices)
+
+        choch_arr = np.zeros(len(df))
+        last_swing_high = np.nan
+        last_swing_low = np.nan
+        for i in range(len(df)):
+            if is_swing_high.iloc[i]:
+                last_swing_high = df['high'].iloc[i]
+            if is_swing_low.iloc[i]:
+                last_swing_low = df['low'].iloc[i]
+            close_val = df['close'].iloc[i]
+            if not np.isnan(last_swing_high) and close_val > last_swing_high:
+                choch_arr[i] = 1.0
+            elif not np.isnan(last_swing_low) and close_val < last_swing_low:
+                choch_arr[i] = -1.0
+        df['choch'] = choch_arr
+
+        # ---- Support / Resistance Touches ----
+        atr_series = df['atr']
+        tolerance = atr_series * 0.3
+        support_series = df['support']
+        resistance_series = df['resistance']
+
+        support_touch = (np.abs(df['low'] - support_series) <= tolerance).astype(float)
+        resistance_touch = (np.abs(df['high'] - resistance_series) <= tolerance).astype(float)
+
+        df['support_touches'] = support_touch.rolling(window=window_size).sum()
+        df['resistance_touches'] = resistance_touch.rolling(window=window_size).sum()
+
         # df = df.dropna()
         self.print(f"All indicators added to dataframe")
         return df
@@ -329,9 +450,131 @@ class PredictionModule:
         # Support and resistance
         indicators['support'] = tail(low_series, window_size).min()
         indicators['resistance'] = tail(high_series, window_size).max()
+
+        # ---- Parkinson volatility (high-low range estimator) ----
+        if len(df) >= window_size:
+            recent = df.iloc[-window_size:]
+            log_hl = np.log(recent['high'] / recent['low'])
+            indicators['parkinson_vol'] = float(np.sqrt(
+                (1.0 / (4.0 * window_size * np.log(2))) * (log_hl ** 2).sum()
+            ))
+        else:
+            indicators['parkinson_vol'] = np.nan
+
+        # ---- Yang-Zhang volatility (OHLC estimator) ----
+        if len(df) >= window_size + 1:
+            recent = df.iloc[-(window_size + 1):]
+            log_oc = np.log(recent['open'].iloc[1:] / recent['close'].iloc[:-1].values)
+            log_co = np.log(recent['close'].iloc[1:] / recent['open'].iloc[1:].values)
+            log_ho = np.log(recent['high'].iloc[1:] / recent['open'].iloc[1:].values)
+            log_lo = np.log(recent['low'].iloc[1:] / recent['open'].iloc[1:].values)
+            log_hc = np.log(recent['high'].iloc[1:] / recent['close'].iloc[1:].values)
+            log_lc = np.log(recent['low'].iloc[1:] / recent['close'].iloc[1:].values)
+            sigma_overnight = float(log_oc.var())
+            sigma_close_val = float(log_co.var())
+            rogers_satchell = float((log_ho * log_hc + log_lo * log_lc).mean())
+            k_yz = 0.34 / (1.34 + (window_size + 1) / max(window_size - 1, 1))
+            yz_val = sigma_overnight + k_yz * sigma_close_val + (1.0 - k_yz) * rogers_satchell
+            indicators['yang_zhang_vol'] = float(np.sqrt(max(yz_val, 0.0)))
+        else:
+            indicators['yang_zhang_vol'] = np.nan
+
+        # ---- Wiener process noise (random walk benchmark) ----
+        if len(df) >= window_size + 1:
+            recent_closes = df['close'].iloc[-(window_size + 1):]
+            returns = recent_closes.pct_change().dropna()
+            realized_std = float(returns.std())
+            rng = np.random.default_rng(seed=42 + len(df))
+            noise_sum = rng.standard_normal(window_size).sum() / np.sqrt(window_size)
+            indicators['wiener_noise'] = noise_sum * realized_std
+        else:
+            indicators['wiener_noise'] = np.nan
+
+        # ---- POC / VAH / VAL (Volume Profile) ----
+        if len(df) >= window_size:
+            sl = df.iloc[-window_size:]
+            price_min = float(sl['low'].min())
+            price_max = float(sl['high'].max())
+            num_bins = 50
+            if price_min < price_max:
+                bin_edges = np.linspace(price_min, price_max, num_bins + 1)
+                typical = (sl['high'].values + sl['low'].values + sl['close'].values) / 3.0
+                vols = sl['volume_coin'].values.astype(float)
+                bin_idx = np.clip(np.digitize(typical, bin_edges) - 1, 0, num_bins - 1)
+                profile = np.zeros(num_bins)
+                np.add.at(profile, bin_idx, vols)
+                total_vol = profile.sum()
+                if total_vol > 0:
+                    poc_bin = int(np.argmax(profile))
+                    indicators['poc'] = float((bin_edges[poc_bin] + bin_edges[poc_bin + 1]) / 2.0)
+                    target_vol = total_vol * 0.70
+                    va_vol = profile[poc_bin]
+                    upper_i, lower_i = poc_bin, poc_bin
+                    while va_vol < target_vol:
+                        up_avail = profile[upper_i + 1] if upper_i + 1 < num_bins else 0.0
+                        lo_avail = profile[lower_i - 1] if lower_i - 1 >= 0 else 0.0
+                        if up_avail >= lo_avail and upper_i + 1 < num_bins:
+                            upper_i += 1
+                            va_vol += profile[upper_i]
+                        elif lower_i - 1 >= 0:
+                            lower_i -= 1
+                            va_vol += profile[lower_i]
+                        else:
+                            break
+                    indicators['vah'] = float(bin_edges[upper_i + 1])
+                    indicators['val'] = float(bin_edges[lower_i])
+                else:
+                    indicators['poc'] = (price_min + price_max) / 2.0
+                    indicators['vah'] = price_max
+                    indicators['val'] = price_min
+            else:
+                indicators['poc'] = price_min
+                indicators['vah'] = price_max
+                indicators['val'] = price_min
+        else:
+            indicators['poc'] = np.nan
+            indicators['vah'] = np.nan
+            indicators['val'] = np.nan
+
+        # ---- CHoCH (Change of Character) ----
+        swing_len = max(2, window_size // 4)
+        if len(df) >= 2 * swing_len + 1:
+            recent_h = df['high'].iloc[-(2 * swing_len + 1):]
+            recent_l = df['low'].iloc[-(2 * swing_len + 1):]
+            swing_high_val = recent_h.max()
+            swing_low_val = recent_l.min()
+            current_close = float(close_series.iloc[-1])
+            if current_close > swing_high_val:
+                indicators['choch'] = 1.0
+            elif current_close < swing_low_val:
+                indicators['choch'] = -1.0
+            else:
+                indicators['choch'] = 0.0
+        else:
+            indicators['choch'] = 0.0
+
+        # ---- Support / Resistance Touches ----
+        if len(df) >= window_size and 'atr' in df.columns:
+            recent_df = df.iloc[-window_size:]
+            atr_val = indicators.get('atr', float(recent_df['atr'].iloc[-1]) if 'atr' in recent_df.columns else np.nan)
+            if pd.notna(atr_val):
+                tol = atr_val * 0.3
+                sup_val = indicators['support']
+                res_val = indicators['resistance']
+                support_touch_count = float((np.abs(recent_df['low'] - sup_val) <= tol).sum())
+                resistance_touch_count = float((np.abs(recent_df['high'] - res_val) <= tol).sum())
+                indicators['support_touches'] = support_touch_count
+                indicators['resistance_touches'] = resistance_touch_count
+            else:
+                indicators['support_touches'] = np.nan
+                indicators['resistance_touches'] = np.nan
+        else:
+            indicators['support_touches'] = np.nan
+            indicators['resistance_touches'] = np.nan
+
         for column, value in indicators.items():
             df.at[last_idx, column] = value
-    
+
     def _initialize_extremes(self):
         """Initialize market extremes for normalization"""
         # Check if extremes are already set (e.g., passed from parent process)
@@ -355,7 +598,7 @@ class PredictionModule:
                 unit = 's'
             return pd.to_datetime(ts_num, unit=unit, errors='coerce')
 
-    def extend_dataframe_with_candle(self, new_candle: Candle, frame: str = 'short', bot=None) -> pd.DataFrame:
+    def extend_dataframe_with_candle(self, new_candle: Candle, frame: str = 'short') -> pd.DataFrame:
         """Extend the DataFrame with a new candle and calculate indicators efficiently"""
         # Convert new candle to DataFrame row
         new_row = pd.DataFrame([{
@@ -372,8 +615,6 @@ class PredictionModule:
             message  += f"High: {new_candle.high}, Low: {new_candle.low}, Close: {new_candle.close}, Volume Coin: {new_candle.volume_coin}, Volume USD: {new_candle.volume_usd}"
             self.print(message)
             telegram.send_message(message, TG_Groups.Alerts)
-            if bot and bot.soft_reload_candles_from_api(reason='Invalid timestamp'):
-                return bot.prediction_module.compute_data_df[frame]
             return self.compute_data_df[frame]
         
         new_row.set_index('timestamp', inplace=True)
@@ -392,42 +633,41 @@ class PredictionModule:
         expected_seconds = _expected_interval_seconds(frame)
         last_index = self.last_index_by_frame.get(frame)
         
-        df = self.compute_data_df[frame]
-        if df.empty:
-            self.compute_data_df[frame] = pd.concat([df, new_row], copy=False)
+        if self.compute_data_df[frame].empty:
+            self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
         else:
             new_index = new_row.index[0]
-            _strip_tz = lambda ts: ts.tz_localize(None) if getattr(ts, 'tz', None) else ts
-            new_naive = _strip_tz(new_index)
+            # Normalize both sides to tz-naive UTC to avoid silent equality failures caused
+            # by tz-aware (historical load) vs tz-naive (live WebSocket) timestamp mismatches.
+            new_index_naive = new_index.tz_localize(None) if hasattr(new_index, 'tz') and new_index.tz is not None else new_index
             if last_index is None:
-                last_index = df.index[-1]
-            last_naive = _strip_tz(last_index)
-            delta = (new_naive - last_naive).total_seconds()
+                last_index = self.compute_data_df[frame].index[-1]
+            last_index_naive = last_index.tz_localize(None) if hasattr(last_index, 'tz') and last_index.tz is not None else last_index
 
-            if delta == 0:
-                df.loc[last_index, new_row.columns] = new_row.iloc[0]
-            elif delta == -expected_seconds and new_naive in df.index:
-                df.loc[new_index, new_row.columns] = new_row.iloc[0]
+            delta_seconds = (new_index_naive - last_index_naive).total_seconds()
+
+            if delta_seconds == 0:
+                # Same-timestamp update (e.g. OKX live candle refinement before close)
+                self.compute_data_df[frame].loc[last_index, new_row.columns] = new_row.iloc[0]
+            elif delta_seconds == -expected_seconds and new_index_naive in self.compute_data_df[frame].index:
+                # OKX late revision: final confirmed close for the candle one step behind current
+                # (arrives after the next candle was already appended). Apply OHLC in-place, then
+                # refresh the current last row's derived indicators so they pick up the corrected close.
+                self.compute_data_df[frame].loc[new_index, new_row.columns] = new_row.iloc[0]
                 self._update_indicators_for_last_row(frame)
-                return df
-            elif delta != expected_seconds:
-                reloaded = bool(bot and bot.soft_reload_candles_from_api(reason='Non-monotonic candle'))
+                return self.compute_data_df[frame]
+            elif delta_seconds != expected_seconds:
                 self.print(
-                    f"WARNING: Non-monotonic candle {new_index} "
-                    f"(last={last_index}, step={expected_seconds}s) frame='{frame}'. Skip."
+                    f"WARNING: Received non-monotonic candle timestamp {new_index} "
+                    f"(last index {last_index}, expected step {expected_seconds}s) for frame='{frame}'. Skipping."
                 )
-                if reloaded and bot:
-                    return bot.prediction_module.compute_data_df[frame]
-                return df
+                return self.compute_data_df[frame]
             else:
-                self.compute_data_df[frame] = pd.concat([df, new_row], copy=False)
+                # Append new candle
+                self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
             last_index = new_index
-
-        df = self.compute_data_df[frame]
-        if df.index.duplicated().any():
-            self.compute_data_df[frame] = df[~df.index.duplicated(keep='last')]
-        if not df.index.is_monotonic_increasing:
-            self.compute_data_df[frame] = self.compute_data_df[frame].sort_index()
+        self.compute_data_df[frame] = self.compute_data_df[frame][~self.compute_data_df[frame].index.duplicated(keep='last')]
+        self.compute_data_df[frame] = self.compute_data_df[frame].sort_index()
         last_index = self.compute_data_df[frame].index[-1]
         self.last_index_by_frame[frame] = last_index
         self._update_indicators_for_last_row(frame)
@@ -546,7 +786,51 @@ class PredictionModule:
             bb_lower_short=df['short']['bb_lower'].iloc[-1],
             bb_lower_medium=df['medium']['bb_lower'].iloc[-1],
             bb_lower_long=df['long']['bb_lower'].iloc[-1],
-            
+            # Parkinson volatility
+            parkinson_vol_short=df['short']['parkinson_vol'].iloc[-1] if 'parkinson_vol' in df['short'].columns else None,
+            parkinson_vol_medium=df['medium']['parkinson_vol'].iloc[-1] if 'parkinson_vol' in df['medium'].columns else None,
+            parkinson_vol_long=df['long']['parkinson_vol'].iloc[-1] if 'parkinson_vol' in df['long'].columns else None,
+            parkinson_vol_global=df['global']['parkinson_vol'].iloc[-1] if 'parkinson_vol' in df['global'].columns else None,
+            # Yang-Zhang volatility
+            yang_zhang_vol_short=df['short']['yang_zhang_vol'].iloc[-1] if 'yang_zhang_vol' in df['short'].columns else None,
+            yang_zhang_vol_medium=df['medium']['yang_zhang_vol'].iloc[-1] if 'yang_zhang_vol' in df['medium'].columns else None,
+            yang_zhang_vol_long=df['long']['yang_zhang_vol'].iloc[-1] if 'yang_zhang_vol' in df['long'].columns else None,
+            yang_zhang_vol_global=df['global']['yang_zhang_vol'].iloc[-1] if 'yang_zhang_vol' in df['global'].columns else None,
+            # Wiener noise
+            wiener_noise_short=df['short']['wiener_noise'].iloc[-1] if 'wiener_noise' in df['short'].columns else None,
+            wiener_noise_medium=df['medium']['wiener_noise'].iloc[-1] if 'wiener_noise' in df['medium'].columns else None,
+            wiener_noise_long=df['long']['wiener_noise'].iloc[-1] if 'wiener_noise' in df['long'].columns else None,
+            wiener_noise_global=df['global']['wiener_noise'].iloc[-1] if 'wiener_noise' in df['global'].columns else None,
+            # Volume Profile: POC
+            poc_short=df['short']['poc'].iloc[-1] if 'poc' in df['short'].columns else None,
+            poc_medium=df['medium']['poc'].iloc[-1] if 'poc' in df['medium'].columns else None,
+            poc_long=df['long']['poc'].iloc[-1] if 'poc' in df['long'].columns else None,
+            poc_global=df['global']['poc'].iloc[-1] if 'poc' in df['global'].columns else None,
+            # Volume Profile: VAH
+            vah_short=df['short']['vah'].iloc[-1] if 'vah' in df['short'].columns else None,
+            vah_medium=df['medium']['vah'].iloc[-1] if 'vah' in df['medium'].columns else None,
+            vah_long=df['long']['vah'].iloc[-1] if 'vah' in df['long'].columns else None,
+            vah_global=df['global']['vah'].iloc[-1] if 'vah' in df['global'].columns else None,
+            # Volume Profile: VAL
+            val_short=df['short']['val'].iloc[-1] if 'val' in df['short'].columns else None,
+            val_medium=df['medium']['val'].iloc[-1] if 'val' in df['medium'].columns else None,
+            val_long=df['long']['val'].iloc[-1] if 'val' in df['long'].columns else None,
+            val_global=df['global']['val'].iloc[-1] if 'val' in df['global'].columns else None,
+            # CHoCH
+            choch_short=df['short']['choch'].iloc[-1] if 'choch' in df['short'].columns else None,
+            choch_medium=df['medium']['choch'].iloc[-1] if 'choch' in df['medium'].columns else None,
+            choch_long=df['long']['choch'].iloc[-1] if 'choch' in df['long'].columns else None,
+            choch_global=df['global']['choch'].iloc[-1] if 'choch' in df['global'].columns else None,
+            # Support touches
+            support_touches_short=df['short']['support_touches'].iloc[-1] if 'support_touches' in df['short'].columns else None,
+            support_touches_medium=df['medium']['support_touches'].iloc[-1] if 'support_touches' in df['medium'].columns else None,
+            support_touches_long=df['long']['support_touches'].iloc[-1] if 'support_touches' in df['long'].columns else None,
+            support_touches_global=df['global']['support_touches'].iloc[-1] if 'support_touches' in df['global'].columns else None,
+            # Resistance touches
+            resistance_touches_short=df['short']['resistance_touches'].iloc[-1] if 'resistance_touches' in df['short'].columns else None,
+            resistance_touches_medium=df['medium']['resistance_touches'].iloc[-1] if 'resistance_touches' in df['medium'].columns else None,
+            resistance_touches_long=df['long']['resistance_touches'].iloc[-1] if 'resistance_touches' in df['long'].columns else None,
+            resistance_touches_global=df['global']['resistance_touches'].iloc[-1] if 'resistance_touches' in df['global'].columns else None,
         )
         return result
     
@@ -702,7 +986,7 @@ class PredictionModule:
         momentum_factors.append(momentum)
         
         # 3. Price acceleration
-        start_idx = max(0, candle_index - (window + 1))
+        start_idx = max(0, candle_index - (window * 3 + 1))
         recent_prices = df['close'].iloc[start_idx:candle_index+1]
         acceleration = 0.0
         if len(recent_prices) >= 3:

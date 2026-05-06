@@ -6,9 +6,9 @@ Memory-efficient version using line counting and file streaming.
 import os
 
 def split_historical_data():
-    input_file = 'historical_1s_BTC_4y.csv'
-    output_file_1 = 'historical_1s_BTC_2021-2023.csv'
-    output_file_2 = 'historical_1s_BTC_2023-2026.csv'
+    input_file = '1s_BTC_2021-2023.csv'
+    output_file_1 = '1s_BTC_2021-2023_part1.csv'
+    output_file_2 = '1s_BTC_2021-2023_part2.csv'
     
     print(f"Counting lines in {input_file}...")
     

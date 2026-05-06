@@ -9,7 +9,7 @@ import numpy as np
 from dataclasses import dataclass
 from typing import List, Dict, Optional
 from prediction_module import PredictionModule, PredictionResult
-from core.enums import Candle, OrderType, Order, TradingResult, indicators_windows, prediction_fields, calculate_stoploss, calculate_takeprofit
+from core.enums import Candle, OrderType, Order, TradingResult, indicators_windows, prediction_fields
 from core.telegram import Telegram, TG_Groups
 from clients.okx import OKXClient
 import datetime
@@ -23,6 +23,7 @@ from prediction_cache import PredictionCacheManager, PredictionCacheDB
 import time
 import configparser
 from order_web_counter import OrderWebCounter
+from strategies import create_strategy
 import os
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -270,8 +271,7 @@ class MarketMakingSimulator:
         self.last_executed_order = last_executed_order
         self.prediction = None
         self.last_prediction = None
-        self.last_candle = None
-        
+
         # Trading state
         self.bid_orders: List[Order] = []
         self.ask_orders: List[Order] = []
@@ -317,21 +317,12 @@ class MarketMakingSimulator:
         self.trend_trigger_close = {'i': 0, 'volume': 0, 'pnl': 0}
         self.trend_trigger_open = {'i': 0, 'volume': 0, 'pnl': 0}
         self.timeout_closes = {'i': 0, 'volume': 0, 'pnl': 0}
-        self.trailing_stops = {'i': 0, 'volume': 0, 'pnl': 0}
-        self.trailing_stop_pnl_curve: List[tuple[int, float]] = []
         self.slippage = float(self.settings['SLIPPAGE'])
-        self.fill_clamp_threshold = float(self.settings.get('FILL_CLAMP_THRESHOLD', 0.03))
         self.stop_loss_min_pos = float(self.settings['STOP_LOSS_MIN_POS'])
         self.take_profit_min_pos = float(self.settings['TAKE_PROFIT_MIN_POS'])
         self.leverage = float(self.settings['LEVERAGE'])
         # Position no-change timeout in minutes (0 = disabled)
         self.position_no_change_timeout = float(self.settings.get('POSITION_NO_CHANGE_TIMEOUT', 0))
-        self.trailing_stop_activation = float(self.settings.get('TRAILING_STOP_ACTIVATION', 0))
-        self.trailing_stop_callback = float(self.settings.get('TRAILING_STOP_CALLBACK', 0.3))
-        self._trailing_peak_price = 0.0
-        self.max_idle_minutes = float(self.settings.get('MAX_IDLE_MINUTES', 0))
-        self._last_fill_time: Optional[pd.Timestamp] = None
-        self.slippages: List[float] = []
         if start_position != 0.0:
             if start_position > 0:
                 self.position.add_long(start_position, start_pos_price, pd.Timestamp.now())
@@ -347,7 +338,9 @@ class MarketMakingSimulator:
             stub_pm = _StubPM(lookback_override if lookback_override is not None else 120)
             # Use stub as prediction_module to satisfy checks in simulation
             self.prediction_module = stub_pm
-            self.order_web_counter = OrderWebCounter(
+            strategy_name = self.settings.get('STRATEGY', 'CLASSIC')
+            self.order_web_counter = create_strategy(
+                strategy_name,
                 prediction_module=stub_pm,
                 settings=self.settings,
                 maker_fee=self.exchange_fee_maker,
@@ -371,7 +364,9 @@ class MarketMakingSimulator:
             self.print(f"Prediction module initialized")
             self.set_prediction_module(self.prediction_module)
             # Create settings dict for OrderWebCounter from config
-            self.order_web_counter = OrderWebCounter(
+            strategy_name = self.settings.get('STRATEGY', 'CLASSIC')
+            self.order_web_counter = create_strategy(
+                strategy_name,
                 prediction_module=self.prediction_module,
                 settings=self.settings,
                 maker_fee=self.exchange_fee_maker,
@@ -422,10 +417,16 @@ class MarketMakingSimulator:
         }
 
     def get_takeprofit(self, prediction: PredictionResult):
-        return calculate_takeprofit(prediction, float(self.settings['TAKE_PROFIT_MULTIPLIER']))
+        atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
+        # atr = prediction.atr_long / current_price
+        takeprofit = atr * float(self.settings['TAKE_PROFIT_MULTIPLIER'])
+        return takeprofit
     
     def get_stoploss(self, prediction: PredictionResult):
-        return calculate_stoploss(prediction, float(self.settings['STOP_LOSS_MULTIPLIER']))
+        atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
+        # atr = prediction.atr_long / current_price
+        stoploss = atr * float(self.settings['STOP_LOSS_MULTIPLIER'])
+        return stoploss
 
     def _activate_cooldown(self, current_time: pd.Timestamp):
         """Activate cooldown after stop loss to prevent cascading losses during flash crashes."""
@@ -532,101 +533,89 @@ class MarketMakingSimulator:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(datetime.datetime.now().strftime('%m-%d %H:%M:%S'), self.file_name, line_number, *args, **kwargs)
+        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
     
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
         message += f"Current price: {prediction.current_price}\n"
+        message += f"Volatility score long: {prediction.volatility_score_long}\n"
         message += f"Volatility score short: {prediction.volatility_score_short}\n"
         message += f"Volatility score medium: {prediction.volatility_score_medium}\n"
-        message += f"Volatility score long: {prediction.volatility_score_long}\n"
         message += f"Volatility score global: {prediction.volatility_score_global}\n"
+        message += f"Trend strength long: {prediction.trend_strength_long}\n"
         message += f"Trend strength short: {prediction.trend_strength_short}\n"
         message += f"Trend strength medium: {prediction.trend_strength_medium}\n"
-        message += f"Trend strength long: {prediction.trend_strength_long}\n"
         message += f"Trend strength global: {prediction.trend_strength_global}\n"
+        message += f"Resistance long: {prediction.resistance_long}\n"
         message += f"Resistance short: {prediction.resistance_short}\n"
         message += f"Resistance medium: {prediction.resistance_medium}\n"
-        message += f"Resistance long: {prediction.resistance_long}\n"
         message += f"Resistance global: {prediction.resistance_global}\n"
+        message += f"Support long: {prediction.support_long}\n"
         message += f"Support short: {prediction.support_short}\n"
         message += f"Support medium: {prediction.support_medium}\n"
-        message += f"Support long: {prediction.support_long}\n"
         message += f"Support global: {prediction.support_global}\n"
+        message += f"BB upper long: {prediction.bb_upper_long}\n"
         message += f"BB upper short: {prediction.bb_upper_short}\n"
         message += f"BB upper medium: {prediction.bb_upper_medium}\n"
-        message += f"BB upper long: {prediction.bb_upper_long}\n"
         message += f"BB upper global: {prediction.bb_upper_global}\n"
+        message += f"BB lower long: {prediction.bb_lower_long}\n"
         message += f"BB lower short: {prediction.bb_lower_short}\n"
         message += f"BB lower medium: {prediction.bb_lower_medium}\n"
-        message += f"BB lower long: {prediction.bb_lower_long}\n"
         message += f"BB lower global: {prediction.bb_lower_global}\n"
+        message += f"ATR long: {prediction.atr_long}\n"
         message += f"ATR short: {prediction.atr_short}\n"
         message += f"ATR medium: {prediction.atr_medium}\n"
-        message += f"ATR long: {prediction.atr_long}\n"
         message += f"ATR global: {prediction.atr_global}\n\n"
         return message
 
-    def should_order_execute(
-        self,
-        order: Order,
-        current_price: float,
-        path_low: Optional[float] = None,
-        path_high: Optional[float] = None,
-    ) -> tuple[bool, float]:
+    def should_order_execute(self, order: Order, current_price: float,
+                             is_open_step: bool = False) -> tuple[bool, float]:
         """Check if order should execute and return execution price.
-        For limit orders, clamps fill price to candle price when the order is
-        placed unreasonably far from the market (> 5% gap), preventing phantom
-        fills at prices the market never actually traded at.
-        For algo triggers: OKX-style ref vs triggerPx, plus path_low/path_high = envelope
-        (this 1s + previous 1s) so a level must lie in traded range, not only a single tick.
+
+        Two-mode fill semantics:
+
+        1. **is_open_step=True** (first intrabar step, current_price == candle.open):
+           A *marketable* limit (BID with limit > open, or ASK with limit < open)
+           fills AT THE OPEN PRICE — not at the limit. This models reality: when
+           the bar opens, our resting marketable limit takes liquidity at the best
+           opposite price, which by construction equals open. A non-marketable
+           limit (BID with limit < open, ASK with limit > open) does NOT fill at
+           open — it waits for the price to touch its level later in the bar.
+
+        2. **is_open_step=False** (subsequent steps: low/high/close):
+           A limit fills if its level is touched, AT THE LIMIT PRICE. This is
+           Pine-style conservative behaviour: we report the fill at the limit
+           even when the touch sample (current_price) is more favourable. The
+           extra slippage that real markets give us is a buffer in our favour.
+
+        The `>=` / `<=` comparisons (instead of strict `>` / `<`) make exact-touch
+        fills land, matching OKX matching-engine behaviour.
         """
-        if order.is_algo_order and order.trigger_price is not None:
-            trig_px = float(order.trigger_price)
-            tick = float(current_price)
-            ref_o = order.trigger_ref_last_px
-            ref = float(ref_o) if ref_o is not None else trig_px
-            pl = float(path_low) if path_low is not None else tick
-            ph = float(path_high) if path_high is not None else tick
-            if pl > ph:
-                pl, ph = ph, pl
-            # Necessary: combined window must have traded through trigger (touch)
+        if order.is_algo_order and order.trigger_price:
             if order.order_side == OrderType.BID:
-                if trig_px >= ref:
-                    if ph < trig_px:
-                        return False, 0.0
-                else:
-                    if pl > trig_px:
-                        return False, 0.0
-            else:
-                if trig_px <= ref:
-                    if pl > trig_px:
-                        return False, 0.0
-                else:
-                    if ph < trig_px:
-                        return False, 0.0
-            # OKX last-tick rule at this intrabar checkpoint
-            if order.order_side == OrderType.BID:
-                if not ((trig_px >= ref and tick >= trig_px) or (trig_px < ref and tick <= trig_px)):
-                    return False, 0.0
-                real_price = trig_px * (1 + self.slippage)
-            else:
-                if not ((trig_px <= ref and tick <= trig_px) or (trig_px > ref and tick >= trig_px)):
-                    return False, 0.0
-                real_price = trig_px * (1 - self.slippage)
-            if order.order_subtype == "trigger_open":
-                self.position.close_price = 0
-            return True, real_price
+                if order.trigger_price and current_price >= order.trigger_price:
+                    if order.order_subtype == "trigger_open":
+                        self.position.close_price = 0
+                        self.position.top_pnl = 0
+                    return True, order.price
+            elif order.order_side == OrderType.ASK:
+                if order.trigger_price and current_price <= order.trigger_price:
+                    if order.order_subtype == "trigger_open":
+                        self.position.close_price = 0
+                        self.position.top_pnl = 0
+                    return True, order.price
         else:
-            # Regular limit orders
+            # Regular limit orders.
             if order.order_side == OrderType.BID:
-                if order.price > current_price:
-                    if self.fill_clamp_threshold > 0 and current_price > 0 and (order.price - current_price) / current_price > self.fill_clamp_threshold:
+                if order.price >= current_price:
+                    if is_open_step and order.price > current_price:
+                        # Marketable BID at bar open: fills at open (taker), not at limit.
                         return True, current_price
                     return True, order.price
             elif order.order_side == OrderType.ASK:
-                if order.price < current_price:
-                    if self.fill_clamp_threshold > 0 and current_price > 0 and (current_price - order.price) / current_price > self.fill_clamp_threshold:
+                if order.price <= current_price:
+                    if is_open_step and order.price < current_price:
+                        # Marketable ASK at bar open: fills at open (taker), not at limit.
                         return True, current_price
                     return True, order.price
             else:
@@ -782,38 +771,6 @@ class MarketMakingSimulator:
             if current_price <= take_profit_price:
                 self._close_position(self.position, take_profit_price, current_time, "take_profit", candle_index, live_mode)
 
-    def check_trailing_stop(self, current_price: float, current_time: pd.Timestamp, candle_index: int, prediction: PredictionResult, live_mode: bool = False):
-        """Trailing stop: once profit exceeds activation threshold, track peak and close on callback."""
-        if self.trailing_stop_activation <= 0 or self.position.is_flat():
-            return
-        avg_entry = self.position.avg_entry_price
-        if avg_entry <= 0:
-            return
-        takeprofit = self.get_takeprofit(prediction)
-        if self.position.is_long():
-            tp_price = avg_entry * (1 + takeprofit)
-            activation_price = avg_entry + (tp_price - avg_entry) * self.trailing_stop_activation
-            if current_price >= activation_price:
-                self._trailing_peak_price = max(self._trailing_peak_price, current_price)
-            if self._trailing_peak_price > 0 and self._trailing_peak_price > avg_entry:
-                drawdown = (self._trailing_peak_price - current_price) / (self._trailing_peak_price - avg_entry)
-                if drawdown >= self.trailing_stop_callback:
-                    self._close_position(self.position, current_price, current_time, "trailing_stop", candle_index, live_mode)
-                    self._trailing_peak_price = 0.0
-        elif self.position.is_short():
-            tp_price = avg_entry * (1 - takeprofit)
-            activation_price = avg_entry - (avg_entry - tp_price) * self.trailing_stop_activation
-            if current_price <= activation_price:
-                if self._trailing_peak_price == 0:
-                    self._trailing_peak_price = current_price
-                else:
-                    self._trailing_peak_price = min(self._trailing_peak_price, current_price)
-            if self._trailing_peak_price > 0 and avg_entry > self._trailing_peak_price:
-                drawdown = (current_price - self._trailing_peak_price) / (avg_entry - self._trailing_peak_price)
-                if drawdown >= self.trailing_stop_callback:
-                    self._close_position(self.position, current_price, current_time, "trailing_stop", candle_index, live_mode)
-                    self._trailing_peak_price = 0.0
-
     def execute_order(self, order: Order, 
                             execution_price: float, 
                             execution_time: pd.Timestamp, 
@@ -857,25 +814,25 @@ class MarketMakingSimulator:
             order_close_pnl = realized_from_close_ex_fee  # Capture for hold time tracking
             if order.order_subtype.startswith('limit'):
                 self.limit_orders['i'] += 1
-                self.limit_orders['volume'] += execution_price * order.size
+                self.limit_orders['volume'] += execution_price * closed_size
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
                 if closed_size > 0:
                     self.limit_orders_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_limit':
                 self.trend_limit['i'] += 1
-                self.trend_limit['volume'] += execution_price * order.size
+                self.trend_limit['volume'] += execution_price * closed_size
                 self.trend_limit['pnl'] += realized_from_close_ex_fee
                 if closed_size > 0:
                     self.trend_limit_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_close':
                 self.trend_trigger_close['i'] += 1
-                self.trend_trigger_close['volume'] += execution_price * order.size
+                self.trend_trigger_close['volume'] += execution_price * closed_size
                 self.trend_trigger_close['pnl'] += realized_from_close_ex_fee
                 if closed_size > 0:
                     self.trend_trigger_close_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_open':
                 self.trend_trigger_open['i'] += 1
-                self.trend_trigger_open['volume'] += execution_price * order.size
+                self.trend_trigger_open['volume'] += execution_price * closed_size
                 self.trend_trigger_open['pnl'] += realized_from_close_ex_fee
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change
@@ -893,11 +850,7 @@ class MarketMakingSimulator:
                 message = f"SIMULATOR:\n"
                 message += f"Executed order: {order.order_subtype}\n"
                 message += f"Datetime: {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')}\n"
-                message += f"Price {round(current_price, 6)}\n"
-                message += f"Execution price {round(execution_price, 6)}\n"
-                message += f"Order price {round(order.price, 6)}\n"
-                if order.trigger_price:
-                    message += f"Trigger price {round(order.trigger_price, 6)}\n"
+                message += f"Price {round(current_price, 6)}\n" 
                 message += f"Size, coin: {round(change, 5)}\n"
                 message += f"Size, USD: {round(trade_value, 2)}\n"
                 message += f"Deals P&L, USD: {round(self.position.realized_pnl, 2)}\n"
@@ -925,11 +878,6 @@ class MarketMakingSimulator:
                 to_print += f"CurPx {round(current_price, 3)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
                 to_print += f"AvPx {round(self.position.avg_entry_price, 3)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
                 to_print += f" i {candle_index} vol {int(self.volume)}"
-                if order.trigger_price:
-                    real_slippage = (execution_price - order.trigger_price) / order.trigger_price
-                    self.slippages.append(real_slippage)
-                    avg_slippage = sum(self.slippages) / len(self.slippages)
-                    to_print += f"\ntg px {round(order.trigger_price, 6)} ex px {round(execution_price, 6)} ord px {round(order.price, 6)} slip {round(real_slippage, 6)} avg slip {round(avg_slippage, 6)}"
                 self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance, candle_index)
@@ -950,25 +898,25 @@ class MarketMakingSimulator:
             order_close_pnl = realized_from_close_ex_fee  # Capture for hold time tracking
             if order.order_subtype == 'limit':
                 self.limit_orders['i'] += 1
-                self.limit_orders['volume'] += execution_price * order.size
+                self.limit_orders['volume'] += execution_price * closed_size
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
                 if closed_size > 0:
                     self.limit_orders_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_limit':
                 self.trend_limit['i'] += 1
-                self.trend_limit['volume'] += execution_price * order.size
+                self.trend_limit['volume'] += execution_price * closed_size
                 self.trend_limit['pnl'] += realized_from_close_ex_fee
                 if closed_size > 0:
                     self.trend_limit_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_close':
                 self.trend_trigger_close['i'] += 1
-                self.trend_trigger_close['volume'] += execution_price * order.size
+                self.trend_trigger_close['volume'] += execution_price * closed_size
                 self.trend_trigger_close['pnl'] += realized_from_close_ex_fee
                 if closed_size > 0:
                     self.trend_trigger_close_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_open':
                 self.trend_trigger_open['i'] += 1
-                self.trend_trigger_open['volume'] += execution_price * order.size
+                self.trend_trigger_open['volume'] += execution_price * closed_size
                 self.trend_trigger_open['pnl'] += realized_from_close_ex_fee
             self.balance += self.position.realized_pnl
             # Use updated unrealized PnL after position change (do not add to balance yet)
@@ -987,11 +935,7 @@ class MarketMakingSimulator:
                 message = f"SIMULATOR:\n"
                 message += f"Executed order: {order.order_subtype}\n"
                 message += f"Datetime: {datetime.datetime.fromtimestamp(execution_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')}\n"
-                message += f"Price, USD: {round(current_price, 6)}\n"
-                message += f"Execution price {round(execution_price, 6)}\n"
-                message += f"Order price {round(order.price, 6)}\n"
-                if order.trigger_price:
-                    message += f"Trigger price {round(order.trigger_price, 6)}\n"
+                message += f"Price, USD: {round(current_price, 6)}\n" 
                 message += f"Size, coin: {round(change, 5)}\n"
                 message += f"Size, USD: {round(trade_value, 2)}\n"
                 message += f"Deals P&L, USD: {round(self.position.realized_pnl, 2)}\n"
@@ -1019,11 +963,6 @@ class MarketMakingSimulator:
                 to_print += f"CurPx {round(current_price, 3)} sz {round(change, 5)} Pos {round(self.position.total_size, 5)} "
                 to_print += f"AvPx {round(self.position.avg_entry_price, 3)} Bal {balance:.2f} {order.order_subtype} pnl: {pnl} "
                 to_print += f" i {candle_index} vol {int(self.volume)}"
-                if order.trigger_price:
-                    real_slippage = (order.trigger_price - execution_price) / order.trigger_price
-                    self.slippages.append(real_slippage)
-                    avg_slippage = sum(self.slippages) / len(self.slippages)
-                    to_print += f"\ntg px {round(order.trigger_price, 6)} ex px {round(execution_price, 6)} ord px {round(order.price, 6)} slip {round(real_slippage, 6)} avg slip {round(avg_slippage, 6)}"
                 self.print(to_print)
             self.position.realized_pnl = 0.0
             self.update_equity_curve(balance, candle_index)
@@ -1031,7 +970,6 @@ class MarketMakingSimulator:
             # Calculate stop loss based on average entry price (2x ATR above avg entry)
         order.executed = True
         self.last_executed_order = order if order.order_subtype.startswith('limit') else None
-        self._last_fill_time = execution_time
         # Remove executed order from active orders
         # self.orders = [o for o in self.orders if not o.executed]
         if not self.trend_regime:
@@ -1049,7 +987,6 @@ class MarketMakingSimulator:
                 balance = balance_usd - pnl
             else:
                 balance = self.balance
-            # last_trend_regime = self.trend_regime
             self.bid_orders, self.ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
                 candle_index=candle_index,
                 current_price=execution_price, 
@@ -1061,10 +998,6 @@ class MarketMakingSimulator:
                 bid_orders=self.bid_orders,
                 ask_orders=self.ask_orders,
                 trend_regime=self.trend_regime)
-            # if last_trend_regime != self.trend_regime and last_trend_regime == True:
-            #     self.bid_orders = []
-            #     self.ask_orders = []
-            #     self._close_position(self.position, execution_price, execution_time, "trend_regime_change", candle_index, live_mode)
             if live_mode:
                 # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
                 message = f"\nTimestamp: {self.prediction.timestamp}\n"
@@ -1075,8 +1008,7 @@ class MarketMakingSimulator:
                     message += f"\nTrade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}"
                     message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
                     message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
-                message += f"\nclean_balance: {balance}\nposition: {self.position.total_size}"
-                message += f"Trend regime: {self.trend_regime}\n\n"
+                message += f"\nclean_balance: {balance}\nposition: {self.position.total_size}\n\n"
                 self.print(message)
                 # self.print(f"{order.price=}, {order.size=} {order.order_side=}")
                 # self.print('\n\nNEW ORDER WEB')
@@ -1158,7 +1090,7 @@ class MarketMakingSimulator:
             self.stop_losses['i'] += 1
             self.stop_loss_pnl_curve.append((candle_index, pnl))
             # Activate cooldown after stop loss to prevent cascading losses
-            # self._activate_cooldown(exit_time)
+            self._activate_cooldown(exit_time)
         elif reason == "take_profit":
             self.take_profits['volume'] += trade_value
             self.take_profits['pnl'] += pnl
@@ -1169,13 +1101,7 @@ class MarketMakingSimulator:
             self.timeout_closes['pnl'] += pnl
             self.timeout_closes['i'] += 1
             self.timeout_close_pnl_curve.append((candle_index, pnl))
-        elif reason == "trailing_stop":
-            self.trailing_stops['volume'] += trade_value
-            self.trailing_stops['pnl'] += pnl
-            self.trailing_stops['i'] += 1
-            self.trailing_stop_pnl_curve.append((candle_index, pnl))
 
-        self._trailing_peak_price = 0.0
         # Update balance
         self.balance += pnl - fees
         if live_mode:
@@ -1241,30 +1167,33 @@ class MarketMakingSimulator:
         self.order_web_counter.first_bid_price = 0
         self.order_web_counter.first_ask_price = 0
         self.last_executed_order = None
-        # Don't reset last_prediction here: it would force instant order web recreation
-        # on the very next 1s candle, causing rapid open→TP→close→open cycling in trend mode.
-        # The web will be rebuilt naturally when prediction changes (every SHORT_TIMEFRAME).
+        # Reset last_prediction to force order web recreation on next candle
+        self.last_prediction = None
+        # Reset trend regime to start fresh with market making
         self.trend_regime = False
         
         # Adjust real trades to match simulator after SL/TP/timeout (live mode)
-        # if live_mode and hasattr(self, 'client') and self.client:
-        #     bot = getattr(self.client, 'bot', None)
-        #     if bot:
-        #         real_pos = self.client.get_position()
-        #         if abs(real_pos) > 0:
-        #             # orderbook = self.client.get_orderbook()
-        #             asyncio.create_task(bot.close_position(reason=f'Sim {reason}'))
-        #             self.print(f"[SYNC] Real position close triggered after sim {reason}")
-        #         if reason == "stop_loss" and self.in_cooldown and self.cooldown_until is not None:
-        #             was_in_cooldown = bot.in_cooldown
-        #             bot.in_cooldown = True
-        #             bot.cooldown_until = self.cooldown_until
-        #             bot.cooldown_base_atr = self.cooldown_base_atr
-        #             self.print(f"[SYNC] Cooldown synced to {self.cooldown_until}")
-        #             if not was_in_cooldown:
-        #                 asyncio.create_task(telegram.async_send_message(
-        #                     f"[SYNC] Cooldown activated by sim {reason} until {self.cooldown_until}",
-        #                     TG_Groups.MainGroup))
+        if live_mode and hasattr(self, 'client') and self.client:
+            bot = getattr(self.client, 'bot', None)
+            if bot:
+                real_pos = self.client.get_position()
+                if abs(real_pos) > 0:
+                    try:
+                        orderbook = self.client.get_orderbook()
+                        asyncio.create_task(bot.close_position(orderbook, reason=f'Sim {reason}'))
+                        self.print(f"[SYNC] Real position close triggered after sim {reason}")
+                    except Exception as e:
+                        self.print(f"[SYNC] Failed to close real position: {e}")
+                if reason == "stop_loss" and self.in_cooldown and self.cooldown_until is not None:
+                    was_in_cooldown = bot.in_cooldown
+                    bot.in_cooldown = True
+                    bot.cooldown_until = self.cooldown_until
+                    bot.cooldown_base_atr = self.cooldown_base_atr
+                    self.print(f"[SYNC] Cooldown synced to {self.cooldown_until}")
+                    if not was_in_cooldown:
+                        asyncio.create_task(telegram.async_send_message(
+                            f"[SYNC] Cooldown activated by sim {reason} until {self.cooldown_until}",
+                            TG_Groups.MainGroup))
 
         # Update equity curve
         self.update_equity_curve(self.balance, candle_index)
@@ -1381,7 +1310,6 @@ class MarketMakingSimulator:
                 pass  # Keep default "N/A" if extraction fails
         
         # Create text summary
-        profit_factor_str = f"{abs(avg_win * winning_trades / (avg_loss * losing_trades)):.4f}" if (avg_loss != 0 and losing_trades > 0) else "N/A"
         summary_text = f"""
         PERFORMANCE SUMMARY
         
@@ -1400,14 +1328,13 @@ class MarketMakingSimulator:
         
         Average Win: ${avg_win:.2f}
         Average Loss: ${avg_loss:.2f}
-        Profit Factor: {profit_factor_str} (if avg_loss != 0)
+        Profit Factor: {abs(avg_win * winning_trades / (avg_loss * losing_trades)):.4f} (if avg_loss != 0)
 
         TRADING STATS
         
         Stop Losses: {self.stop_losses['i']}  | Vol: {int(self.stop_losses['volume'])}  | PnL: {int(self.stop_losses['pnl'])}
         Take Profits: {self.take_profits['i']}  | Vol: {int(self.take_profits['volume'])}  | PnL: {int(self.take_profits['pnl'])}
         Timeout Closes: {self.timeout_closes['i']}  | Vol: {int(self.timeout_closes['volume'])}  | PnL: {int(self.timeout_closes['pnl'])}
-        Trailing Stops: {self.trailing_stops['i']}  | Vol: {int(self.trailing_stops['volume'])}  | PnL: {int(self.trailing_stops['pnl'])}
         Trend Limit: {self.trend_limit['i']}  | Vol: {int(self.trend_limit['volume'])}  | PnL: {int(self.trend_limit['pnl'])}
         Trend Trigger Close: {self.trend_trigger_close['i']}  | Vol: {int(self.trend_trigger_close['volume'])}  | PnL: {int(self.trend_trigger_close['pnl'])}
         Trend Trigger Open: {self.trend_trigger_open['i']}  | Vol: {int(self.trend_trigger_open['volume'])}  | PnL: {int(self.trend_trigger_open['pnl'])}
@@ -1887,41 +1814,36 @@ class MarketMakingSimulator:
         plt.close(fig)
         return None
 
-    def check_asks(
-        self,
-        price: float,
-        path_low: float,
-        path_high: float,
-        timestamp,
-        candle_index: int,
-        live_mode: bool = False,
-    ):
+    def check_asks(self, price, timestamp, candle_index, live_mode: bool = False,
+                   is_open_step: bool = False):
+        # price = float(price) if isinstance(price, str) else price
         for ask_order in list(self.ask_orders):
             should_execute, execution_price = self.should_order_execute(
-                ask_order, price, path_low=path_low, path_high=path_high
-            )
+                ask_order, price, is_open_step=is_open_step)
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, live_mode)
-                self.check_asks(price, path_low, path_high, timestamp, candle_index, live_mode)
+                # Recursive check uses the original price step, NOT is_open_step:
+                # if a new ask was created by execute_order at this step, it should
+                # follow the standard (limit-price) fill rule, not open-price clamp.
+                self.check_asks(execution_price, timestamp, candle_index, live_mode)
                 break
+            # else:
+            #     return
+        # self.check_top_pnl(price, timestamp, candle_index)
 
-    def check_bids(
-        self,
-        price: float,
-        path_low: float,
-        path_high: float,
-        timestamp,
-        candle_index: int,
-        live_mode: bool = False,
-    ):
+    def check_bids(self, price, timestamp, candle_index, live_mode: bool = False,
+                   is_open_step: bool = False):
+        # price = float(price) if isinstance(price, str) else price
         for bid_order in list(self.bid_orders):
             should_execute, execution_price = self.should_order_execute(
-                bid_order, price, path_low=path_low, path_high=path_high
-            )
+                bid_order, price, is_open_step=is_open_step)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, live_mode)
-                self.check_bids(price, path_low, path_high, timestamp, candle_index, live_mode)
+                self.check_bids(execution_price, timestamp, candle_index, live_mode)
                 break
+            # else:
+            #     return
+        # self.check_top_pnl(price, timestamp, candle_index)
     
     def check_top_pnl(self, price: float, timestamp: pd.Timestamp, candle_index: int, live_mode: bool = False):
         pnl = self.position.get_pnl(price)
@@ -2019,46 +1941,60 @@ class MarketMakingSimulator:
         # Get current market conditions
         # Create order web only if we don't have any orders
         # Execute orders that are triggered by the candle
-        # Envelope: optional union with previous 1s candle so algo triggers see [path_low, path_high].
-        if self.last_candle is not None:
-            path_low = min(float(self.last_candle.low), float(candle.low))
-            path_high = max(float(self.last_candle.high), float(candle.high))
-        else:
-            path_low = float(candle.low)
-            path_high = float(candle.high)
+        #
+        # STEP 0 (always first): bar OPEN price.
+        # Marketable limits (BID > open, ASK < open) fill at OPEN price — matches
+        # real-world taker behaviour when our resting limit takes liquidity at bar
+        # open. Non-marketable limits do not fill here; they wait for low/high.
+        # is_open_step=True activates the open-price clamp inside should_order_execute.
+        self.check_bids(candle.open, candle.timestamp, candle_index, live_mode, is_open_step=True)
+        self.check_asks(candle.open, candle.timestamp, candle_index, live_mode, is_open_step=True)
+        self.check_take_profit(candle.open, candle.timestamp, candle_index, prediction, live_mode)
+        # SL check is intentionally skipped here — kept on close per existing convention.
 
+        # IF OPEN IS HIGHER THAN CLOSE:
         if candle.open >= candle.close:
-            # Bearish 1s: open -> high -> low -> close
-            self.check_bids(candle.high, path_low, path_high, candle.timestamp, candle_index, live_mode)
-            self.check_asks(candle.high, path_low, path_high, candle.timestamp, candle_index, live_mode)
+        # FIRST MOVE FROM OPEN TO HIGH (ASKS)
+
+            self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_stoploss(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-
-            self.check_asks(candle.low, path_low, path_high, candle.timestamp, candle_index, live_mode)
-            self.check_bids(candle.low, path_low, path_high, candle.timestamp, candle_index, live_mode)
-            self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_stoploss(candle.low, candle.timestamp, candle_index, prediction, live_mode)
-
-            self.check_bids(candle.close, path_low, path_high, candle.timestamp, candle_index, live_mode)
-            self.check_asks(candle.close, path_low, path_high, candle.timestamp, candle_index, live_mode)
-            self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
-        else:
-            # Bullish 1s: open -> low -> high -> close
-            self.check_bids(candle.low, path_low, path_high, candle.timestamp, candle_index, live_mode)
-            self.check_asks(candle.low, path_low, path_high, candle.timestamp, candle_index, live_mode)
+        # SECOND MOVE FROM HIGH TO LOW (BIDS)
+            self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
+            self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_stoploss(candle.low, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
-            self.check_asks(candle.high, path_low, path_high, candle.timestamp, candle_index, live_mode)
-            self.check_bids(candle.high, path_low, path_high, candle.timestamp, candle_index, live_mode)
-            self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_stoploss(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-
-            self.check_bids(candle.close, path_low, path_high, candle.timestamp, candle_index, live_mode)
-            self.check_asks(candle.close, path_low, path_high, candle.timestamp, candle_index, live_mode)
+            # LAST MOVE FROM LOW TO CLOSE
+            self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
             self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            # SL only at close (real bot checks SL on 1s candle close via manage_stop_loss)
+            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+
+        elif candle.open <= candle.close:
+            # self.check_asks(candle.open, candle.timestamp, candle_index, live_mode)
+            # self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
+            # self.check_take_profit(candle.open, candle.timestamp, candle_index, prediction, live_mode)
+
+            self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
+            self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+
+        # SECOND MOVE FROM LOW TO HIGH (ASKS)
+            self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
+            self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
+            self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            
+            # LAST MOVE FROM HIGH TO CLOSE
+            self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
+            self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            # SL only at close (real bot checks SL on 1s candle close via manage_stop_loss)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
@@ -2077,16 +2013,15 @@ class MarketMakingSimulator:
 
         # Create/refresh order web BEFORE simulating intrabar price path so triggers can fire
         # Check cooldown before creating new orders (prevents cascading stop losses)
-        # current_time = pd.to_datetime(candle.timestamp, unit='ms') if isinstance(candle.timestamp, (int, float)) else candle.timestamp
-        # if self._check_cooldown(current_time, prediction):
-        #     # In cooldown - don't create new orders, keep position flat
-        #     self.bid_orders = []
-        #     self.ask_orders = []
-        #     self.last_prediction = prediction
-        #     return  # Skip order creation during cooldown
-        self.last_candle = candle
-        if self.last_prediction != prediction:
+        current_time = pd.to_datetime(candle.timestamp, unit='ms') if isinstance(candle.timestamp, (int, float)) else candle.timestamp
+        if self._check_cooldown(current_time, prediction):
+            # In cooldown - don't create new orders, keep position flat
+            self.bid_orders = []
+            self.ask_orders = []
             self.last_prediction = prediction
+            return  # Skip order creation during cooldown
+            
+        if self.last_prediction != prediction:
             # if df is not None:
             #     self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=prediction)
             # else:
@@ -2097,14 +2032,7 @@ class MarketMakingSimulator:
                 balance = balance_usd - pnl
             else:
                 balance = self.balance
-            # if self.max_idle_minutes > 0 and self._last_fill_time is not None:
-            #     idle_seconds = (candle.timestamp - self._last_fill_time).total_seconds()
-            #     if idle_seconds > self.max_idle_minutes * 60:
-            #         self.order_web_counter.first_bid_price = 0
-            #         self.order_web_counter.first_ask_price = 0
-            #         self.order_web_counter.similar_counts = self.order_web_counter.similar_counts_treshold + 1
-            # last_trend_regime = self.trend_regime
-            self.bid_orders, self.ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
+            bid_orders, ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
                                                                 candle_index=candle_index,
                                                                 current_price=prediction.current_price,
                                                                 current_time=candle.timestamp, 
@@ -2114,24 +2042,18 @@ class MarketMakingSimulator:
                                                                 prediction=prediction,
                                                                 bid_orders=self.bid_orders,
                                                                 ask_orders=self.ask_orders,
-                                                                trend_regime=self.trend_regime,
-                                                                last_price=candle.close)
-            # if last_trend_regime != self.trend_regime and last_trend_regime == True:
-            #     self.bid_orders = []
-            #     self.ask_orders = []
-            #     self._close_position(self.position, candle.close, candle.timestamp, "trend_regime_change", candle_index, live_mode)
+                                                                trend_regime=self.trend_regime)  # No orderbook data in simulation
             if live_mode:
                 # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
-                message = f"\nTimestamp: {prediction.timestamp}"
-                message += f"\nCurrent price: {prediction.current_price}"
+                message = f"\nTimestamp: {prediction.timestamp}\n"
+                message += f"Similar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n"
+                message += f"First ask price: {self.order_web_counter.first_ask_price}\n"
+                message += f"Current price: {prediction.current_price}"
                 if self.order_web_counter.trade_params:
-                    message += f"\nTrade params:"
-                    message += f"\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
-                    message += f"\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
-                    message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}"
-                    message += f"\nvolatility_score: {float(self.order_web_counter.trade_params['volatility_score'])}"
-                message += f"\nclean_balance: {balance}\nposition: {self.position.total_size}"
-                message += f"\nTrend regime: {self.trend_regime}\n\n"
+                    message += f"\nTrade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}"
+                    message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
+                    message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
+                message += f"\nclean_balance: {balance}\nposition: {self.position.total_size}\n\n"
                 self.print(message)
                 self.print(self.unpack_prediction(prediction))
                 # if self.last_executed_order:
@@ -2145,13 +2067,23 @@ class MarketMakingSimulator:
                 # for o in bid_orders[:3]:
                 #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
                 # self.print(f"{self.unpack_prediction(self.prediction)}")
-            # Must always apply what create_order_web returned. The old logic only copied
-            # non-empty books and only cleared when flat; that left trigger_open / trend
-            # orders on the book after leaving trend_regime while |position| >= min_size_treshold,
-            # so intrabar check_* could still execute them (see btc_log trigger_open with Trend regime: False).
-            # self.bid_orders = bid_orders
-            # self.ask_orders = ask_orders
-        
+            if hasattr(self.order_web_counter, '_debug') and self.order_web_counter._debug:
+                self.print(f"[SIM_DBG] create_order_web returned: bids={len(bid_orders)} asks={len(ask_orders)} "
+                           f"candle_index={candle_index} ts={candle.timestamp} "
+                           f"price={prediction.current_price:.2f} "
+                           f"position={self.position.total_size:.6f} balance={balance:.2f}")
+            if bid_orders or ask_orders:
+                self.bid_orders = bid_orders
+                self.ask_orders = ask_orders
+            elif abs(self.position.total_size) < self.min_size_treshold:
+                self.bid_orders = []
+                self.ask_orders = []
+        else:
+            if hasattr(self.order_web_counter, '_debug') and self.order_web_counter._debug:
+                if candle_index % 5000 == 0:
+                    self.print(f"[SIM_DBG] candle_index={candle_index} — prediction unchanged, orders not regenerated. "
+                               f"bids={len(self.bid_orders)} asks={len(self.ask_orders)}")
+        self.last_prediction = prediction
         
 
     def simulate_single_candle(self, candle: Candle, prediction: PredictionResult = None):
@@ -2226,7 +2158,6 @@ class MarketMakingSimulator:
             stop_losses=self.stop_losses,
             take_profits=self.take_profits,
             timeout_closes=self.timeout_closes,
-            trailing_stops=self.trailing_stops,
         )
 
 
@@ -2261,41 +2192,21 @@ class PredictionCacheDB:
                 )
                 """
             )
+            # Build column definitions from prediction_fields
+            # 'timestamp' is TEXT, all others are REAL
+            col_defs = []
+            for field in prediction_fields:
+                if field == 'timestamp':
+                    col_defs.append('timestamp TEXT')
+                else:
+                    col_defs.append(f'{field} REAL')
+            columns_sql = ',\n                    '.join(col_defs)
             conn.execute(
-                """
+                f"""
                 CREATE TABLE IF NOT EXISTS predictions (
-                    ts INTEGER PRIMARY KEY, -- epoch ms
-                    i INTEGER,              -- optional original index
-                    timestamp TEXT,
-                    current_price REAL,
-                    volatility_score_short REAL,
-                    volatility_score_medium REAL,
-                    volatility_score_long REAL,
-                    volatility_score_global REAL,
-                    trend_strength_short REAL,
-                    trend_strength_medium REAL,
-                    trend_strength_long REAL,
-                    trend_strength_global REAL,
-                    resistance_short REAL,
-                    resistance_medium REAL,
-                    resistance_long REAL,
-                    resistance_global REAL,
-                    support_short REAL,
-                    support_medium REAL,
-                    support_long REAL,
-                    support_global REAL,
-                    bb_upper_short REAL,
-                    bb_upper_medium REAL,
-                    bb_upper_long REAL,
-                    bb_upper_global REAL,
-                    bb_lower_short REAL,
-                    bb_lower_medium REAL,
-                    bb_lower_long REAL,
-                    bb_lower_global REAL,
-                    atr_short REAL,
-                    atr_medium REAL,
-                    atr_long REAL,
-                    atr_global REAL
+                    ts INTEGER PRIMARY KEY,
+                    i INTEGER,
+                    {columns_sql}
                 )
                 """
             )
@@ -2651,6 +2562,14 @@ def simulate_market_making(historical_data: pd.DataFrame,
     )
     print(f"Simulator initialized")
     prediction_module = simulator.prediction_module
+    # Make per-timeframe OHLCV DataFrames accessible to strategies that need raw
+    # OHLC windows (FFTStrategy, etc.). Strategies which only consume PredictionResult
+    # fields (POC, Classic, EMA grid) will simply ignore this. Lite-mode StubPM gets
+    # the same attribute via dynamic assignment — safe in Python.
+    try:
+        prediction_module.compute_data_df = compute_data
+    except Exception as _e:
+        print(f"WARN: could not attach compute_data to prediction_module: {_e}")
     # Cap BLAS/NumPy thread usage inside each process to avoid oversubscription
     for _var in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
         os.environ.setdefault(_var, "1")
@@ -2712,17 +2631,9 @@ def run_simulation(simulator: MarketMakingSimulator,
         use_optimized: If True, use optimized batch loading (10-50x faster)
                       Set to False to use original version for debugging
     """
-    # from funding_loader import FundingLoader
     tot_len = total_rows
     percents = []
     last_prediction = None
-    short_tf_ms = int(config['SETTINGS']['SHORT_TIMEFRAME']) * 60 * 1000
-    _st = config['SETTINGS']
-    # funding_loader = FundingLoader(
-    #     _st.get('FUNDING_CSV', '') or '',
-    #     neutral_rate=float(_st.get('FUNDING_NEUTRAL_RATE', 0.0001)),
-    #     extreme_deviation=float(_st.get('FUNDING_EXTREME_DEVIATION', 0.0005)),
-    # )
     with sqlite3.connect(cache_db_path) as conn:
         for i in range(total_rows):
             percent = (i / tot_len * 100) // 1 if i > 0 else 0
@@ -2732,7 +2643,6 @@ def run_simulation(simulator: MarketMakingSimulator,
                 print(f"Stop Losses: {simulator.stop_losses['i']} Volume: ${simulator.stop_losses['volume']:,.2f} PnL: ${simulator.stop_losses['pnl']:,.2f}")
                 print(f"Take Profits: {simulator.take_profits['i']} Volume: ${simulator.take_profits['volume']:,.2f} PnL: ${simulator.take_profits['pnl']:,.2f}")
                 print(f"Timeout Closes: {simulator.timeout_closes['i']} Volume: ${simulator.timeout_closes['volume']:,.2f} PnL: ${simulator.timeout_closes['pnl']:,.2f}")
-                print(f"Trailing Stops: {simulator.trailing_stops['i']} Volume: ${simulator.trailing_stops['volume']:,.2f} PnL: ${simulator.trailing_stops['pnl']:,.2f}")
                 print(f"Trend Limit Orders: {simulator.trend_limit['i']} Volume: ${simulator.trend_limit['volume']:,.2f} PnL: ${simulator.trend_limit['pnl']:,.2f}")
                 print(f"Trend Trigger Close: {simulator.trend_trigger_close['i']} Volume: ${simulator.trend_trigger_close['volume']:,.2f} PnL: ${simulator.trend_trigger_close['pnl']:,.2f}")
                 print(f"Trend Trigger Open: {simulator.trend_trigger_open['i']} Volume: ${simulator.trend_trigger_open['volume']:,.2f} PnL: ${simulator.trend_trigger_open['pnl']:,.2f}")
@@ -2740,19 +2650,11 @@ def run_simulation(simulator: MarketMakingSimulator,
                 print(f"Fees: ${simulator.fees:,.2f}")
             ts = historical_data.index[i]
             ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
-            prediction = cache_db.get_prediction_by_ts(ts_ms - short_tf_ms, conn)
+            prediction = cache_db.get_prediction_by_ts(ts_ms, conn)
             if prediction is None:
                 prediction = last_prediction
                 if last_prediction is None:
                     continue
-            # Same anchor as prediction lookup (ts_ms - short_tf_ms): avoids mixing a lagged prediction
-            # with "current tick" funding. For live-like funding at wall time, use get_rate_at(ts_ms).
-            # funding_anchor_ms = ts_ms - short_tf_ms
-            # rate = funding_loader.get_rate_at(funding_anchor_ms)
-            # prediction.funding_rate = rate
-            # prediction.funding_score = (
-            #     funding_loader.rate_to_score(rate) if rate is not None else None
-            # )
             last_prediction = prediction
             row = historical_data.iloc[i]
             candle = Candle([
@@ -2898,5 +2800,3 @@ if __name__ == "__main__":
     print(f"Stop Losses: {results.stop_losses['i']} Volume: ${results.stop_losses['volume']:,.2f} PnL: ${results.stop_losses['pnl']:,.2f}")
     print(f"Take Profits: {results.take_profits['i']} Volume: ${results.take_profits['volume']:,.2f} PnL: ${results.take_profits['pnl']:,.2f}")
     print(f"Timeout Closes: {results.timeout_closes['i']} Volume: ${results.timeout_closes['volume']:,.2f} PnL: ${results.timeout_closes['pnl']:,.2f}")
-    if results.trailing_stops:
-        print(f"Trailing Stops: {results.trailing_stops['i']} Volume: ${results.trailing_stops['volume']:,.2f} PnL: ${results.trailing_stops['pnl']:,.2f}")

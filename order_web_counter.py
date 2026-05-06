@@ -91,7 +91,7 @@ class OrderWebCounter:
         self.min_edge_multiplier = float(settings['MIN_EDGE_MULTIPLIER'])
         self.trend_influence_exponent = float(settings['TREND_INFLUENCE_EXPONENT'])
         self.bb_spread_influence_exponent = float(settings['BB_SPREAD_INFLUENCE_EXPONENT'])
-        self.funding_trend_modifier = float(settings['FUNDING_TREND_MODIFIER'])
+        # self.funding_trend_modifier = float(settings['FUNDING_TREND_MODIFIER'])
         self.last_executed_client_id = None
         self.similar_counts = 0
         self.last_counted_prediction = None

@@ -3,8 +3,9 @@ import pandas as pd
 import numpy as np
 from clients.okx import OKXClient
 from prediction_module import PredictionModule
-from core.enums import OrderType, Candle, Order, OrderStatus, PredictionResult, indicators_windows, calculate_stoploss, calculate_takeprofit
+from core.enums import OrderType, Candle, Order, OrderStatus, PredictionResult, indicators_windows
 from order_web_counter import OrderWebCounter
+from strategies import create_strategy
 import traceback
 
 import configparser
@@ -25,7 +26,6 @@ from core.timeframe_candles import build_timeframe_ohlcv_dataframes_from_short_t
 from math import isfinite
 from prediction_cache import PredictionCacheDB, PredictionCacheManager
 from trade_simulator import MarketMakingSimulator
-from funding_loader import FundingLoader
 import fcntl
 import subprocess
 from core.enums import timeframes, data_timespan
@@ -53,7 +53,6 @@ class MMBot:
         self.position_no_change_timeout = float(settings.get('POSITION_NO_CHANGE_TIMEOUT', 0))
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
         self.leverage = float(settings['LEVERAGE'])
-        self.mm_web_depth = int(settings['MM_WEB_DEPTH'])
             # Order web counter (shared logic with simulator
         self.last_sent_order = None
             # Last executed order for web anchoring
@@ -69,7 +68,6 @@ class MMBot:
             self.print(f"Order subtype: {self.last_executed_order.order_subtype}")
 
         self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
-        self.stop_loss_order = {'client_id': None, 'order_id': None, 'price': None, 'size': None, 'side': None}
         self.sent_orders_exp_px = {}
         self.trend_regime = False
         self.prediction = None
@@ -77,9 +75,6 @@ class MMBot:
         self.ready = False
         self.historical_short_df: pd.DataFrame | None = None
         self.historical_df: dict[str, pd.DataFrame] | None = None
-        # Soft reload (CSV/API) after WS gaps — see OKXClient._watch_closed_candles_freshness
-        self._soft_reload_in_progress = False
-        self._last_soft_reload_mono: float = 0.0
         
         # Stop loss cooldown settings (prevents cascading stop losses during flash crashes)
         self.cooldown_min_seconds = 180  # 3 minutes minimum cooldown
@@ -89,12 +84,6 @@ class MMBot:
         self.cooldown_base_atr: float | None = None  # ATR at time of stop loss for comparison
         self.in_cooldown = False
         self.slippage = float(settings['SLIPPAGE'])
-        self.funding_trend_modifier = float(settings.get('FUNDING_TREND_MODIFIER', 0))
-        self._funding_loader = FundingLoader(
-            csv_path='',
-            neutral_rate=float(settings.get('FUNDING_NEUTRAL_RATE', 0.0001)),
-            extreme_deviation=float(settings.get('FUNDING_EXTREME_DEVIATION', 0.0005)),
-        ) if self.funding_trend_modifier != 0 else None
 
     # =========================================================================
     # HISTORICAL CANDLES CSV MANAGEMENT (2-week rolling window)
@@ -835,23 +824,30 @@ class MMBot:
                 'medium': int(settings['MEDIUM_TIMEFRAME']),
                 'long': int(settings['LONG_TIMEFRAME']),
                 'global': int(settings['GLOBAL_TIMEFRAME']),
-            })
+            },
+        )
+        
         if self.historical_df is None or len(self.historical_df.get('short', [])) == 0:
             self.print("ERROR: Failed to load/create historical data!")
             raise ValueError("Failed to load/create historical data!")
+        
         return self.historical_df
     
     def update_missing_indicators_incrementally(self, last_candle_ts: pd.Timestamp):
+        
         # # Sort candles by timestamp to process in chronological order
         sorted_candles = sorted(
             self.client.candles,
-            key=lambda c: int(c.timestamp) if float(c.timestamp) > 1e12 else int(float(c.timestamp) * 1000))
+            key=lambda c: int(c.timestamp) if float(c.timestamp) > 1e12 else int(float(c.timestamp) * 1000)
+        )
+        
         short_minutes = int(settings['SHORT_TIMEFRAME'])
         expected_gap_seconds = 1 if short_minutes == 0 else short_minutes * 60
         processed_count = 0
         for candle in sorted_candles:
             candle_ts = self._convert_candle_timestamp(candle)
             diff = (int(candle.timestamp) - int(last_candle_ts.timestamp()) * 1000) // 1000
+            
             # Skip candles that are older than or equal to last_candle_ts
             if diff <= 0:
                 # self.client.candles.remove(candle)
@@ -861,6 +857,7 @@ class MMBot:
             if diff < expected_gap_seconds:
                 self.client.candles.remove(candle)
                 continue
+            
             # Now process the current candle (should be exactly one SHORT_TIMEFRAME step after last_candle_ts)
             if diff == expected_gap_seconds:
                 self.prediction_module.predict(candle)
@@ -901,59 +898,23 @@ class MMBot:
         self.update_missing_indicators_incrementally(last_candle_ts)
         self.ready = True
 
-    def soft_reload_candles_from_api(self, reason: str = "") -> bool:
-        """Rebuild short→higher TF data from CSV + REST after WS gaps / non-monotonic skips.
-        Keeps order_web_counter and simulator objects but points them at the new PredictionModule."""
-        if self._soft_reload_in_progress:
-            self.print("soft_reload_candles_from_api: already in progress, skip")
-            return False
-        now_mono = time.monotonic()
-        min_interval = float(settings['SOFT_RELOAD_MIN_INTERVAL_SEC'])
-        if self._last_soft_reload_mono > 0 and (now_mono - self._last_soft_reload_mono) < min_interval:
-            self.print(f"soft_reload_candles_from_api: cooldown {min_interval}s, skip ({reason})")
-            return False
-        self._soft_reload_in_progress = True
-        try:
-            self.print(f"=== soft_reload_candles_from_api: {reason} ===")
-            self.historical_df = self.initialize_historical_data()
-            self.calculate_indicators_on_init()
-            if getattr(self, 'order_web_counter', None) is not None:
-                self.order_web_counter.prediction_module = self.prediction_module
-            if getattr(self, 'simulator', None) is not None:
-                self.simulator.set_prediction_module(self.prediction_module)
-            df = self.prediction_module.compute_data_df
-            self.prediction = self.prediction_module.predict(len(df['short']) - 1)
-            # if self._funding_loader is not None:
-            #     self._inject_funding()
-            self._last_soft_reload_mono = time.monotonic()
-            self.telegram.send_message(
-                f"{settings['COIN']}: candle data soft-reload OK\n{reason}",
-                TG_Groups.Alerts,
-            )
-            return True
-        except Exception as e:
-            self.print(f"soft_reload_candles_from_api failed: {e}")
-            traceback.print_exc()
-            self.telegram.send_message(
-                f"{settings['COIN']}: candle soft-reload FAILED\n{reason}\n{e!s}",
-                TG_Groups.Alerts,
-            )
-            return False
-        finally:
-            self._soft_reload_in_progress = False
-
     def run_modules(self):
         self.print(f"Running modules. {len(self.client.candles)=}")
+        
         # Step 4: Calculate indicators (with missed candle update if > 1s)
+        
         last_id = int(self.last_executed_order.client_id) if self.last_executed_order else 0
-        self.order_web_counter = OrderWebCounter(
-            prediction_module=self.prediction_module, 
-            settings=settings, 
+        strategy_name = self.settings.get('STRATEGY', 'CLASSIC')
+        self.order_web_counter = create_strategy(
+            strategy_name,
+            prediction_module=self.prediction_module,
+            settings=settings,
             maker_fee=self.client.fee_maker,
             taker_fee=self.client.fee_taker,
             min_size=self.client.get_min_size(),
             last_id=int(last_id),
-            client=self.client)
+            client=self.client
+        )
         self.print(f"Order web counter initialized")
         self.simulator = MarketMakingSimulator(
             start_balance=self.client.get_balance(),
@@ -985,7 +946,7 @@ class MMBot:
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
         line_number = inspect.getframeinfo(caller_frame).lineno
-        print(datetime.datetime.now().strftime('%m-%d %H:%M:%S.%f'), self.file_name, line_number, *args, **kwargs)
+        print(str(datetime.datetime.now()).split('2026-')[1][:-2], self.file_name, line_number, *args, **kwargs)
 
     def _check_time_gaps_df(self, df: pd.DataFrame, label: str = "df", dataframe: pd.DataFrame = None):
         if df is None or df.empty:
@@ -1029,11 +990,17 @@ class MMBot:
             
 
     def get_stoploss(self, prediction: PredictionResult):
-        return calculate_stoploss(prediction, self.stop_loss_multiplier)
+        atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
+        # atr = prediction.atr_long / current_price
+        stoploss = atr * self.stop_loss_multiplier
+        return stoploss
 
     @try_exc_regular
     def get_takeprofit(self, prediction: PredictionResult):
-        return calculate_takeprofit(prediction, self.take_profit_multiplier)
+        atr = prediction.atr_global / prediction.current_price # TODO: apply this ATR
+        # atr = prediction.atr_long / current_price
+        takeprofit = atr * self.take_profit_multiplier
+        return takeprofit
 
     def _activate_cooldown(self):
         """Activate cooldown after stop loss to prevent cascading losses during flash crashes."""
@@ -1092,65 +1059,20 @@ class MMBot:
         ))
         return False
 
-    def _inject_funding(self):
-        """Fetch live funding rate from OKX and set onto self.prediction.
-
-        Call after predict(): uses the exchange's current funding for this instId (wall-clock).
-        No extra candle shift — unlike the simulator cache, live prediction is already "as of now".
-        """
-        if self._funding_loader is None or self.prediction is None:
-            return
-        rate = self.client.get_current_funding_rate()
-        if rate is not None:
-            ts_ms = int(time.time() * 1000)
-            self._funding_loader.set_live_rate(rate, ts_ms)
-            self.prediction.funding_rate = rate
-            self.prediction.funding_score = self._funding_loader.rate_to_score(rate)
-
-    @staticmethod
-    def check_prediction(prediction: PredictionResult) -> bool:
-        """Return True if prediction trends are unusable (skip trading on this tick).
-
-        Note: float NaN is *truthy* in Python, so ``if not x`` does not catch NaN.
-        Non-monotonic / skipped candles often produce NaN — use :func:`isfinite` instead.
-        ``0.0`` is a valid neutral trend and must not be treated as missing.
-        """
-        for name in (
-            'trend_strength_short',
-            'trend_strength_medium',
-            'trend_strength_long',
-            'trend_strength_global',
-        ):
-            v = getattr(prediction, name, None)
-            if v is None:
-                return True
-            try:
-                if not isfinite(float(v)):
-                    return True
-            except (TypeError, ValueError):
-                return True
-        return False
-
     @try_exc_async
-    async def count_order_web(self, last_price: float = None):
+    async def count_order_web(self):
         if not self.ready or getattr(self, 'simulator', None) is None:
             return
-        await self.check_takeprofit()
         
         # Check cooldown - skip order creation during cooldown period
-        
-        # if self._check_cooldown():
-            # df = self.prediction_module.compute_data_df
-            # self.prediction = self.prediction_module.predict(len(df['short']) - 1)
-            # # self._inject_funding()
-            # return
+        if self._check_cooldown():
+            # Still update prediction for monitoring, but don't create orders
+            df = self.prediction_module.compute_data_df
+            self.prediction = self.prediction_module.predict(len(df['short']) - 1)
+            return
             
         df = self.prediction_module.compute_data_df
         self.prediction = self.prediction_module.predict(len(df['short']) - 1)
-        if self.check_prediction(self.prediction):
-            self.soft_reload_candles_from_api(reason='Prediction is invalid')
-            
-        # self._inject_funding()
 
         def _fmt_num(x: float) -> str:
             # Human-readable floats (no scientific notation)
@@ -1181,19 +1103,32 @@ class MMBot:
             self.print(f"No dataframe")
             return [], []
         candle_index = len(df['short']) - 1
-        await self.create_and_manage_order_web(candle_index=candle_index, current_price=self.prediction.current_price, last_price=last_price)
+        await self.create_and_manage_order_web(candle_index=candle_index, current_price=self.prediction.current_price)
+        await self.check_takeprofit()
 
-    async def create_and_manage_order_web(self, candle_index: int, current_price: float, last_executed_order: Order = None, last_price: float = None):
+    async def create_and_manage_order_web(self, candle_index: int, current_price: float, last_executed_order: Order = None):
         # self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
+        self.print(self.unpack_prediction(self.prediction))
+        self.print(f"Current price: {current_price}\n")
         position = float(self.client.get_position())
         balance_usd = self.client.get_balance()
         pnl = self.client.position['pnl']
         clean_balance = balance_usd - pnl
+        # TEMPORARY: removed simulator last executed order passing to order web counter
         last_deal = self.simulator.last_executed_order if last_executed_order is None else last_executed_order
-        for orders in (self.bid_orders, self.ask_orders):
-            for o in orders:
-                if not o.placed or (last_executed_order and o.client_id == last_executed_order.client_id):
-                    o.client_id = self.order_web_counter.get_client_id()
+        # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
+        # if last_deal:
+        #     self.print(f"{last_deal.price=}, {last_deal.size=} {last_deal.order_side=}")
+        # else:
+        #     self.print(f"No last executed order in main")
+        # if self.last_executed_order:
+        #     self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
+        # else:
+        #     self.print(f"No last executed order in main")
+        # if self.simulator.last_executed_order:
+        #     self.print(f"{self.simulator.last_executed_order.price=}, {self.simulator.last_executed_order.size=} {self.simulator.last_executed_order.order_side=}")
+        # else:
+        #     self.print(f"No last executed order in simulator")
         bid_orders, ask_orders, trend_regime = self.order_web_counter.create_order_web(
             candle_index=candle_index,
             current_price=current_price,
@@ -1204,16 +1139,24 @@ class MMBot:
             prediction=self.prediction,
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders,
-            trend_regime=self.trend_regime,
-            last_price=last_price
+            trend_regime=self.trend_regime
         )
-        # if trend_regime != self.trend_regime:
-        #     cancel_orders = self.bid_orders + self.ask_orders
-        #     if len(cancel_orders) > 0:
-        #         self.queue.put_nowait(('batch_orders_cancel', cancel_orders))
-        #         self.bid_orders = []
-        #         self.ask_orders = []
-        #         self.batch_orders_response = {}
+        message = f"\nTimestamp: {self.prediction.timestamp}\n"
+        message += f"Similar counts: {self.order_web_counter.similar_counts}\nFirst bid price: {self.order_web_counter.first_bid_price}\n"
+        message += f"First ask price: {self.order_web_counter.first_ask_price}"
+        if self.order_web_counter.trade_params:
+            message += f"\nTrade_params:\nbid_spread: {float(self.order_web_counter.trade_params['bid_spread'])}\nask_spread: {float(self.order_web_counter.trade_params['ask_spread'])}"
+            message += f"\nprofit_spread: {float(self.order_web_counter.trade_params['profit_spread'])}\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
+            message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
+        message += f"\nclean_balance: {clean_balance}\nposition: {position}\n\n"
+        self.print(message)
+        if trend_regime != self.trend_regime:
+            cancel_orders = self.bid_orders + self.ask_orders
+            if len(cancel_orders) > 0:
+                self.queue.put_nowait(('batch_orders_cancel', cancel_orders))
+                self.bid_orders = []
+                self.ask_orders = []
+                self.batch_orders_response = {}
         self.trend_regime = trend_regime
         # self.print('\n\nNEW ORDER WEB')
         # for o in ask_orders[:3][::-1]:
@@ -1240,35 +1183,20 @@ class MMBot:
             self.ask_orders = ask_orders
             await self.manage_orders()
         else:
-            for o in self.bid_orders + self.ask_orders:
-                if o.is_algo_order:
-                    self.client.cancel_trigger_algo_order(o.client_id, o.order_id)
-            # if self.min_size_treshold > abs(position):
-            if len(self.bid_orders + self.ask_orders) > 0:
-                self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
-            self.bid_orders = []
-            self.ask_orders = []
-            self.batch_orders_response = {}
-        message = f"\nTimestamp: {self.prediction.timestamp}\n"
-        message += f"Current price: {self.prediction.current_price}"
-        if self.order_web_counter.trade_params:
-                message += f"\nTrade params:"
-                message += f"\nbase_size: {float(self.order_web_counter.trade_params['base_size'])}"
-                message += f"\nmax_position: {float(self.order_web_counter.trade_params['max_position'])}"
-                message += f"\ntrend_strength: {float(self.order_web_counter.trade_params['trend_strength'])}"
-                message += f"\nvolatility_score: {float(self.order_web_counter.trade_params['volatility_score'])}"
-        message += f"\nclean_balance: {clean_balance}\nposition: {position}"
-        message += f"\nTrend regime: {trend_regime}\n\n"
-        self.print(message)
-        self.print(self.unpack_prediction(self.prediction))
+            if self.min_size_treshold > abs(position):
+                if len(self.bid_orders + self.ask_orders) > 0:
+                    self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+                self.bid_orders = []
+                self.ask_orders = []
+                self.batch_orders_response = {}
 
     @try_exc_async
-    async def close_position(self, reason: str = 'Unknown'):
+    async def close_position(self, orderbook, reason: str = 'Unknown'):
         self.order_web_counter.first_bid_price = 0
         self.order_web_counter.first_ask_price = 0
         self.last_executed_order = None
         client_id = self.order_web_counter.get_client_id()
-        exp_price = self.client.last_trade_px
+        exp_price = orderbook['bids'][0][0]
         if self.client.get_position() > 0:
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': self.client.get_position(), 
@@ -1284,7 +1212,7 @@ class MMBot:
             loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
             self.print(message)
         elif self.client.get_position() < 0:
-            # exp_price = orderbook['asks'][0][0]
+            exp_price = orderbook['asks'][0][0]
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': abs(self.client.get_position()), 
                                                     'side': OrderType.BID, 
@@ -1300,9 +1228,6 @@ class MMBot:
             self.print(message)
         if len(self.bid_orders + self.ask_orders) > 0:
             self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
-        for o in self.bid_orders + self.ask_orders:
-            if o.is_algo_order:
-                self.client.cancel_trigger_algo_order(o.client_id, o.order_id)
         self.bid_orders = []
         self.ask_orders = []
         self.batch_orders_response = {}
@@ -1311,7 +1236,6 @@ class MMBot:
         self.client.position['amount'] = 0
         self.client.position['amount_usd'] = 0
         self.trend_regime = False
-        self.client.all_positions.pop(self.client.instrument['instrument_id'], None)
         # Don't create new order web if in cooldown (will be created after cooldown ends)
         # if not self._check_cooldown():
         #     await self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
@@ -1326,50 +1250,20 @@ class MMBot:
         if size > 0:
             # pnl = (price - entry_price) * size
             stop_loss_price = (1 - stop_loss) * entry_price * (1 - self.slippage)
-            stop_loss_price = self.client.fit_price(stop_loss_price)
-            if self.stop_loss_order['price'] != stop_loss_price or self.stop_loss_order['size'] != abs(size):
-                if self.stop_loss_order['client_id'] != None:
-                    resp = self.client.amend_trigger_algo_order(stop_loss_price, abs(size), self.stop_loss_order['client_id'], self.stop_loss_order['order_id'])
-                    cid = self.stop_loss_order['client_id']
-                else:
-                    nid = self.client.get_client_id()
-                    resp = self.client.place_trigger_algo_order(OrderType.ASK, abs(size), stop_loss_price, nid, type='stop_loss')
-                    cid = str(nid)
-                row = (resp.get('data') or [{}])[0]
-                self.stop_loss_order = {'client_id': cid,
-                                        'price': stop_loss_price,
-                                        'size': abs(size),
-                                        'side': OrderType.ASK,
-                                        'order_id': row.get('algoId') or self.stop_loss_order.get('order_id')}
-            # if current_price <= stop_loss_price:
-                # orderbook = self.client.get_orderbook()
-                # self._activate_cooldown()
-                # await self.close_position(reason='Stop loss reached')
-                # # Activate cooldown after stop loss
-                # return True
+            if current_price <= stop_loss_price:
+                orderbook = self.client.get_orderbook()
+                self._activate_cooldown()
+                await self.close_position(orderbook, reason='Stop loss reached')
+                # Activate cooldown after stop loss
+                return True
         elif size < 0:
             stop_loss_price = (1 + stop_loss) * entry_price * (1 + self.slippage)
-            stop_loss_price = self.client.fit_price(stop_loss_price)
-            if self.stop_loss_order['price'] != stop_loss_price or self.stop_loss_order['size'] != abs(size):
-                if self.stop_loss_order['client_id'] != None:
-                    resp = self.client.amend_trigger_algo_order(stop_loss_price, abs(size), self.stop_loss_order['client_id'], self.stop_loss_order['order_id'])
-                    cid = self.stop_loss_order['client_id']
-                else:
-                    nid = self.client.get_client_id()
-                    resp = self.client.place_trigger_algo_order(OrderType.BID, abs(size), stop_loss_price, nid, type='stop_loss')
-                    cid = str(nid)
-                row = (resp.get('data') or [{}])[0]
-                self.stop_loss_order = {'client_id': cid,
-                                        'price': stop_loss_price,
-                                        'size': abs(size),
-                                        'side': OrderType.BID,
-                                        'order_id': row.get('algoId') or self.stop_loss_order.get('order_id')}
-            # if current_price >= stop_loss_price:
-                #  = self.client.get_orderbook()
-                # self._activate_cooldown()
-                # await self.close_position(reason='Stop loss reached')
-                # # Activate cooldown after stop loss
-                # return True
+            if current_price >= stop_loss_price:
+                orderbook = self.client.get_orderbook()
+                self._activate_cooldown()
+                await self.close_position(orderbook, reason='Stop loss reached')
+                # Activate cooldown after stop loss
+                return True
         return False
 
     # @try_exc_async
@@ -1403,12 +1297,6 @@ class MMBot:
         current_tp_order = self.take_profit_order
         if takeprofit_treshold:
             position_size = position['amount']
-            if abs(position_size) < self.order_web_counter.min_size_treshold:
-                if current_tp_order['client_id'] is not None:
-                    self.queue.put_nowait(('cancel_order', {'order_id': None, 'client_id': str(current_tp_order['client_id'])}))
-                    self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
-                    self.print('Take profit order cancelled (position ~flat)')
-                return
             take_profit = self.get_takeprofit(self.prediction)
             if position_size > 0:
                 take_profit_price = self.client.fit_price(position['entry_price'] * (1 + take_profit))
@@ -1464,17 +1352,15 @@ class MMBot:
                 current_time_ms = int(time.time() * 1000)
                 time_since_change_minutes = (current_time_ms - last_change_time_ms) / 60000.0
                 if time_since_change_minutes >= self.position_no_change_timeout:
-                    # orderbook = self.client.get_orderbook()
-                    await self.close_position(reason=f'Position timeout ({int(time_since_change_minutes)} min)')
+                    orderbook = self.client.get_orderbook()
+                    await self.close_position(orderbook, reason=f'Position timeout ({int(time_since_change_minutes)} min)')
                     message = f"Position closed due to no change timeout: {time_since_change_minutes:.1f} min >= {self.position_no_change_timeout} min"
                     self.print(message)
                     await self.telegram.async_send_message(message, TG_Groups.AlertGroup)
 
     @try_exc_async
-    async def check_for_triggers(self, price):
-        # self.print(f"check_for_triggers inner ping: {time.time() - ts_ms} sec")
-        # self.print(f"check_for_triggers outer ping: {ts_ms - ts_ob} sec")
-        # price = orderbook['ask_price']
+    async def check_for_triggers(self, orderbook):
+        price = orderbook['asks'][0][0]
         for o in self.bid_orders:
             if o.trigger_price != None:
                 if o.trigger_price <= price and not o.placed:
@@ -1485,13 +1371,14 @@ class MMBot:
                                         'side': OrderType.BID, 
                                         'client_id': o.client_id,
                                         'reduceOnly': False}))
-                    # self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
+                    self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
                     self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
-                                                            'reason': o.order_subtype,
-                                                            'timestamp': time.time()}
+                                        'reason': 'Trigger price reached',
+                                        'timestamp': time.time()}
                     self.bid_orders.remove(o)
-                    # if o.order_subtype.startswith('trigger'):
-                        # self.client.position['top_pnl'] = 0
+                    if o.order_subtype.startswith('trigger'):
+                        self.client.position['top_pnl'] = 0
+        price = orderbook['bids'][0][0]
         for o in self.ask_orders:
             if o.trigger_price != None:
                 if o.trigger_price >= price and not o.placed:
@@ -1503,44 +1390,44 @@ class MMBot:
                                                 'client_id': o.client_id,
                                                 'reduceOnly': False}))
                     # ord_id = await self.client.create_order(o.trigger_price, o.size, 'sell', 'market')
-                    # self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
+                    self.print(f"Trigger price {o.trigger_price} reached for order {o.client_id}")
                     self.sent_orders_exp_px[o.client_id] = {'price': o.trigger_price,
-                                                            'reason': o.order_subtype,
+                                                            'reason': 'Trigger price reached',
                                                             'timestamp': time.time()}
                     self.ask_orders.remove(o)
-                    # if o.order_subtype.startswith('trigger'):
-                        # self.client.position['top_pnl'] = 0
+                    if o.order_subtype.startswith('trigger'):
+                        self.client.position['top_pnl'] = 0
     
     def unpack_prediction(self, prediction):
         message = f"\nPrediction: {prediction.timestamp}\n"
         message += f"Current price: {prediction.current_price}\n"
+        message += f"Volatility score long: {prediction.volatility_score_long}\n"
         message += f"Volatility score short: {prediction.volatility_score_short}\n"
         message += f"Volatility score medium: {prediction.volatility_score_medium}\n"
-        message += f"Volatility score long: {prediction.volatility_score_long}\n"
         message += f"Volatility score global: {prediction.volatility_score_global}\n"
+        message += f"Trend strength long: {prediction.trend_strength_long}\n"
         message += f"Trend strength short: {prediction.trend_strength_short}\n"
         message += f"Trend strength medium: {prediction.trend_strength_medium}\n"
-        message += f"Trend strength long: {prediction.trend_strength_long}\n"
         message += f"Trend strength global: {prediction.trend_strength_global}\n"
+        message += f"Resistance long: {prediction.resistance_long}\n"
         message += f"Resistance short: {prediction.resistance_short}\n"
         message += f"Resistance medium: {prediction.resistance_medium}\n"
-        message += f"Resistance long: {prediction.resistance_long}\n"
         message += f"Resistance global: {prediction.resistance_global}\n"
+        message += f"Support long: {prediction.support_long}\n"
         message += f"Support short: {prediction.support_short}\n"
         message += f"Support medium: {prediction.support_medium}\n"
-        message += f"Support long: {prediction.support_long}\n"
         message += f"Support global: {prediction.support_global}\n"
+        message += f"BB upper long: {prediction.bb_upper_long}\n"
         message += f"BB upper short: {prediction.bb_upper_short}\n"
         message += f"BB upper medium: {prediction.bb_upper_medium}\n"
-        message += f"BB upper long: {prediction.bb_upper_long}\n"
         message += f"BB upper global: {prediction.bb_upper_global}\n"
+        message += f"BB lower long: {prediction.bb_lower_long}\n"
         message += f"BB lower short: {prediction.bb_lower_short}\n"
         message += f"BB lower medium: {prediction.bb_lower_medium}\n"
-        message += f"BB lower long: {prediction.bb_lower_long}\n"
         message += f"BB lower global: {prediction.bb_lower_global}\n"
+        message += f"ATR long: {prediction.atr_long}\n"
         message += f"ATR short: {prediction.atr_short}\n"
         message += f"ATR medium: {prediction.atr_medium}\n"
-        message += f"ATR long: {prediction.atr_long}\n"
         message += f"ATR global: {prediction.atr_global}\n\n"
         return message
 
@@ -1569,7 +1456,6 @@ class MMBot:
     @try_exc_async
     async def update_order_web(self, deal):
         # Anchor last executed order for shared web logic
-        await self.check_takeprofit()
         fully_executed = deal['status'] == OrderStatus.FULLY_EXECUTED
         if deal['order_type'] != 'limit':
             # Trigger/market fills: clear anchor so next web build doesn't use stale last_executed_order
@@ -1615,10 +1501,10 @@ class MMBot:
         else:
             self.print(f"Order fully executed: {deal}")
         # Rebuild/expand web from shared logic using latest state
-        if not self.trend_regime:
-            await self.create_and_manage_order_web(candle_index=len(self.prediction_module.compute_data_df['short']) - 1, 
-                                                    current_price=deal['factual_price'],
-                                                    last_executed_order=self.last_executed_order)
+        await self.create_and_manage_order_web(candle_index=len(self.prediction_module.compute_data_df['short']) - 1, 
+                                                current_price=deal['factual_price'],
+                                                last_executed_order=self.last_executed_order)
+        await self.check_takeprofit()
 
     @try_exc_async
     async def manage_orders(self):
@@ -1631,54 +1517,14 @@ class MMBot:
                         orders_to_place.append(o)
                     elif o.placed and o.to_change:
                         orders_to_change.append(o)
-                else:
-                    if o.trigger_price != None:
-                        if not o.placed:
-                            resp = self.client.place_trigger_algo_order(o.order_side, o.size, o.trigger_price, o.client_id)
-                            if resp.get('code') == '0' and resp.get('data'):
-                                o.order_id = resp['data'][0]['algoId']
-                                o.placed = True
-                                o.to_change = False
-                                self.sent_orders_exp_px[o.client_id] = {
-                                    'price': o.trigger_price,
-                                    'reason': o.order_subtype,
-                                    'timestamp': time.time()}
-                        elif o.placed and o.to_change:
-                            resp = self.client.amend_trigger_algo_order(o.trigger_price, o.size, o.client_id, o.order_id)
-                            if resp.get('code') == '0':
-                                o.to_change = False
-                                self.sent_orders_exp_px[o.client_id] = {
-                                    'price': o.trigger_price,
-                                    'reason': o.order_subtype,
-                                    'timestamp': time.time()}
         else:
-            for o in self.bid_orders[:self.mm_web_depth] + self.ask_orders[:self.mm_web_depth]:
+            for o in self.bid_orders[:10] + self.ask_orders[:10]:
                 if not o.is_algo_order:
                     if not o.placed:
                         orders_to_place.append(o)
                     elif o.placed and o.to_change:
                         orders_to_change.append(o)
-                else:
-                    if o.trigger_price != None:
-                        if not o.placed:
-                            resp = self.client.place_trigger_algo_order(o.order_side, o.size, o.trigger_price, o.client_id)
-                            if resp.get('code') == '0' and resp.get('data'):
-                                o.order_id = resp['data'][0]['algoId']
-                                o.placed = True
-                                o.to_change = False
-                                self.sent_orders_exp_px[o.client_id] = {
-                                    'price': o.trigger_price,
-                                    'reason': o.order_subtype,
-                                    'timestamp': time.time()}
-                        elif o.placed and o.to_change:
-                            resp = self.client.amend_trigger_algo_order(o.trigger_price, o.size, o.client_id, o.order_id)
-                            if resp.get('code') == '0':
-                                o.to_change = False
-                                self.sent_orders_exp_px[o.client_id] = {
-                                    'price': o.trigger_price,
-                                    'reason': o.order_subtype,
-                                    'timestamp': time.time()}
-                            
+
         response_place = []
         response_change = []
         # Place regular orders in batches
@@ -1743,9 +1589,11 @@ class MMBot:
         #         self.ask_orders.remove(o)
         # if chunk:
         #     self.queue.put_nowait(('batch_orders_cancel', chunk))
+
         self.new_orders_check_up()
 
         # self.print(f"Manage orders time: {time.time() - time_start}")
+
 
     @try_exc_regular
     def update_new_orders(self, response, context: str = 'place'):
@@ -1805,8 +1653,8 @@ class MMBot:
 
     def new_orders_check_up(self):
         # num_not_placed = 0
-        bid_orders_to_check = self.bid_orders[:self.mm_web_depth] if not self.trend_regime else self.bid_orders
-        ask_orders_to_check = self.ask_orders[:self.mm_web_depth] if not self.trend_regime else self.ask_orders
+        bid_orders_to_check = self.bid_orders[:10] if not self.trend_regime else self.bid_orders
+        ask_orders_to_check = self.ask_orders[:10] if not self.trend_regime else self.ask_orders
         for o in bid_orders_to_check:
             if not o.placed and not o.is_algo_order:
                 # num_not_placed += 1
@@ -1854,9 +1702,6 @@ class MMBot:
                 try:
                     if len(self.bid_orders + self.ask_orders) > 0:
                         self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
-                    for o in self.bid_orders + self.ask_orders:
-                        if o.is_algo_order:
-                            self.client.cancel_trigger_algo_order(o.client_id, o.order_id)
                     self.bid_orders = []
                     self.ask_orders = []
                     self.batch_orders_response = {}
@@ -1901,7 +1746,6 @@ class MMBot:
         self.run_modules()
         df = self.prediction_module.compute_data_df
         self.prediction = self.prediction_module.predict(len(df['short']) - 1)
-        # self._inject_funding()
         # time.sleep(3)
         orders = self.client._get_all_orders()
         num_orders = len(orders)

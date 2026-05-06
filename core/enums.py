@@ -32,84 +32,37 @@ data_timespan = {'1s': 5,
                 '1D': 150}
 
 # Indicators windows for predcalculations (stable over time)
-# NOTE: changing these values invalidates the prediction cache.
-# SHORT:  60 × 3min  =  3h lookback  — intraday micro-trend
-# MEDIUM: 48 × 15min = 12h lookback  — session trend
-# LONG:   48 × 60min = 48h lookback  — multi-day trend
-# GLOBAL: 30 × 1440min = 30d lookback — macro trend
-# MACD signal: 20 candles (consistent fraction of each window ~33-67%)
 indicators_windows = {
     'short': 60,
     'medium': 48,
     'long': 48,
-    'global': 42,
+    'global': 30,
     'macd_signal': 20
 }
 
-# RSI sub-factor weights (sum to 1.0):
-#   rsi_level:     RSI−50 normalized — primary oscillator, most reliable
-#   rsi_momentum:  ΔRSI over `window` periods — slow but confirms sustained shift
-#   rsi_divergence: price vs RSI divergence with ATR-aware thresholds — the most
-#                   LEADING and unique signal in RSI; detects reversals before
-#                   they happen. Well-implemented → deserves highest weight.
 rsi_weights = {
-    'rsi_level': 0.38,
-    'rsi_momentum': 0.20,
-    'rsi_divergence': 0.42
+    'rsi_level': 0.33,
+    'rsi_momentum': 0.33,
+    'rsi_divergence': 0.33
 }
 
-# Top-level indicator combination weights (sum to 1.0):
-#   slope_trend:     Linear regression slope/normalized — purest geometric trend signal,
-#                    low noise, no duplication. Increase.
-#   momentum:        ROC + price_change + acceleration × volume_mult.
-#                    ROC and price_change are nearly identical (corr≈0.99), so this
-#                    component is effectively (2×ROC + acceleration)/3. Partial overlap
-#                    with slope_trend. Keep moderate.
-#   moving_averages: (price − SMA)/SMA normalized — measures current deviation from mean.
-#                    Highly correlated with slope_trend (both say "price is above average").
-#                    Unique value: exact level relative to SMA, not rate of change.
-#                    Downweight to reduce redundancy.
-#   macd:            EMA(0.4×window) − EMA(window), signal=EMA(20). Structurally
-#                    different from above — exponential weighting captures recency bias.
-#                    hist_trend is a LEADING indicator. Increase.
-#   rsi:             Only ratio-based indicator (gains/losses ratio). Structurally
-#                    independent from all price-level indicators. Divergence is unique
-#                    leading signal. Increase slightly.
 indicator_weights = {
-    'slope_trend': 0.28,
-    'momentum': 0.18,
-    'moving_averages': 0.10,
-    'macd': 0.28,
-    'rsi': 0.16
+    'slope_trend': 0.2,
+    'momentum': 0.2,
+    'moving_averages': 0.2,
+    'macd': 0.2,
+    'rsi': 0.2
 }
 
-# Volatility score weights (sum to 1.0):
-#   atr:             True Range = max(H-L, |H-PrevC|, |L-PrevC|) — captures intraday
-#                    wicks, gaps, and full candle range. Most comprehensive for crypto.
-#                    ATR ratio (current/rolling_mean) detects volatility spikes.
-#   price_volatility: std of close-to-close pct returns. Misses intraday range but
-#                    smoothly captures directional close volatility. Good complement.
-#                    On crypto, wicks dominate → ATR should lead.
 volatility_score_weights = {
-    'atr': 0.65,
-    'price_volatility': 0.35
+    'atr': 0.5,
+    'price_volatility': 0.5
 }
 
-# MACD sub-factor weights (sum to 1.0):
-#   macd_cross:    Binary ±1 (MACD > signal or not). Severe information loss —
-#                  a cross by $0.001 gives the same score as a cross by $100.
-#                  With macd_signal=20 (smoother signal), crosses are fewer but
-#                  still binary. Significantly downweight.
-#   hist_trend:    Mean Δ(MACD histogram) over macd_signal periods. The histogram
-#                  peaks and troughs BEFORE the MACD line crosses — this is the most
-#                  LEADING component, capturing momentum of momentum.
-#                  Give highest weight.
-#   macd_momentum: (MACD_now − MACD_2N_ago) / |MACD_2N_ago|. Medium-term trend in
-#                  MACD itself. Continuous and normalized. Good complement to hist_trend.
 macd_weights = {
-    'macd_cross': 0.15,
-    'hist_trend': 0.55,
-    'macd_momentum': 0.30
+    'macd_cross': 0.33,
+    'hist_trend': 0.33,
+    'macd_momentum': 0.33
 }
 
 prediction_fields = [
@@ -142,8 +95,43 @@ prediction_fields = [
     'bb_lower_short',
     'bb_lower_medium',
     'bb_lower_long',
-    'bb_lower_global'
-    ]
+    'bb_lower_global',
+    'parkinson_vol_short',
+    'parkinson_vol_medium',
+    'parkinson_vol_long',
+    'parkinson_vol_global',
+    'yang_zhang_vol_short',
+    'yang_zhang_vol_medium',
+    'yang_zhang_vol_long',
+    'yang_zhang_vol_global',
+    'wiener_noise_short',
+    'wiener_noise_medium',
+    'wiener_noise_long',
+    'wiener_noise_global',
+    'poc_short',
+    'poc_medium',
+    'poc_long',
+    'poc_global',
+    'vah_short',
+    'vah_medium',
+    'vah_long',
+    'vah_global',
+    'val_short',
+    'val_medium',
+    'val_long',
+    'val_global',
+    'choch_short',
+    'choch_medium',
+    'choch_long',
+    'choch_global',
+    'support_touches_short',
+    'support_touches_medium',
+    'support_touches_long',
+    'support_touches_global',
+    'resistance_touches_short',
+    'resistance_touches_medium',
+    'resistance_touches_long',
+    'resistance_touches_global']
 
 order_types = {
     'trigger_open': 'placed after price passing support/resistance to ride the trend wave',
@@ -186,8 +174,51 @@ class PredictionResult:
     bb_lower_medium: Optional[float] = None
     bb_lower_long: Optional[float] = None
     bb_lower_global: Optional[float] = None
-    funding_rate: Optional[float] = None
-    funding_score: Optional[float] = None
+    # Parkinson volatility (high-low range estimator) per timeframe
+    parkinson_vol_short: Optional[float] = None
+    parkinson_vol_medium: Optional[float] = None
+    parkinson_vol_long: Optional[float] = None
+    parkinson_vol_global: Optional[float] = None
+    # Yang-Zhang volatility (most efficient OHLC estimator) per timeframe
+    yang_zhang_vol_short: Optional[float] = None
+    yang_zhang_vol_medium: Optional[float] = None
+    yang_zhang_vol_long: Optional[float] = None
+    yang_zhang_vol_global: Optional[float] = None
+    # Wiener process noise (random walk benchmark) per timeframe
+    wiener_noise_short: Optional[float] = None
+    wiener_noise_medium: Optional[float] = None
+    wiener_noise_long: Optional[float] = None
+    wiener_noise_global: Optional[float] = None
+    # Volume Profile: Point of Control per timeframe
+    poc_short: Optional[float] = None
+    poc_medium: Optional[float] = None
+    poc_long: Optional[float] = None
+    poc_global: Optional[float] = None
+    # Volume Profile: Value Area High per timeframe
+    vah_short: Optional[float] = None
+    vah_medium: Optional[float] = None
+    vah_long: Optional[float] = None
+    vah_global: Optional[float] = None
+    # Volume Profile: Value Area Low per timeframe
+    val_short: Optional[float] = None
+    val_medium: Optional[float] = None
+    val_long: Optional[float] = None
+    val_global: Optional[float] = None
+    # Change of Character (Smart Money structural shift) per timeframe
+    choch_short: Optional[float] = None
+    choch_medium: Optional[float] = None
+    choch_long: Optional[float] = None
+    choch_global: Optional[float] = None
+    # Support level touch count per timeframe
+    support_touches_short: Optional[float] = None
+    support_touches_medium: Optional[float] = None
+    support_touches_long: Optional[float] = None
+    support_touches_global: Optional[float] = None
+    # Resistance level touch count per timeframe
+    resistance_touches_short: Optional[float] = None
+    resistance_touches_medium: Optional[float] = None
+    resistance_touches_long: Optional[float] = None
+    resistance_touches_global: Optional[float] = None
 
 class OrderStatus:
     NEW = 'New'
@@ -231,7 +262,6 @@ class Order:
     to_change: bool = False
     # Algo order fields for OKX
     trigger_price: Optional[float] = None
-    trigger_ref_last_px: Optional[float] = None  # last at placement; with path_low/high fixes sim fills
     order_subtype: str = "limit"  # "limit", "trigger", "stop_loss", "take_profit"
     is_algo_order: bool = False  # True for algo orders (trigger, TP/SL)
 
@@ -256,18 +286,3 @@ class TradingResult:
     stop_losses: Dict[str, float]
     take_profits: Dict[str, float]
     timeout_closes: Dict[str, float] = None
-    trailing_stops: Dict[str, float] = None
-
-
-def calculate_stoploss(prediction: 'PredictionResult', multiplier: float) -> float:
-    if prediction.current_price <= 0:
-        return 0
-    atr = prediction.atr_global / prediction.current_price
-    return atr * multiplier
-
-
-def calculate_takeprofit(prediction: 'PredictionResult', multiplier: float) -> float:
-    if prediction.current_price <= 0:
-        return 0
-    atr = prediction.atr_global / prediction.current_price
-    return atr * multiplier
