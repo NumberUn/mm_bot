@@ -240,6 +240,13 @@ def run(config_path: str) -> int:
             sys.stdout.flush()
             print(f"  bal=${simulator.balance:,.2f}  trades_so_far={simulator.limit_orders['i']}  "
                   f"elapsed={elapsed:.0f}s  skipped_warmup={skipped}")
+            # Compatibility line: tuner.py / check_sim.sh parsers look for
+            # "Dt YYYY-MM-DD HH:MM" and "Bal X.XX" (without $, capital B).
+            try:
+                ts_str = ts.strftime('%Y-%m-%d %H:%M') if hasattr(ts, 'strftime') else str(ts)[:16]
+            except Exception:
+                ts_str = "0000-00-00 00:00"
+            print(f"Dt {ts_str} Bal {simulator.balance:.2f}")
             sys.stdout.flush()
             last_pct = pct
 
