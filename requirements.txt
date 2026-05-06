@@ -1,19 +1,43 @@
-aiohttp
-uvloop
-requests
-websockets
-python-dotenv
-aiodns
-numpy
-pandas
-matplotlib
-seaborn
+# ─────────────────────────────────────────────────────────────────────
+# requirements.txt — mm_position_bot
+#
+# Tested combination: Python 3.10.x + pandas 1.5.x + numpy 1.24.x.
+# Newer pandas/numpy (≥2.x) break the codebase: pandas.core.generic.bool_t
+# was removed in 2.0, np.int / np.float removed in numpy 2.0, DataFrame.append
+# removed in pandas 2.0, etc. Stay pinned until a deliberate upgrade pass.
+#
+# Install on a fresh Ubuntu host:
+#   sudo apt install -y python3.10 python3.10-venv
+#   python3.10 -m venv venv
+#   source venv/bin/activate
+#   pip install --upgrade pip
+#   pip install -r requirements.txt
+# ─────────────────────────────────────────────────────────────────────
+
+# Core data stack — DO NOT bump without testing the whole code-base
+numpy>=1.23,<2.0
+pandas>=1.5,<2.0
+
+# Networking / IO
+aiohttp>=3.8,<4.0
+aiodns>=3.0,<4.0
+uvloop>=0.17,<1.0
+requests>=2.28,<3.0
+websockets>=11.0,<13.0
+python-dotenv>=1.0,<2.0
+
+# Charts
+matplotlib>=3.7,<4.0
+seaborn>=0.12,<0.14
+
+# PDF parsing (combine_performances.py)
+PyMuPDF>=1.23,<2.0
+
+# Build / profiling — optional, kept loose
+setuptools>=60.0
+cython>=0.29
+line-profiler>=3.5
 Nuitka
-numpy>=1.20.0
-pandas>=1.3.0
-# For profiling (optional but recommended)
-line-profiler>=3.5.0  # Line-by-line profiling
-# For Cython compilation (optional, for maximum speed)
-cython>=0.29.0  # C extension compilation
-setuptools>=60.0.0  # Build tools
-PyMuPDF>=1.23.0  # PDF parsing for combine_performances
+
+# Testing
+pytest>=7.0,<9.0
