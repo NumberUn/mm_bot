@@ -381,7 +381,12 @@ class FFTStrategy(BaseStrategy):
 
     def _make_sl_trigger(self, side: OrderType, trigger_px: float, size: float,
                          current_time) -> Order:
-        """SL trigger: fires when price reaches trigger_px."""
+        """SL trigger: fires when price reaches trigger_px AGAINST the position.
+
+        ASK (close long) — fires when price FALLS to trigger (trigger_above=False)
+        BID (close short) — fires when price RISES to trigger (trigger_above=True)
+        """
+        trigger_above = (side == OrderType.BID)
         if side == OrderType.ASK:                 # close long: trigger when price drops
             order_price = self.client.fit_price(trigger_px * (1.0 - self.slippage))
         else:                                     # close short: trigger when price rises
@@ -393,6 +398,7 @@ class FFTStrategy(BaseStrategy):
             size=self.client.fit_size(size),
             timestamp=current_time,
             trigger_price=self.client.fit_price(trigger_px),
+            trigger_above=trigger_above,
             order_subtype='sl_trigger',
             is_algo_order=True,
             index=0,
@@ -400,7 +406,12 @@ class FFTStrategy(BaseStrategy):
 
     def _make_tp_trigger(self, side: OrderType, trigger_px: float, size: float,
                          current_time) -> Order:
-        """TP trigger: fires when price reaches trigger_px."""
+        """TP trigger: fires when price reaches trigger_px IN FAVOUR of the position.
+
+        ASK (close long) — fires when price RISES to trigger (trigger_above=True)
+        BID (close short) — fires when price FALLS to trigger (trigger_above=False)
+        """
+        trigger_above = (side == OrderType.ASK)
         if side == OrderType.ASK:                 # close long, trigger above entry
             order_price = self.client.fit_price(trigger_px * (1.0 - self.slippage))
         else:                                     # close short, trigger below entry
@@ -412,6 +423,7 @@ class FFTStrategy(BaseStrategy):
             size=self.client.fit_size(size),
             timestamp=current_time,
             trigger_price=self.client.fit_price(trigger_px),
+            trigger_above=trigger_above,
             order_subtype='tp_trigger',
             is_algo_order=True,
             index=0,

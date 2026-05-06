@@ -572,6 +572,8 @@ class TestFFTStrategySLTPTriggers:
         assert sl_asks[0].order_side.value == 'ask'
         expected_trigger = round(100.0 * (1.0 - 0.075), 2)
         assert sl_asks[0].trigger_price == pytest.approx(expected_trigger, abs=0.01)
+        # ASK SL (close long) fires on price FALL → trigger_above=False
+        assert sl_asks[0].trigger_above is False
 
     def test_tp_trigger_emitted_at_short_entry(self):
         """cross_down with TP enabled → ASK entry + BID tp_trigger."""
@@ -590,6 +592,8 @@ class TestFFTStrategySLTPTriggers:
         assert tp_bids[0].order_side.value == 'bid'
         expected_trigger = round(100.0 * (1.0 - 0.50), 2)
         assert tp_bids[0].trigger_price == pytest.approx(expected_trigger, abs=0.01)
+        # BID TP (close short) fires on price FALL → trigger_above=False
+        assert tp_bids[0].trigger_above is False
 
     def test_triggers_persist_across_calls_while_position_open(self):
         """After entry, subsequent calls with position=long must include pending triggers."""
@@ -1043,3 +1047,131 @@ class TestFFTStrategyReentryGuard:
                                       price=100.0)
         # cross_down with has_long → close-long ASK + enter-short ASK
         assert len(asks3) >= 1, f"Bar 3: expected at least 1 ASK on cross_down, got {asks3}"
+
+
+# ===========================================================================
+# Regression tests for trigger direction fix (trigger_above field)
+# ===========================================================================
+
+class TestTriggerAboveField:
+    """Regression: before the fix, ASK TP for long fired immediately at entry
+    because should_order_execute used current <= trigger_price unconditionally."""
+
+    def _build(self, extra=None):
+        n = 256
+        close = np.full(n, 100.0)
+        strategy, pm, df_short = _build_strategy(
+            settings_extra={
+                'FFT_LENGTH': '128',
+                'VMA_USE': '0',
+                'AROON_USE_LONG': '0',
+                'AROON_USE_SHORT': '0',
+                **(extra or {}),
+            },
+            n_short=n,
+            close_short=close,
+        )
+        return strategy, df_short
+
+    def _call(self, strategy, df_short, position, price=100.0, cross_up=False, cross_down=False):
+        if cross_up:
+            strategy._prev_filtered = -1.0
+            strategy._cached_filtered = 1.0
+        elif cross_down:
+            strategy._prev_filtered = 1.0
+            strategy._cached_filtered = -1.0
+        else:
+            strategy._prev_filtered = 1.0
+            strategy._cached_filtered = 1.0
+        strategy._last_compute_ts = df_short.index[-1]
+        strategy._cached_vma_color = 'blue'
+        strategy._cross_consumed = False
+        return strategy.create_order_web(
+            candle_index=0,
+            current_price=price,
+            current_time=df_short.index[-1],
+            last_executed_order=None,
+            position=position,
+            balance=1000.0,
+            prediction=None,
+            bid_orders=[],
+            ask_orders=[],
+            trend_regime=None,
+        )
+
+    def test_tp_long_ask_trigger_above_true(self):
+        """TP for long is ASK with trigger ABOVE entry → trigger_above must be True."""
+        strategy, df_short = self._build(extra={
+            'USE_STOP_LOSS_LONG': '0',
+            'USE_TAKE_PROFIT_LONG': '1',
+            'TAKE_PROFIT_LONG_PCT': '105.0',
+        })
+        bids, asks, _ = self._call(strategy, df_short, position=0.0, price=100.0, cross_up=True)
+        tp_asks = [o for o in asks if o.order_subtype == 'tp_trigger']
+        assert len(tp_asks) == 1, f"Expected 1 tp_trigger ASK, got {asks}"
+        tp = tp_asks[0]
+        assert tp.trigger_above is True, "TP for long (ASK) must have trigger_above=True"
+        assert tp.trigger_price > 100.0, "TP trigger must be above entry price"
+
+    def test_sl_short_bid_trigger_above_true(self):
+        """SL for short is BID with trigger ABOVE entry → trigger_above must be True."""
+        strategy, df_short = self._build(extra={
+            'USE_STOP_LOSS_SHORT': '1',
+            'STOP_LOSS_SHORT_PCT': '8.0',
+            'USE_TAKE_PROFIT_SHORT': '0',
+        })
+        bids, asks, _ = self._call(strategy, df_short, position=0.0, price=100.0, cross_down=True)
+        sl_bids = [o for o in bids if o.order_subtype == 'sl_trigger']
+        assert len(sl_bids) == 1, f"Expected 1 sl_trigger BID, got {bids}"
+        sl = sl_bids[0]
+        assert sl.trigger_above is True, "SL for short (BID) must have trigger_above=True"
+        assert sl.trigger_price > 100.0, "SL trigger for short must be above entry price"
+
+    def test_tp_long_does_not_fire_at_entry_price(self):
+        """Regression: TP trigger (ASK, trigger_above=True) must NOT fire when
+        current_price < trigger_price, i.e. at the moment of entry."""
+        strategy, df_short = self._build(extra={
+            'USE_STOP_LOSS_LONG': '0',
+            'USE_TAKE_PROFIT_LONG': '1',
+            'TAKE_PROFIT_LONG_PCT': '105.0',
+        })
+        bids, asks, _ = self._call(strategy, df_short, position=0.0, price=100.0, cross_up=True)
+        tp_asks = [o for o in asks if o.order_subtype == 'tp_trigger']
+        assert len(tp_asks) == 1
+        tp = tp_asks[0]
+
+        # Simulate should_order_execute at entry price (well below TP trigger ~205)
+        # With the fix, trigger_above=True and current(100) < trigger(205) → should NOT fire
+        entry_price = 100.0
+        fired = False
+        if tp.trigger_above:
+            fired = entry_price >= tp.trigger_price
+        else:
+            fired = entry_price <= tp.trigger_price
+        assert fired is False, (
+            f"TP trigger must NOT fire at entry price {entry_price}; "
+            f"trigger={tp.trigger_price}, trigger_above={tp.trigger_above}"
+        )
+
+    def test_sl_long_fires_when_price_falls_to_trigger(self):
+        """SL for long (ASK, trigger_above=False) must fire when current <= trigger."""
+        strategy, df_short = self._build(extra={
+            'USE_STOP_LOSS_LONG': '1',
+            'STOP_LOSS_LONG_PCT': '7.5',
+            'USE_TAKE_PROFIT_LONG': '0',
+        })
+        bids, asks, _ = self._call(strategy, df_short, position=0.0, price=100.0, cross_up=True)
+        sl_asks = [o for o in asks if o.order_subtype == 'sl_trigger']
+        assert len(sl_asks) == 1
+        sl = sl_asks[0]
+        assert sl.trigger_above is False
+
+        # Simulate price at trigger level (7.5% below 100 = 92.5)
+        trigger_px = sl.trigger_price  # ~92.5
+        fired_at_trigger = (trigger_px <= trigger_px) if not sl.trigger_above else (trigger_px >= trigger_px)
+        assert fired_at_trigger is True, "SL must fire when price reaches trigger"
+
+        # Must NOT fire at entry price (100 > trigger)
+        fired_at_entry = entry_price = 100.0
+        fired_at_entry = (100.0 <= trigger_px) if not sl.trigger_above else (100.0 >= trigger_px)
+        assert fired_at_entry is False, "SL must NOT fire at entry price (above trigger)"

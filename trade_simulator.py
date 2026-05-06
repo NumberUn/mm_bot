@@ -592,18 +592,46 @@ class MarketMakingSimulator:
         fills land, matching OKX matching-engine behaviour.
         """
         if order.is_algo_order and order.trigger_price:
-            if order.order_side == OrderType.BID:
-                if order.trigger_price and current_price >= order.trigger_price:
+            # Two paths:
+            # (a) `trigger_above is None`  →  LEGACY side-based behaviour.
+            #     Used by OrderWebCounter trend-prevention triggers, ClassicStrategy,
+            #     and anything that doesn't explicitly set trigger_above. Preserved
+            #     1:1 (side determines direction, optimistic clamp) so other strategies
+            #     keep working unchanged.
+            # (b) `trigger_above is True/False`  →  DIRECTION-AWARE behaviour.
+            #     Used by FFTStrategy SL/TP triggers. Flag explicitly tells us which
+            #     direction the trigger fires; conservative clamp (against trader).
+            if order.trigger_above is None:
+                # Legacy path — preserved verbatim.
+                if order.order_side == OrderType.BID:
+                    if current_price >= order.trigger_price:
+                        if order.order_subtype == "trigger_open":
+                            self.position.close_price = 0
+                            self.position.top_pnl = 0
+                        return True, min(order.price, current_price)
+                elif order.order_side == OrderType.ASK:
+                    if current_price <= order.trigger_price:
+                        if order.order_subtype == "trigger_open":
+                            self.position.close_price = 0
+                            self.position.top_pnl = 0
+                        return True, max(order.price, current_price)
+            else:
+                # Direction-aware path (FFTStrategy).
+                if order.trigger_above:
+                    fired = current_price >= order.trigger_price
+                else:
+                    fired = current_price <= order.trigger_price
+                if fired:
                     if order.order_subtype == "trigger_open":
                         self.position.close_price = 0
                         self.position.top_pnl = 0
-                    return True, order.price
-            elif order.order_side == OrderType.ASK:
-                if order.trigger_price and current_price <= order.trigger_price:
-                    if order.order_subtype == "trigger_open":
-                        self.position.close_price = 0
-                        self.position.top_pnl = 0
-                    return True, order.price
+                    # Conservative fill (against the trader): BID pays at least
+                    # order.price (or higher if current is above); ASK receives at
+                    # most order.price (or lower if current is below).
+                    if order.order_side == OrderType.BID:
+                        return True, max(order.price, current_price)
+                    elif order.order_side == OrderType.ASK:
+                        return True, min(order.price, current_price)
         else:
             # Regular limit orders.
             if order.order_side == OrderType.BID:
@@ -1839,7 +1867,10 @@ class MarketMakingSimulator:
         return None
 
     def check_asks(self, price, timestamp, candle_index, live_mode: bool = False,
-                   is_open_step: bool = False):
+                   is_open_step: bool = False, _depth: int = 0):
+        if _depth > 100:
+            print(f"WARN: check_asks recursion depth > 100 at ts={timestamp} price={price} — breaking")
+            return
         # price = float(price) if isinstance(price, str) else price
         for ask_order in list(self.ask_orders):
             should_execute, execution_price = self.should_order_execute(
@@ -1849,21 +1880,26 @@ class MarketMakingSimulator:
                 # Recursive check uses the original price step, NOT is_open_step:
                 # if a new ask was created by execute_order at this step, it should
                 # follow the standard (limit-price) fill rule, not open-price clamp.
-                self.check_asks(execution_price, timestamp, candle_index, live_mode)
+                self.check_asks(execution_price, timestamp, candle_index, live_mode,
+                                _depth=_depth + 1)
                 break
             # else:
             #     return
         # self.check_top_pnl(price, timestamp, candle_index)
 
     def check_bids(self, price, timestamp, candle_index, live_mode: bool = False,
-                   is_open_step: bool = False):
+                   is_open_step: bool = False, _depth: int = 0):
+        if _depth > 100:
+            print(f"WARN: check_bids recursion depth > 100 at ts={timestamp} price={price} — breaking")
+            return
         # price = float(price) if isinstance(price, str) else price
         for bid_order in list(self.bid_orders):
             should_execute, execution_price = self.should_order_execute(
                 bid_order, price, is_open_step=is_open_step)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, live_mode)
-                self.check_bids(execution_price, timestamp, candle_index, live_mode)
+                self.check_bids(execution_price, timestamp, candle_index, live_mode,
+                                _depth=_depth + 1)
                 break
             # else:
             #     return

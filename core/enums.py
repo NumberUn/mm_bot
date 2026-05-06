@@ -264,6 +264,12 @@ class Order:
     trigger_price: Optional[float] = None
     order_subtype: str = "limit"  # "limit", "trigger", "stop_loss", "take_profit"
     is_algo_order: bool = False  # True for algo orders (trigger, TP/SL)
+    # Direction-aware trigger flag, used only by direction-aware strategies (FFT).
+    # - None  → legacy side-based behavior (BID fires on rise, ASK fires on fall;
+    #           used by OrderWebCounter trend triggers, ClassicStrategy, etc.).
+    # - True  → fires when current_price >= trigger_price (price rises to trigger).
+    # - False → fires when current_price <= trigger_price (price falls to trigger).
+    trigger_above: Optional[bool] = None
 
 class PositionType(Enum):
     LONG = "long"
