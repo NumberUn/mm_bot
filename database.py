@@ -95,6 +95,11 @@ class Database:
     @try_exc_async
     async def insert_deal(self, order_result, position, balance, target_price, ping, reason='Unknown'):
         timestamp = int(time.time() * 1000)
+        # Coerce any falsy reason (None, '', etc.) to 'Unknown' so the
+        # downstream limit-order classification below can fire and Telegram
+        # never sees `reason: None` in the deal message.
+        if not reason:
+            reason = 'Unknown'
         side = order_result['side']
         price = float(order_result.get('factual_price') or 0) or float(order_result.get('expect_price') or 0)
         size = order_result['factual_amount_coin']
@@ -106,7 +111,7 @@ class Database:
         profit = self.get_profit(price, entry_price, position, side)
         if order_type == 'limit' and reason == 'Unknown':
             if profit != 0:
-                reason = 'limit closing' 
+                reason = 'limit closing'
             elif profit == 0:
                 reason = 'limit order'
         table_name = 'buy_deals' if side == 'buy' else 'sell_deals'

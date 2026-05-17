@@ -1409,7 +1409,10 @@ class OKXClient:
 
     @try_exc_regular
     def get_order_subtype(self, sent_data, client_id_int):
-        reason = sent_data['reason']
+        # Defensive: missing/None reason → 'Unknown' so insert_deal's
+        # limit-order classification can pick it up (Telegram must never
+        # see `reason: None`).
+        reason = sent_data.get('reason') or 'Unknown'
         if self.bot:
             tp_cl_id = self.bot.take_profit_order.get('client_id')
             sl_cl_id = self.bot.stop_loss_order.get('client_id')
@@ -1473,7 +1476,7 @@ class OKXClient:
                     else:
                         sent_data = {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
                     expect_price = sent_data['price']
-                    reason = self.get_order_subtype(sent_data, client_id_int)
+                    reason = self.get_order_subtype(sent_data, client_id_int) or 'Unknown'
                     ping = result['timestamp_ms'] - sent_data['timestamp']
                     q_old = float(self.position['amount'])
                     e_old = float(self.position.get('entry_price') or 0.0)
@@ -1565,7 +1568,7 @@ class OKXClient:
                 else:
                     sent_data = {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
                 expect_price = sent_data['price']
-                reason = self.get_order_subtype(sent_data, client_id_int)
+                reason = self.get_order_subtype(sent_data, client_id_int) or 'Unknown'
                 try:
                     ping = float(result['timestamp_ms']) - float(sent_data['timestamp'])
                 except (TypeError, ValueError):
