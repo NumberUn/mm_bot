@@ -1069,7 +1069,10 @@ class MMBot:
         return False
 
     @try_exc_async
-    async def count_order_web(self):
+    async def count_order_web(self, last_price: float = None):
+        # last_price is supplied by clients/okx.py callers (latest candle close)
+        # but the dispatch uses self.prediction.current_price recomputed below,
+        # so the kwarg is accepted for caller compatibility and otherwise unused.
         if not self.ready or getattr(self, 'simulator', None) is None:
             return
         
