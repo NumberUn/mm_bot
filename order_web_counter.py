@@ -57,7 +57,7 @@ class OrderWebCounter:
         self.atr_treshold = float(settings['ATR_TRESHOLD'])
         self.volatile_gradient_factor = float(settings['VOLATILE_GRADIENT_FACTOR'])
         self.mm_gradient_factor = float(settings['MM_GRADIENT_FACTOR'])
-        self.base_balance = float(settings['BASE_BALANCE'])
+        self.base_balance = float(settings.get('BASE_BALANCE', 0) or 0)
         self.min_profit_spread = float(settings['MIN_PROFIT_SPREAD'])
         self.min_base_spread = float(settings['MIN_BASE_SPREAD'])
         self.trend_influence_tight_treshold = float(settings['TREND_INFLUENCE_TIGHT_TRESHOLD'])

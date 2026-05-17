@@ -122,7 +122,11 @@ def main() -> int:
     print(f"  log:           {log_path}")
     print(f"  cmd:           {' '.join(cmd)}")
     print(f"  ENV:           {merged['SETTINGS'].get('ENV')}")
-    print(f"  BASE_BALANCE:  ${merged['SETTINGS'].get('BASE_BALANCE')}")
+    bb = merged['SETTINGS'].get('BASE_BALANCE')
+    if bb and float(bb) > 0:
+        print(f"  BASE_BALANCE:  ${bb} (static cap)")
+    else:
+        print(f"  BASE_BALANCE:  <live OKX balance>")
     print(f"  LEVERAGE:      {merged['SETTINGS'].get('LEVERAGE')}")
 
     if args.dry_run:

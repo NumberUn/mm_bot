@@ -27,7 +27,7 @@ class BaseStrategy(ABC):
 
         # Common config values
         self.max_leverage = float(settings['LEVERAGE'])
-        self.base_balance = float(settings['BASE_BALANCE'])
+        self.base_balance = float(settings.get('BASE_BALANCE', 0) or 0)
         self.base_fee = float(settings['BASE_FEE'])
         self.slippage = float(settings['SLIPPAGE'])
         self.min_size_treshold = self.min_size * float(settings['MIN_SIZE_TRESHOLD'])
