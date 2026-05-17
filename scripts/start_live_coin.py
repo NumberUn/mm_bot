@@ -58,12 +58,23 @@ def main() -> int:
                     help="Run in foreground (default: nohup background)")
     args = ap.parse_args()
 
-    coin = args.coin.upper()
+    # Try the argument as-is first (new <strategy>_<COIN>.ini convention),
+    # then fall back to upper-cased (legacy <COIN>.ini for FFT configs).
+    coin = args.coin
     coin_cfg_path = LIVE_DIR / f"{coin}.ini"
     if not coin_cfg_path.exists():
-        print(f"ERROR: {coin_cfg_path} not found. Run generate_live_configs.py first.",
-              file=sys.stderr)
-        return 1
+        coin_upper = coin.upper()
+        alt = LIVE_DIR / f"{coin_upper}.ini"
+        if alt.exists():
+            coin = coin_upper
+            coin_cfg_path = alt
+        else:
+            print(
+                f"ERROR: neither {LIVE_DIR}/{args.coin}.ini nor "
+                f"{LIVE_DIR}/{coin_upper}.ini found. Run generate_live_configs.py first.",
+                file=sys.stderr,
+            )
+            return 1
     if not SECRETS.exists():
         print(f"ERROR: {SECRETS} missing. Copy secrets.ini.example and fill in.",
               file=sys.stderr)
