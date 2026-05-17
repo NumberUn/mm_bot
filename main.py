@@ -77,6 +77,7 @@ class MMBot:
             self.print(f"Order subtype: {self.last_executed_order.order_subtype}")
 
         self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
+        self.stop_loss_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
         self.sent_orders_exp_px = {}
         self.trend_regime = False
         self.prediction = None
