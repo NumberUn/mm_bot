@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Launch a backtest in the background, redirect output to a log file, and store
-# pid/log path in .sim_state/ for later monitoring.
+# pid/log path in $SIM_STATE/ (.sim_state/ by default, .sim_state_<TUNE_SESSION>/ when set).
 #
 # By default uses scripts/lite_simulator.py (no prediction-cache build, ~10-30s
 # per trial on 1H data). Use --full to fall back to trade_simulator.py with the
@@ -32,6 +32,15 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 project_root="$(cd "$script_dir/../../../.." && pwd)"
 cd "$project_root"
 
+# Honour TUNE_SESSION env var so parallel tuners (one per coin) land in
+# distinct .sim_state_<session>/ dirs and don't trample each other. Empty
+# TUNE_SESSION -> legacy .sim_state/ path (backward compatible).
+if [ -n "${TUNE_SESSION:-}" ]; then
+    SIM_STATE=".sim_state_${TUNE_SESSION}"
+else
+    SIM_STATE=".sim_state"
+fi
+
 if [ ! -f "$config" ]; then
     echo "ERROR: config file not found at: $project_root/$config" >&2
     exit 1
@@ -62,8 +71,8 @@ else
 fi
 
 # Refuse to start if a simulation is already running
-if [ -f .sim_state/sim_pid ]; then
-    pid=$(cat .sim_state/sim_pid 2>/dev/null || echo "")
+if [ -f "$SIM_STATE/sim_pid" ]; then
+    pid=$(cat "$SIM_STATE/sim_pid" 2>/dev/null || echo "")
     if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
         echo "ERROR: simulation already running (pid=$pid)"
         echo "Run stop_sim.sh first, or wait for it to finish."
@@ -71,7 +80,7 @@ if [ -f .sim_state/sim_pid ]; then
     fi
 fi
 
-mkdir -p logs .sim_state
+mkdir -p logs "$SIM_STATE"
 
 ts=$(date +%s)
 config_name=$(basename "$config" .ini)
@@ -82,12 +91,12 @@ nohup "$PY" "$SIM_SCRIPT" "$config" > "$sim_log" 2>&1 &
 SIM_PID=$!
 
 # Persist state
-echo "$SIM_PID"  > .sim_state/sim_pid
-echo "$sim_log"  > .sim_state/log_path
-echo "$config"   > .sim_state/config
-echo "$ts"       > .sim_state/start_ts
-echo "$PY"       > .sim_state/python
-echo "$mode"     > .sim_state/mode
+echo "$SIM_PID"  > "$SIM_STATE/sim_pid"
+echo "$sim_log"  > "$SIM_STATE/log_path"
+echo "$config"   > "$SIM_STATE/config"
+echo "$ts"       > "$SIM_STATE/start_ts"
+echo "$PY"       > "$SIM_STATE/python"
+echo "$mode"     > "$SIM_STATE/mode"
 
 echo "Simulation started:"
 echo "  pid:    $SIM_PID"

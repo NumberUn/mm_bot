@@ -87,7 +87,76 @@ class OrderWebCounter:
         self.trend_skew_timeframe = settings['TREND_SKEW_TIMEFRAME'].upper()
         self.vol_boost_timeframe = settings['VOL_BOOST_TIMEFRAME'].upper()
         self.mean_revert_trend = int(settings['MEAN_REVERT_TREND'])
+        # Phase 3 of PLAN_CLASSIC_50PCT.md: regime-aware mean-revert.
+        #   MEAN_REVERT_TREND = 0  → legacy: always trend-follow (asymmetric)
+        #   MEAN_REVERT_TREND = 1  → legacy: always mean-revert (asymmetric)
+        #   MEAN_REVERT_TREND = 2  → NEW: regime-aware
+        #     - |trend| < TREND_REGIME_LOW   → mean-revert (=1 behavior)
+        #     - |trend| > TREND_REGIME_HIGH  → trend-follow (=0 behavior)
+        #     - middle zone                  → no asymmetric skew (symmetric)
+        # Hysteresis with two thresholds prevents flapping near the boundary.
+        # Rationale: BTC trends often last hours; always-mean-revert catches
+        # falling knives in long uptrends and accumulates losing inventory.
+        # Trend-follow in trends + mean-revert in ranges = right tool per regime.
+        self.trend_regime_low  = float(settings.get('TREND_REGIME_LOW',  0.3))
+        self.trend_regime_high = float(settings.get('TREND_REGIME_HIGH', 0.6))
+        # Phase 5 of PLAN_CLASSIC_50PCT.md: cancel hysteresis on first_bid/first_ask
+        # re-anchor. With SIMILAR_COUNTS_TRESHOLD=0 the strategy currently re-anchors
+        # bid/ask on EVERY new prediction tick — burning queue position and adding
+        # cancel/replace cost. With CANCEL_HYSTERESIS_BPS > 0, the re-anchor only
+        # fires if the new candidate anchor moved by > N × base_fee from the existing
+        # anchor. Default 0 = disabled (legacy: always re-anchor).
+        # Suggested value: 1.0-2.0 (= 2-4 bps). Below that, queue-position cost
+        # dominates the freshness benefit.
+        self.cancel_hysteresis_bps = float(settings.get('CANCEL_HYSTERESIS_BPS', 0.0))
+        # Phase 4 of PLAN_CLASSIC_50PCT.md: funding-rate inventory bias.
+        # Tilts the inventory target proportional to current 8h funding:
+        #   funding > +threshold → bias toward short (collect funding payment)
+        #   funding < -threshold → bias toward long
+        # Combined with Avellaneda-Stoikov inventory skew, this naturally pushes
+        # the strategy to hold the side that GETS PAID. On BTC funding swings
+        # ~±0.05% per 8h, ~±0.15% per day, ~±55% APR — capturing 30-50% of
+        # this drift is realistic free APR.
+        # FUNDING_TARGET_BIAS = 0   → disabled (default, backward compatible)
+        # FUNDING_TARGET_BIAS = 1.0 → moderate bias (1× of funding magnitude)
+        # FUNDING_THRESHOLD = 0.0001 (1 bps) → ignore tiny funding swings
+        self.funding_target_bias = float(settings.get('FUNDING_TARGET_BIAS', 0.0))
+        self.funding_threshold   = float(settings.get('FUNDING_THRESHOLD', 0.0001))
+        # Phase 6 of PLAN_CLASSIC_50PCT.md: POC/VAH/VAL as quote anchors.
+        # Volume-Profile levels (already computed in PredictionResult.poc_*,
+        # vah_*, val_*) are natural support/resistance anchors. The strategy
+        # currently ignores them. Phase 6 wires them as soft constraints:
+        #   - bid anchor (first_bid_price) MIN-clamped to val_<TF>
+        #     (don't quote bids below value-area-low — likely toxic fills)
+        #   - ask anchor (first_ask_price) MAX-clamped to vah_<TF>
+        #     (don't quote asks above value-area-high — far from real liquidity)
+        # POC_ANCHORS_TIMEFRAME selects which TF's volume profile to use
+        # (SHORT/MEDIUM/LONG/GLOBAL). Default disabled.
+        self.poc_anchors_enable    = int(settings.get('POC_ANCHORS_ENABLE', 0))
+        self.poc_anchors_timeframe = settings.get('POC_ANCHORS_TIMEFRAME', 'MEDIUM').upper()
+        # CRITICAL: MM web (the actual market-making logic in create_order_web
+        # below the trend-regime branch) was DISABLED by an unconditional
+        # `return [], [], False` introduced in commit 1743388 ("simplified
+        # trend order web"). For ~years the strategy has been running on
+        # trend-prevention only — that's why the baseline shows -3.11% and
+        # all Phase 2/5/6 changes had bit-exact same result (the code path
+        # was unreachable). The full MM web logic in lines after the trend
+        # check is live again when MM_WEB_ENABLE = 1. Default 0 keeps the
+        # legacy "trend-only" behaviour for any existing deployment.
+        self.mm_web_enable = int(settings.get('MM_WEB_ENABLE', 0))
+        # Hysteresis state — once we cross HIGH we stay in trend-follow until
+        # we cross LOW; ditto for mean-revert. Initialised to mean-revert
+        # mode (matches legacy default behaviour at small trend strength).
+        self._trend_follow_active = False
         self.inventory_skew_factor = float(settings['INVENTORY_SKEW_FACTOR'])
+        # Phase 2 of PLAN_CLASSIC_50PCT.md: hard cap on inventory ratio. When
+        # |position| / max_position exceeds this, the FAR side (the side that
+        # would add to inventory) is silently dropped. Prevents the toxic
+        # "buy the dip / dip keeps going / accumulate losing inventory" loop
+        # observed in current Classic backtest (-3.11% mainly from -$737 per
+        # trend_trigger_close on max-loaded positions).
+        # Default 1.0 = disabled (legacy behaviour). Set to 0.8 to activate.
+        self.max_inventory_ratio = float(settings.get('MAX_INVENTORY_RATIO', 1.0))
         self.min_edge_multiplier = float(settings['MIN_EDGE_MULTIPLIER'])
         self.trend_influence_exponent = float(settings['TREND_INFLUENCE_EXPONENT'])
         self.bb_spread_influence_exponent = float(settings['BB_SPREAD_INFLUENCE_EXPONENT'])
@@ -95,6 +164,13 @@ class OrderWebCounter:
         self.last_executed_client_id = None
         self.similar_counts = 0
         self.last_counted_prediction = None
+        # Diag B instrumentation — inventory distribution + Phase 2 fire counters.
+        # Sampled 1:10 to keep memory bounded on full 1s sims.
+        self._inventory_samples = []
+        self._inventory_tick = 0
+        self._suppress_fires = 0
+        self._suppress_bid_fires = 0
+        self._suppress_ask_fires = 0
 
     def print(self, *args, **kwargs):
         caller_frame = inspect.currentframe().f_back
@@ -165,13 +241,40 @@ class OrderWebCounter:
         return getattr(prediction, f'volatility_score_{tf}')
 
     def calculate_inventory_adjusted_midprice(self, current_price: float, position: float,
-                                               max_position: float, volatility: float) -> float:
-        """Avellaneda-Stoikov fair price: shift mid away from inventory direction."""
-        if self.inventory_skew_factor == 0 or max_position <= 0:
+                                               max_position: float, volatility: float,
+                                               funding_rate: float = 0.0) -> float:
+        """Avellaneda-Stoikov fair price + Phase 4 funding bias.
+
+        Mid is shifted by TWO components:
+          1. Inventory skew (A-S):  away from current position direction
+          2. Funding bias:          toward the side that GETS PAID by funding
+
+        Funding > 0: longs pay shorts → bias mid UP (encourages SHORT fills, ASK
+        gets relatively closer to current price → easier short open / long close)
+        Funding < 0: shorts pay longs → bias mid DOWN (encourages LONG fills)
+
+        FUNDING_TARGET_BIAS = 0 disables the funding component (legacy behavior).
+        """
+        if max_position <= 0:
             return current_price
-        q = position / max_position
-        skew = self.inventory_skew_factor * q * volatility
-        return current_price * (1 - skew)
+
+        # Inventory component (Avellaneda-Stoikov, Phase 2)
+        inv_skew = 0.0
+        if self.inventory_skew_factor != 0:
+            q = position / max_position
+            inv_skew = self.inventory_skew_factor * q * volatility
+
+        # Funding component (Phase 4)
+        funding_skew = 0.0
+        if (self.funding_target_bias > 0 and abs(funding_rate) > self.funding_threshold):
+            # Negative skew shifts mid UP (= bias toward short fills);
+            # we want UP when funding is positive (longs pay shorts).
+            # So skew = -funding_target_bias × funding_rate.
+            funding_skew = -self.funding_target_bias * funding_rate
+
+        # Both skews are subtracted (matches existing inv-skew sign convention)
+        total_skew = inv_skew + funding_skew
+        return current_price * (1 - total_skew)
 
     def calculate_min_edge_spread(self) -> float:
         """Minimum profit spread to cover round-trip fees with a configurable multiplier."""
@@ -216,7 +319,43 @@ class OrderWebCounter:
         trend_factor = (abs_trend ** self.trend_influence_exponent) * self.trend_spread_influence
         wide_multiplier = min(self.trend_influence_wide_treshold, trend_factor)
         tight_multiplier = min(self.trend_influence_tight_treshold, trend_factor)
-        if self.mean_revert_trend:
+
+        # Phase 3: determine effective mean_revert direction.
+        #   modes 0/1 → legacy (static)
+        #   mode  2   → regime-aware with hysteresis (trend strength gates)
+        if self.mean_revert_trend == 2:
+            # Update hysteresis state based on current |trend|
+            if not self._trend_follow_active:
+                # Currently in mean-revert (or middle); enter trend-follow if HIGH crossed
+                if abs_trend > self.trend_regime_high:
+                    self._trend_follow_active = True
+            else:
+                # Currently in trend-follow; exit if back below LOW
+                if abs_trend < self.trend_regime_low:
+                    self._trend_follow_active = False
+            # Resolve effective mode for this tick:
+            #   trend-follow active                         → effective = 0 (trend-follow)
+            #   in middle zone (LOW <= |trend| <= HIGH) and not active → no skew at all
+            #   below LOW                                   → effective = 1 (mean-revert)
+            if self._trend_follow_active:
+                effective_mode = 0  # trend-follow
+                apply_skew = True
+            elif abs_trend < self.trend_regime_low:
+                effective_mode = 1  # mean-revert
+                apply_skew = True
+            else:
+                # Middle zone, hysteresis not engaged → symmetric, no skew
+                effective_mode = None
+                apply_skew = False
+        else:
+            # Legacy binary mode — always apply skew based on the static flag
+            effective_mode = 1 if self.mean_revert_trend else 0
+            apply_skew = True
+
+        if not apply_skew:
+            # Symmetric — leave bid/ask as computed, no trend asymmetry
+            pass
+        elif effective_mode == 1:  # mean-revert
             if trend_for_skew >= 0:
                 bid_spread *= 1.0 + wide_multiplier
                 ask_spread *= 1.0 - tight_multiplier
@@ -231,7 +370,7 @@ class OrderWebCounter:
                 #     profit_spread *= 1 - tight_multiplier
                 # elif position < -self.min_size_treshold:
                 #     profit_spread *= 1 + tight_multiplier
-        else:
+        else:  # trend-follow (effective_mode == 0)
             if trend_for_skew >= 0:
                 bid_spread *= 1.0 - tight_multiplier
                 ask_spread *= 1.0 + wide_multiplier
@@ -279,6 +418,25 @@ class OrderWebCounter:
             ask_spread /= 1 + scaled_bias * self.bias_close_multiplier
             bid_spread *= 1 + scaled_bias * self.bias_open_multiplier
         min_edge = self.calculate_min_edge_spread()
+
+        # Phase 2: hard cap on inventory. When |q| > max_inventory_ratio,
+        # silently drop the side that would add to position. Communicated to
+        # downstream order placement via the *_drop_far_side flags.
+        # exposure_ratio is in [-1..1]; abs > max_inventory_ratio means we
+        # have built up too much one-way exposure — refuse to add more.
+        suppress_bid = (exposure_ratio >= self.max_inventory_ratio)   # too long → no more bids
+        suppress_ask = (exposure_ratio <= -self.max_inventory_ratio)  # too short → no more asks
+        # Diag B: sample distribution + count fires
+        self._inventory_tick += 1
+        if self._inventory_tick % 10 == 0:
+            self._inventory_samples.append(abs(exposure_ratio))
+        if suppress_bid:
+            self._suppress_bid_fires += 1
+        if suppress_ask:
+            self._suppress_ask_fires += 1
+        if suppress_bid or suppress_ask:
+            self._suppress_fires += 1
+
         new_params = {
             'bid_spread': max(self.min_base_spread * self.base_fee, bid_spread),
             'ask_spread': max(self.min_base_spread * self.base_fee, ask_spread),
@@ -288,6 +446,8 @@ class OrderWebCounter:
             'trend_strength': trend_strength_weighted,
             'volatility_score': volatility_score_weighted,
             'max_position': max_position_coin,
+            'suppress_bid_side': suppress_bid,
+            'suppress_ask_side': suppress_ask,
             'params_changed': True
         }
         # if self.trade_params:
@@ -602,7 +762,12 @@ class OrderWebCounter:
                     return bid_orders, ask_orders, True
                 else:
                     return self.create_trend_prevention_web(current_price, current_time, prediction, trend_strength_weighted, position, last_price)
-        return [], [], False
+        # Below trend regime threshold → MM web logic. Disabled-by-default flag
+        # MM_WEB_ENABLE preserves legacy behaviour (trend-only) for existing
+        # configs that don't set it. Phase 2-6 of PLAN_CLASSIC_50PCT.md only
+        # take effect when MM web runs, so this flag must be 1 for those phases.
+        if not self.mm_web_enable:
+            return [], [], False
         # Only skip order creation if params unchanged AND we already have orders
         # When orders are empty (e.g., after position close), we must create new orders
         # if not self.trade_params['params_changed'] and len(bid_orders) > 0 and len(ask_orders) > 0:
@@ -629,14 +794,44 @@ class OrderWebCounter:
             self.last_counted_prediction = prediction.timestamp
         if self.first_bid_price == 0 and self.first_ask_price == 0 or self.similar_counts > self.similar_counts_treshold:
             atr_relative = self._get_spread_atr(prediction) / current_price
+            # Phase 4: pull funding rate from prediction. Defaults to 0 if
+            # field missing (older PredictionResult instances) or if data
+            # source didn't populate it (backtest without funding CSV).
+            funding_rate = getattr(prediction, 'current_funding_rate', 0.0) or 0.0
             adjusted_mid = self.calculate_inventory_adjusted_midprice(
-                current_price, position, params['max_position'], atr_relative)
-            # if abs(position) > self.min_size_treshold:
-            self.first_bid_price = adjusted_mid * (1 - params['bid_spread'] / 2)
-            self.first_ask_price = adjusted_mid * (1 + params['ask_spread'] / 2)
-            # else:
-            #     self.first_bid_price = adjusted_mid * (1 - params['profit_spread'])
-            #     self.first_ask_price = adjusted_mid * (1 + params['profit_spread'])
+                current_price, position, params['max_position'], atr_relative,
+                funding_rate=funding_rate)
+            # Compute candidate new anchors
+            cand_bid = adjusted_mid * (1 - params['bid_spread'] / 2)
+            cand_ask = adjusted_mid * (1 + params['ask_spread'] / 2)
+            # Phase 6: clamp bid/ask anchors by Volume Profile levels.
+            # bid >= val (don't quote BELOW value area low — toxic fills)
+            # ask <= vah (don't quote ABOVE value area high — too far from liquidity)
+            # POC_ANCHORS_ENABLE=0 disables (default, backward compatible).
+            if self.poc_anchors_enable:
+                tf = self.poc_anchors_timeframe.lower()
+                val = getattr(prediction, f'val_{tf}', None)
+                vah = getattr(prediction, f'vah_{tf}', None)
+                if val is not None and val > 0 and val < current_price:
+                    # only clamp UP (toward val) when val is below current_price;
+                    # if val is above current price the level is stale, skip
+                    cand_bid = max(cand_bid, val)
+                if vah is not None and vah > 0 and vah > current_price:
+                    cand_ask = min(cand_ask, vah)
+            # Phase 5: cancel hysteresis. If existing anchors are within
+            # tolerance of the new candidates, KEEP existing (preserves queue
+            # position, avoids cancel/replace cost). Initial anchor (when
+            # first_bid_price == 0) always sets fresh.
+            hyst_threshold = self.cancel_hysteresis_bps * self.base_fee
+            already_anchored = (self.first_bid_price > 0 and self.first_ask_price > 0)
+            if (hyst_threshold > 0 and already_anchored and
+                abs(cand_bid - self.first_bid_price) / self.first_bid_price < hyst_threshold and
+                abs(cand_ask - self.first_ask_price) / self.first_ask_price < hyst_threshold):
+                # Within hysteresis band — preserve existing anchors
+                pass
+            else:
+                self.first_bid_price = cand_bid
+                self.first_ask_price = cand_ask
             self.similar_counts = 0
         if self.first_bid_price >= current_price * (1 - self.base_fee):
             if len(bid_orders) > 0 and len(ask_orders) > 0:
@@ -682,6 +877,11 @@ class OrderWebCounter:
                 ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i + len(sizes), web_depth, self.mm_gradient_factor)
                 order = self.prepare_order(ask_price, ask_size, ask_orders, params, i, OrderType.ASK)
                 new_ask_orders.append(order)
+            # Phase 2: suppress side that would add to inventory beyond cap
+            if params.get('suppress_bid_side'):
+                new_bid_orders = []
+            if params.get('suppress_ask_side'):
+                new_ask_orders = []
             return new_bid_orders, new_ask_orders, False
         elif position > self.min_size_treshold:
             #CLOSE LONG POSITION
@@ -715,6 +915,11 @@ class OrderWebCounter:
                 bid_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i + len(sizes), web_depth, self.mm_gradient_factor)
                 order = self.prepare_order(bid_price, bid_size, bid_orders, params, i, OrderType.BID)
                 new_bid_orders.append(order)
+            # Phase 2: suppress side that would add to inventory beyond cap
+            if params.get('suppress_bid_side'):
+                new_bid_orders = []
+            if params.get('suppress_ask_side'):
+                new_ask_orders = []
             return new_bid_orders, new_ask_orders, False
         else:
             #FLAT POSITION
@@ -730,6 +935,11 @@ class OrderWebCounter:
                 ask_size = self.calculate_gradient_order_size(params['base_size'], gradient_step, i, web_depth, self.mm_gradient_factor)
                 order = self.prepare_order(ask_price, ask_size, ask_orders, params, i, OrderType.ASK)
                 new_ask_orders.append(order)
+        # Phase 2: suppress side that would add to inventory beyond cap
+        if params.get('suppress_bid_side'):
+            new_bid_orders = []
+        if params.get('suppress_ask_side'):
+            new_ask_orders = []
         return new_bid_orders, new_ask_orders, False
     
     def get_order_price(self, order_side: OrderType, index: int, params: dict[str, float], last_price: float = None):

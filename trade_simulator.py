@@ -936,7 +936,12 @@ class MarketMakingSimulator:
             delta_realized = self.position.realized_pnl - realized_before  # includes -fees
             realized_from_close_ex_fee = delta_realized + fees
             order_close_pnl = realized_from_close_ex_fee  # Capture for hold time tracking
-            if order.order_subtype == 'limit':
+            if order.order_subtype.startswith('limit'):
+                # Match BOTH 'limit' (maker) and 'limit_taker' (spread-crossing).
+                # FFTStrategy uses 'limit_taker' for close-long ASK orders; with
+                # strict == 'limit' those fell through every elif branch and
+                # their PnL was never bucketed -> tuner saw PnL=$0 across all
+                # profitable closes and computed PF=0. Mirrors BID-side branch.
                 self.limit_orders['i'] += 1
                 self.limit_orders['volume'] += execution_price * closed_size
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
@@ -2733,19 +2738,25 @@ def run_simulation(simulator: MarketMakingSimulator,
     pnl = simulator.position.get_pnl(float(historical_data['close'].iloc[-1]))
     simulator.balance = simulator.balance + pnl
     
-    # Create folder structure: ./trading_performances/{source_name_without_historical}/
+    # Create folder structure: ./trading_performances/{clean_name}/
+    # source_name often arrives as 'historical_1m/1m_BTC_3y_binance.csv' — the
+    # naive replace('historical_', '').replace('.csv','') leaves a slash inside
+    # clean_name (e.g. '1m/1m_BTC_3y_binance'), which then gets baked into the
+    # PDF filename → PdfPages tries to open a non-existent nested directory.
+    # Use basename+splitext so clean_name is always a single path segment.
     if source_name:
-        # Remove 'historical_' prefix and '.csv' suffix to get clean name
-        clean_name = source_name.replace('historical_', '').replace('.csv', '')
+        clean_name = os.path.splitext(os.path.basename(source_name))[0]
     else:
         clean_name = 'unknown_source'
-    
+
     output_dir = os.path.join('trading_performances', clean_name)
     os.makedirs(output_dir, exist_ok=True)
     timestamp_now = int(time.time())
-    # Use source name for PNG filenames
     # One report file with two pages (PDF): performance + monthly returns
     report_path = os.path.join(output_dir, f"{clean_name}_report_{timestamp_now}.pdf")
+    # Defensive: ensure the parent dir exists even if a future caller passes
+    # a path-like clean_name. Cheap, idempotent.
+    os.makedirs(os.path.dirname(report_path), exist_ok=True)
     with PdfPages(report_path) as pdf:
         fig1 = simulator.plot_performance(save_path=None, historical_data=historical_data, return_fig=True)
         if fig1 is not None:
@@ -2775,7 +2786,31 @@ def run_simulation(simulator: MarketMakingSimulator,
     
     # Display breakout statistics
     # simulator.print_breakout_statistics()
-    
+
+    # Diag B: inventory distribution + Phase 2 suppress-fire counters.
+    # Strategies (ClassicStrategy etc) wrap OrderWebCounter as ._owc.
+    owc = getattr(simulator.order_web_counter, '_owc', simulator.order_web_counter)
+    inv = getattr(owc, '_inventory_samples', [])
+    if inv:
+        arr = np.array(inv)
+        cap = getattr(owc, 'max_inventory_ratio', None)
+        print("\n=== Inventory distribution ===")
+        print(f"  samples:  {len(arr)} (1:10 downsampled)")
+        print(f"  mean:     {arr.mean():.4f}")
+        print(f"  median:   {np.median(arr):.4f}")
+        print(f"  p95:      {np.percentile(arr, 95):.4f}")
+        print(f"  p99:      {np.percentile(arr, 99):.4f}")
+        print(f"  max:      {arr.max():.4f}")
+        print(f"  cap (MAX_INVENTORY_RATIO): {cap}")
+        if cap is not None:
+            print(f"  fraction at-or-above cap: {(arr >= cap).mean():.6f}")
+    bid_fires = getattr(owc, '_suppress_bid_fires', 0)
+    ask_fires = getattr(owc, '_suppress_ask_fires', 0)
+    total_fires = getattr(owc, '_suppress_fires', 0)
+    print(f"  suppress_bid_fires: {bid_fires}")
+    print(f"  suppress_ask_fires: {ask_fires}")
+    print(f"  total suppress fires: {total_fires}")
+
     return simulator.get_results()
 
 def build_dataframe_from_csv_source(compute_source_name: str) -> dict[str, pd.DataFrame]:

@@ -59,12 +59,75 @@ def fetch_top_usdt_swaps(top_n: int) -> list[dict]:
     return top
 
 
-def fetch_history(inst_id: str, bar: str, start_ms: int, end_ms: int) -> list[dict]:
-    """Fetch <bar> candles in [start_ms, end_ms]. Paginates backward via 'after'."""
-    candles: list[dict] = []
+def _read_oldest_ts_from_csv(csv_path: Path) -> int | None:
+    """Return the smallest timestamp (ms epoch) already in CSV, or None if empty.
+    Used by fetch_history_to_csv to resume from where the previous run left off.
+    """
+    if not csv_path.exists() or csv_path.stat().st_size < 100:
+        return None
+    try:
+        df = pd.read_csv(csv_path, usecols=["timestamp"])
+    except Exception:
+        return None
+    if df.empty:
+        return None
+    ts = pd.to_datetime(df["timestamp"]).min()
+    return int(ts.value // 1_000_000)
+
+
+def _flush_batch_to_csv(rows: list[dict], csv_path: Path) -> int:
+    """Append a batch of candle dicts to CSV (creates with header if missing).
+    Returns count of rows written. Sorts by ts ascending and de-dupes against
+    existing CSV — survives ungraceful kill at any point.
+    """
+    if not rows:
+        return 0
+    df = pd.DataFrame(rows)
+    df["timestamp"] = pd.to_datetime(df["timestamp"], unit="ms", utc=True).dt.tz_localize(None)
+    for col in ("open", "high", "low", "close", "volume_coin", "volume_usd"):
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+    df = df.dropna(subset=["open", "high", "low", "close"]).drop_duplicates("timestamp").sort_values("timestamp")
+
+    if csv_path.exists() and csv_path.stat().st_size > 0:
+        # De-dupe against the on-disk file; only write strictly-new rows.
+        existing_ts = pd.read_csv(csv_path, usecols=["timestamp"])
+        existing_ts = pd.to_datetime(existing_ts["timestamp"])
+        df = df[~df["timestamp"].isin(set(existing_ts))]
+        if df.empty:
+            return 0
+        df.to_csv(csv_path, mode="a", header=False, index=False)
+    else:
+        df.to_csv(csv_path, mode="w", header=True, index=False)
+    return len(df)
+
+
+def fetch_history_to_csv(inst_id: str, bar: str, start_ms: int, end_ms: int,
+                          csv_path: Path, progress_every_sec: float = 10.0) -> int:
+    """Fetch <bar> candles into csv_path INCREMENTALLY (after each batch).
+
+    Resume-friendly:
+      - If csv_path already contains rows, fetch only ts < oldest existing ts.
+      - Process can be killed at any moment — already-written rows survive.
+
+    Periodic progress is printed every `progress_every_sec` seconds.
+
+    Returns total number of rows newly written.
+    """
     seen_ts: set[int] = set()
-    after = end_ms
+    written = 0
     consecutive_empty = 0
+    last_progress_t = time.time()
+
+    # If the CSV exists, resume by walking BACKWARD from the oldest existing row.
+    # (We always paginate from end → start; resuming means start a new tail before
+    # the existing oldest.)
+    oldest_existing = _read_oldest_ts_from_csv(csv_path)
+    if oldest_existing is not None and oldest_existing > start_ms:
+        after = oldest_existing  # OKX `after` is exclusive — starts at this ts moving back
+        print(f"  resume: oldest existing ts = {pd.to_datetime(oldest_existing, unit='ms')}, "
+              f"continuing further back to {pd.to_datetime(start_ms, unit='ms')}")
+    else:
+        after = end_ms
 
     while True:
         params = {
@@ -80,16 +143,16 @@ def fetch_history(inst_id: str, bar: str, start_ms: int, end_ms: int) -> list[di
                 r = requests.get(OKX_BASE + HISTORY_CANDLES_PATH,
                                  params=params, timeout=20)
             except requests.RequestException as e:
-                print(f"  net error (attempt {attempt}): {e}")
+                print(f"  net error (attempt {attempt}): {e}", flush=True)
                 time.sleep(min(2 ** attempt, 10))
                 continue
 
             if r.status_code == 429:
-                print(f"  HTTP 429 rate-limited; sleeping {2 ** attempt}s")
+                print(f"  HTTP 429 rate-limited; sleeping {2 ** attempt}s", flush=True)
                 time.sleep(2 ** attempt)
                 continue
             if r.status_code != 200:
-                print(f"  HTTP {r.status_code}: {r.text[:200]}")
+                print(f"  HTTP {r.status_code}: {r.text[:200]}", flush=True)
                 time.sleep(2 ** attempt)
                 continue
 
@@ -98,14 +161,14 @@ def fetch_history(inst_id: str, bar: str, start_ms: int, end_ms: int) -> list[di
                 time.sleep(2 ** attempt)
                 continue
             if body.get("code") != "0":
-                print(f"  API error {body.get('code')}: {body.get('msg')}")
-                return candles
+                print(f"  API error {body.get('code')}: {body.get('msg')}", flush=True)
+                return written
 
             ok = True
             break
 
         if not ok:
-            print(f"  giving up on {inst_id} after retries")
+            print(f"  giving up on {inst_id} after retries", flush=True)
             break
 
         rows = body.get("data") or []
@@ -121,7 +184,8 @@ def fetch_history(inst_id: str, bar: str, start_ms: int, end_ms: int) -> list[di
 
         # rows are in DESCENDING ts order. Each row:
         # [ts, o, h, l, c, vol_coin, vol_quote, vol_quote_ccy, confirmed]
-        oldest_in_batch = None
+        batch: list[dict] = []
+        oldest_in_batch: int | None = None
         for row in rows:
             ts = int(row[0])
             if ts < start_ms:
@@ -129,7 +193,7 @@ def fetch_history(inst_id: str, bar: str, start_ms: int, end_ms: int) -> list[di
             if ts in seen_ts:
                 continue
             seen_ts.add(ts)
-            candles.append({
+            batch.append({
                 "timestamp": ts,
                 "open": row[1],
                 "high": row[2],
@@ -140,13 +204,25 @@ def fetch_history(inst_id: str, bar: str, start_ms: int, end_ms: int) -> list[di
             })
             oldest_in_batch = ts if oldest_in_batch is None else min(oldest_in_batch, ts)
 
+        # Flush this batch to disk immediately.
+        written += _flush_batch_to_csv(batch, csv_path)
+
+        # Periodic progress print.
+        now = time.time()
+        if now - last_progress_t >= progress_every_sec:
+            tail_ts = pd.to_datetime(oldest_in_batch, unit="ms") if oldest_in_batch else "?"
+            pct = max(0.0, min(100.0, (end_ms - after) / (end_ms - start_ms) * 100))
+            print(f"  [{inst_id}] written={written:,}  reached={tail_ts}  "
+                  f"~{pct:.1f}% of window", flush=True)
+            last_progress_t = now
+
         if oldest_in_batch is None:
             break
         if oldest_in_batch <= start_ms:
             break
         after = oldest_in_batch  # paginate further into the past
 
-    return candles
+    return written
 
 
 def candles_to_dataframe(candles: list[dict]) -> pd.DataFrame:
@@ -206,35 +282,50 @@ def main() -> int:
         coin = inst_id.split("-")[0]
         out_path = out_dir / f"{args.bar}_{coin}_{int(args.years)}y.csv"
 
+        # If file looks fully populated for the requested window, skip.
+        # Heuristic: for most bars 1MB ≈ ~10k rows, full 4y has 35k+ rows.
+        # If the file already covers start_ms within tolerance, skip.
         if out_path.exists() and out_path.stat().st_size > 5_000:
-            print(f"[{i:>3}/{len(top)}] {coin}: cached at {out_path}, skip.")
-            skipped += 1
-            continue
+            existing_oldest = _read_oldest_ts_from_csv(out_path)
+            if existing_oldest is not None and existing_oldest <= start_ms + 24*60*60*1000:
+                print(f"[{i:>3}/{len(top)}] {coin}: cached at {out_path} "
+                      f"(oldest={pd.to_datetime(existing_oldest, unit='ms')}), skip.",
+                      flush=True)
+                skipped += 1
+                continue
+            else:
+                print(f"[{i:>3}/{len(top)}] {coin}: partial CSV at {out_path}, "
+                      f"resuming from oldest={pd.to_datetime(existing_oldest, unit='ms') if existing_oldest else 'unknown'}",
+                      flush=True)
 
-        print(f"[{i:>3}/{len(top)}] {coin} ({inst_id}, {args.bar}): fetching...")
+        print(f"[{i:>3}/{len(top)}] {coin} ({inst_id}, {args.bar}): fetching...", flush=True)
         t0 = time.time()
         try:
-            candles = fetch_history(inst_id, args.bar, start_ms, end_ms)
+            written = fetch_history_to_csv(inst_id, args.bar, start_ms, end_ms, out_path)
+        except KeyboardInterrupt:
+            print(f"\nInterrupted by user. Partial CSV preserved at {out_path}.")
+            return 130
         except Exception as e:
-            print(f"  ERROR fetching {inst_id}: {e}")
+            print(f"  ERROR fetching {inst_id}: {e}", flush=True)
             failures += 1
             continue
 
-        if not candles:
-            print(f"  WARN: no candles received for {inst_id}, skipping save")
+        if written == 0 and not out_path.exists():
+            print(f"  WARN: no candles received for {inst_id}, skipping save", flush=True)
             failures += 1
             continue
 
-        df = candles_to_dataframe(candles)
-        if df.empty:
-            print(f"  WARN: empty dataframe after parsing {inst_id}")
-            failures += 1
-            continue
-
-        df.to_csv(out_path, index_label="timestamp")
         elapsed = time.time() - t0
-        print(f"  saved {len(df):,} bars to {out_path}  "
-              f"(period {df.index[0]} -> {df.index[-1]}, {elapsed:.1f}s)")
+        # Final summary for this coin — re-read to get accurate range.
+        try:
+            df = pd.read_csv(out_path, parse_dates=["timestamp"], usecols=["timestamp"])
+            period = f"{df['timestamp'].min()} -> {df['timestamp'].max()}"
+            total_rows = len(df)
+        except Exception:
+            period = "?"
+            total_rows = written
+        print(f"  saved {written:,} new rows (total {total_rows:,}) to {out_path}  "
+              f"(period {period}, {elapsed:.1f}s)", flush=True)
         successes += 1
 
     print(f"\nDone. saved={successes}  skipped={skipped}  failed={failures}")

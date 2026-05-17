@@ -370,7 +370,7 @@ class TestFFTStrategyEntry:
         # Bypass FFT computation by pre-seeding state
         strategy._prev_filtered = -1.0
         strategy._cached_filtered = 1.0
-        strategy._last_compute_ts = df_short.index[-1]
+        strategy._last_compute_ts = df_short.index[-2]  # idx-=1 shift in _compute_signal
 
         bids, asks, changed = strategy.create_order_web(
             candle_index=0,
@@ -400,7 +400,7 @@ class TestFFTStrategyEntry:
 
         strategy._prev_filtered = 1.0
         strategy._cached_filtered = -1.0
-        strategy._last_compute_ts = df_short.index[-1]
+        strategy._last_compute_ts = df_short.index[-2]  # idx-=1 shift in _compute_signal
 
         bids, asks, changed = strategy.create_order_web(
             candle_index=0,
@@ -427,7 +427,7 @@ class TestFFTStrategyEntry:
 
         strategy._prev_filtered = 0.5
         strategy._cached_filtered = 0.8  # both positive, no cross
-        strategy._last_compute_ts = df_short.index[-1]
+        strategy._last_compute_ts = df_short.index[-2]  # idx-=1 shift in _compute_signal
 
         bids, asks, _ = strategy.create_order_web(
             candle_index=0,
@@ -479,7 +479,9 @@ class TestFFTStrategyAroonClose:
         # Ascending lows: last is lowest (most negative value) → lower=100
         l_arr = np.concatenate([np.ones(length) * 80.0, [50.0]])
 
-        tail_slice = slice(n - window_size, n)
+        # idx-=1 shift: Aroon reads bars ending at index[-2], not index[-1].
+        # Window of `window_size` bars ending at index[-2] = [n-window_size-1 : n-1).
+        tail_slice = slice(n - window_size - 1, n - 1)
         pm.compute_data_df['short'].loc[
             pm.compute_data_df['short'].index[tail_slice], 'high'
         ] = h_arr
@@ -490,7 +492,7 @@ class TestFFTStrategyAroonClose:
         # No active cross — just hold long
         strategy._prev_filtered = 1.0
         strategy._cached_filtered = 1.0
-        strategy._last_compute_ts = df_short.index[-1]
+        strategy._last_compute_ts = df_short.index[-2]  # idx-=1 shift in _compute_signal
         strategy._cached_vma_color = 'blue'
 
         bids, asks, _ = strategy.create_order_web(
@@ -539,7 +541,7 @@ class TestFFTStrategySLTPTriggers:
         else:
             strategy._prev_filtered = 1.0
             strategy._cached_filtered = 1.0
-        strategy._last_compute_ts = df_short.index[-1]
+        strategy._last_compute_ts = df_short.index[-2]  # idx-=1 shift in _compute_signal
         strategy._cached_vma_color = 'blue'
         strategy._cross_consumed = False
         return strategy.create_order_web(
@@ -674,7 +676,7 @@ class TestFFTStrategySLTPTriggers:
         strategy._tracked_avg_entry = 100.0
         strategy._prev_filtered = 1.0
         strategy._cached_filtered = 1.0
-        strategy._last_compute_ts = df_short.index[-1]
+        strategy._last_compute_ts = df_short.index[-2]  # idx-=1 shift in _compute_signal
         strategy._cached_vma_color = 'blue'
         strategy._cross_consumed = False
 
@@ -733,7 +735,7 @@ class TestFFTStrategyAvgEntryTracking:
         # --- Call 1: flat → cross_up → enters long ---
         strategy._prev_filtered = -1.0
         strategy._cached_filtered = 1.0
-        strategy._last_compute_ts = df_short.index[-1]
+        strategy._last_compute_ts = df_short.index[-2]  # idx-=1 shift in _compute_signal
         strategy._cached_vma_color = 'blue'
 
         bids1, asks1, _ = strategy.create_order_web(
@@ -796,7 +798,7 @@ class TestFFTStrategyAvgEntryTracking:
         # === Step 1: flat → cross_up → long entry at 100 ===
         strategy._prev_filtered = -1.0
         strategy._cached_filtered = 1.0
-        strategy._last_compute_ts = df_short.index[-1]
+        strategy._last_compute_ts = df_short.index[-2]  # idx-=1 shift in _compute_signal
         strategy._cached_vma_color = 'blue'
 
         strategy.create_order_web(
@@ -927,10 +929,11 @@ class TestFFTStrategyReentryGuard:
         strategy, pm, df_short = self._build()
         ts = df_short.index[-1]
 
-        # Seed cross_up state
+        # Seed cross_up state. _compute_signal applies idx-=1 (lookahead-off
+        # shift), so the cache key is the bar BEFORE current_time, i.e. index[-2].
         strategy._prev_filtered = -1.0
         strategy._cached_filtered = 1.0
-        strategy._last_compute_ts = ts
+        strategy._last_compute_ts = df_short.index[-2]
         strategy._cross_consumed = False
 
         # Call 1: flat → should get 1 BID entry + possible sl/tp algo triggers in asks
@@ -962,10 +965,10 @@ class TestFFTStrategyReentryGuard:
         ts = df_short.index[-1]
         long_size = 0.01
 
-        # Seed cross_down state
+        # Seed cross_down state. Cache key is index[-2] after idx-=1 shift.
         strategy._prev_filtered = 1.0
         strategy._cached_filtered = -1.0
-        strategy._last_compute_ts = ts
+        strategy._last_compute_ts = df_short.index[-2]
         strategy._cross_consumed = False
         strategy._tracked_avg_entry = 100.0  # pretend we entered at 100
 
@@ -1006,11 +1009,15 @@ class TestFFTStrategyReentryGuard:
         ts1 = df_short.index[-3]
         ts2 = df_short.index[-2]
         ts3 = df_short.index[-1]
+        # Cache keys after idx-=1 shift: each one bar earlier than current_time
+        cache_ts1 = df_short.index[-4]
+        cache_ts2 = df_short.index[-3]
+        cache_ts3 = df_short.index[-2]
 
         # --- Bar 1: cross_up ---
         strategy._prev_filtered = -1.0
         strategy._cached_filtered = 1.0
-        strategy._last_compute_ts = ts1
+        strategy._last_compute_ts = cache_ts1
         strategy._cross_consumed = False
 
         bids1, asks1, _ = self._call(strategy, df_short, position=0.0, current_time=ts1)
@@ -1029,7 +1036,7 @@ class TestFFTStrategyReentryGuard:
         # Pre-seed the cache as if ts2 is the current bar with no cross
         strategy._prev_filtered = 0.8
         strategy._cached_filtered = 1.2
-        strategy._last_compute_ts = ts2
+        strategy._last_compute_ts = cache_ts2
         strategy._cross_consumed = False  # would be reset by _compute_signal on new bar
 
         bids2, asks2, _ = self._call(strategy, df_short, position=long_size, current_time=ts2)
@@ -1040,7 +1047,7 @@ class TestFFTStrategyReentryGuard:
         # --- Bar 3: cross_down ---
         strategy._prev_filtered = 1.0
         strategy._cached_filtered = -1.0
-        strategy._last_compute_ts = ts3
+        strategy._last_compute_ts = cache_ts3
         strategy._cross_consumed = False  # reset by new bar
 
         bids3, asks3, _ = self._call(strategy, df_short, position=long_size, current_time=ts3,
@@ -1083,7 +1090,7 @@ class TestTriggerAboveField:
         else:
             strategy._prev_filtered = 1.0
             strategy._cached_filtered = 1.0
-        strategy._last_compute_ts = df_short.index[-1]
+        strategy._last_compute_ts = df_short.index[-2]  # idx-=1 shift in _compute_signal
         strategy._cached_vma_color = 'blue'
         strategy._cross_consumed = False
         return strategy.create_order_web(

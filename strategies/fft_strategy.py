@@ -196,8 +196,17 @@ class FFTStrategy(BaseStrategy):
         if df_fft is None or len(df_fft) < 2:
             return None
 
-        # Find the index of the last closed bar at or before current_time
+        # Find the LAST FULLY CLOSED bar at or before current_time.
+        # searchsorted(side='right') - 1 returns the bar whose START timestamp
+        # is <= current_time — but that bar may still be in progress (e.g., a
+        # 1H FFT bar at 12:00 is "in progress" between 12:00 and 13:00 while
+        # execution loops over 1m bars). Reading its OHLC reveals future data
+        # because compute_data_df stores END-of-bar OHLC for all historical
+        # bars upfront. The fix is the same Pine `[1]` shift that VMA already
+        # applies below: step back by one bar so we use the previous bar that
+        # has GUARANTEED closed (the next bar has started).
         idx = int(df_fft.index.searchsorted(current_time, side='right')) - 1
+        idx = idx - 1  # vma[1] + lookahead_on emulation — avoid HTF lookahead
         if idx < 0:
             return None
 

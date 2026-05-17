@@ -598,8 +598,16 @@ class PredictionModule:
                 unit = 's'
             return pd.to_datetime(ts_num, unit=unit, errors='coerce')
 
-    def extend_dataframe_with_candle(self, new_candle: Candle, frame: str = 'short') -> pd.DataFrame:
-        """Extend the DataFrame with a new candle and calculate indicators efficiently"""
+    def extend_dataframe_with_candle(self, new_candle: Candle, frame: str = 'short',
+                                       bot=None, **kwargs) -> pd.DataFrame:
+        """Extend the DataFrame with a new candle and calculate indicators efficiently.
+
+        Note: `bot` is accepted for caller compatibility (clients/okx.py passes
+        `bot=self.bot` since commit 1bdf0695) but is currently unused in the
+        function body. `**kwargs` is a defensive catch for any future caller-
+        added kwargs that drift ahead of this signature — keeps live trading
+        unblocked even if callers and this function get out of sync again.
+        """
         # Convert new candle to DataFrame row
         new_row = pd.DataFrame([{
             'timestamp': self._normalize_timestamp(new_candle.timestamp),

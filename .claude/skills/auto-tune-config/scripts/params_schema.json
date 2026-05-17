@@ -1,0 +1,290 @@
+{
+  "version": 1,
+  "frozen": {
+    "_comment": "Parameters that MUST NOT be modified during tuning. Changing TF/COIN/CSV invalidates the prediction cache (forces 1-9h rebuild) or changes the experiment. LEVERAGE is frozen because it linearly scales position size \u2014 the composite score interprets smaller leverage as 'lower drawdown' (drawdown is measured against starting balance, so 0.25\u00d7 leverage gives 4\u00d7 lower dd-percentage at the same profit-factor) and creates a false gradient toward LEVERAGE\u21920 instead of optimising the strategy itself. Pick LEVERAGE manually based on risk tolerance.",
+    "params": [
+      "SHORT_TIMEFRAME",
+      "MEDIUM_TIMEFRAME",
+      "LONG_TIMEFRAME",
+      "GLOBAL_TIMEFRAME",
+      "COIN",
+      "COMPUTE_CANDLES",
+      "SEC_CANDLES",
+      "FFT_TIMEFRAME",
+      "VMA_TIMEFRAME",
+      "FFT_LENGTH",
+      "LEVERAGE"
+    ],
+    "frozen_sections": [
+      "[OKX]",
+      "[TELEGRAM]"
+    ]
+  },
+  "tunable": [
+    {
+      "name": "FFT_N_FIRST",
+      "kind": "int",
+      "default": 1,
+      "min": 0,
+      "max": 5,
+      "coarse_step": 1,
+      "fine_step": 1,
+      "rationale": "Lowest FFT frequency component allowed through. 0 keeps DC component; 1+ removes mean."
+    },
+    {
+      "name": "FFT_N_LAST",
+      "kind": "int",
+      "default": 12,
+      "min": 4,
+      "max": 32,
+      "coarse_step": 4,
+      "fine_step": 2,
+      "rationale": "Highest FFT frequency component. Higher = more high-frequency noise let through."
+    },
+    {
+      "name": "VMA_LENGTH",
+      "kind": "int",
+      "default": 65,
+      "min": 20,
+      "max": 200,
+      "coarse_step": 20,
+      "fine_step": 5,
+      "rationale": "VMA smoothing period on HTF. Higher = smoother, more 'blue' bars."
+    },
+    {
+      "name": "AROON_LENGTH_LONG",
+      "kind": "int",
+      "default": 13,
+      "min": 5,
+      "max": 30,
+      "coarse_step": 5,
+      "fine_step": 2,
+      "rationale": "Aroon period for long-position exit signal."
+    },
+    {
+      "name": "AROON_LENGTH_SHORT",
+      "kind": "int",
+      "default": 13,
+      "min": 5,
+      "max": 30,
+      "coarse_step": 5,
+      "fine_step": 2,
+      "rationale": "Aroon period for short-position exit signal."
+    },
+    {
+      "name": "STOP_LOSS_LONG_PCT",
+      "kind": "float",
+      "default": 7.5,
+      "min": 2.0,
+      "max": 20.0,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "rationale": "Hard SL for longs as % below avg entry."
+    },
+    {
+      "name": "STOP_LOSS_SHORT_PCT",
+      "kind": "float",
+      "default": 8.0,
+      "min": 2.0,
+      "max": 20.0,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "rationale": "Hard SL for shorts as % above avg entry."
+    },
+    {
+      "name": "TAKE_PROFIT_LONG_PCT",
+      "kind": "float",
+      "default": 105.0,
+      "min": 10.0,
+      "max": 200.0,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "rationale": "Hard TP for longs (Pine default 105% effectively disables)."
+    },
+    {
+      "name": "TAKE_PROFIT_SHORT_PCT",
+      "kind": "float",
+      "default": 50.0,
+      "min": 10.0,
+      "max": 100.0,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "rationale": "Hard TP for shorts."
+    },
+    {
+      "name": "TRAILING_SL_LONG_PCT",
+      "kind": "float",
+      "default": 2.0,
+      "min": 0.5,
+      "max": 10.0,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "depends_on": "USE_TRAILING_SL_LONG=1",
+      "rationale": "Trailing SL distance % below peak (only active when USE_TRAILING_SL_LONG=1)."
+    },
+    {
+      "name": "TRAILING_SL_SHORT_PCT",
+      "kind": "float",
+      "default": 2.0,
+      "min": 0.5,
+      "max": 10.0,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "depends_on": "USE_TRAILING_SL_SHORT=1",
+      "rationale": "Trailing SL distance % above trough."
+    },
+    {
+      "name": "TRAILING_TP_LONG_MIN_PCT",
+      "kind": "float",
+      "default": 10.0,
+      "min": 1.0,
+      "max": 50.0,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "depends_on": "USE_TRAILING_TP_LONG=1",
+      "rationale": "Activation profit threshold for trailing TP."
+    },
+    {
+      "name": "TRAILING_TP_LONG_PCT",
+      "kind": "float",
+      "default": 2.0,
+      "min": 0.5,
+      "max": 10.0,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "depends_on": "USE_TRAILING_TP_LONG=1",
+      "rationale": "Trailing TP callback %."
+    },
+    {
+      "name": "TRAILING_TP_SHORT_MIN_PCT",
+      "kind": "float",
+      "default": 10.0,
+      "min": 1.0,
+      "max": 50.0,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "depends_on": "USE_TRAILING_TP_SHORT=1"
+    },
+    {
+      "name": "TRAILING_TP_SHORT_PCT",
+      "kind": "float",
+      "default": 2.0,
+      "min": 0.5,
+      "max": 10.0,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "depends_on": "USE_TRAILING_TP_SHORT=1"
+    }
+  ],
+  "tunable_choice": [
+    {
+      "name": "VMA_ALLOW_LONG",
+      "kind": "choice",
+      "default": "Green or Blue",
+      "options": [
+        "Green",
+        "Blue",
+        "Red",
+        "Green or Blue",
+        "Blue or Red",
+        "Red or Green"
+      ]
+    },
+    {
+      "name": "VMA_ALLOW_SHORT",
+      "kind": "choice",
+      "default": "Blue",
+      "options": [
+        "Green",
+        "Blue",
+        "Red",
+        "Green or Blue",
+        "Blue or Red",
+        "Red or Green"
+      ]
+    },
+    {
+      "name": "FFT_SOURCE",
+      "kind": "choice",
+      "default": "ohlc4",
+      "options": [
+        "ohlc4",
+        "close",
+        "hl2",
+        "hlc3"
+      ]
+    }
+  ],
+  "tunable_binary": [
+    {
+      "name": "USE_STOP_LOSS_SHORT",
+      "default": 1
+    },
+    {
+      "name": "USE_TAKE_PROFIT_SHORT",
+      "default": 1
+    },
+    {
+      "name": "USE_TRAILING_SL_LONG",
+      "default": 0
+    },
+    {
+      "name": "USE_TRAILING_SL_SHORT",
+      "default": 0
+    },
+    {
+      "name": "USE_TRAILING_TP_LONG",
+      "default": 0
+    },
+    {
+      "name": "USE_TRAILING_TP_SHORT",
+      "default": 0
+    },
+    {
+      "name": "VMA_USE_STOP_LOSS",
+      "default": 0
+    },
+    {
+      "name": "VMA_USE",
+      "default": 1
+    },
+    {
+      "name": "AROON_USE_LONG",
+      "default": 1
+    },
+    {
+      "name": "AROON_USE_SHORT",
+      "default": 1
+    }
+  ],
+  "scoring": {
+    "_comment": "Pure Calmar score: (return_ratio - 1) / max_drawdown_pct/100. No n_factor, no pf_bonus.",
+    "formula": "(final_balance/start_balance - 1) / (max_drawdown_pct / 100, floored at 0.5%)",
+    "_promotion_comment": "Two-stage random->coarse gate, BOTH must pass:\n  1) state.best.metrics.profit_factor > phase_promotion_pf  (alive: wins outweigh losses on per-trade aggregates)\n  2) state.best.score (= Calmar) > phase_promotion_calmar   (quality)\nPF=1.0 alone lets random exit on first marginally-profitable trial \u2192 coarse stuck in local minimum (seen: SATS Calmar 13.7 vs archive 23.9). Calmar=5.0 alone lets unprofitable bursts pass if they happened to have small DD. Combined: refine only seeds that BOTH make money AND have good risk-adjusted return.",
+    "phase_promotion_calmar": 5.0,
+    "improvement_threshold": 1.0,
+    "phase_promotion_pf": 1.0
+  },
+  "abort_rules": {
+    "_comment": "When to abort an in-progress trial early to save time",
+    "checkpoint_pcts": [
+      5,
+      10,
+      15,
+      20,
+      25,
+      30
+    ],
+    "abort_on_pct": [
+      20,
+      25,
+      30
+    ],
+    "abort_balance_threshold_vs_best": 0.95,
+    "min_sim_days_before_abort": 90
+  },
+  "limits": {
+    "max_iterations_per_phase": 50,
+    "max_wall_clock_hours": 24
+  }
+}

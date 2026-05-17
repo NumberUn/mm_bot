@@ -219,6 +219,15 @@ class PredictionResult:
     resistance_touches_medium: Optional[float] = None
     resistance_touches_long: Optional[float] = None
     resistance_touches_global: Optional[float] = None
+    # Phase 4 of PLAN_CLASSIC_50PCT.md: current 8h funding rate as a fraction.
+    # Positive = longs pay shorts (you get paid for being short); negative
+    # = shorts pay longs (you get paid for being long). Used by Classic MM
+    # to bias inventory target — see order_web_counter.calculate_inventory_adjusted_midprice
+    # when FUNDING_TARGET_BIAS > 0.
+    # Live: populated from OKX /api/v5/public/funding-rate every 8h cycle.
+    # Backtest: populated from historical funding CSV (load via prediction_module).
+    # Default 0.0 = no funding effect (backward compatible).
+    current_funding_rate: Optional[float] = 0.0
 
 class OrderStatus:
     NEW = 'New'
@@ -270,6 +279,16 @@ class Order:
     # - True  → fires when current_price >= trigger_price (price rises to trigger).
     # - False → fires when current_price <= trigger_price (price falls to trigger).
     trigger_above: Optional[bool] = None
+    # Reference price at the moment an algo trigger was created. OKX uses this
+    # to disambiguate which side of `trigger_price` to fire from when the
+    # current price could have crossed in either direction. ClassicStrategy's
+    # OrderWebCounter populates it via order_web_counter.py:387,444,505 — the
+    # field was added there before the dataclass was extended, causing
+    # cache_build (and any backtest run with trigger_open/trigger_limit/
+    # trigger_close orders) to crash with TypeError. Backtest doesn't read
+    # this field; it is consumed only by clients/okx.py for live order
+    # placement.
+    trigger_ref_last_px: Optional[float] = None
 
 class PositionType(Enum):
     LONG = "long"
