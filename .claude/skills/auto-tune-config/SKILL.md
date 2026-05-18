@@ -7,6 +7,16 @@ description: Automatically search for optimal FFTStrategy parameters by running 
 
 This skill drives a structured parameter search over `config_fft.ini` using `trade_simulator.py` as the evaluator. It reuses the `run-simulation` skill under the hood — it does not duplicate start/stop/check logic.
 
+## Phase selection
+
+| Phase | When to use |
+|---|---|
+| **random** | No profitable baseline exists yet — sample broadly across the parameter space to find a profitable seed. |
+| **coarse** | Random found a profitable seed — multi-parameter coarse refinement around it. |
+| **OFAT**   | A production baseline is locked in — perturb one parameter at a time around the baseline to map the local gradient cleanly (no combination noise). |
+
+**For Classic MM (as of 2026-05-18): phase = OFAT.** Baseline = Variant U (`live_configs/classic_BTC.ini`, +61.81% / DD 3.19% / PF 1.33 / Calmar ~19). The tier-cascade in `scripts/overnight_research.py` has been removed and replaced with a flat 16-trial OFAT grid (`TRIALS` list). Each trial = bit-identical Variant U baseline + EXACTLY one parameter override. 16 trials × 3 parallel ≈ 22h on 1s BTC.
+
 ## Hard rules
 
 - **Never modify FROZEN parameters.** They are listed in `PARAMS.md` and `scripts/params_schema.json`. Touching them invalidates the prediction cache (1-9 hour rebuild). The tuner enforces this; you should not work around it.

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "frozen": {
-    "_comment": "Parameters that MUST NOT be modified during tuning. Changing TF/COIN/CSV invalidates the prediction cache (forces 1-9h rebuild) or changes the experiment. LEVERAGE is frozen because it linearly scales position size \u2014 the composite score interprets smaller leverage as 'lower drawdown' (drawdown is measured against starting balance, so 0.25\u00d7 leverage gives 4\u00d7 lower dd-percentage at the same profit-factor) and creates a false gradient toward LEVERAGE\u21920 instead of optimising the strategy itself. Pick LEVERAGE manually based on risk tolerance.",
+    "_comment": "Parameters that MUST NOT be modified during tuning. Changing TF/COIN/CSV invalidates the prediction cache (forces 1-9h rebuild) or changes the experiment. LEVERAGE is frozen because it linearly scales position size — the composite score interprets smaller leverage as 'lower drawdown' (drawdown is measured against starting balance, so 0.25× leverage gives 4× lower dd-percentage at the same profit-factor) and creates a false gradient toward LEVERAGE→0 instead of optimising the strategy itself. Pick LEVERAGE manually based on risk tolerance. Size-cap params (MAX_POS_TRESHOLD, MAX_INVENTORY_RATIO, BASE_BALANCE, *_MIN_POS) are frozen for the same reason as LEVERAGE: they change the maximum allowed inventory, not the edge. Calmar score interprets larger caps as 'higher return at same DD' even when the per-fill edge is identical — see automation/2026-05-17 overnight where K_t2_max_pos (MAX_POS_TRESHOLD 0.3→0.95) gave +1.72pp return purely from a 3.2× bigger position cap. Set these manually based on capital and risk.",
     "params": [
       "SHORT_TIMEFRAME",
       "MEDIUM_TIMEFRAME",
@@ -13,7 +13,12 @@
       "FFT_TIMEFRAME",
       "VMA_TIMEFRAME",
       "FFT_LENGTH",
-      "LEVERAGE"
+      "LEVERAGE",
+      "MAX_POS_TRESHOLD",
+      "MAX_INVENTORY_RATIO",
+      "BASE_BALANCE",
+      "STOP_LOSS_MIN_POS",
+      "TAKE_PROFIT_MIN_POS"
     ],
     "frozen_sections": [
       "[OKX]",
@@ -260,7 +265,7 @@
   "scoring": {
     "_comment": "Pure Calmar score: (return_ratio - 1) / max_drawdown_pct/100. No n_factor, no pf_bonus.",
     "formula": "(final_balance/start_balance - 1) / (max_drawdown_pct / 100, floored at 0.5%)",
-    "_promotion_comment": "Two-stage random->coarse gate, BOTH must pass:\n  1) state.best.metrics.profit_factor > phase_promotion_pf  (alive: wins outweigh losses on per-trade aggregates)\n  2) state.best.score (= Calmar) > phase_promotion_calmar   (quality)\nPF=1.0 alone lets random exit on first marginally-profitable trial \u2192 coarse stuck in local minimum (seen: SATS Calmar 13.7 vs archive 23.9). Calmar=5.0 alone lets unprofitable bursts pass if they happened to have small DD. Combined: refine only seeds that BOTH make money AND have good risk-adjusted return.",
+    "_promotion_comment": "Two-stage random->coarse gate, BOTH must pass:\n  1) state.best.metrics.profit_factor > phase_promotion_pf  (alive: wins outweigh losses on per-trade aggregates)\n  2) state.best.score (= Calmar) > phase_promotion_calmar   (quality)\nPF=1.0 alone lets random exit on first marginally-profitable trial → coarse stuck in local minimum (seen: SATS Calmar 13.7 vs archive 23.9). Calmar=5.0 alone lets unprofitable bursts pass if they happened to have small DD. Combined: refine only seeds that BOTH make money AND have good risk-adjusted return.",
     "phase_promotion_calmar": 5.0,
     "improvement_threshold": 1.0,
     "phase_promotion_pf": 1.0
