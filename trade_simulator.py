@@ -2555,8 +2555,14 @@ def get_cache_db_path() -> tuple[str, str]:
     timeframe_long = int(config['SETTINGS']['LONG_TIMEFRAME'])
     timeframe_global = int(config['SETTINGS']['GLOBAL_TIMEFRAME'])
     tf_label = f"{timeframe_short}-{timeframe_medium}-{timeframe_long}-{timeframe_global}"
-    # Cache name independent of source file, keyed by timeframe only
-    cache_name = f"pred_cache_{config['SETTINGS']['COIN']}_{tf_label}"
+    # Cache name independent of source file, keyed by timeframe only.
+    # Optional PREDICTION_CACHE_SUFFIX env-var lets isolated test runs use a
+    # separate physical .db file without touching the production cache
+    # (e.g. when switching candle source from Binance to OKX, or to avoid
+    # sqlite single-writer contention across parallel workers). Empty by
+    # default → production path preserved bit-identical.
+    suffix = os.environ.get("PREDICTION_CACHE_SUFFIX", "")
+    cache_name = f"pred_cache_{config['SETTINGS']['COIN']}_{tf_label}{suffix}"
     cache_db_path = f"{cache_name}.db"
     return cache_db_path, tf_label
 
