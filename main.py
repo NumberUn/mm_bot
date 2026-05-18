@@ -1209,11 +1209,19 @@ class MMBot:
         self.order_web_counter.first_ask_price = 0
         self.last_executed_order = None
         client_id = self.order_web_counter.get_client_id()
-        exp_price = orderbook['bids'][0][0]
+        # OKXClient.get_orderbook() returns the cached flat-shape dict
+        # {'ask_price': float, 'bid_price': float} (see _update_orderbook).
+        # Earlier this site assumed the deep get_orderbook_http() shape
+        # ({'bids': [[px, sz], ...], 'asks': [...]}) and crashed with
+        # KeyError 'bids' the first time SL fired live → close skipped,
+        # cooldown still armed. Read from flat shape with safe fallback;
+        # exp_price is only metadata for sent_orders_exp_px (slippage/
+        # ping calc), the market order itself goes through the queue.
+        exp_price = orderbook.get('bid_price', 0) or 0
         if self.client.get_position() > 0:
-            self.queue.put_nowait(('create_order', {'price': 0, 
-                                                    'size': self.client.get_position(), 
-                                                    'side': OrderType.ASK, 
+            self.queue.put_nowait(('create_order', {'price': 0,
+                                                    'size': self.client.get_position(),
+                                                    'side': OrderType.ASK,
                                                     'client_id': client_id,
                                                     'reduceOnly': True}))
             # ord_id = await self.client.create_order(0, self.client.get_position(), 'sell', 'market')
@@ -1225,7 +1233,7 @@ class MMBot:
             loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
             self.print(message)
         elif self.client.get_position() < 0:
-            exp_price = orderbook['asks'][0][0]
+            exp_price = orderbook.get('ask_price', 0) or 0
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': abs(self.client.get_position()), 
                                                     'side': OrderType.BID, 
