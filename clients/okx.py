@@ -539,11 +539,19 @@ class OKXClient:
                 candle_to_count = Candle(saved)
                 # self.candles.append(candle_to_count)
                 ts_new = int(time_now * 1000)
+                # On candle rollover, seed OHLC with the previous CLOSE (not the
+                # previous O/H/L). If no trades arrive during the new bar, the
+                # exchange returns O=H=L=C=last_traded_price; matching that
+                # avoids spurious "Candles do not match" alerts on zero-volume
+                # bars. As soon as the first trade arrives, the volume==0
+                # branch in _update_public_trades resets O=H=L=px, so
+                # bars-with-trades behaviour is unchanged.
+                prev_close = self.local_candle[timeframe][4]
                 self.local_candle[timeframe] = [ts_new,
-                                    self.local_candle[timeframe][1],
-                                    self.local_candle[timeframe][2],
-                                    self.local_candle[timeframe][3],
-                                    self.local_candle[timeframe][4],
+                                    prev_close,
+                                    prev_close,
+                                    prev_close,
+                                    prev_close,
                                     0,
                                     0,
                                     0]
