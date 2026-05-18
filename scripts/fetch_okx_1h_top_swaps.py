@@ -77,8 +77,15 @@ def _read_oldest_ts_from_csv(csv_path: Path) -> int | None:
 
 def _flush_batch_to_csv(rows: list[dict], csv_path: Path) -> int:
     """Append a batch of candle dicts to CSV (creates with header if missing).
-    Returns count of rows written. Sorts by ts ascending and de-dupes against
-    existing CSV — survives ungraceful kill at any point.
+    Returns count of rows written. Sorts by ts ascending — caller is
+    responsible for in-memory dedup (see seen_ts in fetch_history_to_csv).
+
+    Previously this function re-read the entire on-disk CSV on every batch
+    to dedupe against existing rows, producing O(N²) total work and a
+    linearly degrading fetch rate (225K → 141K → ~20K rows/h at 7.8M rows).
+    Resume safety is preserved by pre-loading existing timestamps into
+    seen_ts ONCE at fetch_history_to_csv start, then dedupe is purely
+    in-memory.
     """
     if not rows:
         return 0
@@ -89,12 +96,6 @@ def _flush_batch_to_csv(rows: list[dict], csv_path: Path) -> int:
     df = df.dropna(subset=["open", "high", "low", "close"]).drop_duplicates("timestamp").sort_values("timestamp")
 
     if csv_path.exists() and csv_path.stat().st_size > 0:
-        # De-dupe against the on-disk file; only write strictly-new rows.
-        existing_ts = pd.read_csv(csv_path, usecols=["timestamp"])
-        existing_ts = pd.to_datetime(existing_ts["timestamp"])
-        df = df[~df["timestamp"].isin(set(existing_ts))]
-        if df.empty:
-            return 0
         df.to_csv(csv_path, mode="a", header=False, index=False)
     else:
         df.to_csv(csv_path, mode="w", header=True, index=False)
@@ -123,6 +124,18 @@ def fetch_history_to_csv(inst_id: str, bar: str, start_ms: int, end_ms: int,
     # the existing oldest.)
     oldest_existing = _read_oldest_ts_from_csv(csv_path)
     if oldest_existing is not None and oldest_existing > start_ms:
+        # Pre-load all existing timestamps into seen_ts ONCE so the per-batch
+        # flush no longer needs to read the CSV. Without this, resume sessions
+        # would re-fetch already-on-disk rows. With this, dedup is purely
+        # in-memory (O(1) set lookup per row) and fetch rate stays constant
+        # regardless of file size.
+        try:
+            existing = pd.read_csv(csv_path, usecols=["timestamp"])
+            existing_ms = (pd.to_datetime(existing["timestamp"]).astype("int64") // 1_000_000)
+            seen_ts.update(int(x) for x in existing_ms)
+            print(f"  resume: pre-loaded {len(seen_ts):,} existing timestamps into in-memory dedup")
+        except Exception as e:
+            print(f"  resume: failed to pre-load existing timestamps ({e}); continuing without")
         after = oldest_existing  # OKX `after` is exclusive — starts at this ts moving back
         print(f"  resume: oldest existing ts = {pd.to_datetime(oldest_existing, unit='ms')}, "
               f"continuing further back to {pd.to_datetime(start_ms, unit='ms')}")
