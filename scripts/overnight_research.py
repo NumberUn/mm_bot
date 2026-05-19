@@ -29,6 +29,7 @@ import argparse
 import configparser
 import datetime as dt
 import json
+import os
 import re
 import signal
 import subprocess
@@ -246,8 +247,14 @@ def start_trial(label: str, overrides: dict[str, str]) -> dict:
     py = str(venv_py) if venv_py.exists() else sys.executable
     cmd = [py, "trade_simulator.py", str(cfg_path.relative_to(PROJECT_ROOT))]
     logf = open(log_path, "w")
+    # Force non-interactive matplotlib backend: macOS TCC blocks the lazy
+    # import of backend_macosx.py for headless subprocesses, which crashes
+    # plot_performance() at plt.figure(). Agg writes PNGs without any GUI.
+    env = os.environ.copy()
+    env["MPLBACKEND"] = "Agg"
     proc = subprocess.Popen(
-        cmd, cwd=str(PROJECT_ROOT), stdout=logf, stderr=subprocess.STDOUT
+        cmd, cwd=str(PROJECT_ROOT), stdout=logf, stderr=subprocess.STDOUT,
+        env=env,
     )
     log(f"  start {label} pid={proc.pid} log={log_path.name}")
     return {
