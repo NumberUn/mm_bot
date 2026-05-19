@@ -157,6 +157,11 @@ class OrderWebCounter:
         # trend_trigger_close on max-loaded positions).
         # Default 1.0 = disabled (legacy behaviour). Set to 0.8 to activate.
         self.max_inventory_ratio = float(settings.get('MAX_INVENTORY_RATIO', 1.0))
+        mode = str(settings.get('BASE_ORDER_SIZE_MODE', 'legacy')).strip().lower()
+        if mode not in ('legacy', 'cap_normalized'):
+            print(f"WARNING: BASE_ORDER_SIZE_MODE='{mode}' invalid, falling back to 'legacy'")
+            mode = 'legacy'
+        self.base_order_size_mode = mode
         self.min_edge_multiplier = float(settings['MIN_EDGE_MULTIPLIER'])
         self.trend_influence_exponent = float(settings['TREND_INFLUENCE_EXPONENT'])
         self.bb_spread_influence_exponent = float(settings['BB_SPREAD_INFLUENCE_EXPONENT'])
@@ -404,7 +409,16 @@ class OrderWebCounter:
         else:
             max_position_value = balance * self.max_leverage
         max_position_coin = max_position_value / current_price
-        base_order_size = max_position_coin / web_depth
+        if self.base_order_size_mode == 'cap_normalized':
+            # Cap-normalized: web_depth equal levels fitting WITHIN the
+            # inventory cap, not across the full max-position window. Without
+            # this, MAX_INVENTORY_RATIO × MM_WEB_DEPTH governs how many levels
+            # are actually reachable before reduce-only suppression kicks in
+            # (e.g. 0.3 × 12 = 3.6 of 12 levels). Production stays on 'legacy'.
+            denom_position = max_position_value * self.max_inventory_ratio
+            base_order_size = (denom_position / current_price) / web_depth
+        else:
+            base_order_size = max_position_coin / web_depth
         current_exposure_value = position * current_price
         exposure_ratio = current_exposure_value / max_position_value  # [-1..1]
         long_bias = max(0, exposure_ratio)

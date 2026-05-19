@@ -313,6 +313,7 @@ class MarketMakingSimulator:
         self.stop_losses = {'i': 0, 'volume': 0, 'pnl': 0}
         self.take_profits = {'i': 0, 'volume': 0, 'pnl': 0}
         self.limit_orders = {'i': 0, 'volume': 0, 'pnl': 0}
+        self.limit_fills_by_level: dict[int, int] = {}
         self.trend_limit = {'i': 0, 'volume': 0, 'pnl': 0}
         self.trend_trigger_close = {'i': 0, 'volume': 0, 'pnl': 0}
         self.trend_trigger_open = {'i': 0, 'volume': 0, 'pnl': 0}
@@ -844,6 +845,7 @@ class MarketMakingSimulator:
                 self.limit_orders['i'] += 1
                 self.limit_orders['volume'] += execution_price * closed_size
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
+                self.limit_fills_by_level[order.index] = self.limit_fills_by_level.get(order.index, 0) + 1
                 if closed_size > 0:
                     self.limit_orders_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_limit':
@@ -885,7 +887,7 @@ class MarketMakingSimulator:
             # if order.is_algo_order:
             #     to_print = 'algo ' + to_print
             # if order.order_subtype == "take profit":
-            #     to_print = 'TAKE PROFIT ' + to_print  
+            #     to_print = 'TAKE PROFIT ' + to_print
             if live_mode:
                 message = f"SIMULATOR:\n"
                 message += f"Executed order: {order.order_subtype}\n"
@@ -945,6 +947,7 @@ class MarketMakingSimulator:
                 self.limit_orders['i'] += 1
                 self.limit_orders['volume'] += execution_price * closed_size
                 self.limit_orders['pnl'] += realized_from_close_ex_fee
+                self.limit_fills_by_level[order.index] = self.limit_fills_by_level.get(order.index, 0) + 1
                 if closed_size > 0:
                     self.limit_orders_pnl_curve.append((candle_index, realized_from_close_ex_fee))
             elif order.order_subtype == 'trigger_limit':
@@ -2816,6 +2819,15 @@ def run_simulation(simulator: MarketMakingSimulator,
     print(f"  suppress_bid_fires: {bid_fires}")
     print(f"  suppress_ask_fires: {ask_fires}")
     print(f"  total suppress fires: {total_fires}")
+
+    lvl = getattr(simulator, 'limit_fills_by_level', {}) or {}
+    if lvl:
+        total = sum(lvl.values())
+        print("\n=== Limit fills by web level ===")
+        for idx in sorted(lvl):
+            n = lvl[idx]
+            print(f"  level {idx:>2}: {n:>6} ({n/total:.1%})")
+        print(f"  total fills: {total}")
 
     return simulator.get_results()
 
