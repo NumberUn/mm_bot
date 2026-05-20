@@ -589,8 +589,14 @@ class MarketMakingSimulator:
            even when the touch sample (current_price) is more favourable. The
            extra slippage that real markets give us is a buffer in our favour.
 
-        The `>=` / `<=` comparisons (instead of strict `>` / `<`) make exact-touch
-        fills land, matching OKX matching-engine behaviour.
+        Fill comparisons for regular limits are STRICT (`>` / `<`), i.e.
+        pessimistic-fill: a BID fills only when price strictly crosses below
+        its level (low < bid_price), modelling "all liquidity at the level
+        was consumed, including ours". A bare touch (low == bid_price) is
+        NOT a fill — we assume we're at the back of the queue. This partially
+        compensates for the queue-position model being absent. Trigger
+        comparisons (algo orders) stay at `>=` / `<=` because OKX's trigger
+        engine fires on touch, not cross.
         """
         if order.is_algo_order and order.trigger_price:
             # Two paths:
@@ -634,16 +640,19 @@ class MarketMakingSimulator:
                     elif order.order_side == OrderType.ASK:
                         return True, min(order.price, current_price)
         else:
-            # Regular limit orders.
+            # Regular limit orders — STRICT pessimistic fill.
+            # BID fills only when price strictly crosses below limit (low < bid).
+            # ASK fills only when price strictly crosses above limit (high > ask).
+            # Equality (touch) is NOT a fill: we assume back-of-queue position.
             if order.order_side == OrderType.BID:
-                if order.price >= current_price:
-                    if is_open_step and order.price > current_price:
+                if order.price > current_price:
+                    if is_open_step:
                         # Marketable BID at bar open: fills at open (taker), not at limit.
                         return True, current_price
                     return True, order.price
             elif order.order_side == OrderType.ASK:
-                if order.price <= current_price:
-                    if is_open_step and order.price < current_price:
+                if order.price < current_price:
+                    if is_open_step:
                         # Marketable ASK at bar open: fills at open (taker), not at limit.
                         return True, current_price
                     return True, order.price
@@ -791,13 +800,16 @@ class MarketMakingSimulator:
             return
         takeprofit = self.get_takeprofit(prediction)
         avg_entry_price = self.position.avg_entry_price
+        # STRICT pessimistic fill — TP is a standing reduceOnly limit on the
+        # real exchange; same back-of-queue assumption as regular limits
+        # (see should_order_execute). Bare touch is not a fill.
         if self.position.is_long():
             take_profit_price = (1 + takeprofit) * avg_entry_price
-            if current_price >= take_profit_price:
+            if current_price > take_profit_price:
                 self._close_position(self.position, take_profit_price, current_time, "take_profit", candle_index, live_mode)
         elif self.position.is_short():
             take_profit_price = (1 - takeprofit) * avg_entry_price
-            if current_price <= take_profit_price:
+            if current_price < take_profit_price:
                 self._close_position(self.position, take_profit_price, current_time, "take_profit", candle_index, live_mode)
 
     def execute_order(self, order: Order, 
