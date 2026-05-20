@@ -1,0 +1,4 @@
+label=a_compr_bm1
+BASE_MULTIPLIER=1
+SPREAD_ATR_TIMEFRAME=MEDIUM
+rationale=Pareto-OK vs a_baseline (Δret≥0 ΔDD≤0 ΔPF≥0); Realism-OK (50,228 fills < 150,000); max Calmar=403,810 (vs bm2=124, atrshort=4,315). Caveat: Calmar is inflated by 1.99% DD on quadrillion-scale balance.
