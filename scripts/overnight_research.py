@@ -68,8 +68,10 @@ def setup_session(name: str, template: Path) -> None:
     BASE_TEMPLATE = template
 
 
-# Variant U baseline (production Classic MM 1s BTC).
-# Bit-reproduced 3× as: Return +61.81% / Max DD 3.19% / PF 1.33 / Calmar ~19.4.
+# Variant V baseline — promoted 2026-05-19 from btc_ofat_1s batch
+# (bias_close_lo was the top Pareto+ improver: ret +63.11%, DD 2.58%, PF 1.338,
+# Calmar 24.46 vs original Variant U: +61.81% / 3.19% / 1.33 / 19.38).
+# The ONLY change from U is BIAS_CLOSE_MULTIPLIER 1.0 → 0.6 (weaker closing pull).
 BASELINE: dict[str, str] = {
     "BASE_MULTIPLIER":        "4",
     "PROFIT_MULTIPLIER":      "1.5",
@@ -77,7 +79,7 @@ BASELINE: dict[str, str] = {
     "TREND_TRESHOLD":         "0.8",
     "MAX_POS_TRESHOLD":       "0.3",
     "INVENTORY_SKEW_FACTOR":  "0.7",
-    "BIAS_CLOSE_MULTIPLIER":  "1.0",
+    "BIAS_CLOSE_MULTIPLIER":  "0.6",
     "BIAS_OPEN_MULTIPLIER":   "0.1",
     "MIN_EDGE_MULTIPLIER":    "1.3",
     "CANCEL_HYSTERESIS_BPS":  "1.5",
@@ -93,39 +95,48 @@ BASELINE: dict[str, str] = {
     "POC_ANCHORS_ENABLE":     "1",
 }
 
-# Reference metrics for the OFAT report — frozen reference, NOT a target.
+# Reference metrics for the OFAT report — frozen reference for current BASELINE.
+# Updated 2026-05-19 to Variant V (was Variant U: 61.81/3.19/1.33/19.38).
 U_BASELINE_METRICS: dict[str, float] = {
-    "return_pct":       61.81,
-    "max_drawdown_pct":  3.19,
-    "profit_factor":     1.33,
-    "calmar":           19.38,
+    "return_pct":       63.11,
+    "max_drawdown_pct":  2.58,
+    "profit_factor":     1.338,
+    "calmar":           24.46,
 }
 
-# OFAT grid around Variant U.
-# Each trial = baseline + EXACTLY ONE parameter override.
+# Compatibility-check grid around Variant V baseline.
+# Designed 2026-05-19 from btc_ofat_1s OFAT results: V = U+BIAS_CLOSE_MULTIPLIER=0.6
+# was the top Pareto+ improver. This batch tests whether each OTHER positive-Calmar
+# OFAT improver from that batch stacks additively with V.
+#
+# Each trial = V baseline + EXACTLY ONE additional axis.
+# Trial 1 (v_control) = pure V, no override → expected to reproduce Calmar 24.46
+# (sanity check that BASELINE values are wired correctly).
+#
+# Excluded from the previous-batch +Calmar list:
+#   - bias_close_lo: now IS the V baseline
+#   - bias_close_hi: same param as V baseline (would just override V back)
+#   - min_edge_lo: previous run was bit-identical to U (param not active here)
+#   - hyst_slow, sl_widest, tp_wide: NEGATIVE Calmar delta in prev batch
+#
 # Size-cap params (LEVERAGE, MAX_POS_TRESHOLD, MAX_INVENTORY_RATIO,
 # BASE_BALANCE, *_MIN_POS) are intentionally NOT tuned — see frozen list
 # in .claude/skills/auto-tune-config/scripts/params_schema.json.
 TRIALS: list[tuple[str, dict[str, str], str]] = [
-    ("inv_skew_lo",   {"INVENTORY_SKEW_FACTOR":  "0.4"},  "weaker A-S mid-shift"),
-    ("inv_skew_hi",   {"INVENTORY_SKEW_FACTOR":  "1.1"},  "stronger A-S mid-shift"),
-    ("bias_open_lo",  {"BIAS_OPEN_MULTIPLIER":   "0.05"}, "tighter opening bias"),
-    ("bias_open_hi",  {"BIAS_OPEN_MULTIPLIER":   "0.25"}, "looser opening bias"),
-    ("bias_close_lo", {"BIAS_CLOSE_MULTIPLIER":  "0.6"},  "weaker closing pull"),
-    ("bias_close_hi", {"BIAS_CLOSE_MULTIPLIER":  "1.5"},  "stronger closing pull"),
-    ("min_edge_lo",   {"MIN_EDGE_MULTIPLIER":    "1.0"},  "tighter spread floor"),
-    ("min_edge_hi",   {"MIN_EDGE_MULTIPLIER":    "1.8"},  "wider spread floor"),
-    ("hyst_fast",     {"CANCEL_HYSTERESIS_BPS":  "0.5"},  "faster re-anchor"),
-    ("hyst_slow",     {"CANCEL_HYSTERESIS_BPS":  "4.0"},  "slower re-anchor (less fees)"),
-    ("tt_low",        {"TREND_TRESHOLD":         "0.7"},  "trend regime engages earlier"),
-    ("tt_high",       {"TREND_TRESHOLD":         "0.95"}, "trend regime almost off"),
-    ("sl_wider",      {"STOP_LOSS_MULTIPLIER":   "1.5"},  "wider hard SL"),
-    ("sl_widest",     {"STOP_LOSS_MULTIPLIER":   "2.5"},  "very wide hard SL"),
-    ("tp_tight",      {"TAKE_PROFIT_MULTIPLIER": "0.3"},  "tighter TP"),
-    ("tp_wide",       {"TAKE_PROFIT_MULTIPLIER": "1.0"},  "wider TP"),
+    ("v_control",          {},                                 "pure V baseline (sanity: should reproduce Calmar 24.46)"),
+    ("v_tp_tight",         {"TAKE_PROFIT_MULTIPLIER": "0.3"},  "V + top Δret Pareto+ from prev batch (+6.90pp ret, 0DD)"),
+    ("v_sl_wider",         {"STOP_LOSS_MULTIPLIER":   "1.5"},  "V + top Δret outright (+10.12pp ret, was non-Pareto due to DD)"),
+    ("v_inv_skew_lo",      {"INVENTORY_SKEW_FACTOR":  "0.4"},  "V + second DD-reducer (do they stack or saturate?)"),
+    ("v_tt_low",           {"TREND_TRESHOLD":         "0.7"},  "V + tt_low (prev +1.02 ΔCalmar)"),
+    ("v_hyst_fast",        {"CANCEL_HYSTERESIS_BPS":  "0.5"},  "V + hyst_fast (prev +0.74 ΔCalmar)"),
+    ("v_inv_skew_hi",      {"INVENTORY_SKEW_FACTOR":  "1.1"},  "V + inv_skew_hi (prev +0.53 ΔCalmar)"),
+    ("v_tt_high",          {"TREND_TRESHOLD":         "0.95"}, "V + tt_high (prev +0.79 ΔCalmar)"),
+    ("v_bias_open_hi",     {"BIAS_OPEN_MULTIPLIER":   "0.25"}, "V + bias_open_hi (prev +0.28 ΔCalmar)"),
+    ("v_bias_open_lo",     {"BIAS_OPEN_MULTIPLIER":   "0.05"}, "V + bias_open_lo (prev +0.23 ΔCalmar)"),
+    ("v_min_edge_hi",      {"MIN_EDGE_MULTIPLIER":    "1.8"},  "V + min_edge_hi (prev +0.17 ΔCalmar)"),
 ]
 
-MAX_TRIALS_DEFAULT = 16
+MAX_TRIALS_DEFAULT = 11
 MAX_HOURS_DEFAULT  = 23.0
 PARALLEL_DEFAULT   = 3
 POLL_INTERVAL_S    = 10
@@ -299,9 +310,9 @@ def finalize_trial(info: dict) -> dict:
 # OFAT grid runner
 # ---------------------------------------------------------------------------
 
-def run_ofat_grid(state: dict, max_trials: int, deadline: float,
+def run_ofat_grid(state: dict, trials: list, deadline: float,
                   parallel: int) -> None:
-    queue = list(TRIALS[:max_trials])
+    queue = list(trials)
     running: dict[str, dict] = {}
     log(f"=== OFAT grid: {len(queue)} trials, parallel={parallel} ===")
 
@@ -470,6 +481,11 @@ def main():
                     help="base config template for trial configs")
     ap.add_argument("--dry-run", action="store_true",
                     help="print the trial plan and exit, no simulator launches")
+    ap.add_argument("--skip-labels", default="",
+                    help="comma-separated trial labels to skip (already done)")
+    ap.add_argument("--resume", action="store_true",
+                    help="carry forward results from existing state.json so the "
+                         "final report covers prior + new trials")
     args = ap.parse_args()
 
     template_path = (PROJECT_ROOT / args.template).resolve()
@@ -477,7 +493,8 @@ def main():
         sys.exit(f"ERROR: template not found: {template_path}")
     setup_session(args.session, template_path)
 
-    trials_planned = TRIALS[:args.max_trials]
+    skip_set = {s.strip() for s in args.skip_labels.split(",") if s.strip()}
+    trials_planned = [t for t in TRIALS[:args.max_trials] if t[0] not in skip_set]
 
     if args.dry_run:
         print("=== OFAT dry-run ===")
@@ -485,6 +502,8 @@ def main():
         print(f"  template:  {template_path}")
         print(f"  parallel:  {args.parallel}")
         print(f"  budget:    max {args.max_trials} trials OR {args.max_hours}h")
+        if skip_set:
+            print(f"  skipping:  {sorted(skip_set)}")
         print(f"  trials to run ({len(trials_planned)}):")
         for i, (label, ov, hyp) in enumerate(trials_planned, 1):
             ov_str = ", ".join(f"{k}={v}" for k, v in ov.items())
@@ -495,10 +514,19 @@ def main():
     if STOP_FILE.exists():
         STOP_FILE.unlink()
 
+    prior_results = []
+    if args.resume and STATE_FILE.exists():
+        try:
+            prior_state = json.loads(STATE_FILE.read_text())
+            prior_results = list(prior_state.get("results", []))
+        except Exception as e:
+            log(f"  resume: failed to read state.json ({e}); starting fresh")
+            prior_results = []
+
     state = {
         "started_at":     dt.datetime.now(dt.timezone.utc).isoformat(),
-        "trials_done":    0,
-        "results":        [],
+        "trials_done":    len(prior_results),
+        "results":        prior_results,
         "stopped_reason": None,
     }
     save_state(state)
@@ -509,11 +537,15 @@ def main():
     log(f"  results:   {RESULTS_LOG}")
     log(f"  parallel:  {args.parallel}")
     log(f"  budget:    max {args.max_trials} trials OR {args.max_hours}h")
+    if skip_set:
+        log(f"  skipping:  {sorted(skip_set)}")
+    if prior_results:
+        log(f"  resuming:  {len(prior_results)} prior results carried forward")
     log(f"  trials:    {len(trials_planned)}")
     log(f"  Stop:      touch {STOP_FILE}")
 
     deadline = time.time() + args.max_hours * 3600
-    run_ofat_grid(state, args.max_trials, deadline, args.parallel)
+    run_ofat_grid(state, trials_planned, deadline, args.parallel)
     generate_ofat_report(state)
     log("Done.")
 
