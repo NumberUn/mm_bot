@@ -541,7 +541,13 @@ class OKXClient:
         for timeframe in ['second', 'short', 'medium', 'long', 'global']:
             time_gap = self.candles_seconds[timeframe]
             if time_now_ms > self.last_candle_ts[timeframe] + time_gap + .006:
-                time_now = int(time_now_ms)
+                # Align rollover stamp to the TF period so local keys in
+                # last_candles[tf] match exchange open-times. Without this
+                # alignment time_now drifts by sub-period offsets and every
+                # subsequent WS-close fires "Candle not found in last_candles".
+                # Init already aligns (line 114); we just keep the invariant.
+                period = self.candles_seconds[timeframe]
+                time_now = (int(time_now_ms) // period) * period
                 ts_candle = int(self.last_candle_ts[timeframe] * 1000)
                 self.last_candle_ts[timeframe] = time_now
                 # self.print(f"\nLOCAL candle {self.local_candle[0]}:")
