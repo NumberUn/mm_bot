@@ -3,21 +3,36 @@
 Step 03: run trade_simulator.simulate_market_making() via a wrapper.
 
 This script DOES NOT modify trade_simulator.py. It composes a synthetic
-runtime config inside the run-dir (live_configs/<strategy>_<COIN>.ini +
-secrets + SEC_CANDLES + COMPUTE_CANDLES paths), sets sys.argv[1] to that
-file, then imports trade_simulator (which reads sys.argv[1] at module load).
+runtime config inside the run-dir (live_config_snapshot.ini + secrets +
+SEC_CANDLES + COMPUTE_CANDLES paths), then runs trade_simulator in a
+subprocess with three wrapper-only safety/correctness patches injected
+BEFORE the import:
 
-It also monkey-patches MarketMakingSimulator.execute_order at runtime so
-each successful fill is appended to <run_dir>/outputs/local_sim_deals.csv
-with full ms-precision timestamps. The patch is wrapper-local — no source
-edit.
+  1. SAFETY: sys.modules['clients.okx'] is replaced with a fake module
+     exposing a benign OKXClient stub. The real OKXClient constructor
+     unconditionally calls cancel_all_orders() against the configured
+     account — on this machine the same account the live bot is running.
+     The stub never touches any private API; instrument metadata
+     (tick_size, step_size, etc.) is fetched from the OKX public REST
+     endpoint /api/v5/public/instruments.
+
+  2. CORRECTNESS: trade_simulator.plot_performance is replaced with a
+     no-op. There is a pre-existing ZeroDivisionError in plot_performance
+     (line ~1412) that crashes the run after the simulation completes.
+     The compliance report doesn't need the plot — deal-by-deal capture
+     happens via the execute_order monkey-patch below.
+
+  3. CAPTURE: MarketMakingSimulator.execute_order is wrapped to also
+     write each fill to <run_dir>/outputs/local_sim_deals.csv with
+     ms-precision timestamps (the regular print loses sub-minute
+     resolution).
 
 stdout/stderr of the simulator are tee'd to <run_dir>/outputs/simulator.log
 via subprocess.
 
 Standalone usage:
   python .claude/skills/compliance-test/scripts/03_run_simulator.py \
-      --run-dir automation/compliance_20260521_103000_BTC
+      --run-dir automation/compliance_20260521_114611_BTC
 """
 from __future__ import annotations
 import argparse
@@ -46,21 +61,44 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
+ADDED_SETTINGS_KEYS = {"sec_candles", "compute_candles"}  # the only legal additions
+
+
 def compose_runtime_config(run_dir: Path, init_cfg: configparser.ConfigParser) -> Path:
-    coin = init_cfg["META"]["COIN"]
-    strategy = init_cfg["META"]["STRATEGY"]
-    live_cfg_path = REPO_ROOT / "live_configs" / f"{strategy}_{coin}.ini"
+    """
+    Build runtime_sim_config.ini from FROZEN live_config_snapshot.ini
+    plus secrets, plus the two candle paths. COMPUTE_CANDLES points at
+    the master (long history), not at the run-dir window slice — the
+    simulator needs lookback for indicator warm-up.
+    """
+    snapshot_path = run_dir / "live_config_snapshot.ini"
+    if not snapshot_path.exists():
+        gate(False, f"snapshot missing: {snapshot_path} — re-run step 00")
     secrets_path = REPO_ROOT / "live_configs" / "secrets.ini"
 
-    out = configparser.ConfigParser()
-    live = configparser.ConfigParser()
-    live.read(live_cfg_path)
+    snapshot = configparser.ConfigParser()
+    snapshot.read(snapshot_path)
+    if not snapshot.has_section("SETTINGS"):
+        gate(False, f"snapshot has no [SETTINGS]: {snapshot_path}")
+
     secrets = configparser.ConfigParser()
     secrets.read(secrets_path)
 
-    out["SETTINGS"] = dict(live["SETTINGS"])
-    out["SETTINGS"]["SEC_CANDLES"] = str((run_dir / init_cfg["CANDLES"]["SEC_CANDLES_CSV"]).resolve())
-    out["SETTINGS"]["COMPUTE_CANDLES"] = str((run_dir / init_cfg["CANDLES"]["SHORT_CANDLES_CSV"]).resolve())
+    out = configparser.ConfigParser()
+    out["SETTINGS"] = dict(snapshot["SETTINGS"])
+
+    sec_csv = str((run_dir / init_cfg["CANDLES"]["SEC_CANDLES_CSV"]).resolve())
+    # COMPUTE_CANDLES = master (long history at repo root), NOT the per-run
+    # window slice. The simulator needs the full series so indicators
+    # (1m/15m/60m/240m TFs) have enough lookback to compute predictions
+    # for timestamps inside [TEST_START, TEST_STOP].
+    master_csv = str((REPO_ROOT / init_cfg["CANDLES"]["MASTER_SHORT_CSV"]).resolve())
+
+    for k in ("SEC_CANDLES", "COMPUTE_CANDLES"):
+        if k.lower() in (kk.lower() for kk in snapshot["SETTINGS"].keys()):
+            gate(False, f"snapshot already contains [{k}] — refusing to overwrite.")
+    out["SETTINGS"]["SEC_CANDLES"] = sec_csv
+    out["SETTINGS"]["COMPUTE_CANDLES"] = master_csv
 
     for section in ("TELEGRAM", "OKX"):
         if secrets.has_section(section):
@@ -69,6 +107,18 @@ def compose_runtime_config(run_dir: Path, init_cfg: configparser.ConfigParser) -
     runtime_path = run_dir / "runtime_sim_config.ini"
     with runtime_path.open("w") as f:
         out.write(f)
+
+    print("==RUNTIME SETTINGS (sourced from live_config_snapshot.ini)==", flush=True)
+    for k in sorted(out["SETTINGS"].keys()):
+        marker = " [added]" if k.lower() in ADDED_SETTINGS_KEYS else ""
+        print(f"  {k} = {out['SETTINGS'][k]}{marker}", flush=True)
+
+    snap_keys = {k.lower() for k in snapshot["SETTINGS"].keys()}
+    run_keys = {k.lower() for k in out["SETTINGS"].keys()}
+    diff_added = run_keys - snap_keys - ADDED_SETTINGS_KEYS
+    diff_dropped = snap_keys - run_keys
+    if diff_added or diff_dropped:
+        gate(False, f"settings drift: added={sorted(diff_added)} dropped={sorted(diff_dropped)}")
     return runtime_path
 
 
@@ -77,35 +127,170 @@ def write_wrapper(run_dir: Path, runtime_cfg: Path, init_cfg: configparser.Confi
     start_position = float(init_cfg["INIT"]["START_POSITION"])
     start_pos_price = float(init_cfg["INIT"]["START_POS_PRICE"])
     deals_csv = run_dir / "outputs" / "local_sim_deals.csv"
+    coin = init_cfg["META"]["COIN"]
 
     wrapper_src = textwrap.dedent(f"""\
         # AUTO-GENERATED by compliance-test/03_run_simulator.py
         # Do not edit. Re-run the skill to regenerate.
+
         import csv
+        import json
         import sys
+        import types
+        import urllib.request
+
         sys.argv = [sys.argv[0], {str(runtime_cfg.resolve())!r}]
         sys.path.insert(0, {str(REPO_ROOT)!r})
 
+        # ====================================================================
+        # SAFETY PATCH: replace clients.okx with a benign stub BEFORE
+        # trade_simulator imports OKXClient. The real ctor calls
+        # cancel_all_orders/cancel_all_algo_orders against the configured
+        # account. Stub never touches any private API.
+        # ====================================================================
+        _COIN = {coin!r}
+
+        def _fetch_instrument_public(symbol):
+            inst_id = f"{{symbol}}-USDT-SWAP"
+            url = (
+                "https://www.okx.com/api/v5/public/instruments"
+                f"?instType=SWAP&instId={{inst_id}}"
+            )
+            req = urllib.request.Request(url, headers={{"User-Agent": "compliance-test/0.1"}})
+            with urllib.request.urlopen(req, timeout=10) as r:
+                payload = json.loads(r.read())
+            if payload.get("code") != "0" or not payload.get("data"):
+                raise RuntimeError(f"OKX /public/instruments error: {{payload}}")
+            inst = payload["data"][0]
+            ct_val = float(inst["ctVal"])
+            if inst["ctType"] == "linear":
+                contract_value = 1 / ct_val
+            else:
+                contract_value = ct_val
+            step_size = float(inst["lotSz"]) / contract_value
+            min_size = float(inst["minSz"]) / contract_value
+            tick_str = str(inst["tickSz"])
+            if "." in tick_str:
+                price_precision = len(tick_str.split(".")[1])
+            elif "-" in tick_str:
+                price_precision = int(tick_str.split("-")[1])
+            else:
+                price_precision = 0
+            qty_precision = len(str(step_size).split(".")[1]) if "." in str(step_size) else 1
+            return {{
+                "instrument_id": inst["instId"],
+                "instrument_id_code": inst.get("instIdCode", 0),
+                "coin": inst["ctValCcy"],
+                "state": inst["state"],
+                "settleCcy": inst["settleCcy"],
+                "tick_size": float(inst["tickSz"]),
+                "step_size": step_size,
+                "contract_value": contract_value,
+                "quantity_precision": qty_precision,
+                "min_size": min_size,
+                "price_precision": price_precision,
+            }}
+
+        class _SafeOKXClient:
+            \"\"\"Stub OKXClient — public-API instrument lookup only, no destructive ops.\"\"\"
+            def __init__(self, config=None, settings=None, bot=None, candles=None, lite_mode=False):
+                self.symbol = (settings or {{}}).get("COIN", _COIN)
+                self.database = None
+                # Best-effort populate api_key/secret/passphrase so attr access
+                # doesn't crash deep in code that reads them.
+                self.api_key = ""
+                self.api_secret = ""
+                self.api_passphrase = ""
+                self.bot = bot
+                self.position = {{"pnl": 0.0, "amount": 0.0, "side": "FLAT"}}
+                try:
+                    self.instrument = _fetch_instrument_public(self.symbol)
+                except Exception as e:
+                    print(f"[stub-OKXClient] WARNING: instrument fetch failed: {{e}}; using BTC defaults")
+                    self.instrument = {{
+                        "instrument_id": f"{{self.symbol}}-USDT-SWAP",
+                        "instrument_id_code": 0,
+                        "coin": self.symbol,
+                        "state": "live",
+                        "settleCcy": "USDT",
+                        "tick_size": 0.1,
+                        "step_size": 0.0001,
+                        "contract_value": 100,
+                        "quantity_precision": 4,
+                        "min_size": 0.0001,
+                        "price_precision": 1,
+                    }}
+                print(f"[stub-OKXClient] init OK symbol={{self.symbol}} "
+                      f"tick={{self.instrument['tick_size']}} "
+                      f"step={{self.instrument['step_size']}} "
+                      f"min={{self.instrument['min_size']}}")
+
+            def get_min_size(self):
+                return self.instrument["min_size"]
+
+            def get_tick_size(self):
+                return self.instrument["tick_size"]
+
+            def fit_price(self, price):
+                tick = self.instrument["tick_size"]
+                pp = self.instrument["price_precision"]
+                return round(round(price / tick) * tick, pp)
+
+            def fit_size(self, size):
+                step = self.instrument["step_size"]
+                qp = self.instrument["quantity_precision"]
+                return round(round(size / step) * step, qp)
+
+            def get_balance(self):
+                return 0.0
+
+            def get_position(self):
+                return self.position
+
+            def get_orderbook(self):
+                return {{"bid_price": 0, "ask_price": 0}}
+
+            def close(self):
+                pass
+
+            # Catch-all so any private method that downstream code calls
+            # never explodes — it just no-ops loudly to the log.
+            def __getattr__(self, name):
+                def _noop(*a, **kw):
+                    print(f"[stub-OKXClient] WARN: method {{name!r}} called and no-op'd "
+                          f"(args={{a}}, kwargs={{kw}})")
+                    return None
+                return _noop
+
+        _fake_okx_module = types.ModuleType("clients.okx")
+        _fake_okx_module.OKXClient = _SafeOKXClient
+        sys.modules["clients.okx"] = _fake_okx_module
+
+        # ====================================================================
+        # Now safe to import trade_simulator.
+        # ====================================================================
         import trade_simulator as ts
 
-        # --- monkey-patch execute_order to also write canonical CSV ---
+        # CORRECTNESS PATCH: skip plot_performance (pre-existing ZeroDivisionError)
+        if hasattr(ts, "plot_performance"):
+            ts.plot_performance = lambda *a, **k: None
+            print("[wrapper] plot_performance no-op'd")
+
+        # CAPTURE PATCH: log every fill into local_sim_deals.csv
         DEALS_CSV = {str(deals_csv.resolve())!r}
-        _csv_file = open(DEALS_CSV, 'w', newline='')
+        _csv_file = open(DEALS_CSV, "w", newline="")
         _csv_writer = csv.writer(_csv_file)
         _csv_writer.writerow([
-            'ts_ms', 'side', 'price', 'size', 'order_subtype',
-            'position_after', 'balance_after', 'avg_entry_price', 'fees',
+            "ts_ms", "side", "price", "size", "order_subtype",
+            "position_after", "balance_after", "avg_entry_price", "fees",
         ])
 
         _orig_execute = ts.MarketMakingSimulator.execute_order
         def _traced_execute(self, order, execution_price, execution_time, candle_index, live_mode=False):
-            # Skip already-executed orders (the original returns early in that case);
-            # only emit a row when the call actually performs the fill.
             if order.executed:
                 return _orig_execute(self, order, execution_price, execution_time, candle_index, live_mode)
-            balance_before = self.balance
             result = _orig_execute(self, order, execution_price, execution_time, candle_index, live_mode)
-            side = 'buy' if order.order_side == ts.OrderType.BID else 'sell'
+            side = "buy" if order.order_side == ts.OrderType.BID else "sell"
             ts_ms = int(execution_time.timestamp() * 1000)
             _csv_writer.writerow([
                 ts_ms, side, execution_price, order.size, order.order_subtype,
@@ -115,26 +300,25 @@ def write_wrapper(run_dir: Path, runtime_cfg: Path, init_cfg: configparser.Confi
             _csv_file.flush()
             return result
         ts.MarketMakingSimulator.execute_order = _traced_execute
-        # --- end monkey-patch ---
 
-        compute_data = ts.build_dataframe_from_csv_source(ts.config['SETTINGS']['COMPUTE_CANDLES'])
+        compute_data = ts.build_dataframe_from_csv_source(ts.config["SETTINGS"]["COMPUTE_CANDLES"])
         compute_data = ts.build_timeframe_ohlcv_dataframes_from_short_timeframe(
             short_timeframe_ohlcv=compute_data,
-            short_timeframe_minutes=int(ts.config['SETTINGS']['SHORT_TIMEFRAME']),
+            short_timeframe_minutes=int(ts.config["SETTINGS"]["SHORT_TIMEFRAME"]),
             timeframe_minutes_by_group_name={{
-                'short':  int(ts.config['SETTINGS']['SHORT_TIMEFRAME']),
-                'medium': int(ts.config['SETTINGS']['MEDIUM_TIMEFRAME']),
-                'long':   int(ts.config['SETTINGS']['LONG_TIMEFRAME']),
-                'global': int(ts.config['SETTINGS']['GLOBAL_TIMEFRAME']),
+                "short":  int(ts.config["SETTINGS"]["SHORT_TIMEFRAME"]),
+                "medium": int(ts.config["SETTINGS"]["MEDIUM_TIMEFRAME"]),
+                "long":   int(ts.config["SETTINGS"]["LONG_TIMEFRAME"]),
+                "global": int(ts.config["SETTINGS"]["GLOBAL_TIMEFRAME"]),
             }},
         )
-        historical_data = ts.build_dataframe_from_csv_source(ts.config['SETTINGS']['SEC_CANDLES'])
+        historical_data = ts.build_dataframe_from_csv_source(ts.config["SETTINGS"]["SEC_CANDLES"])
 
-        print('==COMPLIANCE INIT==')
-        print('  start_balance={start_balance}')
-        print('  start_position={start_position}')
-        print('  start_pos_price={start_pos_price}')
-        print('  last_executed_order=None (clean-DB workflow)')
+        print("==COMPLIANCE INIT==")
+        print("  start_balance={start_balance}")
+        print("  start_position={start_position}")
+        print("  start_pos_price={start_pos_price}")
+        print("  last_executed_order=None (clean-DB workflow)")
 
         try:
             results = ts.simulate_market_making(
@@ -145,17 +329,17 @@ def write_wrapper(run_dir: Path, runtime_cfg: Path, init_cfg: configparser.Confi
                 start_position={start_position},
                 start_pos_price={start_pos_price},
                 last_executed_order=None,
-                source_name=ts.config['SETTINGS']['SEC_CANDLES'],
+                source_name=ts.config["SETTINGS"]["SEC_CANDLES"],
             )
         finally:
             _csv_file.close()
 
-        print('=== SIMULATION RESULTS ===')
-        print(f'final_balance={{results.final_balance}}')
-        print(f'total_pnl={{results.total_pnl}}')
-        print(f'total_trades={{results.total_trades}}')
-        print(f'win_rate={{results.win_rate}}')
-        print(f'max_drawdown={{results.max_drawdown}}')
+        print("=== SIMULATION RESULTS ===")
+        print(f"final_balance={{results.final_balance}}")
+        print(f"total_pnl={{results.total_pnl}}")
+        print(f"total_trades={{results.total_trades}}")
+        print(f"win_rate={{results.win_rate}}")
+        print(f"max_drawdown={{results.max_drawdown}}")
     """)
     wrapper_path = run_dir / "_sim_driver.py"
     wrapper_path.write_text(wrapper_src)
@@ -185,7 +369,7 @@ def main() -> int:
 
     env = os.environ.copy()
     env.setdefault("PYTHONUNBUFFERED", "1")
-    env.setdefault("MPLBACKEND", "Agg")  # avoid macOS Cocoa backend errors in headless run
+    env.setdefault("MPLBACKEND", "Agg")
 
     with log_path.open("wb") as logf:
         proc = subprocess.Popen(
@@ -202,14 +386,13 @@ def main() -> int:
         proc.wait()
 
     if proc.returncode != 0:
-        tail = subprocess.check_output(["tail", "-n", "40", str(log_path)]).decode()
+        tail = subprocess.check_output(["tail", "-n", "60", str(log_path)]).decode()
         print(tail, flush=True)
         gate(False, f"simulator exit={proc.returncode} — see {log_path}")
 
     if not deals_path.exists():
         gate(False, f"{deals_path} not produced — monkey-patch may have failed silently")
 
-    # Count rows for the gate message
     with deals_path.open() as f:
         n_rows = max(0, sum(1 for _ in f) - 1)
     gate(True, f"simulator OK, {n_rows} deals → {deals_path.resolve()}")

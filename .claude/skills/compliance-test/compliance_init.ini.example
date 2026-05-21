@@ -20,10 +20,21 @@ START_POSITION = -0.0018
 START_POS_PRICE = 77919.6
 
 [CANDLES]
-; Paths are relative to the run-dir. 01_download_candles.py populates these.
+; Master SHORT TF CSV — long-lived file at repo root, extended in place each
+; run. The simulator reads this directly via SETTINGS.COMPUTE_CANDLES, so it
+; has enough lookback to warm up indicators. Default chosen to match the
+; existing 79d / verify configs.
+MASTER_SHORT_CSV = historical_1m/1m_BTC_150d_okx.csv
+
+; Per-run candle subsets in inputs/ (created by 01_download_candles.py):
+;   short_tf_window.csv = master sliced to [TEST_START_UTC, TEST_STOP_UTC]
+;                         (used by 02_check_candle_integrity.py only)
+;   sec_window.csv      = 1s candles for exactly [TEST_START_UTC, TEST_STOP_UTC]
+;                         (used by simulator as SEC_CANDLES)
 SHORT_CANDLES_CSV = inputs/short_tf_window.csv
 SEC_CANDLES_CSV   = inputs/sec_window.csv
-; Shared prediction cache (lives at repo root, not inside run-dir).
+
+; Shared prediction cache (lives at repo root, append-only).
 PRED_CACHE_PATH = pred_cache_BTC_1-15-60-240_okx_verify.db
 
 [PROD]

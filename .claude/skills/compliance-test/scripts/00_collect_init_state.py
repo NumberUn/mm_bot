@@ -72,6 +72,12 @@ def parse_args() -> argparse.Namespace:
         help="Defaults to pred_cache_<COIN>_1-15-60-240_okx_verify.db",
     )
     p.add_argument(
+        "--master-short-csv",
+        default=None,
+        help="Long-lived SHORT TF master CSV (extended in place). "
+             "Defaults to historical_<SHORT_TF>m/<SHORT_TF>m_<COIN>_150d_okx.csv",
+    )
+    p.add_argument(
         "--tolerance-seconds",
         default="2, 10, 60, 120",
         help="Comma-separated tolerance windows in seconds",
@@ -122,6 +128,16 @@ def main() -> int:
     pred_cache = args.pred_cache or f"pred_cache_{args.coin}_1-15-60-240_okx_verify.db"
     prod_db = args.prod_db_path or f"/home/ubuntu/mm_position_bot/orders_{args.coin}.db"
 
+    # Master SHORT TF: prefer existing 150d_okx, fall back to bare default.
+    # The actual SHORT_TIMEFRAME minutes is read from live_config_snapshot
+    # by downstream steps; here we just pick a default master path consistent
+    # with the existing 1m/15m/etc. naming convention used by other configs.
+    live_snap = configparser.ConfigParser()
+    live_snap.read(live_cfg)
+    short_tf_min = int(live_snap["SETTINGS"]["SHORT_TIMEFRAME"])
+    default_master = f"historical_{short_tf_min}m/{short_tf_min}m_{args.coin}_150d_okx.csv"
+    master_short_csv = args.master_short_csv or default_master
+
     cfg = configparser.ConfigParser()
     cfg["META"] = {
         "HEAD_SHA": head_sha(),
@@ -137,6 +153,7 @@ def main() -> int:
         "START_POS_PRICE": f"{args.start_pos_price}",
     }
     cfg["CANDLES"] = {
+        "MASTER_SHORT_CSV": master_short_csv,
         "SHORT_CANDLES_CSV": "inputs/short_tf_window.csv",
         "SEC_CANDLES_CSV": "inputs/sec_window.csv",
         "PRED_CACHE_PATH": pred_cache,

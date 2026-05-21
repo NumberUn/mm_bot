@@ -42,6 +42,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--prod-user", default="ubuntu")
     p.add_argument("--prod-db-path", default=None)
     p.add_argument("--pred-cache", default=None)
+    p.add_argument("--master-short-csv", default=None,
+                   help="Long-lived SHORT TF master CSV (extended in place). "
+                        "Defaults to historical_<SHORT_TF>m/<SHORT_TF>m_<COIN>_150d_okx.csv")
     p.add_argument("--tolerance-seconds", default="2, 10, 60, 120")
     p.add_argument(
         "--skip-steps",
@@ -98,6 +101,7 @@ def main() -> int:
             "--prod-user", args.prod_user,
             *(["--prod-db-path", args.prod_db_path] if args.prod_db_path else []),
             *(["--pred-cache", args.pred_cache] if args.pred_cache else []),
+            *(["--master-short-csv", args.master_short_csv] if args.master_short_csv else []),
             "--tolerance-seconds", args.tolerance_seconds,
         ])
 
