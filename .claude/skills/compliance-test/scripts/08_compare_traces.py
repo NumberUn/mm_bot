@@ -330,6 +330,54 @@ def main() -> int:
             r2["dsize"] = f"{r['dsize']:.8f}" if r["dsize"] is not None else ""
             w.writerow(r2)
 
+    # --- df_tails diff (diagnostic for higher-TF series mismatch) ---
+    df_tails_csv = analysis / "trace_df_tails_diff.csv"
+    with df_tails_csv.open("w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow([
+            "live_ts_ms", "tf", "tail_pos", "bar_ts_ms",
+            "live_o", "local_o", "do",
+            "live_h", "local_h", "dh",
+            "live_l", "local_l", "dl",
+            "live_c", "local_c", "dc",
+            "live_v", "local_v", "dv",
+            "live_vah", "local_vah", "dvah",
+            "live_poc", "local_poc", "dpoc",
+        ])
+        for il, ic, _dt in pairs:
+            lv_ev = live_events[il]
+            lc_ev = local_events[ic]
+            lv_tails = (lv_ev.get("df_tails") or {})
+            lc_tails = (lc_ev.get("df_tails") or {})
+            for tf in ("short", "medium", "long", "global"):
+                lv_arr = lv_tails.get(tf) or []
+                lc_arr = lc_tails.get(tf) or []
+                # Index by bar_ts_ms so same-bar rows align even if tail lengths differ
+                lv_by_ts = {int(b["ts_ms"]): b for b in lv_arr}
+                lc_by_ts = {int(b["ts_ms"]): b for b in lc_arr}
+                all_ts = sorted(set(lv_by_ts.keys()) | set(lc_by_ts.keys()))
+                for tail_pos, bar_ts in enumerate(all_ts):
+                    lv_b = lv_by_ts.get(bar_ts) or {}
+                    lc_b = lc_by_ts.get(bar_ts) or {}
+                    def _d(k):
+                        a, b = lv_b.get(k), lc_b.get(k)
+                        if a is None or b is None:
+                            return ""
+                        try:
+                            return f"{float(b) - float(a):.4f}"
+                        except (TypeError, ValueError):
+                            return ""
+                    w.writerow([
+                        int(lv_ev["ts_ms"]), tf, tail_pos, bar_ts,
+                        lv_b.get("o", ""), lc_b.get("o", ""), _d("o"),
+                        lv_b.get("h", ""), lc_b.get("h", ""), _d("h"),
+                        lv_b.get("l", ""), lc_b.get("l", ""), _d("l"),
+                        lv_b.get("c", ""), lc_b.get("c", ""), _d("c"),
+                        lv_b.get("v", ""), lc_b.get("v", ""), _d("v"),
+                        lv_b.get("vah", ""), lc_b.get("vah", ""), _d("vah"),
+                        lv_b.get("poc", ""), lc_b.get("poc", ""), _d("poc"),
+                    ])
+
     # --- unmatched ---
     with unmatched_csv.open("w", newline="") as f:
         w = csv.writer(f)

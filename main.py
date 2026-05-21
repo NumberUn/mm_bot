@@ -1551,6 +1551,38 @@ class MMBot:
                 'ask_orders': _ser_orders(getattr(self, 'ask_orders', [])),
                 'last_executed_client_id': str(getattr(owc, 'last_executed_client_id', '')),
             }
+            # Diagnostic: dump last 5 rows of each TF dataframe (OHLCV + vah/poc).
+            # Used by step 08 compare_traces to detect higher-TF series mismatch
+            # between live and local sim (e.g. resampled-from-1m vs WS-aggregated
+            # produces different global bars → different vah_global). Cheap:
+            # ≤5 rows × 4 TFs ≈ 20 sub-objects per cycle. Read-only.
+            try:
+                import pandas as _pd
+                pm = getattr(self, 'prediction_module', None)
+                tails = {}
+                if pm is not None and hasattr(pm, 'compute_data_df'):
+                    for _tf in ('short', 'medium', 'long', 'global'):
+                        _df = pm.compute_data_df.get(_tf)
+                        if _df is None or len(_df) == 0:
+                            continue
+                        _tail = _df.iloc[-5:]
+                        tails[_tf] = [
+                            {
+                                'ts_ms': int(_pd.Timestamp(_idx).value // 1_000_000),
+                                'o': float(_row.get('open', 0) or 0),
+                                'h': float(_row.get('high', 0) or 0),
+                                'l': float(_row.get('low', 0) or 0),
+                                'c': float(_row.get('close', 0) or 0),
+                                'v': float(_row.get('volume_coin', 0) or 0),
+                                'vah': (float(_row.get('vah', 0) or 0) if 'vah' in _df.columns else None),
+                                'poc': (float(_row.get('poc', 0) or 0) if 'poc' in _df.columns else None),
+                                'val': (float(_row.get('val', 0) or 0) if 'val' in _df.columns else None),
+                            }
+                            for _idx, _row in _tail.iterrows()
+                        ]
+                rec['df_tails'] = tails
+            except Exception as _e:
+                rec['df_tails_error'] = repr(_e)[:200]
             path = os.environ.get('COMPLIANCE_TRACE_PATH', 'logs/compliance_trace_live.jsonl')
             dirpath = os.path.dirname(path)
             if dirpath:

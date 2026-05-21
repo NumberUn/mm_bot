@@ -307,8 +307,19 @@ def write_wrapper(run_dir: Path, runtime_cfg: Path, init_cfg: configparser.Confi
         # the same schema as the live bot's compliance_trace_live.jsonl
         # (minus 'prediction' field — local can be reconstructed from
         # pred_cache by ts_ms in step 3 / 08_compare_traces.py).
+        #
+        # Capture a ref to the MarketMakingSimulator instance so the grid
+        # hook can dump df tails from simulator.prediction_module.compute_data_df.
         # ====================================================================
         import importlib
+        import pandas as _pd
+        _sim_ref = [None]
+        _orig_sim_init = ts.MarketMakingSimulator.__init__
+        def _traced_sim_init(self, *a, **kw):
+            _orig_sim_init(self, *a, **kw)
+            _sim_ref[0] = self
+        ts.MarketMakingSimulator.__init__ = _traced_sim_init
+
         _owc_mod = importlib.import_module("order_web_counter")
         TRACE_LOCAL = {str((run_dir / "outputs" / "compliance_trace_local.jsonl").resolve())!r}
         _trace_file = open(TRACE_LOCAL, "w", buffering=1)
@@ -360,6 +371,37 @@ def write_wrapper(run_dir: Path, runtime_cfg: Path, init_cfg: configparser.Confi
                     ],
                     "last_executed_client_id": str(getattr(self, "last_executed_client_id", "")),
                 }}
+                # Dump df tails from the simulator's prediction_module.
+                # Schema matches live's rec['df_tails'] so step 08 can diff.
+                try:
+                    _sim = _sim_ref[0]
+                    _tails = {{}}
+                    if _sim is not None and hasattr(_sim, "prediction_module"):
+                        _pm = _sim.prediction_module
+                        _cdf = getattr(_pm, "compute_data_df", None)
+                        if isinstance(_cdf, dict):
+                            for _tf in ("short", "medium", "long", "global"):
+                                _df = _cdf.get(_tf)
+                                if _df is None or len(_df) == 0:
+                                    continue
+                                _tail = _df.iloc[-5:]
+                                _tails[_tf] = [
+                                    {{
+                                        "ts_ms": int(_pd.Timestamp(_idx).value // 1_000_000),
+                                        "o": float(_row.get("open", 0) or 0),
+                                        "h": float(_row.get("high", 0) or 0),
+                                        "l": float(_row.get("low", 0) or 0),
+                                        "c": float(_row.get("close", 0) or 0),
+                                        "v": float(_row.get("volume_coin", 0) or 0),
+                                        "vah": (float(_row.get("vah", 0) or 0) if "vah" in _df.columns else None),
+                                        "poc": (float(_row.get("poc", 0) or 0) if "poc" in _df.columns else None),
+                                        "val": (float(_row.get("val", 0) or 0) if "val" in _df.columns else None),
+                                    }}
+                                    for _idx, _row in _tail.iterrows()
+                                ]
+                    rec["df_tails"] = _tails
+                except Exception as _de:
+                    rec["df_tails_error"] = repr(_de)[:200]
                 import json as _json
                 _trace_file.write(_json.dumps(rec, default=str) + "\\n")
             except Exception as _e:
@@ -443,6 +485,13 @@ def main() -> int:
     env = os.environ.copy()
     env.setdefault("PYTHONUNBUFFERED", "1")
     env.setdefault("MPLBACKEND", "Agg")
+    # Allow caller to force a separate pred-cache file via env-var.
+    # trade_simulator.get_cache_db_path() reads PREDICTION_CACHE_SUFFIX directly
+    # from os.environ — we forward it here so subprocess inherits the value
+    # set on the orchestrator/skill command line.
+    if "PREDICTION_CACHE_SUFFIX" in os.environ:
+        env["PREDICTION_CACHE_SUFFIX"] = os.environ["PREDICTION_CACHE_SUFFIX"]
+        print(f"[wrapper] forwarding PREDICTION_CACHE_SUFFIX={env['PREDICTION_CACHE_SUFFIX']!r}", flush=True)
 
     with log_path.open("wb") as logf:
         proc = subprocess.Popen(
