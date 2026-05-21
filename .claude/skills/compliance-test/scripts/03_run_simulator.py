@@ -301,6 +301,75 @@ def write_wrapper(run_dir: Path, runtime_cfg: Path, init_cfg: configparser.Confi
             return result
         ts.MarketMakingSimulator.execute_order = _traced_execute
 
+        # ====================================================================
+        # GRID TRACE: monkey-patch OrderWebCounter.create_order_web so each
+        # rebuild emits a JSONL line into compliance_trace_local.jsonl with
+        # the same schema as the live bot's compliance_trace_live.jsonl
+        # (minus 'prediction' field — local can be reconstructed from
+        # pred_cache by ts_ms in step 3 / 08_compare_traces.py).
+        # ====================================================================
+        import importlib
+        _owc_mod = importlib.import_module("order_web_counter")
+        TRACE_LOCAL = {str((run_dir / "outputs" / "compliance_trace_local.jsonl").resolve())!r}
+        _trace_file = open(TRACE_LOCAL, "w", buffering=1)
+        _trace_disabled = [False]
+
+        _orig_create = _owc_mod.OrderWebCounter.create_order_web
+        def _traced_create(self, candle_index, current_price, current_time, last_executed_order,
+                           position, balance, prediction, bid_orders, ask_orders, trend_regime,
+                           last_price=None):
+            result = _orig_create(self, candle_index, current_price, current_time, last_executed_order,
+                                  position, balance, prediction, bid_orders, ask_orders, trend_regime,
+                                  last_price)
+            if _trace_disabled[0]:
+                return result
+            try:
+                new_bids, new_asks = result[0], result[1]
+                pos_total = getattr(position, "total_size", float(position) if isinstance(position, (int, float)) else 0.0)
+                avg_entry = getattr(position, "avg_entry_price", 0.0)
+                ts_ms = int(current_time.timestamp() * 1000) if hasattr(current_time, "timestamp") else int(current_time)
+                rec = {{
+                    "ts_ms": ts_ms,
+                    "candle_index": int(candle_index) if candle_index is not None else None,
+                    "source": "local",
+                    "position": float(pos_total),
+                    "avg_entry_price": float(avg_entry),
+                    "balance": float(balance) if balance is not None else None,
+                    "trend_regime": bool(trend_regime),
+                    "current_price": float(current_price) if current_price is not None else None,
+                    "first_bid_price": float(getattr(self, "first_bid_price", 0) or 0),
+                    "first_ask_price": float(getattr(self, "first_ask_price", 0) or 0),
+                    "prediction_cache_key_ms": ts_ms,
+                    "bid_orders": [
+                        {{"i": int(getattr(o, "index", -1)) if getattr(o, "index", None) is not None else -1,
+                          "price": float(getattr(o, "price", 0) or 0),
+                          "size": float(getattr(o, "size", 0) or 0),
+                          "subtype": str(getattr(o, "order_subtype", "")),
+                          "side": "BID",
+                          "client_id": str(getattr(o, "client_id", ""))}}
+                        for o in (new_bids or [])[:24]
+                    ],
+                    "ask_orders": [
+                        {{"i": int(getattr(o, "index", -1)) if getattr(o, "index", None) is not None else -1,
+                          "price": float(getattr(o, "price", 0) or 0),
+                          "size": float(getattr(o, "size", 0) or 0),
+                          "subtype": str(getattr(o, "order_subtype", "")),
+                          "side": "ASK",
+                          "client_id": str(getattr(o, "client_id", ""))}}
+                        for o in (new_asks or [])[:24]
+                    ],
+                    "last_executed_client_id": str(getattr(self, "last_executed_client_id", "")),
+                }}
+                import json as _json
+                _trace_file.write(_json.dumps(rec, default=str) + "\\n")
+            except Exception as _e:
+                if not _trace_disabled[0]:
+                    print(f"[trace] WARN: grid trace failed: {{_e!r}}; disabling")
+                    _trace_disabled[0] = True
+            return result
+        _owc_mod.OrderWebCounter.create_order_web = _traced_create
+        print(f"[wrapper] grid trace enabled → {{TRACE_LOCAL}}")
+
         compute_data = ts.build_dataframe_from_csv_source(ts.config["SETTINGS"]["COMPUTE_CANDLES"])
         compute_data = ts.build_timeframe_ohlcv_dataframes_from_short_timeframe(
             short_timeframe_ohlcv=compute_data,
@@ -333,6 +402,10 @@ def write_wrapper(run_dir: Path, runtime_cfg: Path, init_cfg: configparser.Confi
             )
         finally:
             _csv_file.close()
+            try:
+                _trace_file.close()
+            except Exception:
+                pass
 
         print("=== SIMULATION RESULTS ===")
         print(f"final_balance={{results.final_balance}}")
