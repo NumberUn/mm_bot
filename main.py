@@ -1474,6 +1474,81 @@ class MMBot:
             to_delete=False)
         return self.last_executed_order
 
+    def _compliance_trace_log(self, candle_index, current_price, prediction):
+        """Compliance trace JSONL. Toggle via env COMPLIANCE_TRACE=1.
+        One line per order-web cycle. Designed to be parsed alongside the
+        local simulator's mirror log (.claude/skills/compliance-test).
+        NEVER crashes the live bot — any error is logged once and the
+        feature self-disables.
+        """
+        import os, json, time
+        if os.environ.get('COMPLIANCE_TRACE') != '1':
+            return
+        if getattr(self, '_compliance_trace_disabled', False):
+            return
+        try:
+            owc = self.order_web_counter
+            def _ser_orders(orders):
+                out = []
+                for o in (orders or [])[:24]:
+                    out.append({
+                        'i': int(getattr(o, 'index', -1)) if getattr(o, 'index', None) is not None else -1,
+                        'price': float(getattr(o, 'price', 0) or 0),
+                        'size': float(getattr(o, 'size', 0) or 0),
+                        'subtype': str(getattr(o, 'order_subtype', '')),
+                        'side': str(getattr(getattr(o, 'order_side', ''), 'value', getattr(o, 'order_side', ''))),
+                        'client_id': str(getattr(o, 'client_id', '')),
+                    })
+                return out
+            def _ser_pred(p):
+                if p is None:
+                    return None
+                d = {}
+                for k in dir(p):
+                    if k.startswith('_'):
+                        continue
+                    try:
+                        v = getattr(p, k)
+                    except Exception:
+                        continue
+                    if callable(v):
+                        continue
+                    if isinstance(v, (int, float, bool, str)) or v is None:
+                        d[k] = v
+                    else:
+                        try:
+                            d[k] = float(v)
+                        except Exception:
+                            d[k] = repr(v)[:200]
+                return d
+            rec = {
+                'ts_ms': int(time.time() * 1000),
+                'candle_index': int(candle_index) if candle_index is not None else None,
+                'source': 'live',
+                'env': str(self.settings.get('ENV', '')) if hasattr(self, 'settings') else '',
+                'coin': str(self.settings.get('COIN', '')) if hasattr(self, 'settings') else '',
+                'position': float(self.position.total_size) if hasattr(self, 'position') and hasattr(self.position, 'total_size') else None,
+                'avg_entry_price': float(getattr(self.position, 'avg_entry_price', 0) or 0) if hasattr(self, 'position') else None,
+                'balance': float(getattr(self, 'balance', 0) or 0),
+                'trend_regime': bool(getattr(self, 'trend_regime', False)),
+                'current_price': float(current_price) if current_price is not None else None,
+                'first_bid_price': float(getattr(owc, 'first_bid_price', 0) or 0),
+                'first_ask_price': float(getattr(owc, 'first_ask_price', 0) or 0),
+                'prediction': _ser_pred(prediction),
+                'bid_orders': _ser_orders(getattr(self, 'bid_orders', [])),
+                'ask_orders': _ser_orders(getattr(self, 'ask_orders', [])),
+                'last_executed_client_id': str(getattr(owc, 'last_executed_client_id', '')),
+            }
+            path = os.environ.get('COMPLIANCE_TRACE_PATH', 'logs/compliance_trace_live.jsonl')
+            dirpath = os.path.dirname(path)
+            if dirpath:
+                os.makedirs(dirpath, exist_ok=True)
+            with open(path, 'a', buffering=1) as f:
+                f.write(json.dumps(rec, default=str) + '\n')
+        except Exception as e:
+            self.print(f"WARN: compliance_trace_log failed: {e!r}; disabling for this session")
+            self._compliance_trace_disabled = True
+
     @try_exc_async
     async def update_order_web(self, deal):
         # Anchor last executed order for shared web logic
@@ -1522,9 +1597,10 @@ class MMBot:
         else:
             self.print(f"Order fully executed: {deal}")
         # Rebuild/expand web from shared logic using latest state
-        await self.create_and_manage_order_web(candle_index=len(self.prediction_module.compute_data_df['short']) - 1, 
+        await self.create_and_manage_order_web(candle_index=len(self.prediction_module.compute_data_df['short']) - 1,
                                                 current_price=deal['factual_price'],
                                                 last_executed_order=self.last_executed_order)
+        self._compliance_trace_log(len(self.prediction_module.compute_data_df['short']) - 1, deal['factual_price'], self.prediction)
         await self.check_takeprofit()
 
     @try_exc_async
