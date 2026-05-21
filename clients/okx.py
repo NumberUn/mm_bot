@@ -392,11 +392,29 @@ class OKXClient:
 
     @try_exc_regular
     def fit_price(self, price):
+        # Defensive guard: None / NaN / inf produce ValueError from round().
+        # Earlier silent-None fix (commit 1df5521) was reverted because the
+        # caller couldn't handle None. Here we return 0.0 instead — same
+        # type as a real price so arithmetic downstream still works, and
+        # explicitly distinguishable from any plausible BTC tick. Callers
+        # that care about validity should check >0 before using.
+        if price is None:
+            self.print(f"fit_price: price is None — returning 0.0")
+            return 0.0
+        try:
+            pf = float(price)
+        except (TypeError, ValueError):
+            self.print(f"fit_price: non-numeric price={price!r} — returning 0.0")
+            return 0.0
+        # math.isnan/isinf are robust against both float('nan') and numpy.nan
+        import math
+        if math.isnan(pf) or math.isinf(pf):
+            self.print(f"fit_price: NaN/Inf price={pf} — returning 0.0")
+            return 0.0
         tick_size = self.instrument['tick_size']
         price_precision = self.instrument['price_precision']
-        rounded_price = round(price / tick_size) * tick_size
-        price = round(rounded_price, price_precision)
-        return price
+        rounded_price = round(pf / tick_size) * tick_size
+        return round(rounded_price, price_precision)
 
     @try_exc_regular
     def fit_size(self, size):

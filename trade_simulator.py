@@ -644,6 +644,15 @@ class MarketMakingSimulator:
             # BID fills only when price strictly crosses below limit (low < bid).
             # ASK fills only when price strictly crosses above limit (high > ask).
             # Equality (touch) is NOT a fill: we assume back-of-queue position.
+            #
+            # Defensive: shadow simulator (live_mode) receives Order objects
+            # built by live MMBot. Trigger orders waiting for activation have
+            # order.price=None until the trigger fires (price gets set inside
+            # check_for_triggers). If is_algo_order flag wasn't set on such
+            # an order, it falls through to this branch — TypeError on the
+            # None > float compare. Skip silently: not yet fillable.
+            if order.price is None:
+                return False, 0.0
             if order.order_side == OrderType.BID:
                 if order.price > current_price:
                     if is_open_step:
