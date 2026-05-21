@@ -47,8 +47,15 @@ def gate(passed: bool, msg: str) -> None:
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Compare live vs local traces")
     p.add_argument("--run-dir", required=True, type=Path)
-    p.add_argument("--tolerance-seconds", type=int, default=10,
-                   help="Max |ts_live - ts_local| (sec) for pairing. Default 10.")
+    p.add_argument("--tolerance-seconds", type=int, default=60,
+                   help="Max |ts_live - ts_local| (sec) for pairing. Default 60 "
+                        "(live uses wall-clock ts_ms, local uses bar-open ts_ms — "
+                        "can differ by up to 60s on a 1m TF).")
+    p.add_argument("--exclude-fields", default="wiener_noise_short,wiener_noise_medium,"
+                                              "wiener_noise_long,wiener_noise_global",
+                   help="Comma-separated prediction fields to exclude from divergence "
+                        "stats. Default excludes wiener_noise (known non-comparable: "
+                        "batch and incremental use fundamentally different RNG schemes).")
     p.add_argument("--top-n", type=int, default=15,
                    help="Top-N divergent fields in REPORT.md. Default 15.")
     p.add_argument("--force", action="store_true")
@@ -227,6 +234,9 @@ def main() -> int:
     print(f"  local events: {len(local_events)}", flush=True)
 
     tol_ms = args.tolerance_seconds * 1000
+    exclude_fields = {f.strip() for f in (args.exclude_fields or "").split(",") if f.strip()}
+    if exclude_fields:
+        print(f"  excluded prediction fields: {sorted(exclude_fields)}", flush=True)
     pairs, only_live, only_local = pair_by_ts(live_events, local_events, tol_ms)
     print(f"  pairs: {len(pairs)}  only_live: {len(only_live)}  only_local: {len(only_local)}", flush=True)
 
@@ -255,6 +265,8 @@ def main() -> int:
             live_pred_cmp = {k: v for k, v in live_pred.items()
                              if k not in ("ts", "timestamp", "i") and not k.startswith("_")}
             diffs = diff_predictions(live_pred_cmp, local_pred or {})
+            # Drop excluded fields (e.g. wiener_noise — known non-comparable algos)
+            diffs = [t for t in diffs if t[0] not in exclude_fields]
             n_diff = sum(1 for (_, lv2, lc2, d) in diffs if (d is None or d > 0))
             for field, lv2, lc2, d in diffs:
                 rec = field_stats.setdefault(field, {"n": 0, "n_diff": 0, "sum_abs": 0.0, "max_abs": 0.0})

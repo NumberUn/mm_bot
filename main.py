@@ -1117,6 +1117,11 @@ class MMBot:
             return [], []
         candle_index = len(df['short']) - 1
         await self.create_and_manage_order_web(candle_index=candle_index, current_price=self.prediction.current_price)
+        # Trace AFTER grid rebuild so first_bid_price/first_ask_price reflect the
+        # new cycle. Without this call, live trace fires only on fill events
+        # (line 1603), missing every "cycle without fill" — causing asymmetric
+        # event counts between live and local in step 08 comparison.
+        self._compliance_trace_log(candle_index, self.prediction.current_price, self.prediction)
         await self.check_takeprofit()
 
     async def create_and_manage_order_web(self, candle_index: int, current_price: float, last_executed_order: Order = None):
@@ -1527,11 +1532,18 @@ class MMBot:
                 'source': 'live',
                 'env': str(self.settings.get('ENV', '')) if hasattr(self, 'settings') else '',
                 'coin': str(self.settings.get('COIN', '')) if hasattr(self, 'settings') else '',
-                'position': float(self.position.total_size) if hasattr(self, 'position') and hasattr(self.position, 'total_size') else None,
-                'avg_entry_price': float(getattr(self.position, 'avg_entry_price', 0) or 0) if hasattr(self, 'position') else None,
-                'balance': float(getattr(self, 'balance', 0) or 0),
+                # B3 fix: MMBot has no self.position / self.balance attrs.
+                # State lives in self.client (OKXClient).
+                'position': (float(self.client.get_position()) if hasattr(self, 'client') and self.client else None),
+                'avg_entry_price': (float(self.client.position.get('entry_price', 0) or 0) if hasattr(self, 'client') and self.client else None),
+                'balance': (float((self.client.get_balance() or 0) - (self.client.position.get('pnl', 0) or 0)) if hasattr(self, 'client') and self.client else None),
+                'unrealized_pnl': (float(self.client.position.get('pnl', 0) or 0) if hasattr(self, 'client') and self.client else None),
                 'trend_regime': bool(getattr(self, 'trend_regime', False)),
                 'current_price': float(current_price) if current_price is not None else None,
+                # D fix: log prediction.current_price and live-tick separately so
+                # step 08 can detect post-prediction tick drift.
+                'prediction_current_price': (float(prediction.current_price) if prediction is not None and getattr(prediction, 'current_price', None) is not None else None),
+                'latest_tick_price': (float(getattr(self.client, 'last_price', None) or 0) or None) if hasattr(self, 'client') and self.client else None,
                 'first_bid_price': float(getattr(owc, 'first_bid_price', 0) or 0),
                 'first_ask_price': float(getattr(owc, 'first_ask_price', 0) or 0),
                 'prediction': _ser_pred(prediction),

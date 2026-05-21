@@ -217,8 +217,11 @@ class PredictionModule:
         val_arr = np.full(len(df), np.nan)
         value_area_pct = 0.70
 
-        for i in range(window_size, len(df)):
-            sl = df.iloc[i - window_size:i]
+        # B1 fix: include current bar to match incremental (line ~495).
+        # Was: range(window_size, len(df)) + iloc[i - window_size:i]  -> exclusive
+        # Now: range(window_size - 1, len(df)) + iloc[i - window_size + 1:i + 1]  -> inclusive
+        for i in range(window_size - 1, len(df)):
+            sl = df.iloc[i - window_size + 1:i + 1]
             price_min = float(sl['low'].min())
             price_max = float(sl['high'].max())
             if price_min >= price_max:
@@ -263,26 +266,27 @@ class PredictionModule:
         df['val'] = val_arr
 
         # ---- CHoCH (Change of Character) ----
+        # B4 fix: unify with incremental semantics (line ~539). Incremental
+        # at each call uses ONLY past data:
+        #   recent_h = df['high'].iloc[-(2*swing_len+1):]
+        #   choch=1 if current_close > recent_h.max() else (-1 if < recent_l.min() else 0)
+        # Previous batch implementation used `rolling(center=True)` which
+        # peeks into future bars by swing_len — true lookahead bias and a
+        # source of cache/live mismatch.
         swing_len = max(2, window_size // 4)
         full_swing_window = 2 * swing_len + 1
-        swing_high_prices = df['high'].rolling(window=full_swing_window, center=True).max()
-        swing_low_prices = df['low'].rolling(window=full_swing_window, center=True).min()
-
-        is_swing_high = (df['high'] == swing_high_prices)
-        is_swing_low = (df['low'] == swing_low_prices)
-
+        high_vals = df['high'].values
+        low_vals = df['low'].values
+        close_vals = df['close'].values
         choch_arr = np.zeros(len(df))
-        last_swing_high = np.nan
-        last_swing_low = np.nan
-        for i in range(len(df)):
-            if is_swing_high.iloc[i]:
-                last_swing_high = df['high'].iloc[i]
-            if is_swing_low.iloc[i]:
-                last_swing_low = df['low'].iloc[i]
-            close_val = df['close'].iloc[i]
-            if not np.isnan(last_swing_high) and close_val > last_swing_high:
+        for i in range(full_swing_window - 1, len(df)):
+            j0 = i - full_swing_window + 1
+            sh_val = float(np.max(high_vals[j0:i + 1]))
+            sl_val = float(np.min(low_vals[j0:i + 1]))
+            cc = float(close_vals[i])
+            if cc > sh_val:
                 choch_arr[i] = 1.0
-            elif not np.isnan(last_swing_low) and close_val < last_swing_low:
+            elif cc < sl_val:
                 choch_arr[i] = -1.0
         df['choch'] = choch_arr
 
@@ -292,11 +296,34 @@ class PredictionModule:
         support_series = df['support']
         resistance_series = df['resistance']
 
-        support_touch = (np.abs(df['low'] - support_series) <= tolerance).astype(float)
-        resistance_touch = (np.abs(df['high'] - resistance_series) <= tolerance).astype(float)
-
-        df['support_touches'] = support_touch.rolling(window=window_size).sum()
-        df['resistance_touches'] = resistance_touch.rolling(window=window_size).sum()
+        # B2 fix: unify touches algorithm with incremental (line ~557).
+        # Incremental counts: how many bars in last `window_size` had their low
+        # within `tol` of the CURRENT scalar support (sup_val=indicators['support']).
+        # Batch previously did per-row support vs per-row low — semantically
+        # different. Now we vectorize the incremental semantics:
+        # at each row i, count bars in [i-window+1, i] where |low_j - support_i|
+        # <= tolerance_i.
+        low_vals = df['low'].values
+        high_vals = df['high'].values
+        sup_vals = support_series.values
+        res_vals = resistance_series.values
+        tol_vals = tolerance.values
+        n = len(df)
+        sup_touches_arr = np.full(n, np.nan)
+        res_touches_arr = np.full(n, np.nan)
+        for i in range(window_size - 1, n):
+            sup_i = sup_vals[i]
+            res_i = res_vals[i]
+            tol_i = tol_vals[i]
+            if np.isnan(sup_i) or np.isnan(res_i) or np.isnan(tol_i):
+                continue
+            j0 = i - window_size + 1
+            sl_low = low_vals[j0:i + 1]
+            sl_high = high_vals[j0:i + 1]
+            sup_touches_arr[i] = float(np.sum(np.abs(sl_low - sup_i) <= tol_i))
+            res_touches_arr[i] = float(np.sum(np.abs(sl_high - res_i) <= tol_i))
+        df['support_touches'] = sup_touches_arr
+        df['resistance_touches'] = res_touches_arr
 
         # df = df.dropna()
         self.print(f"All indicators added to dataframe")
