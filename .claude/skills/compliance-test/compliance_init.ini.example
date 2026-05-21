@@ -1,0 +1,41 @@
+; Template for compliance_init.ini.
+; 00_collect_init_state.py generates this file inside each run-dir.
+; All fields are required unless marked optional.
+
+[META]
+HEAD_SHA = 6df842b9
+TEST_START_UTC = 2026-05-21T09:17:10
+TEST_STOP_UTC  = 2026-05-21T10:30:00
+COIN = BTC
+STRATEGY = classic
+SERVER_IP = 18.167.90.81
+
+[INIT]
+; Bot state at TEST_START_UTC (snapshot from live log).
+; Open orders are always empty because the workflow assumes
+; bot restart + DB clean before each compliance test.
+; LAST_EXECUTED_ORDER is also always None for that reason and not stored here.
+START_BALANCE = 475.93
+START_POSITION = -0.0018
+START_POS_PRICE = 77919.6
+
+[CANDLES]
+; Paths are relative to the run-dir. 01_download_candles.py populates these.
+SHORT_CANDLES_CSV = inputs/short_tf_window.csv
+SEC_CANDLES_CSV   = inputs/sec_window.csv
+; Shared prediction cache (lives at repo root, not inside run-dir).
+PRED_CACHE_PATH = pred_cache_BTC_1-15-60-240_okx_verify.db
+
+[PROD]
+; Used by 04_download_prod_db.py
+SSH_KEY = /Users/botnet/Documents/HFTLab/amakeys/my_key_hongkong.pem
+PROD_USER = ubuntu
+PROD_DB_PATH = /home/ubuntu/mm_position_bot/orders_BTC.db
+
+[COMPARE]
+; Multiple rounds of 3-way diff at increasing tolerance windows.
+; A trade in source A matches a trade in source B if (side, price within
+; MATCH_PRICE_EPS_BPS, size within MATCH_SIZE_EPS) AND |dt| <= tolerance.
+TOLERANCE_SECONDS    = 2, 10, 60, 120
+MATCH_PRICE_EPS_BPS  = 1
+MATCH_SIZE_EPS       = 0.0
