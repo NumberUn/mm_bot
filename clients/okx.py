@@ -508,8 +508,14 @@ class OKXClient:
         if not stale:
             return
         reason = f"stale WS candles: {','.join(stale)} (open+2×bar+{grace_ms}ms)"
-        self.print(f"CANDLE WATCHDOG: {reason} → soft_reload_candles_from_api")
-        await self.bot.soft_reload_candles_from_api(reason)
+        # soft_reload_candles_from_api was removed from MMBot — see main.py:47-50
+        # ("currently disabled soft-reload codepath"). Calling it threw
+        # AttributeError every watchdog tick on stale candles, polluting the
+        # Alerts group. For now, log the watchdog event only; recovery relies
+        # on WS reconnect. If real REST refetch is needed later, implement
+        # MMBot.soft_reload_candles_from_api() and uncomment the await.
+        self.print(f"CANDLE WATCHDOG: {reason} (soft reload disabled — waiting for WS recovery)")
+        # await self.bot.soft_reload_candles_from_api(reason)
 
     @try_exc_async
     async def _check_for_new_candle_end(self):
@@ -675,7 +681,14 @@ class OKXClient:
                 return
             await self.telegram.async_send_message(self.create_alert_message(candle_obj, last_candle, timeframe_name), TG_Groups.Alerts)
         else:
-            await self.telegram.async_send_message(f"Candle {candle_obj.timestamp} not found in last_candles", TG_Groups.Alerts)
+            # Suppress Telegram noise on 1s "not found": last_candles[second] is
+            # capped at 100 entries in _check_for_new_candle_end, so under load
+            # WS-closed 1s candles may arrive after the local entry already got
+            # evicted. This is expected, not an actual mismatch. Local print only.
+            if timeframe_name == 'second':
+                self.print(f"Candle {candle_obj.timestamp} not found in last_candles (1s, expected eviction)")
+            else:
+                await self.telegram.async_send_message(f"Candle {candle_obj.timestamp} not found in last_candles", TG_Groups.Alerts)
 
     @try_exc_async
     async def _update_candles(self, obj, loop):
