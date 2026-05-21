@@ -392,6 +392,8 @@ class OKXClient:
 
     @try_exc_regular
     def fit_price(self, price):
+        if price is None or price != price:
+            return None
         tick_size = self.instrument['tick_size']
         price_precision = self.instrument['price_precision']
         rounded_price = round(price / tick_size) * tick_size
