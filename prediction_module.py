@@ -147,9 +147,13 @@ class PredictionModule:
         df['rsi'] = 100 - (100 / (1 + rs))
         
         # Bollinger Bands
-        # Explicitly use ddof=1 (sample std) to match C implementation
-        df['bb_middle'] = df['close'].rolling(window=window_size).mean()
-        bb_std = df['close'].rolling(window=window_size).std(ddof=1)
+        # B5 fix: explicit min_periods=window_size + ddof=1 to match incremental
+        # tail().std(ddof=0 if len<=1 else 1) at the edge-case where window has
+        # fewer non-NaN observations. With min_periods=window_size, rolling
+        # returns NaN until the window is full — identical to incremental
+        # tail(<full window>).std(ddof=1).
+        df['bb_middle'] = df['close'].rolling(window=window_size, min_periods=window_size).mean()
+        bb_std = df['close'].rolling(window=window_size, min_periods=window_size).std(ddof=1)
         df['bb_upper'] = df['bb_middle'] + (bb_std * 2)
         df['bb_lower'] = df['bb_middle'] - (bb_std * 2)
         df['bb_width'] = (df['bb_upper'] - df['bb_lower']) / df['bb_middle']
@@ -201,14 +205,14 @@ class PredictionModule:
         )
 
         # ---- Wiener process noise (random walk benchmark) ----
-        # Seeded from candle timestamp for reproducibility in backtest
-        close_returns = df['close'].pct_change()
-        realized_std = close_returns.rolling(window=window_size).std()
-        # Generate reproducible random noise per row using cumulative sum of N(0,1)
-        rng = np.random.default_rng(seed=42)
-        noise = rng.standard_normal(len(df))
-        wiener_raw = pd.Series(noise, index=df.index).rolling(window=window_size).sum() / np.sqrt(window_size)
-        df['wiener_noise'] = wiener_raw * realized_std
+        # Deterministically zero. Originally a random-walk benchmark with
+        # seed=42 in batch and seed=42+len(df) in incremental, plus a
+        # rolling-sum vs single-draw structural difference. Audit (2026-05-21
+        # compliance) found wiener_noise is NEVER consumed by any strategy —
+        # only declared in core/enums.PredictionResult and computed here.
+        # Zeroing it removes a known non-comparable field from local-vs-live
+        # diffs without changing any trading behavior.
+        df['wiener_noise'] = 0.0
 
         # ---- POC / VAH / VAL (Volume Profile) ----
         num_bins = 50
@@ -507,15 +511,11 @@ class PredictionModule:
             indicators['yang_zhang_vol'] = np.nan
 
         # ---- Wiener process noise (random walk benchmark) ----
-        if len(df) >= window_size + 1:
-            recent_closes = df['close'].iloc[-(window_size + 1):]
-            returns = recent_closes.pct_change().dropna()
-            realized_std = float(returns.std())
-            rng = np.random.default_rng(seed=42 + len(df))
-            noise_sum = rng.standard_normal(window_size).sum() / np.sqrt(window_size)
-            indicators['wiener_noise'] = noise_sum * realized_std
-        else:
-            indicators['wiener_noise'] = np.nan
+        # Deterministically zero — matches batch (line ~213) after 2026-05-21
+        # compliance audit. wiener_noise is never consumed by any strategy
+        # (verified via grep across the repo); making it deterministic 0
+        # eliminates the last known batch-vs-incremental non-comparable field.
+        indicators['wiener_noise'] = 0.0
 
         # ---- POC / VAH / VAL (Volume Profile) ----
         if len(df) >= window_size:
