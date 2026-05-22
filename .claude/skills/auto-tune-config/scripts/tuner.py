@@ -483,9 +483,29 @@ def run_trial(cfg_path: Path, iter_id: int, phase: str, param: str,
     if TUNE_SESSION:
         sub_env["TUNE_SESSION"] = TUNE_SESSION
 
+    # Detect strategy from config. lite_simulator only populates
+    # timestamp + current_price in PredictionResult — leaves resistance/
+    # support/bb_*/atr_* as None defaults. That breaks any strategy that
+    # reads those fields (Classic / OrderWebCounter / POC / EMA — see
+    # scripts/lite_simulator.py docstring). For non-FFT strategies we
+    # MUST run trade_simulator (--full) so prediction_module produces
+    # full PredictionResult. Override with TUNE_FORCE_LITE=1 to keep lite
+    # behavior (e.g. when tuning FFT only).
+    _cfg_parser = configparser.ConfigParser()
+    _cfg_parser.read(cfg_path)
+    _strategy = (_cfg_parser["SETTINGS"].get("STRATEGY", "FFT") if _cfg_parser.has_section("SETTINGS") else "FFT").strip().upper()
+    _force_lite = os.environ.get("TUNE_FORCE_LITE") == "1"
+    _use_full = (_strategy != "FFT") and not _force_lite
+
+    start_argv = ["bash", str(start_sh)]
+    if _use_full:
+        start_argv.append("--full")
+    start_argv.append(str(rel_cfg))
+    log(f"  start_sim mode: {'trade_simulator (--full)' if _use_full else 'lite_simulator'}  strategy={_strategy}")
+
     # Start
     proc = subprocess.run(
-        ["bash", str(start_sh), str(rel_cfg)],
+        start_argv,
         cwd=PROJECT_ROOT,
         capture_output=True, text=True,
         env=sub_env,
