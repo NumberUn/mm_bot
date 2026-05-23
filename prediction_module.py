@@ -776,12 +776,26 @@ class PredictionModule:
         # short candles 18:00–18:12 must NOT appear at prediction time 18:06, because
         # 18:09 and 18:12 are still in the future at that point.
         df = {}
-        for frame in self.compute_data_df.keys():
+        for frame in list(self.compute_data_df.keys()):
             frame_tf = self.frame_timeframes.get(frame, self.timeframe)
             # upper_bound is inclusive; for short frame this equals current_timestamp.
             upper_bound = current_timestamp - pd.Timedelta(minutes=(frame_tf - self.timeframe))
-            mask = (self.compute_data_df[frame].index >= start_timestamp) & (self.compute_data_df[frame].index <= upper_bound)
-            df[frame] = self.compute_data_df[frame][mask].copy()
+            # MULTI-THREAD SAFETY: OKXClient spawns 5 threads
+            # (clients/okx.py:1831-1865 — private / candles / trades x2 /
+            # trigger / orders) sharing self.compute_data_df. The candles
+            # thread runs extend_dataframe_with_candle which replaces
+            # self.compute_data_df[frame] with a new object via
+            # pd.concat(..., copy=False) (line ~702). If we read
+            # self.compute_data_df[frame] twice — once for .index when
+            # building the mask, once for [mask] when slicing — the two
+            # reads can land on different DataFrame objects and pandas
+            # raises "Item wrong length N-1 instead of N".
+            # Snapshot the reference once so both reads see the same
+            # object; pd.concat returns a new DataFrame and does NOT mutate
+            # the old one, so a concurrent extend can't desync this slice.
+            frame_df = self.compute_data_df[frame]
+            mask = (frame_df.index >= start_timestamp) & (frame_df.index <= upper_bound)
+            df[frame] = frame_df[mask].copy()
 
         relative_candle_index = len(df['short']) - 1  # Current candle is always the last in the slice
         volatility_scores = self.calculate_volatility_score(df, relative_candle_index)
