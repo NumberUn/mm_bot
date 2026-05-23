@@ -24,8 +24,15 @@ from database import Database
 from market_extremes_calculator import MarketExtremesCalculator
 from core.timeframe_candles import build_timeframe_ohlcv_dataframes_from_short_timeframe
 from math import isfinite
-from prediction_cache import PredictionCacheDB, PredictionCacheManager
-from trade_simulator import MarketMakingSimulator
+from prediction_cache import PredictionCacheManager
+# Use the FRESH multi-TF PredictionCacheDB defined inside trade_simulator
+# (schema auto-built from core.enums.prediction_fields — 67 columns, all
+# TF-suffixed: volatility_score_short/medium/long/global, etc.). The legacy
+# class in prediction_cache.py is single-TF (17 columns, scalar names) and
+# does NOT match current PredictionResult — keeping its import would silently
+# create a wrong-schema .db on first live run.
+from trade_simulator import MarketMakingSimulator, PredictionCacheDB
+from core.enums import prediction_fields
 import fcntl
 import subprocess
 from core.enums import timeframes, data_timespan
@@ -1505,9 +1512,21 @@ class MMBot:
     def _write_prediction_to_cache(self, candle_index, prediction):
         """Insert one prediction row into the live PredictionCacheDB.
 
-        Row layout is identical to PredictionCacheManager.get_prediction_for_candle
-        (prediction_cache.py:282-300) so the live-side .db and the simulator's
-        oneshot .db are diffable row-for-row by `ts`.
+        Schema and row format mirror trade_simulator.PredictionCacheDB
+        exactly: column order is `(ts, i, *prediction_fields)` where
+        prediction_fields is the canonical list in core/enums.py. That makes
+        live writes row-for-row diffable with the simulator's oneshot cache
+        keyed by `ts`.
+
+        The earlier version of this helper imported the LEGACY single-TF
+        PredictionCacheDB from prediction_cache.py and read scalar
+        attributes (`volatility_score`, `trend_strength`, …) which no
+        longer exist on PredictionResult — every call self-disabled with
+        AttributeError. This version uses getattr over prediction_fields
+        and stays in lock-step with the dataclass.
+
+        `timestamp` is stored as ISO-8601 string (matches simulator).
+        All other fields are floats or None — sqlite handles None as NULL.
 
         Never raises — any error self-disables the writer for this session.
         """
@@ -1522,25 +1541,24 @@ class MMBot:
             if ts is None:
                 return
             ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
-            row = (
-                ts_ms,
-                int(candle_index) if candle_index is not None else None,
-                float(prediction.volatility_score),
-                float(prediction.trend_strength),
-                ts.isoformat() if hasattr(ts, 'isoformat') else str(ts),
-                prediction.resistance,
-                prediction.support,
-                getattr(prediction, 'bb_upper', None),
-                getattr(prediction, 'bb_lower', None),
-                getattr(prediction, 'atr_upper', None),
-                getattr(prediction, 'atr_lower', None),
-                getattr(prediction, 'extreme_low', None),
-                getattr(prediction, 'extreme_high', None),
-                getattr(prediction, 'atr_long', None),
-                getattr(prediction, 'bb_upper_long', None),
-                getattr(prediction, 'bb_lower_long', None),
-                getattr(prediction, 'start_price', None),
-            )
+            # Build payload in canonical prediction_fields order. The first
+            # two slots are (ts, i); the rest follow prediction_fields 1:1.
+            values = [ts_ms, int(candle_index) if candle_index is not None else None]
+            for field in prediction_fields:
+                v = getattr(prediction, field, None)
+                if field == 'timestamp':
+                    # Stored as ISO string — matches simulator's row builder.
+                    values.append(v.isoformat() if hasattr(v, 'isoformat') else (str(v) if v is not None else None))
+                else:
+                    # Coerce numeric-ish to float; leave None as NULL.
+                    if v is None:
+                        values.append(None)
+                    else:
+                        try:
+                            values.append(float(v))
+                        except (TypeError, ValueError):
+                            values.append(None)
+            row = tuple(values)
             with sqlite3.connect(self.pred_cache_db_path) as conn:
                 self.pred_cache_db.insert_predictions([row], conn)
         except Exception as e:
