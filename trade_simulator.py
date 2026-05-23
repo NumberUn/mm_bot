@@ -1906,10 +1906,16 @@ class MarketMakingSimulator:
                 ask_order, price, is_open_step=is_open_step)
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, live_mode)
-                # Recursive check uses the original price step, NOT is_open_step:
-                # if a new ask was created by execute_order at this step, it should
-                # follow the standard (limit-price) fill rule, not open-price clamp.
-                self.check_asks(execution_price, timestamp, candle_index, live_mode,
+                # Cascade against the SAME input `price`, not `execution_price`.
+                # When the bar touches `price`, ALL asks with ask.price < price
+                # got crossed and must fire — not just the closest one. Previously
+                # the recursion passed `execution_price` (= filled order's limit,
+                # strictly below `price`), so on the next iteration the predicate
+                # `ask.price < execution_price` excluded other crossed levels and
+                # they were silently skipped — a latent under-fill bug.
+                # is_open_step is NOT re-asserted: the marketable-at-open clamp
+                # applies only to the first call.
+                self.check_asks(price, timestamp, candle_index, live_mode,
                                 _depth=_depth + 1)
                 break
             # else:
@@ -1927,7 +1933,13 @@ class MarketMakingSimulator:
                 bid_order, price, is_open_step=is_open_step)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, live_mode)
-                self.check_bids(execution_price, timestamp, candle_index, live_mode,
+                # Cascade against the SAME input `price`, not `execution_price`.
+                # Symmetric to check_asks: bid.price > price means a touch of `price`
+                # crossed multiple bids above; recursing with `execution_price`
+                # (= filled bid's limit, strictly above `price`) made the next
+                # predicate `bid.price > execution_price` and dropped lower bids
+                # that were also crossed.
+                self.check_bids(price, timestamp, candle_index, live_mode,
                                 _depth=_depth + 1)
                 break
             # else:
