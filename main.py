@@ -938,6 +938,27 @@ class MMBot:
             order_web_counter=self.order_web_counter,
             client=self.client
         )
+        # Live prediction cache. Mirrors trade_simulator.get_cache_db_path()
+        # naming so we can diff live-written rows against the simulator's
+        # pre-built oneshot cache. PREDICTION_CACHE_SUFFIX env-var defaults
+        # to "_live" here to avoid clobbering the sim cache on hosts that
+        # run both processes.
+        tf_label = (
+            f"{settings['SHORT_TIMEFRAME']}-{settings['MEDIUM_TIMEFRAME']}-"
+            f"{settings['LONG_TIMEFRAME']}-{settings['GLOBAL_TIMEFRAME']}"
+        )
+        pred_cache_suffix = os.environ.get("PREDICTION_CACHE_SUFFIX", "_live")
+        self.pred_cache_db_path = (
+            f"pred_cache_{settings['COIN']}_{tf_label}{pred_cache_suffix}.db"
+        )
+        try:
+            self.pred_cache_db = PredictionCacheDB(self.pred_cache_db_path)
+            self.print(
+                f"Live prediction cache initialized: {self.pred_cache_db_path}"
+            )
+        except Exception as e:
+            self.print(f"WARN: pred cache init failed: {e!r}; live writes disabled")
+            self.pred_cache_db = None
         short_df = self.prediction_module.compute_data_df['short']
         self._check_time_gaps_df(short_df, label="candles_df_short")
         # Kick one initial order-web calculation using the last fully-built SHORT candle.
@@ -1082,10 +1103,12 @@ class MMBot:
             # Still update prediction for monitoring, but don't create orders
             df = self.prediction_module.compute_data_df
             self.prediction = self.prediction_module.predict(len(df['short']) - 1)
+            self._write_prediction_to_cache(len(df['short']) - 1, self.prediction)
             return
-            
+
         df = self.prediction_module.compute_data_df
         self.prediction = self.prediction_module.predict(len(df['short']) - 1)
+        self._write_prediction_to_cache(len(df['short']) - 1, self.prediction)
 
         def _fmt_num(x: float) -> str:
             # Human-readable floats (no scientific notation)
@@ -1478,6 +1501,53 @@ class MMBot:
             order_subtype=last_deal[8],
             to_delete=False)
         return self.last_executed_order
+
+    def _write_prediction_to_cache(self, candle_index, prediction):
+        """Insert one prediction row into the live PredictionCacheDB.
+
+        Row layout is identical to PredictionCacheManager.get_prediction_for_candle
+        (prediction_cache.py:282-300) so the live-side .db and the simulator's
+        oneshot .db are diffable row-for-row by `ts`.
+
+        Never raises — any error self-disables the writer for this session.
+        """
+        if prediction is None:
+            return
+        if getattr(self, 'pred_cache_db', None) is None:
+            return
+        if getattr(self, '_pred_cache_disabled', False):
+            return
+        try:
+            ts = prediction.timestamp
+            if ts is None:
+                return
+            ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
+            row = (
+                ts_ms,
+                int(candle_index) if candle_index is not None else None,
+                float(prediction.volatility_score),
+                float(prediction.trend_strength),
+                ts.isoformat() if hasattr(ts, 'isoformat') else str(ts),
+                prediction.resistance,
+                prediction.support,
+                getattr(prediction, 'bb_upper', None),
+                getattr(prediction, 'bb_lower', None),
+                getattr(prediction, 'atr_upper', None),
+                getattr(prediction, 'atr_lower', None),
+                getattr(prediction, 'extreme_low', None),
+                getattr(prediction, 'extreme_high', None),
+                getattr(prediction, 'atr_long', None),
+                getattr(prediction, 'bb_upper_long', None),
+                getattr(prediction, 'bb_lower_long', None),
+                getattr(prediction, 'start_price', None),
+            )
+            with sqlite3.connect(self.pred_cache_db_path) as conn:
+                self.pred_cache_db.insert_predictions([row], conn)
+        except Exception as e:
+            self.print(
+                f"WARN: pred_cache write failed: {e!r}; disabling for this session"
+            )
+            self._pred_cache_disabled = True
 
     def _compliance_trace_log(self, candle_index, current_price, prediction):
         """Compliance trace JSONL. Toggle via env COMPLIANCE_TRACE=1.
@@ -1887,6 +1957,7 @@ class MMBot:
         self.run_modules()
         df = self.prediction_module.compute_data_df
         self.prediction = self.prediction_module.predict(len(df['short']) - 1)
+        self._write_prediction_to_cache(len(df['short']) - 1, self.prediction)
         # time.sleep(3)
         orders = self.client._get_all_orders()
         num_orders = len(orders)
