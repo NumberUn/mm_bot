@@ -235,7 +235,19 @@ class PredictionModule:
                 continue
             bin_edges = np.linspace(price_min, price_max, num_bins + 1)
             typical = (sl['high'].values + sl['low'].values + sl['close'].values) / 3.0
-            vols = sl['volume_coin'].values.astype(float)
+            # Use volume_usd (quote-currency volume) instead of volume_coin.
+            # 2026-05-24 experiment 2 (scripts/experiment2_volume_diff.py)
+            # confirmed:
+            #   - volume_usd is identical across all three data sources
+            #     (prod rolling CSV, master OKX fetch, REST history-candles).
+            #   - volume_coin is split-format: 80.7% of master CSV is in
+            #     contracts (raw row[5] from REST), 19.3% in BTC (sz/ctVal
+            #     normalised). Building POC on volume_coin therefore drifts
+            #     between live and local sim whenever the source mixture
+            #     differs. volume_usd is structurally invariant to that.
+            # POC/VAH/VAL on USD-weighted volume profile is also more
+            # economically meaningful (notional liquidity at price level).
+            vols = sl['volume_usd'].values.astype(float)
             bin_idx = np.clip(np.digitize(typical, bin_edges) - 1, 0, num_bins - 1)
             profile = np.zeros(num_bins)
             np.add.at(profile, bin_idx, vols)
@@ -526,7 +538,10 @@ class PredictionModule:
             if price_min < price_max:
                 bin_edges = np.linspace(price_min, price_max, num_bins + 1)
                 typical = (sl['high'].values + sl['low'].values + sl['close'].values) / 3.0
-                vols = sl['volume_coin'].values.astype(float)
+                # Use volume_usd — see batch path above for rationale
+                # (experiment 2 confirmed volume_coin is split-format
+                # between sources, volume_usd is invariant).
+                vols = sl['volume_usd'].values.astype(float)
                 bin_idx = np.clip(np.digitize(typical, bin_edges) - 1, 0, num_bins - 1)
                 profile = np.zeros(num_bins)
                 np.add.at(profile, bin_idx, vols)
