@@ -1614,8 +1614,26 @@ class MMBot:
                         except Exception:
                             d[k] = repr(v)[:200]
                 return d
+            # ts_ms = bar OPEN time (matches PredictionCacheDB.ts semantic).
+            # Previously this was int(time.time() * 1000) — wall-clock of the
+            # trace event, which fires after the bar closed → wall-clock is
+            # ~minute later than the bar it describes. Joining live trace
+            # with pred_cache by ts_ms rounded to the minute then aligned
+            # live[bar X] with pred_cache[bar X+1] — off-by-one shift,
+            # source of 23 spurious diverging fields in the 2026-05-24
+            # compare_predictions diagnostic.
+            # event_wall_ms preserves the wall-clock instant for diagnostic
+            # ordering / latency analysis without breaking the alignment.
+            _bar_ts_ms = None
+            if prediction is not None and getattr(prediction, 'timestamp', None) is not None:
+                try:
+                    _bar_ts_ms = int(pd.Timestamp(prediction.timestamp).value // 1_000_000)
+                except Exception:
+                    _bar_ts_ms = None
+            _wall_ms = int(time.time() * 1000)
             rec = {
-                'ts_ms': int(time.time() * 1000),
+                'ts_ms': _bar_ts_ms if _bar_ts_ms is not None else _wall_ms,
+                'event_wall_ms': _wall_ms,
                 'candle_index': int(candle_index) if candle_index is not None else None,
                 'source': 'live',
                 'env': str(self.settings.get('ENV', '')) if hasattr(self, 'settings') else '',
