@@ -623,7 +623,27 @@ class PredictionModule:
         if self.extremes_calculator.extremes:
             self.print(f"Loaded existing extremes from calculator ({len(self.extremes_calculator.extremes)} groups)")
             return
-        return self.extremes_calculator.fetch_and_calculate_extremes(self.compute_data_df)
+        extremes = self.extremes_calculator.fetch_and_calculate_extremes(self.compute_data_df)
+        # === Optional diagnostic: dump extremes to JSON. Toggle via env
+        # EXTREMES_DUMP_PATH=<path>. Used to compare prod vs local-compliance
+        # initialisation snapshots when investigating trend_strength_global
+        # constant bias hypothesis (extremes computed on different init-time
+        # snapshots of compute_data_df). Safe by design — only writes when
+        # env var is set, never raises into the bot. Remove this block once
+        # the investigation is closed.
+        try:
+            import os, json
+            _dump_path = os.environ.get('EXTREMES_DUMP_PATH')
+            if _dump_path and extremes is not None:
+                _dir = os.path.dirname(_dump_path)
+                if _dir:
+                    os.makedirs(_dir, exist_ok=True)
+                with open(_dump_path, 'w') as _f:
+                    json.dump(extremes, _f, indent=2, default=float)
+                self.print(f"[EXTREMES_DUMP] wrote {len(extremes)} groups to {_dump_path}")
+        except Exception as _e:
+            self.print(f"[EXTREMES_DUMP] failed: {_e!r}")
+        return extremes
 
     def _normalize_timestamp(self, timestamp) -> pd.Timestamp:
         if isinstance(timestamp, (pd.Timestamp, datetime.datetime)):

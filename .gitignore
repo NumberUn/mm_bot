@@ -137,3 +137,5 @@ trading_performances/**/*.json
 live_configs/secrets.ini
 live_configs/.live_*.ini
 experiment_pred_diff/
+experiment_volume_usd_full_diff/
+extremes_dumps/
