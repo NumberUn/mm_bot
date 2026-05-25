@@ -70,7 +70,8 @@ def _load_live_jsonl(path: Path) -> pd.DataFrame:
         ts = rec.get("ts_ms")
         if ts is None:
             continue
-        row = {"ts_ms": int(ts)}
+        # pred_cache stores ts at minute boundaries; round live ts to match
+        row = {"ts_ms": int(ts) // 60_000 * 60_000}
         for f in NUMERIC_FIELDS:
             v = pred.get(f)
             if v is None:
