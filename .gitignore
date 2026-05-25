@@ -136,3 +136,4 @@ trading_performances/**/*.json
 # config_fft.example.ini if you want to share parameters with the team.
 live_configs/secrets.ini
 live_configs/.live_*.ini
+experiment_pred_diff/
