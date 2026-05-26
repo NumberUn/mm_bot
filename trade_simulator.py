@@ -21,6 +21,8 @@ import sys
 from market_extremes_calculator import MarketExtremesCalculator
 from prediction_cache import PredictionCacheManager, PredictionCacheDB
 import time
+import os
+import json
 import configparser
 from order_web_counter import OrderWebCounter
 from strategies import create_strategy
@@ -2477,15 +2479,25 @@ def compute_predictions(to_compute: list[int],
             first_day_ts = compute_data_df['short'].index[first_day_idx]
             last_day_ts = compute_data_df['short'].index[last_day_idx]
             
-            # Calculate extremes on dataset from (first_day_idx - lookback_size) to first_day_idx
-            extremes_start_idx = max(0, first_day_idx - lookback_size)
-            extremes_start_ts = compute_data_df['short'].index[extremes_start_idx]
-            extremes_end_ts = first_day_ts
-            
-            # Mask dataset for extremes calculation
+            # Mask dataset for extremes calculation: UPPER BOUND ONLY.
+            # MarketExtremesCalculator.fetch_and_calculate_extremes →
+            # _calculate_all_extremes:73-78 internally does
+            # `iloc[-data_timespan_candles:]` per-TF, where
+            # data_timespan_candles is per-TF from core/enums.data_timespan
+            # (7d short, 21d medium, 30d long, 45d global). Previously this
+            # block lower-bounded the slice to `[first_day_idx - lookback_size]`
+            # = 25 days uniformly across all TFs — that's only 150 bars on
+            # global TF, but the calc expects 270 (45 days). Double-trim
+            # starved long/global TFs of bars the calc needed, producing
+            # different percentile baselines from prod (which gives the calc
+            # the full bootstrap snapshot and lets it pick the right per-TF
+            # window). Removing the lower bound here aligns local-sim
+            # extremes window with prod's per-TF window. Per-day refresh
+            # policy preserved — extremes are still recomputed each iteration
+            # of the outer day loop.
             extremes_data = {}
             for frame in compute_data_df.keys():
-                mask = (compute_data_df[frame].index >= extremes_start_ts) & (compute_data_df[frame].index <= extremes_end_ts)
+                mask = compute_data_df[frame].index <= first_day_ts
                 extremes_data[frame] = compute_data_df[frame][mask].copy()
             # print(f"    Extremes data: {len(extremes_data['short'])=} candles")
             # print(f"    Extremes data: {len(extremes_data['medium'])=} candles")
@@ -2504,8 +2516,18 @@ def compute_predictions(to_compute: list[int],
             # Calculate extremes on this dataset (now with indicators)
             extremes_calc = MarketExtremesCalculator()
             extremes = extremes_calc.fetch_and_calculate_extremes(extremes_pm.compute_data_df)
-            
-            
+            # Diagnostic: dump extremes (same gate as prediction_module.py)
+            _dump_path = os.environ.get('EXTREMES_DUMP_PATH')
+            if _dump_path and extremes is not None and day_num == 0:
+                try:
+                    os.makedirs(os.path.dirname(_dump_path) or '.', exist_ok=True)
+                    with open(_dump_path, 'w') as _f:
+                        json.dump(extremes, _f, indent=2, default=float)
+                    print(f"[EXTREMES_DUMP] sim: wrote {len(extremes)} groups to {_dump_path}")
+                except Exception as _e:
+                    print(f"[EXTREMES_DUMP] sim: failed: {_e!r}")
+
+
             # Mask dataset for indicators and predictions: from (first_day_idx - lookback_size) to last_day_idx
             indicators_start_idx = max(0, first_day_idx - lookback_size)
             indicators_start_ts = compute_data_df['short'].index[indicators_start_idx]
