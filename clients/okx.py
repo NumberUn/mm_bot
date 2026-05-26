@@ -1838,17 +1838,26 @@ class OKXClient:
                                                                   self.WS_CND])
         wst_candles.daemon = True
         wst_candles.start()
-        wst_trades = threading.Thread(target=self._run_ws, args=['trades', 
-                                                                  asyncio.new_event_loop(), 
+        # FIX 2026-05-26: removed a duplicate `wst_trades` thread that
+        # subscribed to the same `WS_CND` 'trades' channel twice. Each
+        # trade event therefore passed through _update_public_trades
+        # twice, doubling `local_candle[timeframe][5/6]` accumulators
+        # for medium/long/global timeframes. (short is overwritten on
+        # rollover by the dedicated `candle1m` WS channel, so it appeared
+        # correct at the 1m CSV level in exp 2 — that's why the bug was
+        # invisible until we inspected medium-frame df_tails directly.)
+        # Observed effect: prod's compute_data_df['medium'] had 2× volume
+        # on every bar built post-start; bootstrap bars stayed at 1×. The
+        # mix shifted POC/VAH/VAL_medium argmax and produced the medium-TF
+        # cache divergence vs local sim. Verified by ratio analysis on
+        # all unique medium bars in live trace JSONL: strictly binary
+        # {1.0 bootstrap, 2.0 post-start} with OHLC identical to resample.
+        wst_trades = threading.Thread(target=self._run_ws, args=['trades',
+                                                                  asyncio.new_event_loop(),
                                                                   self.WS_CND])
         wst_trades.daemon = True
         wst_trades.start()
-        wst_trades = threading.Thread(target=self._run_ws, args=['trades', 
-                                                                  asyncio.new_event_loop(), 
-                                                                  self.WS_CND])
-        wst_trades.daemon = True
-        wst_trades.start()
-        wst_trigger_orders = threading.Thread(target=self._run_ws, args=['trigger_orders', 
+        wst_trigger_orders = threading.Thread(target=self._run_ws, args=['trigger_orders',
                                                                   asyncio.new_event_loop(), 
                                                                   self.WS_CND])
         wst_trigger_orders.daemon = True
