@@ -23,6 +23,7 @@ from prediction_cache import PredictionCacheManager, PredictionCacheDB
 import time
 import os
 import json
+from core.grid_trace import write_short_grid as _grid_trace_write
 import configparser
 from order_web_counter import OrderWebCounter
 from strategies import create_strategy
@@ -2187,7 +2188,23 @@ class MarketMakingSimulator:
                     self.print(f"[SIM_DBG] candle_index={candle_index} — prediction unchanged, orders not regenerated. "
                                f"bids={len(self.bid_orders)} asks={len(self.ask_orders)}")
         self.last_prediction = prediction
-        
+        if not live_mode:
+            import os as _os, pandas as _pd
+            if _os.environ.get("COMPLIANCE_GRID_TRACE_DIR"):
+                try:
+                    _ts_ms = int(_pd.Timestamp(prediction.timestamp).value // 1_000_000)
+                except Exception:
+                    _ts_ms = int(getattr(candle, "timestamp", 0) or 0)
+                _grid_trace_write(
+                    source="local",
+                    ts_ms=_ts_ms,
+                    current_price=prediction.current_price,
+                    position=float(self.position.total_size),
+                    owc=self.order_web_counter,
+                    bid_orders=self.bid_orders,
+                    ask_orders=self.ask_orders,
+                    trend_regime=self.trend_regime,
+                )
 
     def simulate_single_candle(self, candle: Candle, prediction: PredictionResult = None):
         """

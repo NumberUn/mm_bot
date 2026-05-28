@@ -108,6 +108,8 @@ def main() -> int:
     for step_num, script in [
         ("01", "01_download_candles.py"),
         ("02", "02_check_candle_integrity.py"),
+        ("02b", "02b_align_window_to_grid_trace.py"),
+        ("02c", "02c_trim_compute_csv_to_window.py"),
         ("03", "03_run_simulator.py"),
         ("04", "04_download_prod_db.py"),
         ("05", "05_extract_canonical.py"),

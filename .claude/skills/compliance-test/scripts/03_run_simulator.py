@@ -88,11 +88,26 @@ def compose_runtime_config(run_dir: Path, init_cfg: configparser.ConfigParser) -
     out["SETTINGS"] = dict(snapshot["SETTINGS"])
 
     sec_csv = str((run_dir / init_cfg["CANDLES"]["SEC_CANDLES_CSV"]).resolve())
-    # COMPUTE_CANDLES = master (long history at repo root), NOT the per-run
-    # window slice. The simulator needs the full series so indicators
-    # (1m/15m/60m/240m TFs) have enough lookback to compute predictions
-    # for timestamps inside [TEST_START, TEST_STOP].
-    master_csv = str((REPO_ROOT / init_cfg["CANDLES"]["MASTER_SHORT_CSV"]).resolve())
+    # COMPUTE_CANDLES preference order:
+    #   1. CANDLES.COMPUTE_CANDLES_CSV (per-run trimmed slice, written by
+    #      step 02c when window is short — see 02c_trim_compute_csv_to_window.py).
+    #   2. CANDLES.MASTER_SHORT_CSV (long history at repo root) — fallback.
+    # The trimmed slice is sized to `[window_start - lookback_days, window_end]`
+    # where lookback_days is derived from active TFs via core/enums.data_timespan
+    # (no hardcode). For short windows it makes the predict-cache rebuild
+    # multiples faster; for long windows step 02c skips and we fall back here.
+    compute_rel = init_cfg["CANDLES"].get("COMPUTE_CANDLES_CSV", "").strip()
+    if compute_rel:
+        compute_path = (run_dir / compute_rel).resolve()
+        if not compute_path.exists():
+            gate(False, f"COMPUTE_CANDLES_CSV configured but missing: {compute_path}")
+        master_csv = str(compute_path)
+        print(f"[wrapper] COMPUTE_CANDLES = per-run slice {compute_rel} "
+              f"(from CANDLES.COMPUTE_CANDLES_CSV)", flush=True)
+    else:
+        master_csv = str((REPO_ROOT / init_cfg["CANDLES"]["MASTER_SHORT_CSV"]).resolve())
+        print(f"[wrapper] COMPUTE_CANDLES = master {init_cfg['CANDLES']['MASTER_SHORT_CSV']} "
+              f"(no per-run slice configured — step 02c was skipped or absent)", flush=True)
 
     for k in ("SEC_CANDLES", "COMPUTE_CANDLES"):
         if k.lower() in (kk.lower() for kk in snapshot["SETTINGS"].keys()):

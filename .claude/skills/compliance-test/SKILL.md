@@ -25,6 +25,8 @@ All scripts live under `scripts/` next to this SKILL.md. They are called by `orc
 | `scripts/00_collect_init_state.py` | 1 | Take CLI args (or future: parse live-bot startup log) → write `compliance_init.ini` into the run-dir. Captures start_balance, start_position, start_pos_price, window timestamps, HEAD-sha. | Stops if any required field is missing. |
 | `scripts/01_download_candles.py` | 2+3 | Download SHORT TF (1m by default) and 1s candles for the window via `OKXClient.get_candles`. Appends SHORT TF to the master historical CSV (no time gaps); writes per-test 1s window CSV into `inputs/`. | Stops on API error. |
 | `scripts/02_check_candle_integrity.py` | pre-flight | Detects gaps and duplicates in both SHORT and 1s series for the window. Pure read-only check. | **STOPS** if any gap is found. Surface to user — don't auto-fix. |
+| `scripts/02b_align_window_to_grid_trace.py` | 3.5 (optional) | If `<run_dir>/outputs/grid_trace_live.jsonl` is present, tighten `TEST_START_UTC` / `TEST_STOP_UTC` in `compliance_init.ini` to the first/last record timestamps (1s precision) and trim `SEC_CANDLES_CSV` to that exact window. Writes `inputs/sec_window_aligned.csv` and repoints `SEC_CANDLES_CSV` at it; preserves the raw CSV. Backward-compatible: passes with a notice when no grid trace exists. | Stops on malformed grid trace or empty post-trim CSV. |
+| `scripts/02c_trim_compute_csv_to_window.py` | 3.7 (optional) | For short runs (TEST window ≤ `--max-trim-window-days`, default 2), trim `MASTER_SHORT_CSV` to `[window_start − lookback_days, window_end + 2min]` and write to `inputs/compute_short_window.csv`. Sets `CANDLES.COMPUTE_CANDLES_CSV` so step 03 prefers this slice over master. `lookback_days = max(core.enums.data_timespan[timeframes[TF]] for TF in [SHORT, MEDIUM, LONG, GLOBAL]) + buffer_days` — adapts automatically when the strategy reconfigures TFs; never hardcoded. Long windows or near-master-sized slices: skip with notice. | Stops if master misses required lookback or window. |
 | `scripts/03_run_simulator.py` | 4+5 | Composes `runtime_sim_config.ini`, sets `sys.argv[1]` to it, imports `trade_simulator`, calls `simulate_market_making(...)` with init state from `compliance_init.ini`. Tees stdout to `outputs/simulator.log`. | Stops on simulator exception. |
 | `scripts/04_download_prod_db.py` | 6 | `scp` `orders_<COIN>.db` from prod server into `inputs/orders_<COIN>.db`. | Stops on ssh error. |
 | `scripts/05_extract_canonical.py` | 7a | Converts all 3 sources to canonical CSV format (`ts_ms, side, price, size, order_type, position_after, balance_after, source`). | Stops if any source is empty. |
@@ -101,6 +103,60 @@ automation/compliance_<ts>_<COIN>/
 - **Live trades:** `buy_deals` + `sell_deals` tables in `orders_<COIN>.db` (timestamp in ms with full precision).
 - **Shadow trades:** `simulator_deals` table in the same DB (timestamp in ms, floored to seconds).
 - **Local trades:** parsed from `simulator.log` via regex on the "Deal executed" / "EXECUTED" lines.
+
+## Grid-trace alignment workflow (optional)
+
+For the most precise local↔live comparison, the prod bot can emit a
+short-form grid trace JSONL on every `create_order_web` rebuild. The
+first record's `ts_ms` then defines the EXACT second the bot placed its
+first order grid; the last record's `ts_ms` defines the last rebuild
+before stop. Aligning the compliance window to these two timestamps
+removes the off-by-some-seconds jitter you get when the user picks
+`--start`/`--stop` by hand.
+
+**On prod (when starting the bot):**
+
+```
+COMPLIANCE_GRID_TRACE_DIR=$PWD/automation/<run_id>/outputs \
+  nohup python3 main.py classic_BTC > logs/classic_BTC.log 2>&1 &
+```
+
+The env var activates `_grid_trace_write(source="live", ...)` in
+`MMBot.count_order_web` and `_grid_trace_write(source="shadow", ...)`
+in the simulator wrapper. Both write into the configured directory.
+Without the env var the writer is a no-op.
+
+**On host (in the compliance flow):**
+
+1. After stopping the prod bot, `scp` the grid trace files into the
+   run-dir:
+
+   ```
+   scp prod:.../outputs/grid_trace_*.jsonl <run_dir>/outputs/
+   ```
+
+2. Run step 02b — it reads `<run_dir>/outputs/grid_trace_live.jsonl`,
+   sets `TEST_START_UTC` / `TEST_STOP_UTC` to the first/last record, and
+   trims `SEC_CANDLES_CSV` to that exact window. The original raw 1s CSV
+   stays at `inputs/sec_window.csv`; the aligned one is at
+   `inputs/sec_window_aligned.csv` and `SEC_CANDLES_CSV` in the ini
+   repoints there. An `[ALIGN_FROM_GRID_TRACE]` audit block records
+   the previous window and the trim row counts.
+
+3. Step 02c (auto-run after 02b in `orchestrate.py`) computes per-run
+   lookback days from the active strategy's timeframes and trims
+   `MASTER_SHORT_CSV` into `inputs/compute_short_window.csv`, then
+   repoints `COMPUTE_CANDLES_CSV` at it. For a 15-minute window with a
+   4H global TF (45d lookback) this cuts predict-cache rebuild from a
+   150-day churn down to ~47 days. Long compliance windows (>2d)
+   skip this trim and fall through to the full master.
+
+4. Step 03 (run_simulator) picks up the repointed `SEC_CANDLES_CSV` and
+   `COMPUTE_CANDLES_CSV` automatically — no other changes needed.
+
+If `grid_trace_live.jsonl` is absent, step 02b passes with a notice and
+the downstream flow uses the user-provided window unchanged. So
+existing runs without grid tracing keep working.
 
 ## Known limitations
 
