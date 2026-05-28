@@ -36,6 +36,7 @@ from core.enums import prediction_fields
 import fcntl
 import subprocess
 from core.enums import timeframes, data_timespan
+from core.grid_trace import write_short_grid as _grid_trace_write
 
 
 config = configparser.ConfigParser()
@@ -594,7 +595,16 @@ class MMBot:
             # Normal next candle for 3m is exactly 180s and should be appended.
             if gap_seconds > expected_step * 1.5:
                 if self.ready:
-                    self.prediction_module.compute_data_df['short'] = self.update_historical_csv_from_api(self.prediction_module.compute_data_df['short'])
+                    # REST backfill returns OHLCV only — indicators on the new rows
+                    # are NaN. _update_indicators_for_last_row on the next live candle
+                    # reads prev_row.get('ema'/'macd_signal'/...) = NaN and propagates
+                    # via calculate_recursive_ema → trend_strength_short = NaN until
+                    # supervisor restart. Re-attach indicators here so the next live
+                    # candle sees a clean prev-row state.
+                    refreshed_short = self.update_historical_csv_from_api(
+                        self.prediction_module.compute_data_df['short']
+                    )
+                    self._resync_frames_after_backfill(refreshed_short)
                 else:
                     self.historical_df = self.update_historical_csv_from_api(self.historical_df)
                 self.print(f"Gap detected: {gap_seconds:.1f}s between {last_ts} and {candle_ts}. Skip updating CSV")
@@ -614,8 +624,45 @@ class MMBot:
             
             # Fast append - no full file read needed
             file.write(new_row.to_csv(index=True, header=not file_exists))
-    
-    
+
+    def _resync_frames_after_backfill(self, refreshed_short: pd.DataFrame) -> None:
+        """Rebuild medium/long/global from a freshly REST-backfilled short frame,
+        attach indicators on all 4 frames, and resync last_index_by_frame.
+
+        Why: update_historical_csv_from_api returns OHLCV only. If we just assigned
+        it to compute_data_df['short'], the next live candle's
+        _update_indicators_for_last_row would read prev_row['ema']/['macd_signal']
+        = NaN and propagate NaN into trend_strength_short / volatility_score_short
+        until supervisor restart. Higher-TF frames were also left pointing at
+        pre-gap aggregates — predictions for medium/long/global silently went stale.
+
+        Cost: _add_technical_indicators on full short slice (~80k bars on 1m × 2w
+        window) is ~13-15s. This is a rare event (WS gap), and the pause is the
+        right tradeoff vs continuing to trade on NaN predictions.
+        """
+        pm = self.prediction_module
+        short_timeframe_minutes = int(settings['SHORT_TIMEFRAME'])
+        rebuilt = build_timeframe_ohlcv_dataframes_from_short_timeframe(
+            short_timeframe_ohlcv=refreshed_short,
+            short_timeframe_minutes=short_timeframe_minutes,
+            timeframe_minutes_by_group_name={
+                'short': short_timeframe_minutes,
+                'medium': int(settings['MEDIUM_TIMEFRAME']),
+                'long': int(settings['LONG_TIMEFRAME']),
+                'global': int(settings['GLOBAL_TIMEFRAME']),
+            },
+        )
+        for frame in ('short', 'medium', 'long', 'global'):
+            pm.compute_data_df[frame] = pm._add_technical_indicators(
+                rebuilt[frame].copy(), frame
+            )
+            pm.last_index_by_frame[frame] = pm.compute_data_df[frame].index[-1]
+        self.print(
+            "[resync] indicators re-attached on all frames after REST backfill; "
+            f"short rows={len(pm.compute_data_df['short'])}, "
+            f"last short ts={pm.last_index_by_frame['short']}"
+        )
+
     def fill_csv_gaps(self, gaps: list[tuple[pd.Timestamp, pd.Timestamp]]) -> tuple[bool, list]:
         """
         Step 6: Fill gaps in historical CSV by fetching from API.
@@ -945,6 +992,31 @@ class MMBot:
             order_web_counter=self.order_web_counter,
             client=self.client
         )
+        import os as _os
+        if _os.environ.get("COMPLIANCE_GRID_TRACE_DIR"):
+            _orig_ssc = self.simulator.simulate_single_candle
+            def _traced_ssc(candle, prediction=None):
+                _prev_bids = self.simulator.bid_orders
+                _prev_asks = self.simulator.ask_orders
+                _orig_ssc(candle, prediction=prediction)
+                if (self.simulator.bid_orders is not _prev_bids
+                        or self.simulator.ask_orders is not _prev_asks):
+                    import pandas as _pd
+                    _ts = prediction.timestamp if prediction is not None else None
+                    _ts_ms = (int(_pd.Timestamp(_ts).value // 1_000_000) if _ts is not None
+                              else int(getattr(candle, "timestamp", 0) or 0))
+                    _grid_trace_write(
+                        source="shadow",
+                        ts_ms=_ts_ms,
+                        current_price=(prediction.current_price if prediction is not None
+                                       else float(getattr(candle, "close", 0) or 0)),
+                        position=float(self.simulator.position.total_size),
+                        owc=self.order_web_counter,
+                        bid_orders=self.simulator.bid_orders,
+                        ask_orders=self.simulator.ask_orders,
+                        trend_regime=self.simulator.trend_regime,
+                    )
+            self.simulator.simulate_single_candle = _traced_ssc
         # Live prediction cache. Mirrors trade_simulator.get_cache_db_path()
         # naming so we can diff live-written rows against the simulator's
         # pre-built oneshot cache. PREDICTION_CACHE_SUFFIX env-var defaults
@@ -1152,6 +1224,17 @@ class MMBot:
         # (line 1603), missing every "cycle without fill" — causing asymmetric
         # event counts between live and local in step 08 comparison.
         self._compliance_trace_log(candle_index, self.prediction.current_price, self.prediction)
+        import pandas as _pd
+        _grid_trace_write(
+            source="live",
+            ts_ms=int(_pd.Timestamp(self.prediction.timestamp).value // 1_000_000),
+            current_price=self.prediction.current_price,
+            position=float(self.client.get_position()),
+            owc=self.order_web_counter,
+            bid_orders=self.bid_orders,
+            ask_orders=self.ask_orders,
+            trend_regime=self.trend_regime,
+        )
         await self.check_takeprofit()
 
     async def create_and_manage_order_web(self, candle_index: int, current_price: float, last_executed_order: Order = None):
@@ -1543,29 +1626,63 @@ class MMBot:
             ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
             # Build payload in canonical prediction_fields order. The first
             # two slots are (ts, i); the rest follow prediction_fields 1:1.
+            #
+            # STRICT (feedback_no_silent_fallbacks): every prediction field
+            # MUST be either a finite float or an explicit timestamp. We
+            # used to coerce TypeError/ValueError to NULL silently — that
+            # masked broken predictions on prod (27 NULL trend_strength_short
+            # rows in pred_cache_BTC_1-15-60-240_live.db went unnoticed
+            # for days). If a field is None or non-numeric, fail loudly so
+            # the upstream prediction bug is visible.
             values = [ts_ms, int(candle_index) if candle_index is not None else None]
+            import math as _math
             for field in prediction_fields:
                 v = getattr(prediction, field, None)
                 if field == 'timestamp':
-                    # Stored as ISO string — matches simulator's row builder.
-                    values.append(v.isoformat() if hasattr(v, 'isoformat') else (str(v) if v is not None else None))
-                else:
-                    # Coerce numeric-ish to float; leave None as NULL.
                     if v is None:
-                        values.append(None)
-                    else:
-                        try:
-                            values.append(float(v))
-                        except (TypeError, ValueError):
-                            values.append(None)
+                        raise ValueError("pred_cache: prediction.timestamp is None")
+                    if not hasattr(v, 'isoformat'):
+                        raise TypeError(
+                            f"pred_cache: prediction.timestamp is {type(v).__name__}, not datetime-like"
+                        )
+                    values.append(v.isoformat())
+                else:
+                    if v is None:
+                        raise ValueError(
+                            f"pred_cache: field {field!r} is None — broken prediction, not writing"
+                        )
+                    try:
+                        fv = float(v)
+                    except (TypeError, ValueError) as e:
+                        raise ValueError(
+                            f"pred_cache: field {field!r}={v!r} not convertible to float ({e})"
+                        )
+                    if _math.isnan(fv) or _math.isinf(fv):
+                        raise ValueError(
+                            f"pred_cache: field {field!r}={fv} is NaN/Inf — broken prediction"
+                        )
+                    values.append(fv)
             row = tuple(values)
             with sqlite3.connect(self.pred_cache_db_path) as conn:
                 self.pred_cache_db.insert_predictions([row], conn)
         except Exception as e:
+            # NOTE: even with the strict policy above, we still wrap the
+            # writer in a top-level try/except — but its behaviour is now
+            # STOP THE BOT rather than continue. The bot becomes not-ready
+            # so live trading halts until the prediction bug is fixed.
             self.print(
-                f"WARN: pred_cache write failed: {e!r}; disabling for this session"
+                f"FATAL: pred_cache write failed: {e!r}; setting bot.ready=False"
             )
             self._pred_cache_disabled = True
+            self.ready = False
+            try:
+                self.telegram.send_message(
+                    f"FATAL: pred_cache write failed for {settings['COIN']}: {e!r}. "
+                    f"Bot stopped (ready=False).",
+                    TG_Groups.Alerts,
+                )
+            except Exception:
+                pass
 
     def _compliance_trace_log(self, candle_index, current_price, prediction):
         """Compliance trace JSONL. Toggle via env COMPLIANCE_TRACE=1.
