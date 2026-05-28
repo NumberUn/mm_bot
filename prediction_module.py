@@ -5,7 +5,7 @@ from typing import List, Dict
 import configparser
 import sys
 from core.enums import PredictionResult, indicators_windows, Candle, macd_weights, rsi_weights
-from core.enums import volatility_score_weights, indicator_weights
+from core.enums import volatility_score_weights, indicator_weights, macd_signal_ratio
 import datetime
 import inspect
 import math
@@ -16,6 +16,21 @@ config.read(sys.argv[1], "utf-8")
 settings = config['SETTINGS']
 
 telegram = Telegram()
+
+
+class InsufficientHistoryError(RuntimeError):
+    """Raised when an indicator cannot be computed because the input series
+    is too short. Per the no-silent-fallbacks policy, this MUST propagate —
+    upstream (typically MMBot) decides to delay readiness or stop trading.
+    """
+
+
+class DegenerateMarketError(RuntimeError):
+    """Raised when an indicator's inputs are mathematically degenerate
+    (e.g. flat window for RSI) and there is no meaningful value to return.
+    Same propagation policy as InsufficientHistoryError.
+    """
+
 
 class PredictionModule:
  
@@ -53,6 +68,13 @@ class PredictionModule:
         self.indicator_weights = indicator_weights
         self.volatility_score_weights = volatility_score_weights
         self.updates_num = 0
+        # Diagnostic instrumentation (off by default — zero overhead unless enabled).
+        # When True, calculate_volatility_score / calculate_trend_strength /
+        # _calculate_macd_trend / _calculate_rsi_trend write per-frame pre-weight
+        # component values into self.last_components for the most recent prediction.
+        # Used by scripts/measure_components.py to analyze scale distributions.
+        self.collect_components: bool = False
+        self.last_components: dict = {}
         # Volume should usually act as *confirmation* (strength), not direction.
         # We implement it as a multiplier on the directional momentum core:
         #   momentum_with_volume = momentum_core * (1 + alpha * tanh(volume_activity))
@@ -126,7 +148,9 @@ class PredictionModule:
         """Add various technical indicators to the DataFrame"""
         window_size = self.indicators_windows[dataframe_type]
         window_short = window_size * 0.4
-        macd_signal_window = self.indicators_windows['macd_signal']
+        # macd_signal_window is now derived from this frame's own window so the
+        # signal-line responsiveness stays proportional across timeframes.
+        macd_signal_window = max(2, int(round(window_size * macd_signal_ratio)))
         
         # Simple moving averages
         df['sma'] = df['close'].rolling(window=window_size).mean()
@@ -165,6 +189,13 @@ class PredictionModule:
         low_close = np.abs(df['low'] - df['close'].shift(1))    # Use shift(1) for oldest-first
         true_range = np.maximum(high_low, np.maximum(high_close, low_close))
         df['atr'] = true_range.rolling(window=window_size).mean()
+
+        # Price volatility: rolling std of pct_change. Pre-computed here so that
+        # calculate_volatility_score can take a current/avg ratio (mirroring
+        # atr_ratio) instead of mixing a ~1.0-scale ATR ratio with a ~1e-4-scale
+        # raw std. See component_analysis_2026-05-28.txt for the measured 100×–
+        # 1000× scale imbalance the previous formula created.
+        df['price_volatility'] = df['close'].pct_change().rolling(window=window_size).std()
         
         # Volume simple moving averages
         df['volume_sma'] = df['volume_usd'].rolling(window=window_size).mean()
@@ -356,7 +387,7 @@ class PredictionModule:
 
         window_size = self.indicators_windows[dataframe_type]
         short_window = window_size * 0.4
-        macd_signal_window = self.indicators_windows['macd_signal']
+        macd_signal_window = max(2, int(round(window_size * macd_signal_ratio)))
 
         close_series = df['close']
         high_series = df['high']
@@ -371,39 +402,64 @@ class PredictionModule:
             return tail(close_series, window).mean()
 
         def compute_rsi(window: int) -> float:
-            if len(close_series) < 2:
-                return np.nan
+            # STRICT: refuse to fabricate RSI when input is degenerate.
+            # Past silent fallbacks (50.0 on empty deltas, 100/50/0 on
+            # avg_loss==0 / avg_gain==0) gave the appearance of a finite
+            # RSI even when the data was insufficient or flat — masking
+            # upstream warmup bugs. See memory: feedback_no_silent_fallbacks.
+            if len(close_series) < window + 1:
+                raise InsufficientHistoryError(
+                    f"compute_rsi: need {window + 1} close samples, got {len(close_series)}"
+                )
             recent_prices = close_series.iloc[-(window + 1):]
             deltas = recent_prices.diff().dropna()
             if deltas.empty:
-                return 50.0
+                raise InsufficientHistoryError(
+                    f"compute_rsi: empty deltas after diff (recent_prices={recent_prices.tolist()})"
+                )
             gains = deltas.clip(lower=0)
             losses = -deltas.clip(upper=0)
             avg_gain = gains.tail(window).mean()
             avg_loss = losses.tail(window).mean()
+            if avg_loss == 0 and avg_gain == 0:
+                # Truly flat window — no directional information. Refuse
+                # to invent an RSI value; callers must decide if this bar
+                # is tradeable.
+                raise DegenerateMarketError(
+                    f"compute_rsi: flat window — avg_gain=avg_loss=0 over {window} bars"
+                )
             if avg_loss == 0:
-                return 100.0 if avg_gain > 0 else 50.0
-            if avg_gain == 0:
-                return 0.0
+                # All-positive movement → RSI definitionally 100. This is
+                # the legitimate definition, NOT a fallback.
+                return 100.0
             rs = avg_gain / avg_loss
             return 100 - (100 / (1 + rs))
 
         def compute_bb(window: int):
-            window_series = tail(close_series, window)
+            # STRICT: BB requires a full window. Returning NaN width or
+            # partial bands silently lets downstream consume garbage.
+            if len(close_series) < window:
+                raise InsufficientHistoryError(
+                    f"compute_bb: need {window} close samples, got {len(close_series)}"
+                )
+            window_series = close_series.iloc[-window:]
             middle = window_series.mean()
-            std = window_series.std(ddof=0 if len(window_series) <= 1 else 1)
+            std = window_series.std(ddof=1)
             upper = middle + (std * 2)
             lower = middle - (std * 2)
-            width = np.nan
-            if pd.notna(middle) and middle != 0:
-                width = (upper - lower) / middle
+            if not (pd.notna(middle) and middle != 0):
+                raise DegenerateMarketError(
+                    f"compute_bb: degenerate middle={middle} over {window} bars"
+                )
+            width = (upper - lower) / middle
             return middle, upper, lower, width
 
         def compute_atr(window: int) -> float:
-            if len(df) < 2:
-                return np.nan
-            slice_len = min(len(df), window + 1)
-            recent = df[['high', 'low', 'close']].iloc[-slice_len:]
+            if len(df) < window + 1:
+                raise InsufficientHistoryError(
+                    f"compute_atr: need {window + 1} rows for ATR{window}, got {len(df)}"
+                )
+            recent = df[['high', 'low', 'close']].iloc[-(window + 1):]
             high_low = recent['high'] - recent['low']
             prev_close = recent['close'].shift(1)
             high_close = (recent['high'] - prev_close).abs()
@@ -412,19 +468,29 @@ class PredictionModule:
             return true_range.tail(window).mean()
 
         def compute_volume_sma(window: int) -> float:
-            if volume_usd_series.empty:
-                return np.nan
-            return tail(volume_usd_series, window).mean()
+            if len(volume_usd_series) < window:
+                raise InsufficientHistoryError(
+                    f"compute_volume_sma: need {window} samples, got {len(volume_usd_series)}"
+                )
+            return volume_usd_series.iloc[-window:].mean()
 
         def compute_momentum(window: int):
-            if len(close_series) > window:
-                past_price = close_series.iloc[-(window + 1)]
-                if pd.isna(past_price):
-                    return np.nan, np.nan
-                momentum = close_series.iloc[-1] - past_price
-                roc = (momentum / past_price) if past_price != 0 else np.nan
-                return momentum, roc
-            return np.nan, np.nan
+            if len(close_series) <= window:
+                raise InsufficientHistoryError(
+                    f"compute_momentum: need > {window} samples, got {len(close_series)}"
+                )
+            past_price = close_series.iloc[-(window + 1)]
+            if pd.isna(past_price):
+                raise InsufficientHistoryError(
+                    f"compute_momentum: past_price at -{window+1} is NaN — upstream gap"
+                )
+            if past_price == 0:
+                raise DegenerateMarketError(
+                    "compute_momentum: past_price is zero — cannot compute ROC"
+                )
+            momentum = close_series.iloc[-1] - past_price
+            roc = momentum / past_price
+            return momentum, roc
 
         indicators = {}
 
@@ -435,30 +501,37 @@ class PredictionModule:
         
         # Get previous EMA values (from the second to last row, which was the last row before this update)
         # If dataframe was trimmed, this row still exists as long as max_rows >= 2
-        if len(df) > 1:
-            prev_row = df.iloc[-2]
-            prev_ema = prev_row.get('ema', np.nan)
-            prev_ema_short = prev_row.get('ema_short', np.nan)
-            prev_macd_signal = prev_row.get('macd_signal', np.nan)
-        else:
-            # Fallback for very first candle or if data is missing
-            prev_ema = np.nan
-            prev_ema_short = np.nan
-            prev_macd_signal = np.nan
+        # STRICT: previous EMA values MUST be finite. If they are NaN, the
+        # batch warmup (_add_technical_indicators) didn't run or was
+        # corrupted — that's a fatal upstream bug, not something to paper
+        # over by reseeding from ewm() and pretending nothing happened.
+        # The silent ewm() fallback was the exact mechanism that produced
+        # 27 NULL trend_strength_short rows in prod pred_cache (broken
+        # MACD signal cascaded into trend_strength).
+        if len(df) <= 1:
+            raise InsufficientHistoryError(
+                "_update_indicators_for_last_row: need at least 2 rows for recursive EMA; "
+                "warmup via _add_technical_indicators must run first"
+            )
+        prev_row = df.iloc[-2]
+        prev_ema = prev_row.get('ema', np.nan)
+        prev_ema_short = prev_row.get('ema_short', np.nan)
+        prev_macd_signal = prev_row.get('macd_signal', np.nan)
+        if pd.isna(prev_ema) or pd.isna(prev_ema_short) or pd.isna(prev_macd_signal):
+            raise InsufficientHistoryError(
+                f"_update_indicators_for_last_row: prev EMA state contains NaN "
+                f"(prev_ema={prev_ema}, prev_ema_short={prev_ema_short}, "
+                f"prev_macd_signal={prev_macd_signal}) — batch warmup did not complete"
+            )
 
         current_price = close_series.iloc[-1]
 
         def calculate_recursive_ema(current_val, prev_ema_val, span):
+            # prev_ema_val is guaranteed finite by the upstream check above;
+            # if you reach here with NaN, that's a logic bug, not a runtime
+            # condition to absorb.
             alpha = 2.0 / (span + 1.0)
-            if pd.isna(prev_ema_val):
-                # If no previous history, use current value (standard EMA initialization)
-                # Or try to use ewm() on the limited window if available, but manual init is cleaner for consistency
-                # Check if we can get a better seed from ewm on the current window?
-                # If prev_ema is NaN, it means we are at the start of the dataframe or it wasn't computed.
-                # Using ewm() on the full available series is safer for initialization.
-                return close_series.ewm(span=span, adjust=False).mean().iloc[-1]
-            else:
-                return (current_val * alpha) + (prev_ema_val * (1.0 - alpha))
+            return (current_val * alpha) + (prev_ema_val * (1.0 - alpha))
 
         indicators['ema_short'] = calculate_recursive_ema(current_price, prev_ema_short, short_window)
         indicators['ema'] = calculate_recursive_ema(current_price, prev_ema, window_size)
@@ -481,46 +554,69 @@ class PredictionModule:
         })
         # ATR values
         indicators['atr'] = compute_atr(window_size)
+        # Rolling std of pct_change (mirrors batch path's df['price_volatility']).
+        # Strict: need window_size+1 closes to get `window_size` non-NaN returns.
+        # No silent fallback — calculate_volatility_score will use this for
+        # current/avg ratio against the rolling-mean baseline.
+        if len(close_series) < window_size + 1:
+            raise InsufficientHistoryError(
+                f"price_volatility: need {window_size + 1} closes, got {len(close_series)}"
+            )
+        recent_returns = close_series.iloc[-(window_size + 1):].pct_change().dropna()
+        indicators['price_volatility'] = float(recent_returns.std(ddof=1))
         # Volume averages and ratios
         volume_sma = compute_volume_sma(window_size)
         indicators['volume_sma'] = volume_sma
-        latest_volume = volume_usd_series.iloc[-1] if not volume_usd_series.empty else np.nan
-        indicators['volume_ratio'] = (latest_volume / volume_sma) if pd.notna(volume_sma) and volume_sma != 0 else np.nan
+        if volume_usd_series.empty:
+            raise InsufficientHistoryError("volume_usd_series is empty")
+        latest_volume = volume_usd_series.iloc[-1]
+        if not (pd.notna(volume_sma) and volume_sma != 0):
+            raise DegenerateMarketError(
+                f"volume_ratio: volume_sma={volume_sma} — cannot compute ratio"
+            )
+        indicators['volume_ratio'] = latest_volume / volume_sma
         # Momentum and rate of change
         momentum, roc = compute_momentum(window_size)
         indicators['momentum'] = momentum
         indicators['roc'] = roc
         # Support and resistance
-        indicators['support'] = tail(low_series, window_size).min()
-        indicators['resistance'] = tail(high_series, window_size).max()
+        if len(low_series) < window_size or len(high_series) < window_size:
+            raise InsufficientHistoryError(
+                f"support/resistance: need {window_size} bars, "
+                f"got low={len(low_series)} high={len(high_series)}"
+            )
+        indicators['support'] = low_series.iloc[-window_size:].min()
+        indicators['resistance'] = high_series.iloc[-window_size:].max()
 
         # ---- Parkinson volatility (high-low range estimator) ----
-        if len(df) >= window_size:
-            recent = df.iloc[-window_size:]
-            log_hl = np.log(recent['high'] / recent['low'])
-            indicators['parkinson_vol'] = float(np.sqrt(
-                (1.0 / (4.0 * window_size * np.log(2))) * (log_hl ** 2).sum()
-            ))
-        else:
-            indicators['parkinson_vol'] = np.nan
+        if len(df) < window_size:
+            raise InsufficientHistoryError(
+                f"parkinson_vol: need {window_size} bars, got {len(df)}"
+            )
+        recent = df.iloc[-window_size:]
+        log_hl = np.log(recent['high'] / recent['low'])
+        indicators['parkinson_vol'] = float(np.sqrt(
+            (1.0 / (4.0 * window_size * np.log(2))) * (log_hl ** 2).sum()
+        ))
 
         # ---- Yang-Zhang volatility (OHLC estimator) ----
-        if len(df) >= window_size + 1:
-            recent = df.iloc[-(window_size + 1):]
-            log_oc = np.log(recent['open'].iloc[1:] / recent['close'].iloc[:-1].values)
-            log_co = np.log(recent['close'].iloc[1:] / recent['open'].iloc[1:].values)
-            log_ho = np.log(recent['high'].iloc[1:] / recent['open'].iloc[1:].values)
-            log_lo = np.log(recent['low'].iloc[1:] / recent['open'].iloc[1:].values)
-            log_hc = np.log(recent['high'].iloc[1:] / recent['close'].iloc[1:].values)
-            log_lc = np.log(recent['low'].iloc[1:] / recent['close'].iloc[1:].values)
-            sigma_overnight = float(log_oc.var())
-            sigma_close_val = float(log_co.var())
-            rogers_satchell = float((log_ho * log_hc + log_lo * log_lc).mean())
-            k_yz = 0.34 / (1.34 + (window_size + 1) / max(window_size - 1, 1))
-            yz_val = sigma_overnight + k_yz * sigma_close_val + (1.0 - k_yz) * rogers_satchell
-            indicators['yang_zhang_vol'] = float(np.sqrt(max(yz_val, 0.0)))
-        else:
-            indicators['yang_zhang_vol'] = np.nan
+        if len(df) < window_size + 1:
+            raise InsufficientHistoryError(
+                f"yang_zhang_vol: need {window_size + 1} bars, got {len(df)}"
+            )
+        recent = df.iloc[-(window_size + 1):]
+        log_oc = np.log(recent['open'].iloc[1:] / recent['close'].iloc[:-1].values)
+        log_co = np.log(recent['close'].iloc[1:] / recent['open'].iloc[1:].values)
+        log_ho = np.log(recent['high'].iloc[1:] / recent['open'].iloc[1:].values)
+        log_lo = np.log(recent['low'].iloc[1:] / recent['open'].iloc[1:].values)
+        log_hc = np.log(recent['high'].iloc[1:] / recent['close'].iloc[1:].values)
+        log_lc = np.log(recent['low'].iloc[1:] / recent['close'].iloc[1:].values)
+        sigma_overnight = float(log_oc.var())
+        sigma_close_val = float(log_co.var())
+        rogers_satchell = float((log_ho * log_hc + log_lo * log_lc).mean())
+        k_yz = 0.34 / (1.34 + (window_size + 1) / max(window_size - 1, 1))
+        yz_val = sigma_overnight + k_yz * sigma_close_val + (1.0 - k_yz) * rogers_satchell
+        indicators['yang_zhang_vol'] = float(np.sqrt(max(yz_val, 0.0)))
 
         # ---- Wiener process noise (random walk benchmark) ----
         # Deterministically zero — matches batch (line ~213) after 2026-05-21
@@ -681,11 +777,20 @@ class PredictionModule:
             'volume_usd': float(new_candle.volume_usd)
         }])
         if pd.isna(new_row['timestamp'].iloc[0]):
-            message = f"WARNING: Received candle with invalid/NaT timestamp: {new_candle.timestamp}. Skipping."
-            message  += f"High: {new_candle.high}, Low: {new_candle.low}, Close: {new_candle.close}, Volume Coin: {new_candle.volume_coin}, Volume USD: {new_candle.volume_usd}"
+            # STRICT: invalid candle timestamp = upstream WS bug, do NOT
+            # silently keep stale dataframe and pretend nothing happened.
+            message = (
+                f"FATAL: candle with invalid/NaT timestamp on frame={frame!r}: "
+                f"{new_candle.timestamp!r}. OHLC=({new_candle.open}/{new_candle.high}/"
+                f"{new_candle.low}/{new_candle.close}), vol_coin={new_candle.volume_coin}, "
+                f"vol_usd={new_candle.volume_usd}"
+            )
             self.print(message)
-            telegram.send_message(message, TG_Groups.Alerts)
-            return self.compute_data_df[frame]
+            try:
+                telegram.send_message(message, TG_Groups.Alerts)
+            except Exception:
+                pass
+            raise ValueError(message)
         
         new_row.set_index('timestamp', inplace=True)
 
@@ -727,11 +832,21 @@ class PredictionModule:
                 self._update_indicators_for_last_row(frame)
                 return self.compute_data_df[frame]
             elif delta_seconds != expected_seconds:
-                self.print(
-                    f"WARNING: Received non-monotonic candle timestamp {new_index} "
-                    f"(last index {last_index}, expected step {expected_seconds}s) for frame='{frame}'. Skipping."
+                # STRICT: non-monotonic / gap timestamp = upstream WS gap.
+                # Silently skipping the candle leaves indicators stale and
+                # downstream predictions wrong; raise so reconnect logic /
+                # bot supervisor can react.
+                msg = (
+                    f"FATAL: non-monotonic candle timestamp {new_index} "
+                    f"(last index {last_index}, expected step {expected_seconds}s) "
+                    f"for frame='{frame}'"
                 )
-                return self.compute_data_df[frame]
+                self.print(msg)
+                try:
+                    telegram.send_message(msg, TG_Groups.Alerts)
+                except Exception:
+                    pass
+                raise ValueError(msg)
             else:
                 # Append new candle
                 self.compute_data_df[frame] = pd.concat([self.compute_data_df[frame], new_row], copy=False)
@@ -962,15 +1077,27 @@ class PredictionModule:
             avg_atr = float(frame_df['atr'].rolling(window=window).mean().iloc[frame_candle_index])
             atr_ratio = current_atr / avg_atr if avg_atr > 1e-12 else 1.0
 
-            start_idx = max(0, frame_candle_index - window + 1)
-            returns = frame_df['close'].iloc[start_idx:frame_candle_index + 1].pct_change().dropna()
-            price_volatility = float(returns.std()) if len(returns) > 0 else 0.0
+            # Mirror the atr_ratio pattern: dimensionless current/avg of the
+            # pre-computed rolling-std series. Previously this was the raw
+            # std of returns (~1e-4 on 1m) summed with atr_ratio (~1.0) —
+            # see component_analysis_2026-05-28.txt for the 100×–1000× scale
+            # imbalance that made price_volatility contribute <1% across all frames.
+            current_pv = float(frame_df['price_volatility'].iloc[frame_candle_index])
+            avg_pv = float(frame_df['price_volatility'].rolling(window=window).mean().iloc[frame_candle_index])
+            pv_ratio = current_pv / avg_pv if avg_pv > 1e-12 else 1.0
 
             volatility_score = (
                 atr_ratio * float(self.volatility_score_weights['atr']) +
-                price_volatility * float(self.volatility_score_weights['price_volatility'])
+                pv_ratio * float(self.volatility_score_weights['price_volatility'])
             )
             volatility[frame_name] = volatility_score
+
+            if self.collect_components:
+                self.last_components.setdefault('volatility', {})[frame_name] = {
+                    'atr_ratio': float(atr_ratio),
+                    'pv_ratio': float(pv_ratio),
+                    'volatility_score': float(volatility_score),
+                }
 
         return volatility
 
@@ -1016,6 +1143,15 @@ class PredictionModule:
                 macd_trend * self.indicator_weights['macd'] +
                 rsi_trend * self.indicator_weights['rsi']
             )
+            if self.collect_components:
+                self.last_components.setdefault('trend', {})[frame_name] = {
+                    'slope_trend': float(slope_trend),
+                    'momentum_trend': float(momentum_trend),
+                    'ma_trend': float(ma_trend),
+                    'macd_trend': float(macd_trend),
+                    'rsi_trend': float(rsi_trend),
+                    'trend_strength': float(trend_strength),
+                }
             if self.debug:
                 self.print(f"{frame_name}")
                 self.print(f"Slope Trend (normalized -1:1): {slope_trend}")
@@ -1030,26 +1166,37 @@ class PredictionModule:
         return trends
 
     def _calculate_trend(self, df: pd.DataFrame, candle_index: int, lookback_window: int) -> float:
-        # Use data from candle_index-min_candles_needed to candle_index for short-term trend (oldest-first data)
-        # Ensure start_idx is not negative (same as _calculate_momentum_trend)
+        # STRICT (feedback_no_silent_fallbacks): refuse to fabricate slope=0
+        # when input is degenerate. The downstream trend_strength_short bug
+        # had multiple sub-components that returned 0 on edge cases, making
+        # the final number look "reasonable" while the actual signal was
+        # corrupted. Force callers to know when the bar is non-evaluable.
         start_idx = max(0, candle_index - lookback_window)
-        recent_prices = df['close'].iloc[start_idx:candle_index+1]
-        
-        # Linear regression slope
+        recent_prices = df['close'].iloc[start_idx:candle_index + 1]
+
+        if len(recent_prices) <= 1:
+            raise InsufficientHistoryError(
+                f"_calculate_trend: need >1 prices, got {len(recent_prices)}"
+            )
+
         x = np.arange(len(recent_prices))
         y = recent_prices.values
-        if len(x) > 1:
-            slope = np.polyfit(x, y, 1)[0]
-        else:
-            slope = 0.0
-        
-        # Normalize slope to -1 to 1 range with guards
+        slope = np.polyfit(x, y, 1)[0]
+
         price_range = recent_prices.max() - recent_prices.min()
-        if price_range <= 1e-12 or len(recent_prices) <= 1:
-            return 0.0
-        denom = max(price_range / len(recent_prices), 1e-12)
+        if price_range <= 1e-12:
+            raise DegenerateMarketError(
+                f"_calculate_trend: flat window of {len(recent_prices)} bars "
+                f"(price_range={price_range})"
+            )
+        denom = price_range / len(recent_prices)  # > 0 by the check above
         normalized_slope = slope / denom
-        return float(normalized_slope) if np.isfinite(normalized_slope) else 0.0
+        if not np.isfinite(normalized_slope):
+            raise ValueError(
+                f"_calculate_trend: non-finite normalized_slope={normalized_slope} "
+                f"(slope={slope}, denom={denom})"
+            )
+        return float(normalized_slope)
     
     def _calculate_momentum_trend(self, df: pd.DataFrame, frame_name: str, candle_index: int, window: int) -> float:
         """Calculate momentum-based trend using multiple indicators.
@@ -1108,35 +1255,57 @@ class PredictionModule:
         
         # MACD line vs signal line
         macd_cross = 1.0 if macd_current > macd_signal else -1.0
-        
-        # MACD histogram trend (last 5 periods)
-        macd_hist_window = self.indicators_windows['macd_signal']  # 9 periods
+
+        # Per-frame MACD windows derived from this frame's own indicator window
+        # (was a flat 20 across all frames — see core/enums.py macd_signal_ratio note).
+        frame_window = self.indicators_windows[frame_name]
+        macd_hist_window = max(2, int(round(frame_window * macd_signal_ratio)))
+        macd_momentum_window = macd_hist_window * 2
+
+        # MACD histogram trend (recent slope of histogram)
         start_idx = max(0, candle_index - macd_hist_window + 1)
-        
         hist_series = df['macd_histogram'].iloc[start_idx:candle_index+1]
         hist_diff = hist_series.diff().dropna()  # Drop NaN from first diff
         hist_trend = hist_diff.mean() if len(hist_diff) > 0 else 0.0  # Get data up to this candle
-        
+
         # MACD momentum (change over time)
-        macd_momentum_window = self.indicators_windows['macd_signal'] * 2  # 18 periods
         if candle_index >= macd_momentum_window:
             macd_shifted = df['macd'].iloc[candle_index - macd_momentum_window]
             macd_momentum = 0.0 if abs(macd_shifted) <= 1e-12 else (macd_current - macd_shifted) / abs(macd_shifted)
         else:
             macd_momentum = 0.0
         
-        # Normalize using long-term market extremes if available
+        # Normalize using long-term market extremes if available.
+        # macd_momentum: directional (p5/p95) normalization PLUS a hard clip to ±3.
+        # Rationale (measurement on 500 1m predictions, component_analysis_2026-05-28*.txt):
+        # - Raw directional output had std=3.07 with max|x|=63.1 on the short frame
+        #   (single-candle outliers dominating macd_trend, 86% effective contribution).
+        # - tanh_scaled with extremes['std']*2 divisor over-compressed because std was
+        #   itself inflated by the outliers (std fell 75× on short → component became
+        #   2.6% contribution, effectively turned off).
+        # - Clipping the directional output preserves the linear magnitude in the
+        #   bulk of the distribution (everything inside [p5, p95] maps to [-1, +1],
+        #   so |·|<=3 keeps tail values up to ~2σ beyond p95) and cuts off only the
+        #   extreme spikes that would otherwise dominate the weighted sum.
         hist_trend = self.extremes_calculator.normalize_value(hist_trend, 'macd_hist_trend', frame_name, 'directional')
         macd_momentum = self.extremes_calculator.normalize_value(macd_momentum, 'macd_momentum', frame_name, 'directional')
+        macd_momentum = float(np.clip(macd_momentum, -3.0, 3.0))
         if self.debug:
             self.print(f"MACD Cross: {macd_cross}")
             self.print(f"MACD Histogram Trend (normalized -1:1): {hist_trend}")
             self.print(f"MACD Momentum (normalized -1:1): {macd_momentum}")
             print()
         # Combine MACD factors
-        macd_trend = (macd_cross * self.macd_weights['macd_cross'] + 
-                      hist_trend * self.macd_weights['hist_trend'] + 
+        macd_trend = (macd_cross * self.macd_weights['macd_cross'] +
+                      hist_trend * self.macd_weights['hist_trend'] +
                       macd_momentum * self.macd_weights['macd_momentum'])
+        if self.collect_components:
+            self.last_components.setdefault('macd', {})[frame_name] = {
+                'macd_cross': float(macd_cross),
+                'hist_trend': float(hist_trend),
+                'macd_momentum': float(macd_momentum),
+                'macd_trend': float(macd_trend),
+            }
         return macd_trend
     
     def _calculate_rsi_trend(self, df: pd.DataFrame, frame_name: str, candle_index: int) -> float:
@@ -1158,6 +1327,14 @@ class PredictionModule:
             rsi_momentum = rsi_current - df['rsi'].iloc[candle_index - window]
         else:
             rsi_momentum = 0
+        # Normalize via extremes (matches rsi_level treatment). Without this,
+        # rsi_momentum lives on a [-100, 100] RSI-delta scale while rsi_level
+        # and rsi_divergence are roughly [-1, 1] — measurement on 500 1m
+        # predictions (component_analysis_2026-05-28.txt) showed 10–40× scale
+        # imbalance that made rsi_weights effectively meaningless.
+        rsi_momentum = self.extremes_calculator.normalize_value(
+            rsi_momentum, 'rsi_momentum', frame_name, 'directional'
+        )
         
         # RSI divergence detection (volatility-aware, no hardcoded magic thresholds)
         rsi_divergence_window = window * 2
@@ -1205,9 +1382,16 @@ class PredictionModule:
         else:
             divergence_factor = 0
         # Combine RSI factors - no clipping to preserve full information
-        rsi_trend = (rsi_level * self.rsi_weights['rsi_level'] + 
-                    rsi_momentum * self.rsi_weights['rsi_momentum'] + 
+        rsi_trend = (rsi_level * self.rsi_weights['rsi_level'] +
+                    rsi_momentum * self.rsi_weights['rsi_momentum'] +
                     divergence_factor * self.rsi_weights['rsi_divergence'])
+        if self.collect_components:
+            self.last_components.setdefault('rsi', {})[frame_name] = {
+                'rsi_level': float(rsi_level),
+                'rsi_momentum': float(rsi_momentum),
+                'divergence_factor': float(divergence_factor),
+                'rsi_trend': float(rsi_trend),
+            }
         return rsi_trend
 
     def calculate_price_targets(self, df: pd.DataFrame, candle_index: int = 0) -> Dict[str, float]:

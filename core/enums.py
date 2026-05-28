@@ -31,38 +31,58 @@ data_timespan = {'1s': 5,
                 '12H': 60,
                 '1D': 150}
 
-# Indicators windows for predcalculations (stable over time)
+# Indicators windows for predcalculations (stable over time).
+# `macd_signal` was previously a flat 20 across all frames — that meant the
+# signal-line EMA, hist-trend lookback, and macd_momentum window all stayed
+# the same number of bars regardless of timeframe. On global (4H) 20 bars
+# is 80 hours of MACD history, while on short (1m) it's only 20 minutes —
+# the relative responsiveness was incoherent. Now derived per-frame as
+# round(indicators_windows[frame] * macd_signal_ratio); see prediction_module
+# _add_technical_indicators / _calculate_macd_trend and
+# market_extremes_calculator._calculate_all_extremes.
 indicators_windows = {
     'short': 60,
     'medium': 48,
     'long': 48,
     'global': 30,
-    'macd_signal': 20
 }
+# Classical MACD: signal=9, slow=26 → 9/26 ≈ 0.346. Keeps the per-frame MACD
+# response proportional to its own analysis window. Tunable in [0.3, 0.7].
+macd_signal_ratio = 0.35
+
+# Weights below were re-balanced from arbitrary equal splits to values
+# derived from measured component contribution on 10000 consecutive 1m BTC
+# predictions (component_dump_10000.csv / component_analysis_2026-05-28_10k.txt).
+# Re-balancing followed scale fixes in prediction_module + market_extremes_calc:
+#   - rsi_momentum normalized via extremes (was raw ±30 vs level/divergence ~[-1,1])
+#   - macd_momentum normalized + clip ±3 (was unclipped, max|x|=63 on short)
+#   - price_volatility now a current/avg ratio (was raw std ~1e-4 vs atr_ratio ~1.0)
+#   - macd_signal window now per-frame via macd_signal_ratio (was flat 20)
+# Without those fixes, the weights below would not produce balanced contributions.
 
 rsi_weights = {
-    'rsi_level': 0.33,
-    'rsi_momentum': 0.33,
-    'rsi_divergence': 0.33
+    'rsi_level': 0.40,        # most stable continuous signal
+    'rsi_momentum': 0.35,
+    'rsi_divergence': 0.25,   # fires rarely, but high signal when it does
 }
 
 indicator_weights = {
-    'slope_trend': 0.2,
-    'momentum': 0.2,
-    'moving_averages': 0.2,
-    'macd': 0.2,
-    'rsi': 0.2
+    'slope_trend': 0.18,      # ↓ overlaps with moving_averages (corr ~0.7-0.9)
+    'momentum': 0.20,
+    'moving_averages': 0.17,  # ↓ same reason
+    'macd': 0.22,             # ↑ only orthogonal component on short
+    'rsi': 0.23,              # ↑ only contra-trend component
 }
 
 volatility_score_weights = {
-    'atr': 0.5,
-    'price_volatility': 0.5
+    'atr': 0.50,
+    'price_volatility': 0.50,
 }
 
 macd_weights = {
-    'macd_cross': 0.33,
-    'hist_trend': 0.33,
-    'macd_momentum': 0.33
+    'macd_cross': 0.30,       # ↓ slightly: dominant on long even after fixes
+    'hist_trend': 0.35,
+    'macd_momentum': 0.35,
 }
 
 prediction_fields = [

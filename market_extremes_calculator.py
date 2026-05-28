@@ -8,7 +8,7 @@ from core.enums import timeframes
 import inspect
 from datetime import datetime
 
-from core.enums import indicators_windows, data_timespan
+from core.enums import indicators_windows, data_timespan, macd_signal_ratio
 
 config = configparser.ConfigParser()
 config.read(sys.argv[1], "utf-8")
@@ -134,16 +134,19 @@ class MarketExtremesCalculator:
         )
         extremes['acceleration']['weighted'] = self._get_percentiles(weighted_acc.dropna())
         
-        # 5. MACD Components Extremes (per-timeframe)
-        macd_signal_window = self.indicators_windows['macd_signal']
-        mwin = macd_signal_window * 2
-
+        # 5. MACD Components Extremes (per-timeframe).
+        # Windows now derived per-frame from indicators_windows[frame] *
+        # macd_signal_ratio (was a flat 20 from indicators_windows['macd_signal'];
+        # see core/enums.py note for why).
         extremes['macd_hist_trend'] = {}
         extremes['macd_momentum'] = {}
         for timeframe in ['short', 'medium', 'long', 'global']:
             frame_df = valid_df[timeframe]
             if 'macd' not in frame_df.columns or 'macd_histogram' not in frame_df.columns:
                 raise KeyError(f"Missing macd/macd_histogram columns for timeframe='{timeframe}'")
+
+            macd_signal_window = max(2, int(round(self.indicators_windows[timeframe] * macd_signal_ratio)))
+            mwin = macd_signal_window * 2
 
             macd_hist_trend = frame_df['macd_histogram'].diff().rolling(macd_signal_window).mean()
             shifted = frame_df['macd'].shift(mwin)
@@ -173,7 +176,35 @@ class MarketExtremesCalculator:
             'global': self._get_percentiles(rsi_levels_global),
             'weighted': self._get_percentiles(weighted_rsi_levels)
         }
-        
+
+        # 6b. RSI Momentum Extremes (RSI[t] - RSI[t-window]) per frame.
+        # The window for each frame matches indicators_windows[frame] — the same
+        # lookback _calculate_rsi_trend uses at prediction time. Without these
+        # percentiles, rsi_momentum was a raw delta on a [-100, 100] RSI scale
+        # while rsi_level (also normalized through extremes) sat in roughly [-1, 1].
+        # Measurement on 500 1m predictions: std(rsi_momentum) was 6–8 vs
+        # std(rsi_level) ~0.2–0.6 — that's a 10–40× imbalance, so rsi_momentum
+        # was absorbing ~94–100% of the rsi_trend variance regardless of weights.
+        rsi_momentum_short = valid_df['short']['rsi'].diff(self.indicators_windows['short']).fillna(0)
+        rsi_momentum_medium = valid_df['medium']['rsi'].diff(self.indicators_windows['medium']).fillna(0)
+        rsi_momentum_long = valid_df['long']['rsi'].diff(self.indicators_windows['long']).fillna(0)
+        rsi_momentum_global = valid_df['global']['rsi'].diff(self.indicators_windows['global']).fillna(0)
+
+        weighted_rsi_momentum = (
+            rsi_momentum_short * self.timeframe_weights['short'] +
+            rsi_momentum_medium * self.timeframe_weights['medium'] +
+            rsi_momentum_long * self.timeframe_weights['long'] +
+            rsi_momentum_global * self.timeframe_weights['global']
+        )
+
+        extremes['rsi_momentum'] = {
+            'short': self._get_percentiles(rsi_momentum_short),
+            'medium': self._get_percentiles(rsi_momentum_medium),
+            'long': self._get_percentiles(rsi_momentum_long),
+            'global': self._get_percentiles(rsi_momentum_global),
+            'weighted': self._get_percentiles(weighted_rsi_momentum)
+        }
+
         # 7. Price vs SMA Extremes
         extremes['price_vs_sma'] = self._calculate_indicator_extremes(valid_df, 'sma', price_vs=True)
         # Print summary
