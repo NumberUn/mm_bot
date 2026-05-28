@@ -392,25 +392,22 @@ class OKXClient:
 
     @try_exc_regular
     def fit_price(self, price):
-        # Defensive guard: None / NaN / inf produce ValueError from round().
-        # Earlier silent-None fix (commit 1df5521) was reverted because the
-        # caller couldn't handle None. Here we return 0.0 instead — same
-        # type as a real price so arithmetic downstream still works, and
-        # explicitly distinguishable from any plausible BTC tick. Callers
-        # that care about validity should check >0 before using.
+        # STRICT: no silent NaN/Inf/None fallback. Invalid price = upstream
+        # bug (broken prediction, broken anchor formula, corrupted WS data).
+        # Fail loudly — masking with 0.0 hides root cause and lets bot
+        # place/compare orders against phantom quote. See memory:
+        # feedback_no_silent_fallbacks. Past incident: 27 rows with
+        # NULL trend_strength_short in prod pred_cache went unnoticed
+        # because fit_price silently coerced NaN anchor → 0.0 order price.
         if price is None:
-            self.print(f"fit_price: price is None — returning 0.0")
-            return 0.0
+            raise ValueError("fit_price: price is None — refuse to fabricate a value")
         try:
             pf = float(price)
-        except (TypeError, ValueError):
-            self.print(f"fit_price: non-numeric price={price!r} — returning 0.0")
-            return 0.0
-        # math.isnan/isinf are robust against both float('nan') and numpy.nan
+        except (TypeError, ValueError) as e:
+            raise ValueError(f"fit_price: non-numeric price={price!r} ({e})")
         import math
         if math.isnan(pf) or math.isinf(pf):
-            self.print(f"fit_price: NaN/Inf price={pf} — returning 0.0")
-            return 0.0
+            raise ValueError(f"fit_price: NaN/Inf price={pf} — upstream bug")
         tick_size = self.instrument['tick_size']
         price_precision = self.instrument['price_precision']
         rounded_price = round(pf / tick_size) * tick_size
@@ -418,9 +415,20 @@ class OKXClient:
 
     @try_exc_regular
     def fit_size(self, size):
+        # STRICT: reject NaN/Inf/None instead of letting int(NaN) raise
+        # an unhelpful ValueError deep in the rounding logic.
+        if size is None:
+            raise ValueError("fit_size: size is None")
+        try:
+            sf = float(size)
+        except (TypeError, ValueError) as e:
+            raise ValueError(f"fit_size: non-numeric size={size!r} ({e})")
+        import math
+        if math.isnan(sf) or math.isinf(sf):
+            raise ValueError(f"fit_size: NaN/Inf size={sf}")
         quantity_precision = self.instrument['quantity_precision']
         step_size = self.instrument['step_size']
-        precised_amount = int(size / step_size) * step_size
+        precised_amount = int(sf / step_size) * step_size
         amount = round(precised_amount, quantity_precision)
         return amount
 

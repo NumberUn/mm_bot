@@ -811,7 +811,20 @@ class OrderWebCounter:
             # Phase 4: pull funding rate from prediction. Defaults to 0 if
             # field missing (older PredictionResult instances) or if data
             # source didn't populate it (backtest without funding CSV).
-            funding_rate = getattr(prediction, 'current_funding_rate', 0.0) or 0.0
+            # STRICT: funding_rate only consulted when FUNDING_TARGET_BIAS>0.
+            # If the feature is active, the field MUST be present and finite —
+            # silently treating None/NaN as 0.0 hides a broken funding feed.
+            if self.funding_target_bias > 0:
+                _fr = getattr(prediction, 'current_funding_rate', None)
+                if _fr is None:
+                    raise ValueError("OWC: FUNDING_TARGET_BIAS active but prediction.current_funding_rate is None")
+                import math as _math
+                _fr = float(_fr)
+                if _math.isnan(_fr) or _math.isinf(_fr):
+                    raise ValueError(f"OWC: prediction.current_funding_rate={_fr} (NaN/Inf)")
+                funding_rate = _fr
+            else:
+                funding_rate = 0.0  # feature disabled — value irrelevant
             adjusted_mid = self.calculate_inventory_adjusted_midprice(
                 current_price, position, params['max_position'], atr_relative,
                 funding_rate=funding_rate)
