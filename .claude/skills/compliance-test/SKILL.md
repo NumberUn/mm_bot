@@ -114,6 +114,28 @@ before stop. Aligning the compliance window to these two timestamps
 removes the off-by-some-seconds jitter you get when the user picks
 `--start`/`--stop` by hand.
 
+**Pre-flight cleaning (on prod, BEFORE starting the bot for the window):**
+
+Remove the prod-side state files so the three sources start independent and
+free of stale carry-over. NOT cleaning these is a silent confound:
+
+```
+cd /home/ubuntu/mm_position_bot
+rm -f orders_<COIN>.db                                       # live + shadow deal tables
+rm -f pred_cache_<COIN>_<tf_label>_live.db                   # prod live prediction cache (suffix _live, e.g. 1-15-60-240)
+rm -f automation/pending_compliance/outputs/grid_trace_live.jsonl \
+      automation/pending_compliance/outputs/grid_trace_shadow.jsonl
+```
+
+- `orders_<COIN>.db` — else old buy/sell/simulator_deals leak into the window.
+- `pred_cache_<COIN>_<tf_label>_live.db` — else the bot reuses predictions
+  computed under a previous code/scale version; with fresh code you want it
+  recomputed.
+- `grid_trace_*.jsonl` — `_grid_trace_write` APPENDS. Without a wipe the new
+  run's records pile onto stale ones (we have seen 05:13 records bleed into a
+  09:29 window), so the first record's ts no longer marks the window start and
+  step 02b alignment breaks.
+
 **On prod (when starting the bot):**
 
 ```
@@ -157,6 +179,33 @@ Without the env var the writer is a no-op.
 If `grid_trace_live.jsonl` is absent, step 02b passes with a notice and
 the downstream flow uses the user-provided window unchanged. So
 existing runs without grid tracing keep working.
+
+## Prediction-cache reconciliation (local vs prod)
+
+Two layers, both should pass before trusting any grid comparison:
+
+1. **Via the trace (already done by step 08).** `08_compare_traces.py` looks up
+   each local prediction in the local `pred_cache` by `ts_ms` and diffs it
+   against the prod prediction carried inline in `compliance_trace_live.jsonl`
+   -> `analysis/trace_pred_field_stats.csv` (per-field n / n_diff / mean_abs /
+   max_abs).
+
+2. **Direct cache-to-cache (apples-to-apples on the cache itself).** Pull prod's
+   live cache and diff it against the local sim cache with the existing
+   `scripts/compare_pred_caches.py` (inner-join by `ts` over the overlap):
+
+   ```
+   scp prod:/home/ubuntu/mm_position_bot/pred_cache_<COIN>_<tf_label>_live.db \
+       <run_dir>/inputs/prod_live_pred_cache.db
+   python3 scripts/compare_pred_caches.py \
+       --prod-cache  <run_dir>/inputs/prod_live_pred_cache.db \
+       --local-cache pred_cache_<COIN>_<tf_label>_okx_verify.db \
+       --out-dir     <run_dir>/analysis/pred_cache_diff
+   ```
+
+   If predictions diverge HERE, the grid divergence is upstream of the
+   OrderWebCounter -> fix predictions first; the grid comparison is meaningless
+   until the caches agree.
 
 ## Known limitations
 
