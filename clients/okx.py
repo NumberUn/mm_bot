@@ -816,18 +816,33 @@ class OKXClient:
                             self.first_count_done = True
                 continue
             if self.bot and getattr(self.bot, 'prediction_module', None):
+                frame_name = self.frame_map[self.candles_minutes[timeframe_name]]
+                # STARTUP-GAP HEAL: run the CSV append / gap-backfill path BEFORE
+                # the first-candle extend. append_candle_to_csv detects a gap
+                # (CSV last ts vs this candle) and, when ready, REST-backfills +
+                # _resync_frames_after_backfill, which advances
+                # last_index_by_frame to current on ALL frames. Bootstrap leaves
+                # last_index on the last closed candle at start time, so the
+                # first live candle is a gap and extend_dataframe_with_candle
+                # raises. That raise propagates out of _update_candles
+                # (try_exc_async swallows it), skipping the append/backfill that
+                # used to sit below — so last_index stayed frozen and the
+                # clock-based candle roller (_check_for_new_candle_end) re-raised
+                # "non-monotonic candle timestamp" every period until a later WS
+                # candle finally backfilled. Healing first breaks that startup
+                # cascade on the very first candle. Steady state is unchanged:
+                # first_candle_processed is set once per process, so this only
+                # reorders the single first-candle path.
+                if frame_name == 'short':
+                    self.bot.append_candle_to_csv(candle_obj)
                 if not self.first_candle_processed[timeframe_name]:
                     self.first_candle_processed[timeframe_name] = True
-                    frame_name = self.frame_map[self.candles_minutes[timeframe_name]]
                     time_start = time.time()
                     self.bot.prediction_module.extend_dataframe_with_candle(candle_obj, frame=frame_name, bot=self.bot)
                     self.print(f"extend_dataframe_with_candle time: {time.time() - time_start}")
                     if self.bot.ready:
                         await self.bot.count_order_web(last_price=candle_obj.close)
                     self.print(f"extend + count time: {time.time() - time_start}")
-                frame_name = self.frame_map[self.candles_minutes[timeframe_name]]
-                if frame_name == 'short':
-                    self.bot.append_candle_to_csv(candle_obj)
             self.last_candle_update[timeframe_name] = ts_ms
             if timeframe_str == '3m' and self.symbol == 'BTC':
                 balance = self.get_balance()
