@@ -29,12 +29,12 @@ python .claude/skills/compliance-test/orchestrate.py \
     --start-pos-price 77919.6
 ```
 
-Outputs land in `automation/compliance_<YYYYMMDD_HHMMSS>_BTC/`. See `REPORT.md` inside that dir.
+Outputs land in `runs/compliance_<YYYYMMDD_HHMMSS>_BTC/`. See `REPORT.md` inside that dir.
 
 ## Where each thing lives
 
 - **The skill code**: this directory (`.claude/skills/compliance-test/`).
-- **Per-test artifacts**: `automation/compliance_<ts>_<COIN>/` at repo root (gitignored).
+- **Per-test artifacts**: `runs/compliance_<ts>_<COIN>/` at repo root (gitignored).
 - **Master candle CSVs**: `historical_1m/1m_<COIN>_<N>d_okx.csv` at repo root (existing convention — `01_download_candles.py` appends to it).
 - **Prediction cache**: `pred_cache_<COIN>_1-15-60-240_okx_verify.db` at repo root (shared, append-only).
 
@@ -57,7 +57,7 @@ Edit `[COMPARE] TOLERANCE_SECONDS = 2, 10, 60, 120` in `compliance_init.ini` and
 
 ```
 python .claude/skills/compliance-test/scripts/06_compare_three_way.py \
-    --run-dir automation/compliance_20260521_103000_BTC
+    --run-dir runs/compliance_20260521_103000_BTC
 ```
 
 This regenerates `analysis/diff_*.csv` and `analysis/summary.csv` without rebuilding canonicals.

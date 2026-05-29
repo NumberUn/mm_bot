@@ -32,7 +32,7 @@ via subprocess.
 
 Standalone usage:
   python .claude/skills/compliance-test/scripts/03_run_simulator.py \
-      --run-dir automation/compliance_20260521_114611_BTC
+      --run-dir runs/compliance_20260521_114611_BTC
 """
 from __future__ import annotations
 import argparse

@@ -349,7 +349,7 @@ class MarketMakingSimulator:
                 settings=self.settings,
                 maker_fee=self.exchange_fee_maker,
                 taker_fee=self.exchange_fee_taker,
-                min_size=0.0001,
+                min_size=self.client.get_min_size(),
                 last_id=0,
                 client=self.client
             )
@@ -375,7 +375,7 @@ class MarketMakingSimulator:
                 settings=self.settings,
                 maker_fee=self.exchange_fee_maker,
                 taker_fee=self.exchange_fee_taker,
-                min_size=0.0001,  # Default minimum size for simulation
+                min_size=self.client.get_min_size(),  # Default minimum size for simulation
                 last_id=0,  # Start with order ID 0 for simulation
                 client=self.client
             )
@@ -573,7 +573,7 @@ class MarketMakingSimulator:
         return message
 
     def should_order_execute(self, order: Order, current_price: float,
-                             is_open_step: bool = False) -> tuple[bool, float]:
+                             is_open_step: bool = False, candle: Candle = None) -> tuple[bool, float]:
         """Check if order should execute and return execution price.
 
         Two-mode fill semantics:
@@ -655,19 +655,25 @@ class MarketMakingSimulator:
             # an order, it falls through to this branch — TypeError on the
             # None > float compare. Skip silently: not yet fillable.
             if order.price is None:
-                return False, 0.0
+                raise ValueError(f"Order price is None: {order}")
             if order.order_side == OrderType.BID:
                 if order.price > current_price:
                     if is_open_step:
                         # Marketable BID at bar open: fills at open (taker), not at limit.
                         return True, current_price
-                    return True, order.price
+                    if candle.low <= order.price <= candle.high:
+                        return True, order.price
+                    else:
+                        raise ValueError(f"Order price is not in candle range: {order.price} not in {candle.low} to {candle.high}")
             elif order.order_side == OrderType.ASK:
                 if order.price < current_price:
                     if is_open_step:
                         # Marketable ASK at bar open: fills at open (taker), not at limit.
                         return True, current_price
-                    return True, order.price
+                    if candle.low <= order.price <= candle.high:
+                        return True, order.price
+                    else:
+                        raise ValueError(f"Order price is not in candle range: {order.price} not in {candle.low} to {candle.high}")
             else:
                 self.print(f"ALARM: Unknown order type: {order.order_side}")
         return False, 0.0
@@ -1898,7 +1904,7 @@ class MarketMakingSimulator:
         plt.close(fig)
         return None
 
-    def check_asks(self, price, timestamp, candle_index, live_mode: bool = False,
+    def check_asks(self, price, timestamp, candle_index, live_mode: bool = False, candle: Candle = None,
                    is_open_step: bool = False, _depth: int = 0):
         if _depth > 100:
             print(f"WARN: check_asks recursion depth > 100 at ts={timestamp} price={price} — breaking")
@@ -1906,7 +1912,7 @@ class MarketMakingSimulator:
         # price = float(price) if isinstance(price, str) else price
         for ask_order in list(self.ask_orders):
             should_execute, execution_price = self.should_order_execute(
-                ask_order, price, is_open_step=is_open_step)
+                ask_order, price, is_open_step=is_open_step, candle=candle)
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, live_mode)
                 # Cascade against the SAME input `price`, not `execution_price`.
@@ -1918,14 +1924,14 @@ class MarketMakingSimulator:
                 # they were silently skipped — a latent under-fill bug.
                 # is_open_step is NOT re-asserted: the marketable-at-open clamp
                 # applies only to the first call.
-                self.check_asks(price, timestamp, candle_index, live_mode,
+                self.check_asks(price, timestamp, candle_index, live_mode, candle,
                                 _depth=_depth + 1)
                 break
             # else:
             #     return
         # self.check_top_pnl(price, timestamp, candle_index)
 
-    def check_bids(self, price, timestamp, candle_index, live_mode: bool = False,
+    def check_bids(self, price, timestamp, candle_index, live_mode: bool = False, candle: Candle = None,
                    is_open_step: bool = False, _depth: int = 0):
         if _depth > 100:
             print(f"WARN: check_bids recursion depth > 100 at ts={timestamp} price={price} — breaking")
@@ -1933,7 +1939,7 @@ class MarketMakingSimulator:
         # price = float(price) if isinstance(price, str) else price
         for bid_order in list(self.bid_orders):
             should_execute, execution_price = self.should_order_execute(
-                bid_order, price, is_open_step=is_open_step)
+                bid_order, price, is_open_step=is_open_step, candle=candle)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, live_mode)
                 # Cascade against the SAME input `price`, not `execution_price`.
@@ -1942,7 +1948,7 @@ class MarketMakingSimulator:
                 # (= filled bid's limit, strictly above `price`) made the next
                 # predicate `bid.price > execution_price` and dropped lower bids
                 # that were also crossed.
-                self.check_bids(price, timestamp, candle_index, live_mode,
+                self.check_bids(price, timestamp, candle_index, live_mode, candle,
                                 _depth=_depth + 1)
                 break
             # else:
@@ -2051,8 +2057,8 @@ class MarketMakingSimulator:
         # real-world taker behaviour when our resting limit takes liquidity at bar
         # open. Non-marketable limits do not fill here; they wait for low/high.
         # is_open_step=True activates the open-price clamp inside should_order_execute.
-        self.check_bids(candle.open, candle.timestamp, candle_index, live_mode, is_open_step=True)
-        self.check_asks(candle.open, candle.timestamp, candle_index, live_mode, is_open_step=True)
+        self.check_bids(candle.open, candle.timestamp, candle_index, live_mode, candle, is_open_step=True)
+        self.check_asks(candle.open, candle.timestamp, candle_index, live_mode, candle, is_open_step=True)
         self.check_take_profit(candle.open, candle.timestamp, candle_index, prediction, live_mode)
         # SL check is intentionally skipped here — kept on close per existing convention.
 
@@ -2060,20 +2066,20 @@ class MarketMakingSimulator:
         if candle.open >= candle.close:
         # FIRST MOVE FROM OPEN TO HIGH (ASKS)
 
-            self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
-            self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
+            self.check_bids(candle.high, candle.timestamp, candle_index, live_mode, candle)
+            self.check_asks(candle.high, candle.timestamp, candle_index, live_mode, candle)
             self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
-            self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
-            self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.low, candle.timestamp, candle_index, live_mode, candle)
+            self.check_bids(candle.low, candle.timestamp, candle_index, live_mode, candle)
             self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
             # LAST MOVE FROM LOW TO CLOSE
-            self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
-            self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
+            self.check_bids(candle.close, candle.timestamp, candle_index, live_mode, candle)
+            self.check_asks(candle.close, candle.timestamp, candle_index, live_mode, candle)
             self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             # SL only at close (real bot checks SL on 1s candle close via manage_stop_loss)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
@@ -2083,20 +2089,20 @@ class MarketMakingSimulator:
             # self.check_bids(candle.open, candle.timestamp, candle_index, live_mode)
             # self.check_take_profit(candle.open, candle.timestamp, candle_index, prediction, live_mode)
 
-            self.check_bids(candle.low, candle.timestamp, candle_index, live_mode)
-            self.check_asks(candle.low, candle.timestamp, candle_index, live_mode)
+            self.check_bids(candle.low, candle.timestamp, candle_index, live_mode, candle)
+            self.check_asks(candle.low, candle.timestamp, candle_index, live_mode, candle)
             self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         # SECOND MOVE FROM LOW TO HIGH (ASKS)
-            self.check_asks(candle.high, candle.timestamp, candle_index, live_mode)
-            self.check_bids(candle.high, candle.timestamp, candle_index, live_mode)
+            self.check_asks(candle.high, candle.timestamp, candle_index, live_mode, candle)
+            self.check_bids(candle.high, candle.timestamp, candle_index, live_mode, candle)
             self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             
             # LAST MOVE FROM HIGH TO CLOSE
-            self.check_bids(candle.close, candle.timestamp, candle_index, live_mode)
-            self.check_asks(candle.close, candle.timestamp, candle_index, live_mode)
+            self.check_bids(candle.close, candle.timestamp, candle_index, live_mode, candle)
+            self.check_asks(candle.close, candle.timestamp, candle_index, live_mode, candle)
             self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
             # SL only at close (real bot checks SL on 1s candle close via manage_stop_loss)
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
@@ -2164,12 +2170,12 @@ class MarketMakingSimulator:
                 #     self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
                 # else:
                 #     self.print(f"No last executed order")
-                # self.print('\n\nNEW ORDER WEB')
-                # for o in ask_orders[:3][::-1]:
-                #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
-                # self.print(f"----- CURRENT PRICE: {prediction.current_price} -----")
-                # for o in bid_orders[:3]:
-                #     self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
+            self.print(f'\n\nNEW ORDER WEB dt:{candle.timestamp} {datetime.datetime.timestamp(candle.timestamp)}')
+            for o in ask_orders[:3][::-1]:
+                self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
+            self.print(f"----- CURRENT PRICE: {prediction.current_price} -----")
+            for o in bid_orders[:3]:
+                self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
                 # self.print(f"{self.unpack_prediction(self.prediction)}")
             if hasattr(self.order_web_counter, '_debug') and self.order_web_counter._debug:
                 self.print(f"[SIM_DBG] create_order_web returned: bids={len(bid_orders)} asks={len(ask_orders)} "
@@ -2956,19 +2962,19 @@ if __name__ == "__main__":
     for key, value in config['SETTINGS'].items():
         print(f"    {key}: {value}")
     # Run simulation
-    last_executed_order = Order(order_side=OrderType.BID, 
+    last_executed_order = Order(order_side=OrderType.ASK, 
                                 order_subtype="limit", 
-                                price=96021.6, 
-                                size=0.0016)
+                                price=73682.9, 
+                                size=-0.0016)
 
     # last_executed_order = None
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
-                                    start_balance=100000, 
+                                    start_balance=437.11, 
                                     lite_mode=False,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,
-                                    last_executed_order=None, #last_executed_order,
+                                    last_executed_order=last_executed_order, #last_executed_order,
                                     source_name=config['SETTINGS']['SEC_CANDLES'])
 
     # Print results

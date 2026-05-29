@@ -7,7 +7,7 @@ diff CSVs. Interpretation is the user's job.
 
 Standalone usage:
   python .claude/skills/compliance-test/scripts/07_generate_report.py \
-      --run-dir automation/compliance_20260521_103000_BTC
+      --run-dir runs/compliance_20260521_103000_BTC
 """
 from __future__ import annotations
 import argparse

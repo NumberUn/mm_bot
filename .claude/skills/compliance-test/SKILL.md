@@ -10,8 +10,8 @@ Three-way reconciliation of trade lists for a specific [start, stop] window on a
 ## Hard rules
 
 - **Do not modify `trade_simulator.py`, `clients/okx.py`, or any strategy code.** The skill is a *consumer* of the simulator's `simulate_market_making()` function. If the simulator crashes, surface the traceback — don't patch.
-- **Do not commit anything from inside Cowork sandbox.** All artifacts go into `automation/compliance_<ts>_<COIN>/` which is gitignored. If you need to share results, copy them to chat or hand the path to the user.
-- **One test = one directory.** Never reuse `automation/compliance_*/` for two different windows. The init state is frozen per-run.
+- **Do not commit anything from inside Cowork sandbox.** All artifacts go into `runs/compliance_<ts>_<COIN>/` which is gitignored. If you need to share results, copy them to chat or hand the path to the user.
+- **One test = one directory.** Never reuse `runs/compliance_*/` for two different windows. The init state is frozen per-run.
 - **The simulator MUST run with EXACTLY the same `[SETTINGS]` the prod bot had during the window.** Step 00 freezes `live_configs/<strategy>_<COIN>.ini` into `<run_dir>/live_config_snapshot.ini`. Step 03 composes `runtime_sim_config.ini` by reading **the snapshot, NOT the live config** — so any user edits to `live_configs/*.ini` between 00 and 03 cannot leak into the run. The only additions to `[SETTINGS]` are `SEC_CANDLES` and `COMPUTE_CANDLES` (paths to downloaded candles). Step 03 prints the final SETTINGS into the simulator log so any drift is visible in the audit trail.
 - **Do not edit `live_configs/<strategy>_<COIN>.ini` between bot stop and compliance run.** If you must, take the snapshot first (re-run step 00 or copy the file manually into `<run_dir>/live_config_snapshot.ini`).
 - **Out of scope:** env vars, runtime flags, OS-level state on prod. The skill only reconciles things captured by the config and the candles. Funding payments, OKX queue position, and intra-second order are structurally unreachable.
@@ -49,7 +49,7 @@ python .claude/skills/compliance-test/orchestrate.py \
     --start-pos-price 77919.6
 ```
 
-This creates `automation/compliance_<YYYYMMDD_HHMMSS>_BTC/` and runs steps 00→07 in order. Between steps it prints `[GATE] step XX passed: <summary>` or `[GATE] step XX FAILED: <reason>` and exits non-zero on failure.
+This creates `runs/compliance_<YYYYMMDD_HHMMSS>_BTC/` and runs steps 00→07 in order. Between steps it prints `[GATE] step XX passed: <summary>` or `[GATE] step XX FAILED: <reason>` and exits non-zero on failure.
 
 ### Standalone script invocation
 
@@ -57,7 +57,7 @@ Every script accepts `--run-dir <path>` and reads `compliance_init.ini` from the
 
 ```
 python .claude/skills/compliance-test/scripts/02_check_candle_integrity.py \
-    --run-dir automation/compliance_20260521_103000_BTC
+    --run-dir runs/compliance_20260521_103000_BTC
 ```
 
 ### Re-running a single step
@@ -75,7 +75,7 @@ Delete the corresponding output files inside the run-dir and re-invoke the scrip
 ## Outputs
 
 ```
-automation/compliance_<ts>_<COIN>/
+runs/compliance_<ts>_<COIN>/
 ├── META.md
 ├── compliance_init.ini
 ├── live_config_snapshot.ini
@@ -117,7 +117,7 @@ removes the off-by-some-seconds jitter you get when the user picks
 **On prod (when starting the bot):**
 
 ```
-COMPLIANCE_GRID_TRACE_DIR=$PWD/automation/<run_id>/outputs \
+COMPLIANCE_GRID_TRACE_DIR=$PWD/runs/<run_id>/outputs \
   nohup python3 main.py classic_BTC > logs/classic_BTC.log 2>&1 &
 ```
 

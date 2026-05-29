@@ -11,7 +11,7 @@ Inputs come from CLI args. The script:
 
 Standalone usage:
   python .claude/skills/compliance-test/scripts/00_collect_init_state.py \
-      --run-dir automation/compliance_20260521_103000_BTC \
+      --run-dir runs/compliance_20260521_103000_BTC \
       --coin BTC --strategy classic \
       --start 2026-05-21T09:17:10 --stop 2026-05-21T10:30:00 \
       --server 18.167.90.81 \

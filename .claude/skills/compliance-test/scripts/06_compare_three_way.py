@@ -23,7 +23,7 @@ Also writes analysis/summary.csv aggregating:
 
 Standalone usage:
   python .claude/skills/compliance-test/scripts/06_compare_three_way.py \
-      --run-dir automation/compliance_20260521_103000_BTC
+      --run-dir runs/compliance_20260521_103000_BTC
 """
 from __future__ import annotations
 import argparse

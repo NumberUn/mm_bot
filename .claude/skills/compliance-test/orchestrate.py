@@ -3,7 +3,7 @@
 Orchestrator for the compliance-test skill. Runs steps 00→07 in order,
 with a gate between each step. Exits non-zero on any gate failure.
 
-Run dir naming: automation/compliance_<YYYYMMDD_HHMMSS>_<COIN>/
+Run dir naming: runs/compliance_<YYYYMMDD_HHMMSS>_<COIN>/
 
 Usage:
   python .claude/skills/compliance-test/orchestrate.py \
@@ -83,7 +83,7 @@ def main() -> int:
         print(f"[ORCHESTRATE] resuming into {run_dir}", flush=True)
     else:
         ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-        run_dir = REPO_ROOT / "automation" / f"compliance_{ts}_{args.coin}"
+        run_dir = REPO_ROOT / "runs" / f"compliance_{ts}_{args.coin}"
         run_dir.mkdir(parents=True, exist_ok=True)
         print(f"[ORCHESTRATE] run dir: {run_dir.resolve()}", flush=True)
 

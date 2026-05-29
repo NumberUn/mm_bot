@@ -2577,9 +2577,9 @@ if __name__ == "__main__":
     # if len(sys.argv) > 2 and sys.argv[2] == "--algo-test":
     #     _algo_rest_latency_demo(client)
     #     raise SystemExit(0)
-    q = asyncio.Queue()
-    q_response = asyncio.Queue()
-    client.run(q, q_response)
+    # q = asyncio.Queue()
+    # q_response = asyncio.Queue()
+    # client.run(q, q_response)
     # # # pos = client.get_position()
     # # # # print(pos)
     # # client.cancel_all_orders()
@@ -2598,11 +2598,11 @@ if __name__ == "__main__":
     #                             'client_id': '1',
     #                             'reduceOnly': False}))
     # client.test_batch_orders()
-    # client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=0, days=1, start_date='2026-03-29 18:30:00')
+    client.data_fetcher.fetch_historical_data(symbol='BTC', timeframe=1, days=70, start_date='2026-04-01 00:00:00')
     while True:
         time.sleep(1)
-        _algo_rest_latency_demo(client)
-        _test_algo_pending_list_and_cancel_all(client, n_place=3)
+        # _algo_rest_latency_demo(client)
+        # _test_algo_pending_list_and_cancel_all(client, n_place=3)
         # client.close_position()
 
         # print(client.get_position())

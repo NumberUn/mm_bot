@@ -32,7 +32,7 @@ to point at it. The original raw CSV is preserved.
 
 Standalone usage:
   python .claude/skills/compliance-test/scripts/02b_align_window_to_grid_trace.py \
-      --run-dir automation/compliance_20260527_123456_BTC
+      --run-dir runs/compliance_20260527_123456_BTC
 """
 from __future__ import annotations
 import argparse

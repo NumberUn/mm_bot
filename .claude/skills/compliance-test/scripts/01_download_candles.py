@@ -26,7 +26,7 @@ Outputs:
 
 Standalone usage:
   python .claude/skills/compliance-test/scripts/01_download_candles.py \
-      --run-dir automation/compliance_20260521_114611_BTC
+      --run-dir runs/compliance_20260521_114611_BTC
 """
 from __future__ import annotations
 import argparse

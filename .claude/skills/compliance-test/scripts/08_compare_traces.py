@@ -22,7 +22,7 @@ Outputs (in <run_dir>/analysis/):
 
 Standalone usage:
   python .claude/skills/compliance-test/scripts/08_compare_traces.py \\
-      --run-dir automation/compliance_20260521_103000_BTC
+      --run-dir runs/compliance_20260521_103000_BTC
 """
 from __future__ import annotations
 import argparse

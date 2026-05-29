@@ -7,7 +7,7 @@ The exact command (variables: SERVER_IP, COIN, SSH_KEY, PROD_USER, PROD_DB_PATH)
 
 Standalone usage:
   python .claude/skills/compliance-test/scripts/04_download_prod_db.py \
-      --run-dir automation/compliance_20260521_103000_BTC
+      --run-dir runs/compliance_20260521_103000_BTC
 """
 from __future__ import annotations
 import argparse

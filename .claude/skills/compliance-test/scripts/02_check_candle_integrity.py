@@ -8,7 +8,7 @@ Surface to the user — DO NOT auto-fix.
 
 Standalone usage:
   python .claude/skills/compliance-test/scripts/02_check_candle_integrity.py \
-      --run-dir automation/compliance_20260521_103000_BTC
+      --run-dir runs/compliance_20260521_103000_BTC
 """
 from __future__ import annotations
 import argparse

@@ -17,7 +17,7 @@ Outputs:
 
 Standalone usage:
   python .claude/skills/compliance-test/scripts/05_extract_canonical.py \
-      --run-dir automation/compliance_20260521_103000_BTC
+      --run-dir runs/compliance_20260521_103000_BTC
 """
 from __future__ import annotations
 import argparse

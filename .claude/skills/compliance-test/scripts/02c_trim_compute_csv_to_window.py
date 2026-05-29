@@ -56,7 +56,7 @@ change is in 03_run_simulator.py.
 
 Standalone usage:
   python .claude/skills/compliance-test/scripts/02c_trim_compute_csv_to_window.py \
-      --run-dir automation/compliance_20260527_123456_BTC
+      --run-dir runs/compliance_20260527_123456_BTC
 """
 from __future__ import annotations
 import argparse
