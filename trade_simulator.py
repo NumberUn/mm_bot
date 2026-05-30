@@ -2975,7 +2975,17 @@ def run_simulation(simulator: MarketMakingSimulator,
                 print(f"Fees: ${simulator.fees:,.2f}")
             ts = historical_data.index[i]
             ts_ms = int(pd.Timestamp(ts).value // 1_000_000)
-            prediction = cache_db.get_prediction_by_ts(ts_ms, conn)
+            # TIME ALIGNMENT: apply the prediction of the LAST CLOSED short
+            # candle, not the current (still-forming) minute's. The live bot
+            # computes prediction[M] only when candle M closes and applies it
+            # during M+1. Looking up by the raw 1s ts activated prediction[M]
+            # from M's OPEN — one SHORT_TIMEFRAME early (lookahead) and ~1 candle
+            # ahead of prod, which shifted every fill and cascaded into full
+            # divergence. Lag the lookup by one SHORT_TIMEFRAME so fills are
+            # checked against the same 1s window the live bot used.
+            _short_ms = int(config['SETTINGS']['SHORT_TIMEFRAME']) * 60_000
+            _active_ts_ms = (ts_ms // _short_ms) * _short_ms - _short_ms
+            prediction = cache_db.get_prediction_by_ts(_active_ts_ms, conn)
             if prediction is None:
                 prediction = last_prediction
                 if last_prediction is None:
