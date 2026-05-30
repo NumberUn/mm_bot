@@ -169,6 +169,12 @@ class OrderWebCounter:
         self.last_executed_client_id = None
         self.similar_counts = 0
         self.last_counted_prediction = None
+        # Divergence-trace sink (additive). Populated with intermediate calc
+        # values only while _div_trace_on is True; inert otherwise. The
+        # simulator flips the flag per create_order_web call and drains the
+        # dict. See scripts/verify_instrumentation_inert.py.
+        self._div_trace_on = False
+        self._trace_sink: dict = {}
         # Diag B instrumentation — inventory distribution + Phase 2 fire counters.
         # Sampled 1:10 to keep memory bounded on full 1s sims.
         self._inventory_samples = []
@@ -279,7 +285,14 @@ class OrderWebCounter:
 
         # Both skews are subtracted (matches existing inv-skew sign convention)
         total_skew = inv_skew + funding_skew
-        return current_price * (1 - total_skew)
+        adjusted_mid = current_price * (1 - total_skew)
+        if self._div_trace_on:
+            self._trace_sink['inv_q'] = (position / max_position) if max_position else 0.0
+            self._trace_sink['inv_skew'] = inv_skew
+            self._trace_sink['funding_skew'] = funding_skew
+            self._trace_sink['total_skew'] = total_skew
+            self._trace_sink['adjusted_mid'] = adjusted_mid
+        return adjusted_mid
 
     def calculate_min_edge_spread(self) -> float:
         """Minimum profit spread to cover round-trip fees with a configurable multiplier."""
@@ -467,6 +480,13 @@ class OrderWebCounter:
         # if self.trade_params:
         #     if not self.compare_params(self.trade_params, new_params):
         #         return
+        if self._div_trace_on:
+            self._trace_sink['atr_relative'] = atr_relative
+            self._trace_sink['max_position_value'] = max_position_value
+            self._trace_sink['base_order_size_raw'] = base_order_size
+            self._trace_sink['exposure_ratio'] = exposure_ratio
+            self._trace_sink['short_bias'] = short_bias
+            self._trace_sink['long_bias'] = long_bias
         self.trade_params = new_params
     
     def update_market_indicators(self, candle_index: int = None, current_price: float = None, prediction: PredictionResult = None):
@@ -760,6 +780,12 @@ class OrderWebCounter:
         #     sign_w = 1.0 if trend_strength_weighted >= 0 else -1.0
         #     trend_strength_weighted *= (1.0 + self.funding_trend_modifier * fs * sign_w)
         # self.print(f"After funding: {trend_for_skew=}\n{trend_strength_weighted=}\n")
+        if self._div_trace_on:
+            self._trace_sink['trend_for_skew'] = trend_for_skew
+            self._trace_sink['vol_for_boost'] = vol_for_boost
+            self._trace_sink['trend_strength_weighted'] = trend_strength_weighted
+            self._trace_sink['volatility_score_weighted'] = volatility_score_weighted
+            self._trace_sink['bb_position'] = self.bb_position
         self.calculate_trading_parameters(current_price,
                                           prediction,
                                           trend_for_skew,
@@ -803,6 +829,9 @@ class OrderWebCounter:
                     self.first_bid_price = last_executed_order.price * (1 - params['profit_spread'])
                     self.first_ask_price = last_executed_order.price * (1 + params['ask_spread'])
                 self.similar_counts = 0
+                if self._div_trace_on:
+                    self._trace_sink['anchor_branch'] = 'fill_repin'
+                    self._trace_sink['fill_anchor_from'] = last_executed_order.price
         if self.last_counted_prediction != prediction.timestamp:
             self.similar_counts += 1
             self.last_counted_prediction = prediction.timestamp
@@ -855,10 +884,19 @@ class OrderWebCounter:
                 abs(cand_bid - self.first_bid_price) / self.first_bid_price < hyst_threshold and
                 abs(cand_ask - self.first_ask_price) / self.first_ask_price < hyst_threshold):
                 # Within hysteresis band — preserve existing anchors
+                if self._div_trace_on:
+                    self._trace_sink['anchor_branch'] = 'mid_hyst_kept'
                 pass
             else:
+                if self._div_trace_on:
+                    self._trace_sink['anchor_branch'] = 'mid_updated'
                 self.first_bid_price = cand_bid
                 self.first_ask_price = cand_ask
+            if self._div_trace_on:
+                self._trace_sink['cand_bid'] = cand_bid
+                self._trace_sink['cand_ask'] = cand_ask
+                self._trace_sink['already_anchored'] = already_anchored
+                self._trace_sink['hyst_threshold'] = hyst_threshold
             self.similar_counts = 0
         if self.first_bid_price >= current_price * (1 - self.base_fee):
             if len(bid_orders) > 0 and len(ask_orders) > 0:

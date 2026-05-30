@@ -24,6 +24,7 @@ import time
 import os
 import json
 from core.grid_trace import write_short_grid as _grid_trace_write
+from collections import deque
 import configparser
 from order_web_counter import OrderWebCounter
 from strategies import create_strategy
@@ -398,6 +399,8 @@ class MarketMakingSimulator:
                 message += f"Last executed order side: {last_executed_order.order_side}\n"
             telegram.send_message(message, TG_Groups.MainGroup)
         self.trade_params: Optional[Dict[str, float]] = None
+        # Divergence-trace: rolling last-60 1s candles attached to each record.
+        self._recent_1s = deque(maxlen=60)
         self.min_size = self.client.get_min_size()
         self.min_size_treshold = self.min_size * float(self.settings['MIN_SIZE_TRESHOLD'])
         
@@ -712,7 +715,88 @@ class MarketMakingSimulator:
         else:
             self.print(msg)
 
-    def track_breakout_statistics(self, current_candle: Candle, next_candle: Candle, 
+    # ---------------- divergence trace (gated by DIVERGENCE_TRACE_DIR) ----------------
+    def _div_trace_write(self, record: dict) -> None:
+        """Append one per-cycle record to
+        <DIVERGENCE_TRACE_DIR>/divergence_trace_<source>.jsonl. No-op if unset."""
+        d = os.environ.get("DIVERGENCE_TRACE_DIR")
+        if not d:
+            return
+        try:
+            os.makedirs(d, exist_ok=True)
+            src = record.get("source", "unknown")
+            path = os.path.join(d, f"divergence_trace_{src}.jsonl")
+            with open(path, "a", buffering=1) as f:
+                f.write(json.dumps(record, default=str, sort_keys=True) + "\n")
+        except Exception as e:
+            self.print(f"[divtrace] write failed: {e}")
+
+    @staticmethod
+    def _div_pred_fields(prediction) -> dict:
+        out = {"current_price": getattr(prediction, "current_price", None),
+               "timestamp": str(getattr(prediction, "timestamp", None))}
+        for base in ("trend_strength", "volatility_score", "atr",
+                     "resistance", "support", "bb_upper", "bb_lower"):
+            for tf in ("short", "medium", "long", "global"):
+                k = f"{base}_{tf}"
+                out[k] = getattr(prediction, k, None)
+        for extra in ("trend_strength_weighted", "volatility_score_weighted",
+                      "current_funding_rate", "funding_score"):
+            if hasattr(prediction, extra):
+                out[extra] = getattr(prediction, extra)
+        return out
+
+    def _div_df_tails(self, n: int = 3) -> dict:
+        tails = {}
+        pm = getattr(self.order_web_counter, "prediction_module", None) or getattr(self, "prediction_module", None)
+        cdf = getattr(pm, "compute_data_df", None) if pm is not None else None
+        if not isinstance(cdf, dict):
+            return tails
+        for tf in ("short", "medium", "long", "global"):
+            df = cdf.get(tf)
+            if df is None or len(df) == 0:
+                continue
+            rows = []
+            for idx, row in df.iloc[-n:].iterrows():
+                r = {"ts_ms": int(pd.Timestamp(idx).value // 1_000_000)}
+                for col in df.columns:
+                    try:
+                        r[col] = float(row.get(col))
+                    except Exception:
+                        r[col] = None
+                rows.append(r)
+            tails[tf] = rows
+        return tails
+
+    @staticmethod
+    def _div_orders(orders) -> list:
+        out = []
+        for o in (orders or []):
+            out.append({
+                "index": int(getattr(o, "index", -1)) if getattr(o, "index", None) is not None else -1,
+                "price": float(getattr(o, "price", 0) or 0),
+                "size": float(getattr(o, "size", 0) or 0),
+                "subtype": str(getattr(o, "order_subtype", "")),
+                "side": "BID" if getattr(o, "order_side", None) == OrderType.BID else "ASK",
+                "client_id": str(getattr(o, "client_id", "")),
+                "to_change": bool(getattr(o, "to_change", False)),
+            })
+        return out
+
+    def _div_state(self) -> dict:
+        owc = self.order_web_counter
+        return {
+            "position": float(self.position.total_size),
+            "avg_entry_price": float(getattr(self.position, "avg_entry_price", 0) or 0),
+            "balance": float(self.balance),
+            "first_bid_price": float(getattr(owc, "first_bid_price", 0) or 0),
+            "first_ask_price": float(getattr(owc, "first_ask_price", 0) or 0),
+            "similar_counts": int(getattr(owc, "similar_counts", 0)),
+            "last_executed_client_id": str(getattr(owc, "last_executed_client_id", "")),
+            "trend_follow_active": bool(getattr(owc, "_trend_follow_active", False)),
+        }
+
+    def track_breakout_statistics(self, current_candle: Candle, next_candle: Candle,
                                  prediction: PredictionResult):
         """Track support/resistance breakout statistics for different trend strengths"""
         if not hasattr(prediction, 'resistance') or not hasattr(prediction, 'support'):
@@ -2082,6 +2166,10 @@ class MarketMakingSimulator:
             candle.timestamp = self._normalize_timestamp(candle.timestamp)
         """Simulate trading for a single candle"""
         self.prediction = prediction
+        if os.environ.get("DIVERGENCE_TRACE_DIR"):
+            self._recent_1s.append({"ts": str(candle.timestamp), "o": float(candle.open),
+                                    "h": float(candle.high), "l": float(candle.low),
+                                    "c": float(candle.close)})
         # Get current market conditions
         # Create order web only if we don't have any orders
         # Execute orders that are triggered by the candle
@@ -2176,6 +2264,13 @@ class MarketMakingSimulator:
                 balance = balance_usd - pnl
             else:
                 balance = self.balance
+            _div_on = bool(os.environ.get("DIVERGENCE_TRACE_DIR"))
+            _div_state_in = self._div_state() if _div_on else None
+            _div_existing_bids = self._div_orders(self.bid_orders) if _div_on else None
+            _div_existing_asks = self._div_orders(self.ask_orders) if _div_on else None
+            if _div_on:
+                self.order_web_counter._div_trace_on = True
+                self.order_web_counter._trace_sink = {}
             bid_orders, ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
                                                                 candle_index=candle_index,
                                                                 current_price=prediction.current_price,
@@ -2187,6 +2282,33 @@ class MarketMakingSimulator:
                                                                 bid_orders=self.bid_orders,
                                                                 ask_orders=self.ask_orders,
                                                                 trend_regime=self.trend_regime)  # No orderbook data in simulation
+            if _div_on:
+                self.order_web_counter._div_trace_on = False
+                try:
+                    _ts_ms = int(pd.Timestamp(prediction.timestamp).value // 1_000_000)
+                except Exception:
+                    _ts_ms = None
+                _tp = dict(self.order_web_counter.trade_params) if getattr(self.order_web_counter, 'trade_params', None) else {}
+                self._div_trace_write({
+                    "ts_ms": _ts_ms,
+                    "candle_index": int(candle_index) if candle_index is not None else None,
+                    "source": "shadow" if live_mode else "local",
+                    "state_in": _div_state_in,
+                    "state_out": self._div_state(),
+                    "trigger_candle_1s": {"ts": str(candle.timestamp), "open": float(candle.open),
+                                          "high": float(candle.high), "low": float(candle.low),
+                                          "close": float(candle.close)},
+                    "recent_1s": list(self._recent_1s),
+                    "prediction": self._div_pred_fields(prediction),
+                    "df_tails": self._div_df_tails(3),
+                    "trade_params": {k: (float(v) if isinstance(v, (int, float)) else v) for k, v in _tp.items()},
+                    "calc_chain": dict(self.order_web_counter._trace_sink),
+                    "grid_bids": self._div_orders(bid_orders),
+                    "grid_asks": self._div_orders(ask_orders),
+                    "existing_bids_in": _div_existing_bids,
+                    "existing_asks_in": _div_existing_asks,
+                    "balance_used": float(balance),
+                })
             if live_mode:
                 # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
                 message = f"\nTimestamp: {prediction.timestamp}\n"
