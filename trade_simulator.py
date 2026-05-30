@@ -746,16 +746,33 @@ class MarketMakingSimulator:
                 out[extra] = getattr(prediction, extra)
         return out
 
-    def _div_df_tails(self, n: int = 3) -> dict:
+    def _div_df_tails(self, n: int = 3, ts=None) -> dict:
+        # Slice each frame to rows AT OR BEFORE the cycle timestamp before taking
+        # the last n. The offline sim holds the FULL precomputed window, so
+        # without this slice the tail is always the window-END, not the current
+        # cycle — making it incomparable to the live df (which ends at the
+        # current candle).
         tails = {}
         pm = getattr(self.order_web_counter, "prediction_module", None) or getattr(self, "prediction_module", None)
         cdf = getattr(pm, "compute_data_df", None) if pm is not None else None
         if not isinstance(cdf, dict):
             return tails
+        _ts = None
+        if ts is not None:
+            try:
+                _ts = pd.Timestamp(ts)
+                if _ts.tz is not None:
+                    _ts = _ts.tz_localize(None)
+            except Exception:
+                _ts = None
         for tf in ("short", "medium", "long", "global"):
             df = cdf.get(tf)
             if df is None or len(df) == 0:
                 continue
+            if _ts is not None:
+                df = df[df.index <= _ts]
+                if len(df) == 0:
+                    continue
             rows = []
             for idx, row in df.iloc[-n:].iterrows():
                 r = {"ts_ms": int(pd.Timestamp(idx).value // 1_000_000)}
@@ -2300,7 +2317,7 @@ class MarketMakingSimulator:
                                           "close": float(candle.close)},
                     "recent_1s": list(self._recent_1s),
                     "prediction": self._div_pred_fields(prediction),
-                    "df_tails": self._div_df_tails(3),
+                    "df_tails": self._div_df_tails(3, getattr(prediction, "timestamp", None)),
                     "trade_params": {k: (float(v) if isinstance(v, (int, float)) else v) for k, v in _tp.items()},
                     "calc_chain": dict(self.order_web_counter._trace_sink),
                     "grid_bids": self._div_orders(bid_orders),

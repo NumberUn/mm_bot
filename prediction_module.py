@@ -719,7 +719,20 @@ class PredictionModule:
         if self.extremes_calculator.extremes:
             self.print(f"Loaded existing extremes from calculator ({len(self.extremes_calculator.extremes)} groups)")
             return
-        extremes = self.extremes_calculator.fetch_and_calculate_extremes(self.compute_data_df)
+        # Anchor the extremes window at 00:00 of the last full day, matching the
+        # local cache precompute (compute_predictions masks `index <= first_day_ts`
+        # at each day boundary — trade_simulator.py:2679). Prod previously computed
+        # extremes over compute_data_df up to the restart MOMENT, so today's
+        # partial-day candles entered the per-TF extremes window and shifted the
+        # percentile baselines that normalize trend_strength relative to the local
+        # cache. Excluding today aligns the per-TF window (e.g. global = exactly
+        # 45d ending at 00:00) with the local precompute.
+        _day_anchor = pd.Timestamp.now(tz='UTC').tz_localize(None).normalize()
+        _extremes_input = {
+            frame: df[df.index <= _day_anchor]
+            for frame, df in self.compute_data_df.items()
+        }
+        extremes = self.extremes_calculator.fetch_and_calculate_extremes(_extremes_input)
         # === Optional diagnostic: dump extremes to JSON. Toggle via env
         # EXTREMES_DUMP_PATH=<path>. Used to compare prod vs local-compliance
         # initialisation snapshots when investigating trend_strength_global
