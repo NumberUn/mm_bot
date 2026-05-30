@@ -573,7 +573,8 @@ class MarketMakingSimulator:
         return message
 
     def should_order_execute(self, order: Order, current_price: float,
-                             is_open_step: bool = False, candle: Candle = None) -> tuple[bool, float]:
+                             is_open_step: bool = False, candle: Candle = None,
+                             live_mode: bool = False) -> tuple[bool, float]:
         """Check if order should execute and return execution price.
 
         Two-mode fill semantics:
@@ -661,22 +662,55 @@ class MarketMakingSimulator:
                     if is_open_step:
                         # Marketable BID at bar open: fills at open (taker), not at limit.
                         return True, current_price
-                    if candle.low <= order.price <= candle.high:
-                        return True, order.price
-                    else:
-                        raise ValueError(f"Order price is not in candle range: {order.price} not in {candle.low} to {candle.high}")
+                    # Order is crossed. Clamp the fill into [low, high]:
+                    #  - in-range  -> returns order.price (limit fill, unchanged)
+                    #  - gapped through (BID above candle.high, market gapped
+                    #    down past it) -> fills at candle.high, the pessimistic
+                    #    in-candle price; never a price the market didn't trade.
+                    # A resting order can legitimately sit outside a LATER candle
+                    # (placed a prior cycle ago + 1s gaps on fast moves), so this
+                    # is a normal gap-fill, not an error. Do NOT raise.
+                    fill_price = min(max(order.price, candle.low), candle.high)
+                    self._report_clamp(order, fill_price, candle, live_mode)
+                    return True, fill_price
             elif order.order_side == OrderType.ASK:
                 if order.price < current_price:
                     if is_open_step:
                         # Marketable ASK at bar open: fills at open (taker), not at limit.
                         return True, current_price
-                    if candle.low <= order.price <= candle.high:
-                        return True, order.price
-                    else:
-                        raise ValueError(f"Order price is not in candle range: {order.price} not in {candle.low} to {candle.high}")
+                    # Symmetric to BID: in-range -> order.price; gapped through
+                    # (ASK below candle.low, market gapped up past it) -> fills
+                    # at candle.low. Same clamp expression: the crossing
+                    # condition already restricts which boundary can bind.
+                    fill_price = min(max(order.price, candle.low), candle.high)
+                    self._report_clamp(order, fill_price, candle, live_mode)
+                    return True, fill_price
             else:
                 self.print(f"ALARM: Unknown order type: {order.order_side}")
         return False, 0.0
+
+    def _report_clamp(self, order: Order, fill_price: float, candle: Candle, live_mode: bool) -> None:
+        """Report when the gap-fill clamp actually trimmed the fill price (the
+        order sat outside the candle range and got pulled to a boundary).
+        live sim -> Telegram Alerts; local sim -> log. No-op when nothing was
+        trimmed (in-range fill, fill_price == order.price)."""
+        raw = order.price
+        if raw is None or candle is None or raw == 0 or fill_price == raw:
+            return
+        trim_pct = abs(fill_price - raw) / raw * 100.0
+        side = 'BID' if order.order_side == OrderType.BID else 'ASK'
+        msg = (f"CLAMP {side}: limit {raw} -> fill {fill_price} "
+               f"(trim {trim_pct:.4f}%), candle [{candle.low}, {candle.high}]")
+        if live_mode:
+            try:
+                asyncio.create_task(telegram.async_send_message(msg, TG_Groups.Alerts))
+            except Exception:
+                try:
+                    telegram.send_message(msg, TG_Groups.Alerts)
+                except Exception:
+                    pass
+        else:
+            self.print(msg)
 
     def track_breakout_statistics(self, current_candle: Candle, next_candle: Candle, 
                                  prediction: PredictionResult):
@@ -1912,7 +1946,7 @@ class MarketMakingSimulator:
         # price = float(price) if isinstance(price, str) else price
         for ask_order in list(self.ask_orders):
             should_execute, execution_price = self.should_order_execute(
-                ask_order, price, is_open_step=is_open_step, candle=candle)
+                ask_order, price, is_open_step=is_open_step, candle=candle, live_mode=live_mode)
             if should_execute:
                 self.execute_order(ask_order, execution_price, timestamp, candle_index, live_mode)
                 # Cascade against the SAME input `price`, not `execution_price`.
@@ -1939,7 +1973,7 @@ class MarketMakingSimulator:
         # price = float(price) if isinstance(price, str) else price
         for bid_order in list(self.bid_orders):
             should_execute, execution_price = self.should_order_execute(
-                bid_order, price, is_open_step=is_open_step, candle=candle)
+                bid_order, price, is_open_step=is_open_step, candle=candle, live_mode=live_mode)
             if should_execute:
                 self.execute_order(bid_order, execution_price, timestamp, candle_index, live_mode)
                 # Cascade against the SAME input `price`, not `execution_price`.
