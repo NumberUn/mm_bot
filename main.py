@@ -1175,6 +1175,7 @@ class MMBot:
         # but the dispatch uses self.prediction.current_price recomputed below,
         # so the kwarg is accepted for caller compatibility and otherwise unused.
         if not self.ready or getattr(self, 'simulator', None) is None:
+            self.print(f"Not ready to count order web")
             return
         
         # Check cooldown - skip order creation during cooldown period
@@ -1183,6 +1184,7 @@ class MMBot:
             df = self.prediction_module.compute_data_df
             self.prediction = self.prediction_module.predict(len(df['short']) - 1)
             self._write_prediction_to_cache(len(df['short']) - 1, self.prediction)
+            self.print(f"In cooldown, skipping order web")
             return
 
         df = self.prediction_module.compute_data_df
@@ -1909,7 +1911,7 @@ class MMBot:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
                 # await asyncio.sleep(0.0001)
-            # self.print(f"Got response {request_id} {self.trend_regime=}")
+            self.print(f"Got response {request_id} {self.trend_regime=}")
             # self.print(f"Time: {time.time() - time_start}")
             response_place.extend(data)
             # self.print(f"Response place: {data}")
@@ -1933,7 +1935,7 @@ class MMBot:
                 except:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
-            # self.print(f"Got response {request_id} {self.trend_regime=}")
+            self.print(f"Got response {request_id} {self.trend_regime=}")
             response_change.extend(data)
         # print()
             # self.print(f"Response change: {data}")
