@@ -2691,9 +2691,19 @@ def compute_predictions(to_compute: list[int],
             # extremes window with prod's per-TF window. Per-day refresh
             # policy preserved — extremes are still recomputed each iteration
             # of the outer day loop.
+            # Lower-bound the extremes window so per-day cost is CONSTANT, not
+            # growing with the day. fetch_and_calculate_extremes uses only
+            # iloc[-data_timespan:] per-TF (max = global 45d), and the recursive
+            # indicators converge well within ~46d (proven: prod's ~46d loaded
+            # window matches the full-history extremes). 60d covers the 45d data
+            # window plus warm-up margin, so extremes VALUES are unchanged while
+            # the build stays linear instead of O(N^2). (Regression: badc71e
+            # dropped the lower bound entirely, so extremes_data and
+            # _add_technical_indicators on it grew O(day) over a multi-year build.)
+            _ext_lower_ts = first_day_ts - pd.Timedelta(days=60)
             extremes_data = {}
             for frame in compute_data_df.keys():
-                mask = compute_data_df[frame].index <= first_day_ts
+                mask = (compute_data_df[frame].index >= _ext_lower_ts) & (compute_data_df[frame].index <= first_day_ts)
                 extremes_data[frame] = compute_data_df[frame][mask].copy()
             # print(f"    Extremes data: {len(extremes_data['short'])=} candles")
             # print(f"    Extremes data: {len(extremes_data['medium'])=} candles")
