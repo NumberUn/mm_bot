@@ -432,6 +432,16 @@ class OrderWebCounter:
             base_order_size = (denom_position / current_price) / web_depth
         else:
             base_order_size = max_position_coin / web_depth
+        # Quantize base_size to the exchange lot step. base_size = f(balance,
+        # current_price, web_depth); the live bot feeds a fluctuating
+        # get_balance()-pnl while the offline sim feeds a static seed, so sub-lot
+        # balance differences flipped ~1/3 of per-level sizes by one lot between
+        # sim and live (grid size parity in compliance). Rounding base to the lot
+        # makes the whole web deterministic w.r.t. sub-lot balance noise. Guard:
+        # keep the raw value if rounding would drop below min_size (tiny-balance).
+        _bz = self.client.fit_size(base_order_size)
+        if _bz >= self.min_size:
+            base_order_size = _bz
         current_exposure_value = position * current_price
         exposure_ratio = current_exposure_value / max_position_value  # [-1..1]
         long_bias = max(0, exposure_ratio)
