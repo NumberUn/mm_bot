@@ -122,6 +122,15 @@ def venv_python() -> str:
 
 
 def load_schema() -> dict:
+    # TUNE_SCHEMA lets a session point at an alternate schema (e.g.
+    # params_schema_classic.json for the CLASSIC strategy) without editing
+    # SCHEMA_PATH. Relative names resolve against SCRIPT_DIR. Empty -> FFT.
+    override = (os.environ.get("TUNE_SCHEMA") or "").strip()
+    if override:
+        p = Path(override)
+        if not p.is_absolute():
+            p = SCRIPT_DIR / override
+        return json.loads(p.read_text())
     return json.loads(SCHEMA_PATH.read_text())
 
 
