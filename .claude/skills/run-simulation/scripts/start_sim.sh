@@ -84,7 +84,11 @@ mkdir -p logs "$SIM_STATE"
 
 ts=$(date +%s)
 config_name=$(basename "$config" .ini)
-sim_log="logs/sim_${config_name}_${mode}_${ts}.log"
+# Prefix the log name with TUNE_SESSION so parallel tuners that launch the same
+# iter in the same second land in distinct files. Without it three sessions
+# share one log (identical ts+config_name), interleaving output and corrupting
+# per-session metric parsing. Empty TUNE_SESSION -> legacy name (unchanged).
+sim_log="logs/sim_${TUNE_SESSION:+${TUNE_SESSION}_}${config_name}_${mode}_${ts}.log"
 
 # Launch
 nohup "$PY" "$SIM_SCRIPT" "$config" > "$sim_log" 2>&1 &

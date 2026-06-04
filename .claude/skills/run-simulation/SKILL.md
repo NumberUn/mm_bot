@@ -13,6 +13,8 @@ This skill encapsulates the workflow of starting a backtest with `trade_simulato
 - **Do not modify strategy code or simulator code** as part of this skill. If the simulator crashes, report the traceback — don't patch.
 - **Run one simulation at a time.** State lives in `.sim_state/`; the start script refuses to launch a second instance while one is alive.
 - **Resolve the prediction cache BEFORE launching — never silently rebuild.** Unless the user's prompt explicitly asks to recompute the cache, you must locate an existing `pred_cache_<COIN>_<tf_label><suffix>.db` that covers the run's `COMPUTE_CANDLES` window and launch with that suffix via the ENV VAR (the suffix is NOT read from the config): `PREDICTION_CACHE_SUFFIX=<suffix> bash .../start_sim.sh <config>`. Launching without it silently latches onto the default `pred_cache_<COIN>_<tf_label>.db` and starts a multi-hour rebuild (2026-06-04: b1/c2/c3 burned hours under Rosetta rebuilding ~1M predictions that already existed in `_2y_binance`). If no existing cache matches the window — STOP and ASK the user before any rebuild. Right after start, verify the log shows a cache HIT (`All ... predictions already cached` / existing count covering the window); if it begins mass-recomputing (`Saved N predictions (total: ...)` climbing from ~0) — `stop_sim.sh` and ask.
+- **Always run simulations inside tmux sessions.** Every launch is wrapped in a named, detached tmux session (`tmux new-session -d -s sim_<name> '... start_sim.sh <config>'`) so runs survive terminal/SSH drops and can be attached for inspection. No bare background launches outside tmux.
+- **Parallel sims start STAGGERED, never simultaneously.** The load phase (CSV + prediction-cache into RAM) is the memory peak; overlapping several load phases thrashes/OOMs the box. When launching N instances: start #1 -> poll its log every ~60s until the load is done AND the actual bot-simulation loop is running (cache-hit line + `len_df=` printed, first `Progress: X%` emitted) -> only then start #2 -> repeat until all N are up. Each instance gets its own `TUNE_SESSION=<name>` (separate `.sim_state_<name>/`) and its own tmux session.
 - **Don't `cat` the whole log.** On long runs the log is hundreds of MB. `check_sim.sh` already returns a one-screen snapshot — that's what you use.
 
 ## What the scripts do
@@ -49,6 +51,20 @@ bash .claude/skills/run-simulation/scripts/start_sim.sh <config.ini>
 ```
 
 Confirm the script printed `pid:`, `config:`, and `log:`. If it says "simulation already running", run `stop_sim.sh` first or wait. If the config file is missing, it errors out — surface that to the user.
+
+### 1b. Launching several sims in parallel (staggered, in tmux)
+
+1. Each instance gets its own tmux session AND its own sim-state:
+   ```
+   tmux new-session -d -s sim_<name> \
+     "TUNE_SESSION=<name> PREDICTION_CACHE_SUFFIX=<suffix> \
+      bash .claude/skills/run-simulation/scripts/start_sim.sh <config.ini>"
+   ```
+2. Poll the new instance's log every ~60s. The load phase is finished when the
+   log shows the cache-hit line, data loaded (`len_df=...`), and the first
+   `Progress: X%` (main simulation loop running).
+3. Only then launch the next instance. Repeat until all are up.
+4. Never start a second instance while one is still loading — that is the RAM peak.
 
 ### 2. Wait, then check (every 5 minutes of wall-clock)
 
