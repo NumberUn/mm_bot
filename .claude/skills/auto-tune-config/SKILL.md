@@ -22,6 +22,7 @@ This skill drives a structured parameter search over `config_fft.ini` using `tra
 - **Never modify FROZEN parameters.** They are listed in `PARAMS.md` and `scripts/params_schema.json`. Touching them invalidates the prediction cache (1-9 hour rebuild). The tuner enforces this; you should not work around it.
 - **Never modify the strategy code or simulator code as part of tuning.** This skill only changes config values.
 - **One tuning session per session-name.** Default state lives in `tuning_state/` and `.sim_state/`. To run multiple tuners in parallel against the same project root (e.g. one per coin), pass `--session NAME` (or set env `TUNE_SESSION=NAME`) — paths become `tuning_state_<NAME>/` and `.sim_state_<NAME>/`. The `run` subcommand still refuses to start a second tuner under the same name.
+- **Resolve the prediction cache before `run` — never silently rebuild.** Same rule as run-simulation: unless the user explicitly asked for a recompute, locate the existing `pred_cache_<COIN>_<tf_label><suffix>.db` covering the template's `COMPUTE_CANDLES` window and `export PREDICTION_CACHE_SUFFIX=<suffix>` in the tuner's environment (trial subprocesses inherit it). Verify the FIRST trial's log shows a cache hit, not a rebuild. If no matching cache exists — stop and ask the user.
 - **Don't `cat` long logs.** Use `tuner.py status` for snapshot summaries; `check_sim.sh` for the in-progress trial; `final_report.py` for a finished trial.
 
 ## What the tooling does

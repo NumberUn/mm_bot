@@ -14,6 +14,8 @@ from core.telegram import Telegram, TG_Groups
 from clients.okx import OKXClient
 import datetime
 import inspect
+import matplotlib
+matplotlib.use("Agg")  # headless backtest: never load interactive macosx backend (locks/EPERMs on detached overnight runs)
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 from matplotlib.backends.backend_pdf import PdfPages
@@ -3163,7 +3165,7 @@ if __name__ == "__main__":
     # last_executed_order = None
     results = simulate_market_making(historical_data=historical_data, 
                                     compute_data=compute_data, 
-                                    start_balance=437.11, 
+                                    start_balance=100000,
                                     lite_mode=False,
                                     start_position=0, #-0.0697,
                                     start_pos_price=0, #99833.25,

@@ -12,6 +12,7 @@ This skill encapsulates the workflow of starting a backtest with `trade_simulato
 - **Do not modify any `*.ini` config file.** Configs are managed by the user — if a parameter looks wrong, surface it to the user, don't fix it yourself.
 - **Do not modify strategy code or simulator code** as part of this skill. If the simulator crashes, report the traceback — don't patch.
 - **Run one simulation at a time.** State lives in `.sim_state/`; the start script refuses to launch a second instance while one is alive.
+- **Resolve the prediction cache BEFORE launching — never silently rebuild.** Unless the user's prompt explicitly asks to recompute the cache, you must locate an existing `pred_cache_<COIN>_<tf_label><suffix>.db` that covers the run's `COMPUTE_CANDLES` window and launch with that suffix via the ENV VAR (the suffix is NOT read from the config): `PREDICTION_CACHE_SUFFIX=<suffix> bash .../start_sim.sh <config>`. Launching without it silently latches onto the default `pred_cache_<COIN>_<tf_label>.db` and starts a multi-hour rebuild (2026-06-04: b1/c2/c3 burned hours under Rosetta rebuilding ~1M predictions that already existed in `_2y_binance`). If no existing cache matches the window — STOP and ASK the user before any rebuild. Right after start, verify the log shows a cache HIT (`All ... predictions already cached` / existing count covering the window); if it begins mass-recomputing (`Saved N predictions (total: ...)` climbing from ~0) — `stop_sim.sh` and ask.
 - **Don't `cat` the whole log.** On long runs the log is hundreds of MB. `check_sim.sh` already returns a one-screen snapshot — that's what you use.
 
 ## What the scripts do
@@ -28,6 +29,18 @@ All three live under `scripts/` next to this SKILL.md.
 Always invoke from the project root using paths relative to it (e.g. `bash .claude/skills/run-simulation/scripts/start_sim.sh config_fft.ini`). The scripts internally `cd` to the project root from their own location, so they work no matter where you call them from.
 
 ## Workflow
+
+### 0. Resolve the prediction cache (do this first)
+
+Unless the user explicitly asked for a cache recompute:
+
+1. Read `COIN` and the 4 timeframes from the config → `tf_label` (e.g. `1-15-60-240`).
+2. `ls pred_cache_<COIN>_<tf_label>*.db`; for each candidate:
+   `sqlite3 <db> "select count(*), datetime(min(ts)/1000,'unixepoch'), datetime(max(ts)/1000,'unixepoch') from predictions"`
+3. Pick the one whose `[min, max]` covers the config's `COMPUTE_CANDLES` range
+   (compare with head/tail timestamps of that CSV). Derive `<suffix>` from the filename.
+4. Launch with `PREDICTION_CACHE_SUFFIX=<suffix>` in the environment.
+5. **No matching cache → ask the user.** A rebuild is 1-9h+; never start one silently.
 
 ### 1. Start
 
