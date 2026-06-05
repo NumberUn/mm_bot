@@ -2345,12 +2345,15 @@ class MarketMakingSimulator:
                 #     self.print(f"{self.last_executed_order.price=}, {self.last_executed_order.size=} {self.last_executed_order.order_side=}")
                 # else:
                 #     self.print(f"No last executed order")
-            self.print(f'\n\nNEW ORDER WEB dt:{candle.timestamp} {datetime.datetime.timestamp(candle.timestamp)}')
-            for o in ask_orders[:3][::-1]:
-                self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
-            self.print(f"----- CURRENT PRICE: {prediction.current_price} -----")
-            for o in bid_orders[:3]:
-                self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
+            # Per-cycle grid dump — debug only (env GRID_DEBUG=1). ~93% of sim
+            # log volume when enabled; not needed in normal runs (live or sim).
+            if os.getenv('GRID_DEBUG'):
+                self.print(f'\n\nNEW ORDER WEB dt:{candle.timestamp} {datetime.datetime.timestamp(candle.timestamp)}')
+                for o in ask_orders[:3][::-1]:
+                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
+                self.print(f"----- CURRENT PRICE: {prediction.current_price} -----")
+                for o in bid_orders[:3]:
+                    self.print(f"{o.order_side}|{o.price}|{o.size}|#{o.index}|chng:{o.to_change}|cl.id:{o.client_id}")
                 # self.print(f"{self.unpack_prediction(self.prediction)}")
             if hasattr(self.order_web_counter, '_debug') and self.order_web_counter._debug:
                 self.print(f"[SIM_DBG] create_order_web returned: bids={len(bid_orders)} asks={len(ask_orders)} "
