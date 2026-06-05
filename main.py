@@ -1286,7 +1286,7 @@ class MMBot:
         if trend_regime != self.trend_regime:
             cancel_orders = self.bid_orders + self.ask_orders
             if len(cancel_orders) > 0:
-                self.queue.put_nowait(('batch_orders_cancel', cancel_orders))
+                self._cancel_orders_mixed(cancel_orders)
                 self.bid_orders = []
                 self.ask_orders = []
                 self.batch_orders_response = {}
@@ -1318,7 +1318,7 @@ class MMBot:
         else:
             if self.min_size_treshold > abs(position):
                 if len(self.bid_orders + self.ask_orders) > 0:
-                    self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+                    self._cancel_orders_mixed(self.bid_orders + self.ask_orders)
                 self.bid_orders = []
                 self.ask_orders = []
                 self.batch_orders_response = {}
@@ -1368,7 +1368,7 @@ class MMBot:
             loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
             self.print(message)
         if len(self.bid_orders + self.ask_orders) > 0:
-            self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+            self._cancel_orders_mixed(self.bid_orders + self.ask_orders)
         self.bid_orders = []
         self.ask_orders = []
         self.batch_orders_response = {}
@@ -1883,6 +1883,8 @@ class MMBot:
                         orders_to_place.append(o)
                     elif o.placed and o.to_change:
                         orders_to_change.append(o)
+                else:
+                    self._manage_algo_order(o)
         else:
             for o in self.bid_orders[:10] + self.ask_orders[:10]:
                 if not o.is_algo_order:
@@ -1890,6 +1892,8 @@ class MMBot:
                         orders_to_place.append(o)
                     elif o.placed and o.to_change:
                         orders_to_change.append(o)
+                else:
+                    self._manage_algo_order(o)
 
         response_place = []
         response_change = []
@@ -1962,11 +1966,51 @@ class MMBot:
 
 
     @try_exc_regular
+    def _manage_algo_order(self, o: Order):
+        """Place/amend a single OKX algo order and sync local flags from the
+        response (the regular batch flow can't carry algo orders).
+        trigger_open  -> ordType 'trigger' (direction from trigger_ref_last_px side)
+        trigger_close -> 'stop_loss' (conditional, reduceOnly: buy fires on rise,
+                         sell fires on fall - same as the legacy sim rule)."""
+        if not o.placed:
+            algo_type = 'trigger' if o.order_subtype == 'trigger_open' else 'stop_loss'
+            resp = self.client.place_trigger_algo_order(
+                o.order_side, o.size, o.trigger_price, o.client_id, type=algo_type) or {}
+            data = (resp.get('data') or [{}])[0]
+            if resp.get('code') == '0' and data.get('sCode', '0') == '0':
+                o.placed = True
+                o.order_id = data.get('algoId', '')
+            else:
+                self.print(f"ALGO place FAILED {o.order_subtype} cl_id={o.client_id}: {resp}")
+        elif o.to_change:
+            resp = self.client.amend_trigger_algo_order(
+                o.trigger_price, o.size, client_id=o.client_id) or {}
+            data = (resp.get('data') or [{}])[0]
+            if resp.get('code') == '0' and data.get('sCode', '0') == '0':
+                o.to_change = False
+            else:
+                self.print(f"ALGO amend FAILED {o.order_subtype} cl_id={o.client_id}: {resp}")
+
+    @try_exc_regular
+    def _cancel_orders_mixed(self, orders: list):
+        """Cancel a mixed order list: algo orders via the OKX algo endpoint
+        (batch_orders_cancel can't touch them), the rest via the batch queue."""
+        regular = []
+        for o in orders:
+            if o.is_algo_order:
+                if o.placed and not o.executed:
+                    self.client.cancel_trigger_algo_order(client_id=o.client_id)
+            else:
+                regular.append(o)
+        if regular:
+            self.queue.put_nowait(('batch_orders_cancel', regular))
+
+    @try_exc_regular
     def update_new_orders(self, response, context: str = 'place'):
         num = 0
         for order in response:
             if num > 3:
-                self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+                self._cancel_orders_mixed(self.bid_orders + self.ask_orders)
                 self.bid_orders = []
                 self.ask_orders = []
                 self.print(f"Too many errors placing orders, clearing order web")
@@ -2067,7 +2111,7 @@ class MMBot:
             if hasattr(self, 'client'):
                 try:
                     if len(self.bid_orders + self.ask_orders) > 0:
-                        self.queue.put_nowait(('batch_orders_cancel', self.bid_orders + self.ask_orders))
+                        self._cancel_orders_mixed(self.bid_orders + self.ask_orders)
                     self.bid_orders = []
                     self.ask_orders = []
                     self.batch_orders_response = {}
