@@ -1822,14 +1822,21 @@ class MMBot:
     async def update_order_web(self, deal):
         # Anchor last executed order for shared web logic
         fully_executed = deal['status'] == OrderStatus.FULLY_EXECUTED
+        cid_raw = str(deal.get('client_id') or '').strip()
+        client_id = int(cid_raw) if cid_raw.isdigit() else 0
         if deal['order_type'] != 'limit':
-            # Trigger/market fills: clear anchor so next web build doesn't use stale last_executed_order
-            self.last_executed_order = None
-            return
-        if deal['client_id'] == '':
-            client_id = 0
-        else:
-            client_id = int(deal['client_id'])
+            # Algo trigger fills (reported as 'market') carry our client_id
+            # (algoClOrdId) and live in the web lists — they MUST go through
+            # the cleanup/rebuild below, otherwise executed trigger orders
+            # stay in bid/ask_orders as phantoms and OWC keeps returning the
+            # stale frozen trend web (no close ladder ever gets built).
+            # Plain market fills (SL / close_position) are not in the lists —
+            # for those clear the anchor and exit as before.
+            in_web = any(o.client_id == client_id
+                         for o in self.bid_orders + self.ask_orders)
+            if not in_web:
+                self.last_executed_order = None
+                return
         if deal['side'] == 'buy':
             for o in self.bid_orders:
                 if o.client_id == client_id:
