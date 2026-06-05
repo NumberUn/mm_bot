@@ -950,12 +950,24 @@ def cmd_seed_from_archive(args: argparse.Namespace) -> int:
         "history": [seed_entry],
         "seeded_from": str(src.relative_to(PROJECT_ROOT) if src.is_relative_to(PROJECT_ROOT) else src),
     }
+    # Checkpoints arm the progress-based early abort for subsequent trials.
+    # Archived candidates often lack them — recover from the trial log (it is
+    # guaranteed to exist here: metrics above were parsed from it).
+    seed_checkpoints = candidate.get("checkpoints") or {}
+    if not seed_checkpoints:
+        seed_checkpoints = extract_checkpoints(log_path)
+        if seed_checkpoints:
+            log(f"seed-from-archive: checkpoints recovered from log: {sorted(seed_checkpoints)}")
+    if not seed_checkpoints:
+        print("WARNING: seed has NO checkpoints — progress-based early abort is "
+              "DISARMED until a trial beats the seed. Backfill via "
+              "`tuner.py --session <name> backfill-checkpoints --from-log <sim log>`.")
     _set_best(state,
               iter_id=0,
               score=new_score,
               metrics=new_metrics,
               config_dict=seed_dict,
-              checkpoints=candidate.get("checkpoints", {}),
+              checkpoints=seed_checkpoints,
               config_path=str(cfg_path),
               promotion_reason="seed_from_archive")
 
@@ -1226,6 +1238,8 @@ def cmd_run(args: argparse.Namespace) -> int:
                 cfg_path = CONFIGS_DIR / f"iter_{iter_id}_{phase}_{param_name}_{('m' if sign<0 else 'p')}.ini"
                 write_config(cfg, cfg_path)
                 bcp = state["best"]["checkpoints"] if state["best"] else {}
+                if not bcp:
+                    log("WARNING: best.checkpoints EMPTY — progress-based early abort DISARMED for this trial")
                 result = run_trial(cfg_path, iter_id, phase, param_name, bcp,
                                    poll_seconds=args.poll_seconds,
                                    max_trial_minutes=args.max_trial_minutes)
@@ -1273,6 +1287,8 @@ def cmd_run(args: argparse.Namespace) -> int:
                 cfg_path = CONFIGS_DIR / f"iter_{iter_id}_{phase}_{param_name}_{('m' if sign<0 else 'p')}.ini"
                 write_config(cfg, cfg_path)
                 bcp = state["best"]["checkpoints"] if state["best"] else {}
+                if not bcp:
+                    log("WARNING: best.checkpoints EMPTY — progress-based early abort DISARMED for this trial")
                 result = run_trial(cfg_path, iter_id, phase, param_name, bcp,
                                    poll_seconds=args.poll_seconds,
                                    max_trial_minutes=args.max_trial_minutes)
@@ -1370,6 +1386,30 @@ def _migrate_state_if_needed(state: dict) -> bool:
     return changed
 
 
+def cmd_backfill_checkpoints(args) -> int:
+    """Arm the early abort: set best.checkpoints from a sim log whose run is
+    equivalent to the current best (e.g. a control re-run of the seed).
+    Must be run while the tuner is STOPPED — it rewrites state.json."""
+    state = _load_state()
+    if not state.get("best"):
+        print("ERROR: no best in state — nothing to backfill")
+        return 1
+    lp = Path(args.from_log)
+    if not lp.is_absolute():
+        lp = PROJECT_ROOT / lp
+    if not lp.exists():
+        print(f"ERROR: log not found: {lp}")
+        return 1
+    cps = extract_checkpoints(lp)
+    if not cps:
+        print("ERROR: no checkpoints extractable (log needs Progress/Bal lines past 20/25/30%)")
+        return 1
+    state["best"]["checkpoints"] = cps
+    _save(state)
+    print(f"OK: best.checkpoints set from {lp.name}: {json.dumps(cps)}")
+    return 0
+
+
 def _load_state() -> dict:
     """Read state.json + auto-migrate legacy field names. Persist on change."""
     state = json.loads(STATE_FILE.read_text())
@@ -1417,6 +1457,9 @@ def main() -> int:
     p_run.add_argument("--poll-seconds", type=int, default=60)
     p_run.add_argument("--max-trial-minutes", type=int, default=240)
 
+    p_bf = sub.add_parser("backfill-checkpoints",
+                          help="Set state.best.checkpoints from a sim log of a run equivalent to current best (run while tuner is STOPPED)")
+    p_bf.add_argument("--from-log", required=True)
     sub.add_parser("status", help="Compact status snapshot")
     sub.add_parser("best", help="Print best config to stdout")
     p_reset = sub.add_parser("reset", help="Wipe tuning_state/")
@@ -1431,6 +1474,7 @@ def main() -> int:
     if args.cmd == "init":              return cmd_init(args)
     if args.cmd == "seed-from-archive": return cmd_seed_from_archive(args)
     if args.cmd == "run":               return cmd_run(args)
+    if args.cmd == "backfill-checkpoints": return cmd_backfill_checkpoints(args)
     if args.cmd == "status": return cmd_status(args)
     if args.cmd == "best":   return cmd_best(args)
     if args.cmd == "reset":  return cmd_reset(args)

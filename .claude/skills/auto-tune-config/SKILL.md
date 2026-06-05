@@ -23,6 +23,7 @@ This skill drives a structured parameter search over `config_fft.ini` using `tra
 - **Never modify the strategy code or simulator code as part of tuning.** This skill only changes config values.
 - **One tuning session per session-name.** Default state lives in `tuning_state/` and `.sim_state/`. To run multiple tuners in parallel against the same project root (e.g. one per coin), pass `--session NAME` (or set env `TUNE_SESSION=NAME`) — paths become `tuning_state_<NAME>/` and `.sim_state_<NAME>/`. The `run` subcommand still refuses to start a second tuner under the same name.
 - **Resolve the prediction cache before `run` — never silently rebuild.** Same rule as run-simulation: unless the user explicitly asked for a recompute, locate the existing `pred_cache_<COIN>_<tf_label><suffix>.db` covering the template's `COMPUTE_CANDLES` window and `export PREDICTION_CACHE_SUFFIX=<suffix>` in the tuner's environment (trial subprocesses inherit it). Verify the FIRST trial's log shows a cache hit, not a rebuild. If no matching cache exists — stop and ask the user.
+- **After `seed-from-archive`, verify the early abort is ARMED.** Check `state.json`: `best.checkpoints` must be non-empty (the seeder recovers them from the seed's trial log and warns loudly if it can't). If empty, every obviously-dead coarse trial will run to 100% (~4h wasted per trial) instead of dying at 20%. Arm it before launching `run`: get a sim log equivalent to the seed (e.g. a control re-run, once it passes ~30% progress) and, with the tuner STOPPED, run `tuner.py --session <name> backfill-checkpoints --from-log <log>`, then resume. Never delete a best/seed trial's sim log while its checkpoints haven't been persisted into state.
 - **Don't `cat` long logs.** Use `tuner.py status` for snapshot summaries; `check_sim.sh` for the in-progress trial; `final_report.py` for a finished trial.
 
 ## What the tooling does
@@ -147,6 +148,8 @@ Each running trial is monitored every ~60 seconds. The tuner reads progress from
 **2. Best-relative checkpoint rule** — active in `coarse` and `fine` phases (and `random` once the first probe completes successfully). On reaching one of the checkpoints `{20%, 25%, 30%}` of dataset progress (and after at least 90 simulated days), the tuner compares running balance to `best.checkpoints["20%"].balance` etc. If it's below `0.95 × best`, the trial is killed via `stop_sim.sh` and recorded as `aborted`.
 
 Both rules call `stop_sim.sh` and mark the trial as `aborted` (score=0, never becomes best). Typical sim takes 30-60 minutes; aborting at 20% saves ~24-48 minutes.
+
+**Disarmed mode (warned loudly).** If `best.checkpoints` is empty (e.g. a seeded best whose log lacked checkpoints), rule 2 silently has nothing to compare against — the tuner now logs `WARNING: best.checkpoints EMPTY — progress-based early abort DISARMED` at every trial launch. Fix with `backfill-checkpoints --from-log <sim log equivalent to best>` while the tuner is stopped.
 
 When a trial finishes **and is the new best**, the tuner re-parses its full log to record balance / trade-count / profit-factor at `{5, 10, 15, 20, 25, 30}%` of progress. Subsequent trials compare against these checkpoints.
 
