@@ -1054,6 +1054,30 @@ def cmd_reset(args: argparse.Namespace) -> int:
     return 0
 
 
+def _find_completed_duplicate(state: dict, cfg_dict: dict):
+    """Return the first 'done' history entry whose config equals cfg_dict.
+    Sims are deterministic (same config + same cache/candles = same result),
+    so a completed duplicate's score can be reused instead of re-running —
+    e.g. after a mid-param C-c/resume, which restarts the param from sign -1.
+    Older history entries lack config_dict — recover it from config_path."""
+    for h in state.get("history", []):
+        if h.get("status") != "done":
+            continue
+        hd = h.get("config_dict")
+        if hd is None and h.get("config_path"):
+            hp = Path(h["config_path"])
+            if not hp.is_absolute():
+                hp = PROJECT_ROOT / hp
+            if hp.exists():
+                try:
+                    hd = cfg_to_dict(read_template(hp))
+                except Exception:
+                    hd = None
+        if hd == cfg_dict:
+            return h
+    return None
+
+
 def update_state_with_trial(state: dict, result: TrialResult,
                              cfg_dict: dict) -> bool:
     """Append trial to history, possibly update best. Returns True if new best."""
@@ -1061,6 +1085,7 @@ def update_state_with_trial(state: dict, result: TrialResult,
         "iter_id": result.iter_id,
         "phase": result.phase,
         "param": result.param,
+        "config_dict": cfg_dict,
         "status": result.status,
         "score": result.score,
         "metrics": result.metrics,
@@ -1237,6 +1262,11 @@ def cmd_run(args: argparse.Namespace) -> int:
                 # Run a single trial
                 cfg_path = CONFIGS_DIR / f"iter_{iter_id}_{phase}_{param_name}_{('m' if sign<0 else 'p')}.ini"
                 write_config(cfg, cfg_path)
+                dup = _find_completed_duplicate(state, cfg_to_dict(cfg))
+                if dup is not None:
+                    log(f"  skip duplicate of iter {dup['iter_id']} ({param_name}): "
+                        f"score={dup.get('score', 0.0):.3f} reused, no re-run")
+                    continue
                 bcp = state["best"]["checkpoints"] if state["best"] else {}
                 if not bcp:
                     log("WARNING: best.checkpoints EMPTY — progress-based early abort DISARMED for this trial")
@@ -1257,6 +1287,9 @@ def cmd_run(args: argparse.Namespace) -> int:
                         if cfg2 is None: break
                         cfg_path2 = CONFIGS_DIR / f"iter_{iter_id}_{phase}_{param_name}_ext.ini"
                         write_config(cfg2, cfg_path2)
+                        if _find_completed_duplicate(state, cfg_to_dict(cfg2)) is not None:
+                            log(f"  extension duplicate — stop extending {param_name}")
+                            break
                         r2 = run_trial(cfg_path2, iter_id, phase, param_name,
                                        state["best"]["checkpoints"],
                                        poll_seconds=args.poll_seconds,
@@ -1286,6 +1319,11 @@ def cmd_run(args: argparse.Namespace) -> int:
                 if cfg is None: continue
                 cfg_path = CONFIGS_DIR / f"iter_{iter_id}_{phase}_{param_name}_{('m' if sign<0 else 'p')}.ini"
                 write_config(cfg, cfg_path)
+                dup = _find_completed_duplicate(state, cfg_to_dict(cfg))
+                if dup is not None:
+                    log(f"  skip duplicate of iter {dup['iter_id']} ({param_name}): "
+                        f"score={dup.get('score', 0.0):.3f} reused, no re-run")
+                    continue
                 bcp = state["best"]["checkpoints"] if state["best"] else {}
                 if not bcp:
                     log("WARNING: best.checkpoints EMPTY — progress-based early abort DISARMED for this trial")
