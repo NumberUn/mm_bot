@@ -1980,6 +1980,11 @@ class MMBot:
             if resp.get('code') == '0' and data.get('sCode', '0') == '0':
                 o.placed = True
                 o.order_id = data.get('algoId', '')
+                # Label the future fill: _update_trigger_orders resolves
+                # reason/expect_price/ping for the deal from this map.
+                self.sent_orders_exp_px[int(o.client_id)] = {'price': o.trigger_price,
+                                                             'reason': o.order_subtype,
+                                                             'timestamp': time.time()}
             else:
                 self.print(f"ALGO place FAILED {o.order_subtype} cl_id={o.client_id}: {resp}")
         elif o.to_change:
@@ -1988,6 +1993,9 @@ class MMBot:
             data = (resp.get('data') or [{}])[0]
             if resp.get('code') == '0' and data.get('sCode', '0') == '0':
                 o.to_change = False
+                self.sent_orders_exp_px[int(o.client_id)] = {'price': o.trigger_price,
+                                                             'reason': o.order_subtype,
+                                                             'timestamp': time.time()}
             else:
                 self.print(f"ALGO amend FAILED {o.order_subtype} cl_id={o.client_id}: {resp}")
 
