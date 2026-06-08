@@ -289,6 +289,9 @@ class Order:
     to_delete: bool = False
     index: int = 99
     to_change: bool = False
+    # Algo-order placement retry counter (live). Incremented on each failed
+    # place; after a cap the order is dropped from the web to stop a storm.
+    place_attempts: int = 0
     # Algo order fields for OKX
     trigger_price: Optional[float] = None
     order_subtype: str = "limit"  # "limit", "trigger", "stop_loss", "take_profit"

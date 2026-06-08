@@ -87,6 +87,10 @@ class MMBot:
         self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
         self.stop_loss_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
         self.sent_orders_exp_px = {}
+        # Old algo client_ids whose place failed and got regenerated — cancelled
+        # AFTER the new grid is placed, so a stale (possibly resting) duplicate
+        # under the old id doesn't linger. Flushed at the end of manage_orders.
+        self._stale_algo_cancel_ids = []
         self.trend_regime = False
         self.prediction = None
         self.prediction_native = None
@@ -1968,9 +1972,22 @@ class MMBot:
         #     self.queue.put_nowait(('batch_orders_cancel', chunk))
 
         self.new_orders_check_up()
+        self._flush_stale_algo_cancels()
 
         # self.print(f"Manage orders time: {time.time() - time_start}")
 
+
+    @try_exc_regular
+    def _flush_stale_algo_cancels(self):
+        """Cancel old algo client_ids left over from failed placements, AFTER
+        the new grid is placed (so coverage isn't dropped before the
+        regenerated order goes up). Cancel of a never-placed id is a harmless
+        no-op on OKX."""
+        if not self._stale_algo_cancel_ids:
+            return
+        for cid in self._stale_algo_cancel_ids:
+            self.client.cancel_trigger_algo_order(client_id=cid)
+        self._stale_algo_cancel_ids = []
 
     @try_exc_regular
     def _manage_algo_order(self, o: Order):
@@ -1993,7 +2010,30 @@ class MMBot:
                                                              'reason': o.order_subtype,
                                                              'timestamp': time.time()}
             else:
+                # Place failed (e.g. 51000/51016 'already exists'). On the frozen
+                # trend web this same object is retried every cycle — re-sending
+                # the SAME client_id loops the same error forever and trips the
+                # "too many errors -> clearing order web" storm.
                 self.print(f"ALGO place FAILED {o.order_subtype} cl_id={o.client_id}: {resp}")
+                o.place_attempts += 1
+                # Cancel the old id after the new grid is placed: if it failed
+                # because the order is actually resting on the exchange (51016),
+                # this clears the duplicate the regenerated order would leave.
+                self._stale_algo_cancel_ids.append(o.client_id)
+                if o.place_attempts >= 3:
+                    # Give up after 3 tries — drop it from the web so a non-id
+                    # failure can't storm forever (no num>3 guard on algo path).
+                    self.print(f"ALGO place GAVE UP after {o.place_attempts} "
+                               f"tries {o.order_subtype} cl_id={o.client_id}")
+                    if o in self.bid_orders:
+                        self.bid_orders.remove(o)
+                    elif o in self.ask_orders:
+                        self.ask_orders.remove(o)
+                else:
+                    # Fresh id so the next attempt is a clean placement, not a
+                    # same-id collision. (We do NOT mark it placed: the old id
+                    # could belong to an already-executed/cancelled order.)
+                    o.client_id = self.order_web_counter.get_client_id()
         elif o.to_change:
             resp = self.client.amend_trigger_algo_order(
                 o.trigger_price, o.size, client_id=o.client_id) or {}
