@@ -49,6 +49,13 @@ class OrderWebCounter:
         self.profit_multiplier = float(settings['PROFIT_MULTIPLIER'])
         self.base_multiplier = float(settings['BASE_MULTIPLIER'])
         self.trend_treshold = float(settings['TREND_TRESHOLD'])
+        # Exit-only hysteresis on the trend-regime flip. While ALREADY in trend
+        # regime, the regime is held until BOTH |trend| and vol drop below
+        # their entry thresholds * TREND_EXIT_FACTOR (<= entry). Entry is
+        # unchanged. Cuts in/out chatter around the thresholds in volatile
+        # periods -> fewer full grid cancel/rebuilds (placement-module load).
+        # Default 1.0 = no hysteresis (entry==exit, legacy behaviour).
+        self.trend_exit_factor = float(settings.get('TREND_EXIT_FACTOR', 1.0))
         self.support_resistance_end = float(settings['SUP_RES_END'])
         self.support_resistance_start = float(settings['SUP_RES_START'])
         self.support_resistance_min_step = float(settings['SUP_RES_MIN_STEP'])
@@ -804,8 +811,16 @@ class OrderWebCounter:
                                           trend_strength_weighted,
                                           position,
                                           balance)
-        if abs(trend_strength_weighted) >= self.trend_treshold:
-            if volatility_score_weighted >= self.vol_threshold:
+        # Exit-only hysteresis: while already in trend regime use the lower
+        # exit thresholds (BOTH trend and vol axes) so a brief dip below the
+        # entry thresholds doesn't flip us back to MM (and trigger a full grid
+        # cancel/rebuild). Entry thresholds are unchanged.
+        # TREND_EXIT_FACTOR=1.0 -> entry==exit (legacy).
+        _hyst = self.trend_exit_factor if trend_regime else 1.0
+        _trend_thr = self.trend_treshold * _hyst
+        _vol_thr = self.vol_threshold * _hyst
+        if abs(trend_strength_weighted) >= _trend_thr:
+            if volatility_score_weighted >= _vol_thr:
                 # if (prediction.resistance_long - prediction.support_long) / current_price > self.atr_treshold:
                     # Only return existing orders if we already have orders in trend regime
                 if trend_regime and (len(bid_orders) > 0 or len(ask_orders) > 0):
