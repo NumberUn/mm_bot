@@ -638,13 +638,30 @@ class MarketMakingSimulator:
                         if order.order_subtype == "trigger_open":
                             self.position.close_price = 0
                             self.position.top_pnl = 0
-                        return True, current_price * (1 + self.slippage)
+                        # FIRE-AT-TOUCH base price. The intrabar walk only
+                        # samples open/high/low/close, but the real OKX
+                        # trigger fires the moment last px TOUCHES
+                        # trigger_price:
+                        #  - open step (gapped over the level between bars):
+                        #    market order fills around the open sample;
+                        #  - later steps (level crossed inside the bar):
+                        #    it fills around the trigger level itself, NOT at
+                        #    whatever extreme the walk sampled next.
+                        # The first 2026-06-10 version used current_price on
+                        # every step — on fast bars that booked entire
+                        # trigger ladders at the bar high/low (overshoot ~bar
+                        # range instead of ~slippage; flipped a +3329%/2y
+                        # config negative). Slippage stays against the trader.
+                        base_px = current_price if is_open_step else order.trigger_price
+                        return True, base_px * (1 + self.slippage)
                 elif order.order_side == OrderType.ASK:
                     if current_price <= order.trigger_price:
                         if order.order_subtype == "trigger_open":
                             self.position.close_price = 0
                             self.position.top_pnl = 0
-                        return True, current_price * (1 - self.slippage)
+                        # Symmetric fire-at-touch (see BID branch above).
+                        base_px = current_price if is_open_step else order.trigger_price
+                        return True, base_px * (1 - self.slippage)
             else:
                 # Direction-aware path (FFTStrategy).
                 if order.trigger_above:
