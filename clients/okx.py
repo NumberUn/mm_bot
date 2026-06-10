@@ -1131,7 +1131,11 @@ class OKXClient:
                             await self.ws_batch_orders_cancel(task_data, ws, queue_response)
                         await asyncio.sleep(self.rate_limit)
                     except Exception as e:
-                        self.print(f"orders_processing_loop error: {e!r}")
+                        # QueueEmpty is the NORMAL idle path of get_nowait()
+                        # polling (~1k/s) — logging it floods the log at
+                        # ~60 KB/s. Everything else is a real error.
+                        if not isinstance(e, asyncio.QueueEmpty):
+                            self.print(f"orders_processing_loop error: {e!r}")
                         # If restart requested or WebSocket is closed, reconnect
                         if self.restart_ws or ws.closed:
                             self.print(f"restarting order loop ws")
