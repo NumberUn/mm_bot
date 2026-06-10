@@ -422,9 +422,11 @@ class OKXClient:
                 taker = -float(taker_raw)
                 if not (-0.0005 <= maker < 0.002 and -0.0005 <= taker < 0.002):
                     raise ValueError(f"trade-fee out of sane range: maker={maker_raw} taker={taker_raw}")
-                if maker != self.fee_maker or taker != self.fee_taker:
-                    self.print(f"FEE RATES from exchange: maker {self.fee_maker} -> {maker}, "
-                               f"taker {self.fee_taker} -> {taker}")
+                # Unconditional: smoke checks grep for this line; when the
+                # fetched tier equals the defaults a change-only print is
+                # indistinguishable from a silent failure.
+                self.print(f"FEE RATES from exchange: maker {self.fee_maker} -> {maker}, "
+                           f"taker {self.fee_taker} -> {taker}")
                 self.fee_maker = maker
                 self.fee_taker = taker
                 return
