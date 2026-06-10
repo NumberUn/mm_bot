@@ -476,7 +476,9 @@ class OKXClient:
             raise ValueError(f"fit_size: NaN/Inf size={sf}")
         quantity_precision = self.instrument['quantity_precision']
         step_size = self.instrument['step_size']
-        # Decimal-exact FLOOR to lot step. Two reasons:
+        # Decimal-exact truncation-toward-zero to lot step (ROUND_DOWN ==
+        # old int() semantics, including negative amounts for shorts).
+        # Two reasons:
         # 1) Compliance sim drivers used round-to-nearest -> systematic 1-lot
         #    live-vs-sim size divergence at step boundaries (sim 0.0009 vs
         #    live 0.0008 for sizes like 0.00089999). Floor is the canonical
@@ -1335,11 +1337,21 @@ class OKXClient:
             except (TypeError, ValueError):
                 last_change_ms = 0
             if time.time() * 1000 - last_change_ms >= 5000:
+                # Snapshot local amount BEFORE the REST round-trip: if a WS
+                # fill lands while the request is in flight, the post-fetch
+                # local amount won't match the snapshot and we skip the cycle
+                # instead of overwriting fresh local state with a stale REST
+                # snapshot. last_change_time alone is not a sufficient guard:
+                # _update_trigger_orders mutates amount without bumping it.
+                local_amt_before = float(self.position.get('amount') or 0)
                 fresh = await loop.run_in_executor(None, self.get_http_position)
                 if fresh:
                     local_amt = float(self.position.get('amount') or 0)
                     rest_amt = float(fresh.get('amount') or 0)
-                    if abs(rest_amt - local_amt) >= float(self.instrument['step_size']):
+                    if local_amt != local_amt_before:
+                        self.print(f"POSITION RESYNC skipped: fill during REST fetch "
+                                   f"({local_amt_before} -> {local_amt})")
+                    elif abs(rest_amt - local_amt) >= float(self.instrument['step_size']):
                         msg = (f"POSITION RESYNC: local {local_amt} -> REST {rest_amt} "
                                f"(missed fill?) — adopting REST state")
                         self.print(msg)
@@ -1404,28 +1416,32 @@ class OKXClient:
 
     @try_exc_async
     async def _get_all_algo_orders_async(self):
-        # Pending algo (trigger) orders — separate endpoint from orders-pending.
-        # Single attempt per ghost-check cycle: on error return {} and let the
-        # next cycle (>=14s later) retry, instead of looping forever like
-        # _get_all_orders_async does.
-        way = '/api/v5/trade/orders-algo-pending?ordType=trigger'
-        headers = self.get_private_headers('GET', way)
-        async with aiohttp.ClientSession() as session:
-            try:
-                async with session.get(url=self.BASE_URL + way, headers=headers) as response:
-                    data = await response.json()
-            except Exception as e:
-                self.print(f"error get algo orders: {e}")
-                return dict()
-        if data.get('code') != '0':
-            self.print(f"error get algo orders: {data.get('msg')} {data}")
-            return dict()
+        # Pending algo orders — separate endpoint from orders-pending, and
+        # ordType is a REQUIRED single-value filter, so we query both types
+        # the bot places: 'trigger' (trigger_open via place_trigger_algo_order
+        # type='trigger') and 'conditional' (trigger_close via type='stop_loss').
+        # Single attempt per type per ghost-check cycle: on error skip that
+        # type and let the next cycle (>=14s later) retry — a missing type
+        # only DELAYS a ghost sweep, it can never cancel a valid order.
         reformated_orders = dict()
-        for order in data.get('data', []):
-            reformated_orders[order['algoId']] = {
-                'market': order.get('instId', ''),
-                'client_id': order.get('algoClOrdId') or '',
-            }
+        for ord_type in ('trigger', 'conditional'):
+            way = f'/api/v5/trade/orders-algo-pending?ordType={ord_type}'
+            headers = self.get_private_headers('GET', way)
+            async with aiohttp.ClientSession() as session:
+                try:
+                    async with session.get(url=self.BASE_URL + way, headers=headers) as response:
+                        data = await response.json()
+                except Exception as e:
+                    self.print(f"error get algo orders ({ord_type}): {e}")
+                    continue
+            if data.get('code') != '0':
+                self.print(f"error get algo orders ({ord_type}): {data.get('msg')} {data}")
+                continue
+            for order in data.get('data', []):
+                reformated_orders[order['algoId']] = {
+                    'market': order.get('instId', ''),
+                    'client_id': order.get('algoClOrdId') or '',
+                }
         return reformated_orders
 
     @try_exc_regular
