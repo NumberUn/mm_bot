@@ -611,26 +611,34 @@ class MarketMakingSimulator:
             # Two paths:
             # (a) `trigger_above is None`  →  LEGACY side-based behaviour.
             #     Used by OrderWebCounter trend-prevention triggers, ClassicStrategy,
-            #     and anything that doesn't explicitly set trigger_above. Preserved
-            #     1:1 (side determines direction, optimistic clamp) so other strategies
-            #     keep working unchanged.
+            #     and anything that doesn't explicitly set trigger_above.
+            #     Live fires these as MARKET orders (orderPx=-1 in
+            #     okx.place_trigger_algo_order), so the fill is modelled as
+            #     current_price (the sample that fired the trigger) moved
+            #     AGAINST us by SLIPPAGE, covering spread + book impact.
+            #     2026-06-10: replaced the old optimistic clamp
+            #     min/max(order.price, current_price) — a market order never
+            #     fills at order.price, the book doesn't know that price.
+            #     Applies to BOTH trigger_open and trigger_close (both are
+            #     market in live). Same convention as SL fills
+            #     (stop_loss_price * (1 ± slippage)): not clamped to the
+            #     candle range — slippage models depth beyond last px.
             # (b) `trigger_above is True/False`  →  DIRECTION-AWARE behaviour.
             #     Used by FFTStrategy SL/TP triggers. Flag explicitly tells us which
             #     direction the trigger fires; conservative clamp (against trader).
             if order.trigger_above is None:
-                # Legacy path — preserved verbatim.
                 if order.order_side == OrderType.BID:
                     if current_price >= order.trigger_price:
                         if order.order_subtype == "trigger_open":
                             self.position.close_price = 0
                             self.position.top_pnl = 0
-                        return True, min(order.price, current_price)
+                        return True, current_price * (1 + self.slippage)
                 elif order.order_side == OrderType.ASK:
                     if current_price <= order.trigger_price:
                         if order.order_subtype == "trigger_open":
                             self.position.close_price = 0
                             self.position.top_pnl = 0
-                        return True, max(order.price, current_price)
+                        return True, current_price * (1 - self.slippage)
             else:
                 # Direction-aware path (FFTStrategy).
                 if order.trigger_above:
