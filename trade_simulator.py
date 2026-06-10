@@ -309,7 +309,13 @@ class MarketMakingSimulator:
         self._position_accumulated_pnl: float = 0.0                 # Accumulated PnL tracking
         
         self.trend_regime = False
-        
+        # Additive instrumentation (no logic change): count True<->False flips
+        # of trend_regime over the run as a proxy for grid cancel/rebuild load
+        # (each flip in live = a full grid cancel+rebuild). Updated via
+        # _note_regime() right after every trend_regime mutation.
+        self._prev_trend_regime = False
+        self._trend_regime_transitions = 0
+
         # Performance tracking
         self.peak_balance = start_balance
         self.current_drawdown = 0.0
@@ -1233,6 +1239,7 @@ class MarketMakingSimulator:
                 bid_orders=self.bid_orders,
                 ask_orders=self.ask_orders,
                 trend_regime=self.trend_regime)
+            self._note_regime()
             if live_mode:
                 # self.print(f"{self.order_web_counter.bb_upper=} {self.order_web_counter.bb_lower=} {self.order_web_counter.bb_middle=} {self.order_web_counter.bb_position=}")
                 message = f"\nTimestamp: {self.prediction.timestamp}\n"
@@ -1406,7 +1413,8 @@ class MarketMakingSimulator:
         self.last_prediction = None
         # Reset trend regime to start fresh with market making
         self.trend_regime = False
-        
+        self._note_regime()
+
         # Adjust real trades to match simulator after SL/TP/timeout (live mode)
         if live_mode and hasattr(self, 'client') and self.client:
             bot = getattr(self.client, 'bot', None)
@@ -2309,6 +2317,7 @@ class MarketMakingSimulator:
                                                                 bid_orders=self.bid_orders,
                                                                 ask_orders=self.ask_orders,
                                                                 trend_regime=self.trend_regime)  # No orderbook data in simulation
+            self._note_regime()
             if _div_on:
                 self.order_web_counter._div_trace_on = False
                 try:
@@ -2397,6 +2406,14 @@ class MarketMakingSimulator:
                     ask_orders=self.ask_orders,
                     trend_regime=self.trend_regime,
                 )
+
+    def _note_regime(self):
+        """Additive instrumentation: tally True<->False trend_regime flips.
+        Called right after every self.trend_regime mutation. Pure counting —
+        does not alter any trading logic."""
+        if self.trend_regime != self._prev_trend_regime:
+            self._trend_regime_transitions += 1
+            self._prev_trend_regime = self.trend_regime
 
     def simulate_single_candle(self, candle: Candle, prediction: PredictionResult = None):
         """
@@ -3030,7 +3047,10 @@ def run_simulation(simulator: MarketMakingSimulator,
     # Finalize with last close from historical data
     pnl = simulator.position.get_pnl(float(historical_data['close'].iloc[-1]))
     simulator.balance = simulator.balance + pnl
-    
+    # Additive instrumentation: total True<->False trend_regime flips over the
+    # whole run (proxy for grid cancel/rebuild / placement-module load).
+    print(f"TREND_REGIME_TRANSITIONS={simulator._trend_regime_transitions}")
+
     # Create folder structure: ./trading_performances/{clean_name}/
     # source_name often arrives as 'historical_1m/1m_BTC_3y_binance.csv' — the
     # naive replace('historical_', '').replace('.csv','') leaves a slash inside
