@@ -57,6 +57,10 @@ class OKXClient:
         self.print(f"Position: {self.position}")
         self.fee_maker = 0.0002
         self.fee_taker = 0.0005
+        # Defaults above are the OKX standard tier; pull the actual account
+        # tier from the exchange (VIP levels shift both fees). Falls back to
+        # the defaults with a loud warning on network failure.
+        self.update_fee_rates()
         self.cancel_all_orders()
         self.cancel_all_algo_orders()
         self.orders = self._get_all_orders()
@@ -118,6 +122,7 @@ class OKXClient:
         self.pings = []
         self.candles = []
         self._last_ghost_check_mono = time.monotonic()
+        self._pos_resync_counter = 0
         # --- Streaming aggregation state (SHORT -> MEDIUM/LONG/GLOBAL) ---
         # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
         # Each state tracks one in-progress aggregated candle bucket.
@@ -390,7 +395,48 @@ class OKXClient:
         # ob = self.get_orderbook()
         return self.last_trade_px
 
-    @try_exc_regular
+    def update_fee_rates(self):
+        """Fetch the account's actual maker/taker fee for this instrument.
+        OKX sign convention: negative value = fee charged ("-0.0002" means
+        you pay 0.02%), positive = rebate. We store fee as positive-cost,
+        so fee = -float(raw). On failure keep the hardcoded defaults and
+        warn loudly — fees affect internal PnL accounting only (the exchange
+        charges the real rate regardless), and a degraded start beats a bot
+        that can't restart overnight."""
+        # OKX rejects instId for SWAP on this endpoint (400 code 50016
+        # "instId and instType don't match") — per-instrument scoping for
+        # derivatives goes via instFamily (verified live 2026-06-10).
+        way = (f"/api/v5/account/trade-fee?instType=SWAP"
+               f"&instFamily={self.instrument['instrument_id'].split('-SWAP')[0]}")
+        for attempt in range(3):
+            try:
+                headers = self.get_private_headers('GET', way)
+                headers.update(self.headers)
+                resp = requests.get(url=self.BASE_URL + way, headers=headers, timeout=10).json()
+                if resp.get('code') != '0' or not resp.get('data'):
+                    raise ValueError(f"trade-fee error: {resp.get('msg')} {resp}")
+                row = resp['data'][0]
+                maker_raw = row.get('makerU') or row.get('maker')
+                taker_raw = row.get('takerU') or row.get('taker')
+                maker = -float(maker_raw)
+                taker = -float(taker_raw)
+                if not (-0.0005 <= maker < 0.002 and -0.0005 <= taker < 0.002):
+                    raise ValueError(f"trade-fee out of sane range: maker={maker_raw} taker={taker_raw}")
+                if maker != self.fee_maker or taker != self.fee_taker:
+                    self.print(f"FEE RATES from exchange: maker {self.fee_maker} -> {maker}, "
+                               f"taker {self.fee_taker} -> {taker}")
+                self.fee_maker = maker
+                self.fee_taker = taker
+                return
+            except Exception as e:
+                self.print(f"WARN update_fee_rates attempt {attempt + 1}/3 failed: {e!r}")
+                time.sleep(1)
+        self.print(f"WARN: update_fee_rates FAILED after 3 tries — keeping hardcoded "
+                   f"maker={self.fee_maker} taker={self.fee_taker}; PnL accounting may be off")
+
+    # NOTE 2026-06-10: @try_exc_regular removed on purpose. The decorator
+    # swallowed the strict ValueError below and returned None — silently
+    # neutralising the no-silent-fallback policy this function implements.
     def fit_price(self, price):
         # STRICT: no silent NaN/Inf/None fallback. Invalid price = upstream
         # bug (broken prediction, broken anchor formula, corrupted WS data).
@@ -413,7 +459,7 @@ class OKXClient:
         rounded_price = round(pf / tick_size) * tick_size
         return round(rounded_price, price_precision)
 
-    @try_exc_regular
+    # NOTE 2026-06-10: @try_exc_regular removed — same reason as fit_price.
     def fit_size(self, size):
         # STRICT: reject NaN/Inf/None instead of letting int(NaN) raise
         # an unhelpful ValueError deep in the rounding logic.
@@ -428,7 +474,20 @@ class OKXClient:
             raise ValueError(f"fit_size: NaN/Inf size={sf}")
         quantity_precision = self.instrument['quantity_precision']
         step_size = self.instrument['step_size']
-        precised_amount = int(sf / step_size) * step_size
+        # Decimal-exact FLOOR to lot step. Two reasons:
+        # 1) Compliance sim drivers used round-to-nearest -> systematic 1-lot
+        #    live-vs-sim size divergence at step boundaries (sim 0.0009 vs
+        #    live 0.0008 for sizes like 0.00089999). Floor is the canonical
+        #    semantics (never send more size than computed); the stub in
+        #    .claude/skills/compliance-test/scripts/03_run_simulator.py MUST
+        #    stay in sync with this implementation.
+        # 2) The old float path (int(sf / step) * step) truncates one step low
+        #    when the division lands just under an integer (int(0.3 / 0.1) == 2).
+        #    Verified safe for step=0.0001/BTC sizes, but not for coarser steps
+        #    on other instruments — Decimal makes it exact for any step.
+        from decimal import Decimal, ROUND_DOWN
+        step_d = Decimal(str(step_size))
+        precised_amount = float((Decimal(str(sf)) / step_d).to_integral_value(rounding=ROUND_DOWN) * step_d)
         amount = round(precised_amount, quantity_precision)
         return amount
 
@@ -1071,7 +1130,8 @@ class OKXClient:
                         elif task_type == 'batch_orders_cancel':
                             await self.ws_batch_orders_cancel(task_data, ws, queue_response)
                         await asyncio.sleep(self.rate_limit)
-                    except:
+                    except Exception as e:
+                        self.print(f"orders_processing_loop error: {e!r}")
                         # If restart requested or WebSocket is closed, reconnect
                         if self.restart_ws or ws.closed:
                             self.print(f"restarting order loop ws")
@@ -1237,6 +1297,51 @@ class OKXClient:
             message = f"cancelled {len(ghost_orders)} ghost orders"
             self.print(message)
             # loop.create_task(self.telegram.async_send_message(message, TG_Groups.Alerts))
+        # Algo (trigger) orders live on a separate OKX endpoint and are NOT
+        # returned by orders-pending, so the loop above can never see them.
+        # Fetch orders-algo-pending and cancel any algo order whose
+        # algoClOrdId is unknown to the bot (ghost after a missed WS event,
+        # failed cancel, or bot restart).
+        algo_orders = await self._get_all_algo_orders_async()
+        ghost_algo_ids = []
+        for algo_id, order in (algo_orders or {}).items():
+            if order['market'].startswith(self.symbol):
+                if order.get('client_id') not in valid_orders:
+                    ghost_algo_ids.append(algo_id)
+        for algo_id in ghost_algo_ids:
+            # cancel_trigger_algo_order is sync REST — run in executor so the
+            # WS loop is not blocked for the duration of the HTTP call.
+            await loop.run_in_executor(
+                None, lambda aid=algo_id: self.cancel_trigger_algo_order(order_id=aid))
+        if ghost_algo_ids:
+            self.print(f"cancelled {len(ghost_algo_ids)} ghost ALGO orders: {ghost_algo_ids}")
+        # Periodic position resync: local position is updated incrementally
+        # from WS fills only; a missed fill (WS reconnect, dropped message)
+        # desyncs it until restart — SL/TP then act on a wrong size. Every
+        # 4th ghost cycle (~1 min) adopt the REST truth, but only in a quiet
+        # window (no position change for >=5s) so we don't race an in-flight
+        # fill that REST hasn't reflected yet.
+        self._pos_resync_counter += 1
+        if self._pos_resync_counter >= 4:
+            self._pos_resync_counter = 0
+            try:
+                last_change_ms = float(self.position.get('last_change_time') or 0)
+            except (TypeError, ValueError):
+                last_change_ms = 0
+            if time.time() * 1000 - last_change_ms >= 5000:
+                fresh = await loop.run_in_executor(None, self.get_http_position)
+                if fresh:
+                    local_amt = float(self.position.get('amount') or 0)
+                    rest_amt = float(fresh.get('amount') or 0)
+                    if abs(rest_amt - local_amt) >= float(self.instrument['step_size']):
+                        msg = (f"POSITION RESYNC: local {local_amt} -> REST {rest_amt} "
+                               f"(missed fill?) — adopting REST state")
+                        self.print(msg)
+                        self.position.update(fresh)
+                        try:
+                            loop.create_task(self.telegram.async_send_message(msg, TG_Groups.Alerts))
+                        except Exception:
+                            pass
 
     @try_exc_async
     async def _ping(self, ws, loop, queue):
@@ -1245,7 +1350,8 @@ class OKXClient:
                 await ws.ping()
                 if self.bot and queue != None:
                     await self.check_ghost_orders(queue, loop)
-            except:
+            except Exception as e:
+                self.print(f"_ping error: {e!r}")
                 if ws == self.orders_ws:
                     self.restart_ws = True
                 return
@@ -1289,6 +1395,32 @@ class OKXClient:
                     self.print(f"error get all orders: {e}")
                     time.sleep(0.1)
                     continue
+
+    @try_exc_async
+    async def _get_all_algo_orders_async(self):
+        # Pending algo (trigger) orders — separate endpoint from orders-pending.
+        # Single attempt per ghost-check cycle: on error return {} and let the
+        # next cycle (>=14s later) retry, instead of looping forever like
+        # _get_all_orders_async does.
+        way = '/api/v5/trade/orders-algo-pending?ordType=trigger'
+        headers = self.get_private_headers('GET', way)
+        async with aiohttp.ClientSession() as session:
+            try:
+                async with session.get(url=self.BASE_URL + way, headers=headers) as response:
+                    data = await response.json()
+            except Exception as e:
+                self.print(f"error get algo orders: {e}")
+                return dict()
+        if data.get('code') != '0':
+            self.print(f"error get algo orders: {data.get('msg')} {data}")
+            return dict()
+        reformated_orders = dict()
+        for order in data.get('data', []):
+            reformated_orders[order['algoId']] = {
+                'market': order.get('instId', ''),
+                'client_id': order.get('algoClOrdId') or '',
+            }
+        return reformated_orders
 
     @try_exc_regular
     def get_order_status(self, order):

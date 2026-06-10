@@ -1381,12 +1381,35 @@ class MMBot:
         self.client.position['amount'] = 0
         self.client.position['amount_usd'] = 0
         self.trend_regime = False
+        # Local state says flat from here on, but the reduceOnly market order
+        # above is only QUEUED — if it never executes (WS drop, queue stall),
+        # the real position stays open while SL monitoring is off. Verify via
+        # REST shortly after; restore state + alert if not actually flat.
+        # reduceOnly on the close order makes a repeated close attempt safe
+        # (it can never flip the position).
+        asyncio.get_event_loop().create_task(self._verify_position_closed(reason))
         # Don't create new order web if in cooldown (will be created after cooldown ends)
         # if not self._check_cooldown():
-        #     await self.create_and_manage_order_web(self.prediction_module.compute_data_df, 
-        #                                            len(self.prediction_module.compute_data_df['short']) - 1, 
+        #     await self.create_and_manage_order_web(self.prediction_module.compute_data_df,
+        #                                            len(self.prediction_module.compute_data_df['short']) - 1,
         #                                            exp_price)
-        
+
+    @try_exc_async
+    async def _verify_position_closed(self, reason: str):
+        await asyncio.sleep(3)
+        loop = asyncio.get_event_loop()
+        fresh = await loop.run_in_executor(None, self.client.get_http_position)
+        if not fresh:
+            self.print(f"WARN _verify_position_closed: REST position fetch failed ({reason=})")
+            return
+        amount = float(fresh.get('amount') or 0)
+        if abs(amount) >= float(self.client.instrument['step_size']):
+            msg = (f"CLOSE INCOMPLETE ({reason}): exchange still holds {amount} "
+                   f"after close_position — restoring local state, SL re-armed")
+            self.print(msg)
+            self.client.position.update(fresh)
+            loop.create_task(self.telegram.async_send_message(msg, TG_Groups.Alerts))
+
     @try_exc_async
     async def check_stop_loss(self, current_price, position, stop_loss):
         entry_price = position['entry_price']
@@ -1922,7 +1945,7 @@ class MMBot:
                     response = self.queue_response.get_nowait()
                     # self.print(f"Response: {response}")
                     self.batch_orders_response.update(response)
-                except:
+                except Exception:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
                 # await asyncio.sleep(0.0001)
@@ -1947,7 +1970,7 @@ class MMBot:
                     response = self.queue_response.get_nowait()
                     # self.print(f"Response: {response}")
                     self.batch_orders_response.update(response)
-                except:
+                except Exception:
                     time.sleep(0.0001)
             data = self.batch_orders_response.pop(request_id, None)
             self.print(f"Got response {request_id} {self.trend_regime=}")
@@ -2044,7 +2067,22 @@ class MMBot:
                                                              'reason': o.order_subtype,
                                                              'timestamp': time.time()}
             else:
-                self.print(f"ALGO amend FAILED {o.order_subtype} cl_id={o.client_id}: {resp}")
+                # Amend can fail permanently (side is not amendable, order
+                # already triggered/cancelled on the exchange, etc.). The old
+                # code only logged -> o.to_change stayed True and the same
+                # doomed amend retried every cycle forever. Recover like a
+                # failed placement: drop the old id (deferred cancel after the
+                # grid is up), take a fresh id, clean place on the next cycle.
+                # Race note: if the amend failed because the order just
+                # EXECUTED, the fill event removes it from the web lists
+                # before the next manage cycle, so the re-place won't happen;
+                # a leftover duplicate would be swept by the algo ghost-check.
+                self.print(f"ALGO amend FAILED {o.order_subtype} cl_id={o.client_id}: {resp} "
+                           f"-> re-place with fresh id")
+                self._stale_algo_cancel_ids.append(o.client_id)
+                o.client_id = self.order_web_counter.get_client_id()
+                o.placed = False
+                o.to_change = False
 
     @try_exc_regular
     def _cancel_orders_mixed(self, orders: list):
@@ -2154,7 +2192,7 @@ class MMBot:
             # Try to send via async first, fallback to sync
             try:
                 asyncio.create_task(self.telegram.async_send_message(shutdown_message, TG_Groups.Alerts))
-            except:
+            except Exception:
                 self.telegram.send_message(shutdown_message, TG_Groups.Alerts)
             
             # Close database connection
