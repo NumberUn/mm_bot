@@ -252,9 +252,14 @@ def write_wrapper(run_dir: Path, runtime_cfg: Path, init_cfg: configparser.Confi
                 return round(round(price / tick) * tick, pp)
 
             def fit_size(self, size):
-                step = self.instrument["step_size"]
+                # MUST match clients/okx.py OKXClient.fit_size: Decimal-exact
+                # FLOOR to lot step. Live floors; round-to-nearest here caused
+                # systematic 1-lot live-vs-sim size divergence.
+                from decimal import Decimal, ROUND_DOWN
+                step_d = Decimal(str(self.instrument["step_size"]))
                 qp = self.instrument["quantity_precision"]
-                return round(round(size / step) * step, qp)
+                floored = float((Decimal(str(float(size))) / step_d).to_integral_value(rounding=ROUND_DOWN) * step_d)
+                return round(floored, qp)
 
             def get_balance(self):
                 return 0.0

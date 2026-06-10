@@ -63,6 +63,8 @@ This document summarizes differences between **real trading** (main.py + OKX cli
 - set `self.last_executed_order = None` (and optionally still call `create_and_manage_order_web` with current price), or  
 - at least set `last_executed_order = None` so the next web build does not anchor to an old limit order.
 
+**Status (2026-06-10): implemented** (commit 638f6f7). In `main.py update_order_web`, algo trigger fills whose `client_id` is in the web lists go through the same cleanup/rebuild path as limit fills: the executed order is removed, `last_executed_order` is set to `None` for non-limit subtypes, and the web is rebuilt. Non-web market fills (SL / `close_position`) clear `last_executed_order` and return early. Note: when `create_and_manage_order_web` is called with a `None` anchor (including the routine per-candle call), it falls back to `self.simulator.last_executed_order` — anchoring is effectively delegated to the shadow simulator's state, which clears its own anchor on trigger fills per the simulator semantics above.
+
 ---
 
 ## 5. Fee logic (maker vs taker)
