@@ -26,3 +26,14 @@ Direction (more conservative) holds; the channel is price, not count.
 Verdict: PASS — fee magnitude matches analytic estimate, DD tracker visible,
 SL conservatism present, return drift small. Logs: /tmp/ab90_v2.log,
 /tmp/ab90_v3.log; runtime ~32 min each.
+
+## 2026-06-11 — deploy C1+R2+C2 package (commits afd6cd0, 3a30cf7, 2d6fe2e)
+
+Restart: **2026-06-11 20:04:48 UTC** (pid 12581, log classic_BTC_1781208299.log,
+COMPLIANCE_GRID_TRACE_DIR on). This timestamp = конец окна для текущего
+compliance-сравнения (предыдущий рестарт 14:25 UTC → окно 14:25→20:04).
+Package: C1 [SYNC] close+cooldown sync removed (alert-only SHADOW DISAGREES);
+R2 batch_orders_response 4 global resets dropped + janitor>64; C2 post-close
+immediate web rebuild (live `_verify_position_closed` + `_cooldown_end_rebuild`,
+sim cooldown-end bar mirror). Smoke window: 30-60 min, criteria in task; full
+criterion: 24h zero 51016 outside legit scenarios, zero clearing storms.
