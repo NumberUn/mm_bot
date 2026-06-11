@@ -1942,6 +1942,11 @@ class MMBot:
             stale_rid, _ = next(iter(self.batch_orders_response.items()))
             self.batch_orders_response.pop(stale_rid, None)
             self.print(f"WARN: dropping orphaned batch response {stale_rid}")
+        # sent_orders_exp_px retention: with the ping-fix every placed limit
+        # now adds an entry, so the map would grow unbounded (old B6 leak).
+        # Insertion-ordered -> drop oldest; routine retention, no WARN spam.
+        while len(self.sent_orders_exp_px) > 5000:
+            self.sent_orders_exp_px.pop(next(iter(self.sent_orders_exp_px)), None)
         orders_to_place: list[Order] = []
         orders_to_change: list[Order] = []
         if self.trend_regime:
@@ -2151,6 +2156,14 @@ class MMBot:
                             # self.print(f"Order {o.order_side} {o.price} {o.size} changed")
                         o.order_id = order['ordId']
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
+                        # ping-fix: web limits never had sent_orders_exp_px
+                        # entries -> insert_deal got {'timestamp': 0} and ping
+                        # became the raw fill epoch. Record place-ack time
+                        # (seconds, matching time.time() writers) so ping =
+                        # place->fill dwell; refreshed on amend (re-quote).
+                        self.sent_orders_exp_px[int(o.client_id)] = {
+                            'price': o.price, 'reason': o.order_subtype,
+                            'timestamp': float(order['ts']) / 1000}
                         break
                     else:
                         num += 1
@@ -2166,6 +2179,10 @@ class MMBot:
                             # self.print(f"Order {o.order_side} {o.price} {o.size} changed")
                         o.order_id = order['ordId']
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
+                        # ping-fix: see bid branch above.
+                        self.sent_orders_exp_px[int(o.client_id)] = {
+                            'price': o.price, 'reason': o.order_subtype,
+                            'timestamp': float(order['ts']) / 1000}
                         break
                     else:
                         num += 1

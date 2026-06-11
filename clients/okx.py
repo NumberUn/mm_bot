@@ -1699,7 +1699,10 @@ class OKXClient:
                         sent_data = {'price': 0, 'reason': 'Exchange triggered', 'timestamp': 0}
                     expect_price = sent_data['price']
                     reason = self.get_order_subtype(sent_data, client_id_int) or 'Unknown'
-                    ping = result['timestamp_ms'] - sent_data['timestamp']
+                    # ping-fix: legacy/unknown senders have timestamp 0 — a raw
+                    # fill-epoch "ping" is garbage; report 0.0 like the algo
+                    # path does (okx.py _update_trigger_orders fallback).
+                    ping = (result['timestamp_ms'] - sent_data['timestamp']) if sent_data.get('timestamp') else 0.0
                     q_old = float(self.position['amount'])
                     e_old = float(self.position.get('entry_price') or 0.0)
                     fill_q = float(result['factual_amount_coin'])
