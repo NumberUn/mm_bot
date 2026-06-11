@@ -322,6 +322,19 @@ class MarketMakingSimulator:
         # v3 (A3): intrabar-adverse equity DD tracker (O(1) per bar).
         self._eq_peak = start_balance
         self._eq_max_dd = 0.0
+        # FLIP EXPERIMENT (B1, env-gated, default OFF — uncommitted switch):
+        # reduceOnly emulation for the trigger_limit close-ladder, see
+        # docs/REALISM_AUDIT_2026-06-10.md §B1 (flip hypothesis A/B).
+        self._trigger_limit_reduce_only = os.environ.get('TRIGGER_LIMIT_REDUCE_ONLY') == '1'
+        self._flip_skips = 0
+        self._flip_clamps = 0
+        self._flip_clamped_volume = 0.0
+        if self._trigger_limit_reduce_only:
+            self.print("TRIGGER_LIMIT_REDUCE_ONLY=1 — trigger_limit fills clamped to reducible position (flip experiment)")
+        # Full fill turnover per subtype (price * order.size). NOTE: the
+        # per-bucket 'volume' fields in TRADING STATS count only the CLOSING
+        # leg (closed_size) — see audit C6; this dict is the actual turnover.
+        self.fill_volume_by_subtype: dict = {}
         self.risk_widen = 1.0
         self.volume = 0
         self.fees = 0
@@ -1015,11 +1028,33 @@ class MarketMakingSimulator:
                             candle_index: int, 
                             live_mode: bool = False):
         """Execute an order at the given price"""
-        
+
         # Prevent double execution
         if order.executed:
             return
-            
+
+        # FLIP EXPERIMENT (B1, env-gated, default OFF): with
+        # TRIGGER_LIMIT_REDUCE_ONLY=1 a trigger_limit fill can only REDUCE the
+        # position — size is clamped to the reducible amount; an order that
+        # cannot reduce (flat or same-direction position) is dropped, like OKX
+        # auto-cancels an unreducible reduceOnly limit. Default (env unset):
+        # behaviour unchanged — ladder leftovers may flip the position.
+        if self._trigger_limit_reduce_only and order.order_subtype == 'trigger_limit':
+            pos = self.position.total_size
+            reducible = max(0.0, pos) if order.order_side == OrderType.ASK else max(0.0, -pos)
+            if reducible <= 0.0:
+                order.executed = True
+                self._flip_skips += 1
+                if order in self.bid_orders:
+                    self.bid_orders.remove(order)
+                elif order in self.ask_orders:
+                    self.ask_orders.remove(order)
+                return
+            if order.size > reducible:
+                self._flip_clamps += 1
+                self._flip_clamped_volume += (order.size - reducible) * execution_price
+                order.size = reducible
+
         order.executed = True
         order.execution_price = execution_price
         order.execution_timestamp = execution_time
@@ -1034,6 +1069,8 @@ class MarketMakingSimulator:
         # Calculate fees
         trade_value = execution_price * order.size
         self.volume += trade_value
+        self.fill_volume_by_subtype[order.order_subtype] = \
+            self.fill_volume_by_subtype.get(order.order_subtype, 0.0) + trade_value
         if order.is_algo_order or order.order_subtype == 'limit_taker':
             fees = trade_value * self.exchange_fee_taker
         else:
@@ -1608,7 +1645,9 @@ class MarketMakingSimulator:
         Profit Factor: {abs(avg_win * winning_trades / (avg_loss * losing_trades)):.4f} (if avg_loss != 0)
 
         TRADING STATS
-        
+
+        Flip guard (trigger_limit reduceOnly emu): {'ON' if self._trigger_limit_reduce_only else 'off'} | skips: {self._flip_skips} | clamps: {self._flip_clamps} | clamped vol: {int(self._flip_clamped_volume)}
+        FillVol by subtype (full turnover; 'Vol' below = closing leg only): {', '.join(f"{k}: {int(v)}" for k, v in sorted(self.fill_volume_by_subtype.items()))}
         Stop Losses: {self.stop_losses['i']}  | Vol: {int(self.stop_losses['volume'])}  | PnL: {int(self.stop_losses['pnl'])}
         Take Profits: {self.take_profits['i']}  | Vol: {int(self.take_profits['volume'])}  | PnL: {int(self.take_profits['pnl'])}
         Timeout Closes: {self.timeout_closes['i']}  | Vol: {int(self.timeout_closes['volume'])}  | PnL: {int(self.timeout_closes['pnl'])}
