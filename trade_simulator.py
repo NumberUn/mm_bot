@@ -1484,28 +1484,23 @@ class MarketMakingSimulator:
         self.trend_regime = False
         self._note_regime()
 
-        # Adjust real trades to match simulator after SL/TP/timeout (live mode)
+        # Live mode: the shadow sim no longer force-closes the real position nor
+        # syncs cooldown. The async bot.close_position() here fired mid grid
+        # rebuild and wiped batch_orders_response -> re-placed client_ids ->
+        # 51016 "already exists" storm; it also let the sim drive live risk.
+        # Now we only surface the disagreement. Live cooldown is armed solely by
+        # the live bot's own SL.
         if live_mode and hasattr(self, 'client') and self.client:
             bot = getattr(self.client, 'bot', None)
             if bot:
                 real_pos = self.client.get_position()
                 if abs(real_pos) > 0:
+                    msg = f"SHADOW DISAGREES: sim {reason}, real pos {real_pos}"
+                    self.print(msg)
                     try:
-                        orderbook = self.client.get_orderbook()
-                        asyncio.create_task(bot.close_position(orderbook, reason=f'Sim {reason}'))
-                        self.print(f"[SYNC] Real position close triggered after sim {reason}")
+                        asyncio.create_task(telegram.async_send_message(msg, TG_Groups.MainGroup))
                     except Exception as e:
-                        self.print(f"[SYNC] Failed to close real position: {e}")
-                if reason == "stop_loss" and self.in_cooldown and self.cooldown_until is not None:
-                    was_in_cooldown = bot.in_cooldown
-                    bot.in_cooldown = True
-                    bot.cooldown_until = self.cooldown_until
-                    bot.cooldown_base_atr = self.cooldown_base_atr
-                    self.print(f"[SYNC] Cooldown synced to {self.cooldown_until}")
-                    if not was_in_cooldown:
-                        asyncio.create_task(telegram.async_send_message(
-                            f"[SYNC] Cooldown activated by sim {reason} until {self.cooldown_until}",
-                            TG_Groups.MainGroup))
+                        self.print(f"[SHADOW DISAGREES] TG send failed: {e}")
 
         # Update equity curve
         self.update_equity_curve(self.balance, candle_index)
@@ -2384,8 +2379,17 @@ class MarketMakingSimulator:
             self.bid_orders = []
             self.ask_orders = []
             self.last_prediction = prediction
+            self._was_in_cooldown = True
             return  # Skip order creation during cooldown
-            
+        if getattr(self, '_was_in_cooldown', False):
+            # C2 mirror: cooldown ended THIS bar. The cooldown branch above
+            # assigned last_prediction, so the `last_prediction != prediction`
+            # rebuild gate below would stay closed until the NEXT minute's
+            # prediction. Live now rebuilds within seconds of cooldown end —
+            # drop the gate so the sim rebuilds on the same bar.
+            self._was_in_cooldown = False
+            self.last_prediction = None
+
         if self.last_prediction != prediction:
             # if df is not None:
             #     self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=prediction)

@@ -1127,9 +1127,11 @@ class MMBot:
         # Send notification
         loop = asyncio.get_event_loop()
         loop.create_task(self.telegram.async_send_message(
-            f"[COOLDOWN] Stop loss triggered - cooldown activated for {self.cooldown_min_seconds}s", 
+            f"[COOLDOWN] Stop loss triggered - cooldown activated for {self.cooldown_min_seconds}s",
             TG_Groups.MainGroup
         ))
+        # C2: arm the immediate web rebuild for the moment this cooldown ends.
+        loop.create_task(self._cooldown_end_rebuild())
 
     def _check_cooldown(self) -> bool:
         """
@@ -1293,7 +1295,6 @@ class MMBot:
                 self._cancel_orders_mixed(cancel_orders)
                 self.bid_orders = []
                 self.ask_orders = []
-                self.batch_orders_response = {}
         self.trend_regime = trend_regime
         # self.print('\n\nNEW ORDER WEB')
         # for o in ask_orders[:3][::-1]:
@@ -1325,7 +1326,6 @@ class MMBot:
                     self._cancel_orders_mixed(self.bid_orders + self.ask_orders)
                 self.bid_orders = []
                 self.ask_orders = []
-                self.batch_orders_response = {}
 
     @try_exc_async
     async def close_position(self, orderbook, reason: str = 'Unknown'):
@@ -1375,7 +1375,6 @@ class MMBot:
             self._cancel_orders_mixed(self.bid_orders + self.ask_orders)
         self.bid_orders = []
         self.ask_orders = []
-        self.batch_orders_response = {}
         # self.client.position['top_pnl'] = 0
         # self.client.position['entry_price'] = 0
         self.client.position['amount'] = 0
@@ -1409,6 +1408,33 @@ class MMBot:
             self.print(msg)
             self.client.position.update(fresh)
             loop.create_task(self.telegram.async_send_message(msg, TG_Groups.Alerts))
+        else:
+            # C2: close CONFIRMED — rebuild the web now (seconds after close),
+            # not at the next minute boundary. count_order_web is cooldown-aware:
+            # after an SL it prints "In cooldown, skipping order web" and the
+            # rebuild is instead fired by _cooldown_end_rebuild at cooldown end.
+            self.print(f"C2 post-close web rebuild ({reason=})")
+            await self.count_order_web()
+
+    @try_exc_async
+    async def _cooldown_end_rebuild(self):
+        """C2: rebuild the web the moment cooldown ends instead of waiting for
+        the next minute candle. Sleeps out the minimum window, then polls
+        _check_cooldown (which owns the volatility extension and the state
+        flip) every 5s; when it reports ended, rebuild via the standard
+        count path. If the per-minute path already ended the cooldown, the
+        loop exits on in_cooldown=False and the extra rebuild is a no-op
+        diff against the freshly built web."""
+        while self.in_cooldown:
+            now = pd.Timestamp.now()
+            if self.cooldown_until is not None and now < self.cooldown_until:
+                await asyncio.sleep(min((self.cooldown_until - now).total_seconds() + 0.1, 60))
+                continue
+            if not self._check_cooldown():
+                break
+            await asyncio.sleep(5)
+        self.print("C2 cooldown-end web rebuild")
+        await self.count_order_web()
 
     @try_exc_async
     async def check_stop_loss(self, current_price, position, stop_loss):
@@ -1908,6 +1934,14 @@ class MMBot:
 
     @try_exc_async
     async def manage_orders(self):
+        # R2 janitor: responses whose waiter died (timeout/exception) would
+        # otherwise sit in the shared dict forever now that the global
+        # `batch_orders_response = {}` resets are gone. dict is
+        # insertion-ordered -> oldest first; in steady state it stays empty.
+        while len(self.batch_orders_response) > 64:
+            stale_rid, _ = next(iter(self.batch_orders_response.items()))
+            self.batch_orders_response.pop(stale_rid, None)
+            self.print(f"WARN: dropping orphaned batch response {stale_rid}")
         orders_to_place: list[Order] = []
         orders_to_change: list[Order] = []
         if self.trend_regime:
@@ -2207,7 +2241,6 @@ class MMBot:
                         self._cancel_orders_mixed(self.bid_orders + self.ask_orders)
                     self.bid_orders = []
                     self.ask_orders = []
-                    self.batch_orders_response = {}
                     self.print("All orders cancelled")
                 except Exception as e:
                     self.print(f"Error cancelling orders: {e}")
