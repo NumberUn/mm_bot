@@ -77,10 +77,11 @@ Each session gets its own `tuning_state_<NAME>/` and `.sim_state_<NAME>/`, and t
 ```
 python .claude/skills/auto-tune-config/scripts/tuner.py run \
     [--max-iters 50] \
-    [--wall-clock-hours 24]
+    [--wall-clock-hours 24] \
+    [--max-trial-minutes 1440]
 ```
 
-Loops: propose → write config → start sim → monitor → score → update state. Returns when one of: phase reaches `done`, `--max-iters` reached, `--wall-clock-hours` exceeded, or `Ctrl+C`. Re-running picks up where it left off.
+Loops: propose → write config → start sim → monitor → score → update state. Returns when one of: phase reaches `done`, `--max-iters` reached, `--wall-clock-hours` exceeded, or `Ctrl+C`. Re-running picks up where it left off. **`--max-trial-minutes`** caps each individual trial's wall-clock (default 1440 = 24h). It MUST exceed the runtime of a full trial or winning trials get silently killed mid-run and scored 0 — a 2y-1s trial takes ~4-5h, so never set this below ~360 for that window. Size it to the data window; the default is safe for 2y-1s.
 
 ### 3. Check status (compact, low-token)
 

@@ -104,6 +104,24 @@ runs/compliance_<ts>_<COIN>/
 - **Shadow trades:** `simulator_deals` table in the same DB (timestamp in ms, floored to seconds).
 - **Local trades:** parsed from `simulator.log` via regex on the "Deal executed" / "EXECUTED" lines.
 
+### Canonical extraction rules (live side)
+
+The live bot writes **each partial fill as its own deal row**, all sharing one
+`order_id`. The simulator models the parent order as a single fill, so without
+collapsing them a 3-partial order shows as 3 live rows vs 1 sim row → 2 spurious
+`only_live` "partial-dup" rows. `05_extract_canonical.py` aggregates **by
+`order_id`**:
+
+1. **order_id aggregation** — for rows sharing an `order_id`:
+   `size = Σ fillSz`, `price = VWAP (Σ price·size / Σ size)`, `ts = last fill`.
+   Rows with no `order_id` are never merged.
+2. **Cumulative fields = last row (never summed)** — `position_after` and
+   `balance` are running cumulative values, so the aggregate takes the **last**
+   partial's value, not a sum. Live `buy_deals`/`sell_deals` carry no per-fill
+   `fee` column (only `profit` and cumulative `balance`); `balance`-last is the
+   canonical close-out value. Per-fill `fee` exists only on the shadow side
+   (`simulator_deals.fees`).
+
 ## Grid-trace alignment workflow (optional)
 
 For the most precise local↔live comparison, the prod bot can emit a

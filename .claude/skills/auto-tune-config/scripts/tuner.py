@@ -476,7 +476,7 @@ def cleanup_sim_state() -> None:
 
 def run_trial(cfg_path: Path, iter_id: int, phase: str, param: str,
               best_checkpoints: dict, poll_seconds: int = 60,
-              max_trial_minutes: int = 240) -> TrialResult:
+              max_trial_minutes: int = 1440) -> TrialResult:
     """Launch trade_simulator on cfg, monitor, abort if underperforming."""
     log(f"[trial #{iter_id}] phase={phase} param={param} cfg={cfg_path.name} starting...")
 
@@ -1493,7 +1493,8 @@ def main() -> int:
     p_run.add_argument("--max-iters", type=int, default=30)
     p_run.add_argument("--wall-clock-hours", type=float, default=24.0)
     p_run.add_argument("--poll-seconds", type=int, default=60)
-    p_run.add_argument("--max-trial-minutes", type=int, default=240)
+    p_run.add_argument("--max-trial-minutes", type=int, default=1440,
+                       help="Per-trial wall-clock cap (min). Default 1440 (24h): must exceed a full trial's runtime or winning trials get killed mid-run. 2y-1s trials run ~4-5h; size this to your data window.")
 
     p_bf = sub.add_parser("backfill-checkpoints",
                           help="Set state.best.checkpoints from a sim log of a run equivalent to current best (run while tuner is STOPPED)")

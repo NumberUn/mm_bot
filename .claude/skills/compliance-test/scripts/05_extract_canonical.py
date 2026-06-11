@@ -90,21 +90,47 @@ def extract_local(local_csv: Path, source_label: str):
 
 
 def extract_live(db_path: Path, source_label: str, ts_min: int, ts_max: int):
+    # B.1 — aggregate partial fills written as separate deal rows sharing one
+    # order_id into ONE canonical deal:
+    #   size  = Σ fillSz over the partials
+    #   price = volume-weighted average (Σ price*size / Σ size)
+    #   ts    = timestamp of the LAST partial fill
+    #   position_after / balance_after = value of the LAST row — these are
+    #     CUMULATIVE running fields, NOT additive, so we take last (never sum).
+    # (Live buy_deals/sell_deals carry no per-fill `fee` column; `balance` is
+    #  the cumulative field, so balance-last is the canonical close-out value.)
+    # Without this, a 3-partial order shows as 3 live rows vs 1 sim row → 2
+    # spurious only_live "partial-dup" rows.
     con = sqlite3.connect(db_path)
     cur = con.cursor()
     out = []
     for table, side in (("buy_deals", "buy"), ("sell_deals", "sell")):
         try:
             q = (
-                f"SELECT timestamp, price, size, order_type, position_after, balance "
+                f"SELECT timestamp, price, size, order_type, position_after, balance, order_id "
                 f"FROM {table} WHERE timestamp BETWEEN ? AND ? ORDER BY timestamp"
             )
-            for ts, price, size, order_type, pos_after, bal in cur.execute(q, (ts_min, ts_max)):
-                out.append([
-                    int(ts), side, float(price), float(size),
-                    order_type or "", float(pos_after) if pos_after is not None else 0.0,
+            groups: dict = {}
+            seq: list = []
+            for ts, price, size, order_type, pos_after, bal, oid in cur.execute(q, (ts_min, ts_max)):
+                # rows without an order_id are never merged (unique key)
+                key = oid if oid not in (None, "", "0") else f"_noid_{ts}_{price}_{size}"
+                if key not in groups:
+                    groups[key] = []
+                    seq.append(key)
+                groups[key].append((
+                    int(ts), float(price), float(size), order_type or "",
+                    float(pos_after) if pos_after is not None else 0.0,
                     float(bal) if bal is not None else 0.0,
-                    source_label,
+                ))
+            for key in seq:
+                rows = groups[key]
+                tot_sz = sum(r[2] for r in rows)
+                vwap = (sum(r[1] * r[2] for r in rows) / tot_sz) if tot_sz else rows[-1][1]
+                last = rows[-1]  # cumulative fields (position_after, balance) = last partial
+                out.append([
+                    last[0], side, vwap, tot_sz,
+                    last[3], last[4], last[5], source_label,
                 ])
         except sqlite3.OperationalError as e:
             print(f"  WARN: {table}: {e}", flush=True)
