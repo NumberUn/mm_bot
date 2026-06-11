@@ -319,6 +319,9 @@ class MarketMakingSimulator:
         # Performance tracking
         self.peak_balance = start_balance
         self.current_drawdown = 0.0
+        # v3 (A3): intrabar-adverse equity DD tracker (O(1) per bar).
+        self._eq_peak = start_balance
+        self._eq_max_dd = 0.0
         self.risk_widen = 1.0
         self.volume = 0
         self.fees = 0
@@ -955,15 +958,23 @@ class MarketMakingSimulator:
         if stoploss_treshold:
             avg_entry_price = self.position.avg_entry_price
             stoploss = self.get_stoploss(prediction)
-            if stoploss_treshold:
-                if self.position.is_long():
-                    stop_loss_price = (1 - stoploss) * avg_entry_price * (1 - self.slippage)
-                    if current_price < stop_loss_price:
-                        self._close_position(self.position, stop_loss_price, current_time, "stop_loss", candle_index, live_mode)
-                else:  # SHORT
-                    stop_loss_price = (1 + stoploss) * avg_entry_price * (1 + self.slippage)
-                    if current_price > stop_loss_price:
-                        self._close_position(self.position, stop_loss_price, current_time, "stop_loss", candle_index, live_mode)
+            # v3 (A4): exit price = breach sample with slippage. Since the fire
+            # condition already puts the sample beyond the level, the min/max
+            # against stop_loss_price is a guard "never better than the level",
+            # not a clamp back to it: in-range breach fills near the sample
+            # (slightly worse than the old fill-at-level), gap fills at the far
+            # sample — never at a price the path didn't trade. (Dead duplicate
+            # `if stoploss_treshold:` removed.)
+            if self.position.is_long():
+                stop_loss_price = (1 - stoploss) * avg_entry_price * (1 - self.slippage)
+                if current_price < stop_loss_price:
+                    exit_px = min(stop_loss_price, current_price * (1 - self.slippage))
+                    self._close_position(self.position, exit_px, current_time, "stop_loss", candle_index, live_mode)
+            else:  # SHORT
+                stop_loss_price = (1 + stoploss) * avg_entry_price * (1 + self.slippage)
+                if current_price > stop_loss_price:
+                    exit_px = max(stop_loss_price, current_price * (1 + self.slippage))
+                    self._close_position(self.position, exit_px, current_time, "stop_loss", candle_index, live_mode)
         
         # Check position no-change timeout (close if position hasn't changed for too long)
         if self.position_no_change_timeout > 0 and self._position_last_change_time is not None:
@@ -1338,7 +1349,11 @@ class MarketMakingSimulator:
         # Apply fees
         trade_value = exit_price * abs(position.total_size)
         self.volume += trade_value
-        if reason == "take profit":
+        if reason == "take_profit":
+            # v3 (A5): fixed dead branch — the literal was "take profit" (space)
+            # while every caller passes "take_profit", so ALL TP closes were
+            # silently charged TAKER fee. Live TP is a resting reduceOnly limit
+            # -> maker.
             fees = trade_value * self.exchange_fee_maker
         else:
             fees = trade_value * self.exchange_fee_taker
@@ -1536,7 +1551,9 @@ class MarketMakingSimulator:
         
         # Calculate metrics
         total_return = (self.balance - self.start_balance) / self.start_balance * 100
-        max_drawdown = max(drawdown_series)
+        # v3 (A3): report the worse of curve-derived DD and the per-bar
+        # intrabar-adverse tracker (open-position drawdown between fills).
+        max_drawdown = max(max(drawdown_series), self._eq_max_dd * 100.0)
         
         # Use non-zero returns for trade statistics (same threshold as histogram)
         threshold = 0.01
@@ -2234,7 +2251,9 @@ class MarketMakingSimulator:
         self.check_bids(candle.open, candle.timestamp, candle_index, live_mode, candle, is_open_step=True)
         self.check_asks(candle.open, candle.timestamp, candle_index, live_mode, candle, is_open_step=True)
         self.check_take_profit(candle.open, candle.timestamp, candle_index, prediction, live_mode)
-        # SL check is intentionally skipped here — kept on close per existing convention.
+        # v3 (A4): SL also checked at OPEN — a bar gapping through the stop
+        # level must fill near the open sample, not at an untraded level later.
+        self.check_stoploss(candle.open, candle.timestamp, candle_index, prediction, live_mode)
 
         # IF OPEN IS HIGHER THAN CLOSE:
         if candle.open >= candle.close:
@@ -2243,19 +2262,21 @@ class MarketMakingSimulator:
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode, candle)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode, candle)
             self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.high, candle.timestamp, candle_index, prediction, live_mode)
 
         # SECOND MOVE FROM HIGH TO LOW (BIDS)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode, candle)
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode, candle)
             self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.low, candle.timestamp, candle_index, prediction, live_mode)
 
             # LAST MOVE FROM LOW TO CLOSE
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode, candle)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode, candle)
             self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
-            # SL only at close (real bot checks SL on 1s candle close via manage_stop_loss)
+            # v3 (A4): SL checked at every intrabar sample with the SAMPLE price
+            # (was: candle.close on all steps) — intrabar breaches no longer
+            # slip past, gap fills clamp to the breach sample (see check_stoploss).
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         elif candle.open <= candle.close:
@@ -2266,19 +2287,20 @@ class MarketMakingSimulator:
             self.check_bids(candle.low, candle.timestamp, candle_index, live_mode, candle)
             self.check_asks(candle.low, candle.timestamp, candle_index, live_mode, candle)
             self.check_take_profit(candle.low, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
+            self.check_stoploss(candle.low, candle.timestamp, candle_index, prediction, live_mode)
 
         # SECOND MOVE FROM LOW TO HIGH (ASKS)
             self.check_asks(candle.high, candle.timestamp, candle_index, live_mode, candle)
             self.check_bids(candle.high, candle.timestamp, candle_index, live_mode, candle)
             self.check_take_profit(candle.high, candle.timestamp, candle_index, prediction, live_mode)
-            self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
-            
+            self.check_stoploss(candle.high, candle.timestamp, candle_index, prediction, live_mode)
+
             # LAST MOVE FROM HIGH TO CLOSE
             self.check_bids(candle.close, candle.timestamp, candle_index, live_mode, candle)
             self.check_asks(candle.close, candle.timestamp, candle_index, live_mode, candle)
             self.check_take_profit(candle.close, candle.timestamp, candle_index, prediction, live_mode)
-            # SL only at close (real bot checks SL on 1s candle close via manage_stop_loss)
+            # v3 (A4): SL checked at every intrabar sample with the SAMPLE price
+            # (was: candle.close on all steps) — see check_stoploss.
             self.check_stoploss(candle.close, candle.timestamp, candle_index, prediction, live_mode)
 
         #     # FIRST MOVE FROM OPEN TO LOW (BIDS)
@@ -2294,6 +2316,26 @@ class MarketMakingSimulator:
         # Indicator-driven recalculation each candle (no regime) or on regime change
         # Indicator-only mode: recalc spreads/sizes and rebuild web EVERY candle
         # Skip order placement during BREAKOUT only in regime-mode
+
+        # v3 (A3): intrabar-adverse equity drawdown tracker. O(1) per bar, no
+        # per-bar curve growth: an open position is marked at its WORST
+        # intrabar price (long -> bar low, short -> bar high; spec by Nikita
+        # 2026-06-11), flat -> cash balance. A curve point is appended ONLY
+        # when max DD deepens, so open-position drawdown between fills becomes
+        # visible to the report/plots at minimal memory cost.
+        if self.position.is_flat():
+            _eq = self.balance
+        else:
+            _adverse_px = candle.low if self.position.total_size > 0 else candle.high
+            _eq = self.balance + self.position.get_pnl(_adverse_px)
+        if _eq > self._eq_peak:
+            self._eq_peak = _eq
+        elif self._eq_peak > 0:
+            _dd = (self._eq_peak - _eq) / self._eq_peak
+            if _dd > self._eq_max_dd:
+                self._eq_max_dd = _dd
+                self.equity_curve.append(_eq)
+                self.equity_curve_indices.append(candle_index)
 
         # Create/refresh order web BEFORE simulating intrabar price path so triggers can fire
         # Check cooldown before creating new orders (prevents cascading stop losses)
@@ -2488,7 +2530,9 @@ class MarketMakingSimulator:
             drawdown = (running_peak - balance) / running_peak if running_peak > 0 else 0.0
             if drawdown > max_drawdown:
                 max_drawdown = drawdown
-        
+        # v3 (A3): include per-bar intrabar-adverse DD (fraction units here).
+        max_drawdown = max(max_drawdown, self._eq_max_dd)
+
         return TradingResult(
             total_pnl=self.balance - self.start_balance,
             total_trades=total_periods,
