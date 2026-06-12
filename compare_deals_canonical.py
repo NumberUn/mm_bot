@@ -255,6 +255,18 @@ def main() -> int:
     if clean_total > 0:
         print(f"  CLEAN match-rate (excl. tagged): {n_m}/{clean_total} "
               f"= {n_m / clean_total * 100:.1f}%")
+    # B-criterion price convention (FIXED, do not report abs()):
+    #   dprice_bps = (live_px − sim_px) / sim_px × 1e4
+    # Negative = live filled below sim. Sign history: the 06-11 18:39 report
+    # (−1.39) was signed; an interim report printed abs() (+2.00) — same
+    # direction, convention drift only.
+    tb = sorted((l["price"] - c["price"]) / c["price"] * 1e4
+                for l, c in pairs_ll if c["order_type"] == "trigger_open")
+    if tb:
+        import statistics as _st
+        print(f"  B) trigger dprice_bps (live−sim)/sim: n={len(tb)} "
+              f"median {_st.median(tb):+.2f} | p90 {tb[max(0, int(len(tb)*0.9)-1)]:+.2f} "
+              f"| mean {sum(tb)/len(tb):+.2f}")
     print()
 
     print("=" * 80)

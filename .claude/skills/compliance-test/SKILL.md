@@ -230,3 +230,11 @@ Two layers, both should pass before trusting any grid comparison:
 - **Queue position not modelled** in either local or shadow simulator. Both will overstate fill probability relative to live → expect more `only_in_local` / `only_in_shadow` rows than `only_in_live` rows.
 - **1s candles may have intra-second sub-trades** that the simulator doesn't see. This is structural — the gap check catches missing full seconds, not sub-second order.
 - **Funding payments** are not in the deal tables — neither source compares them. Out of scope for this skill.
+
+## B-criterion price convention (fixed 2026-06-12)
+
+`dprice_bps = (live_px − sim_px) / sim_px × 1e4` — SIGNED, never abs().
+Negative = live filled below the sim price. Report median/p90/mean with sign.
+(History: 06-11 18:39 report −1.39 signed vs an interim +2.00 abs() of the
+same-direction pairs — convention drift, not pair composition; fixed in
+compare_deals_canonical.py Part B output.)
