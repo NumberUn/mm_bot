@@ -123,6 +123,7 @@ class OKXClient:
         self.candles = []
         self._last_ghost_check_mono = time.monotonic()
         self._pos_resync_counter = 0
+        self._force_pos_resync = False  # set by cancel→51400 (double-fill suspect)
         # --- Streaming aggregation state (SHORT -> MEDIUM/LONG/GLOBAL) ---
         # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
         # Each state tracks one in-progress aggregated candle bucket.
@@ -1358,8 +1359,9 @@ class OKXClient:
         # window (no position change for >=5s) so we don't race an in-flight
         # fill that REST hasn't reflected yet.
         self._pos_resync_counter += 1
-        if self._pos_resync_counter >= 4:
+        if self._force_pos_resync or self._pos_resync_counter >= 4:
             self._pos_resync_counter = 0
+            self._force_pos_resync = False
             try:
                 last_change_ms = float(self.position.get('last_change_time') or 0)
             except (TypeError, ValueError):
@@ -2192,6 +2194,15 @@ class OKXClient:
         self.print(f"cancel_trigger_algo_order response: {resp}")
         if resp.get("code") != "0":
             self.print(f"cancel_trigger_algo_order error: {resp.get('msg')} {resp}")
+        # Size-forensics root 1: cancel rejected with 51400 ("order already
+        # filled") means the order we thought was cancellable has executed —
+        # classic double-placement aftermath. Force a position resync on the
+        # next ghost cycle instead of waiting out the минутный counter.
+        for d in (resp.get('data') or []):
+            if str(d.get('sCode')) == '51400':
+                self.print(f"DOUBLE-FILL SUSPECT: cancel→51400 for "
+                           f"{client_id or order_id} — forcing position resync")
+                self._force_pos_resync = True
         return resp
     
     @try_exc_regular

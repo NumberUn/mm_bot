@@ -6,6 +6,7 @@ from prediction_module import PredictionModule
 from core.enums import OrderType, Candle, Order, OrderStatus, PredictionResult, indicators_windows
 from order_web_counter import OrderWebCounter
 from strategies import create_strategy
+import threading
 import traceback
 
 import configparser
@@ -91,6 +92,13 @@ class MMBot:
         # AFTER the new grid is placed, so a stale (possibly resting) duplicate
         # under the old id doesn't linger. Flushed at the end of manage_orders.
         self._stale_algo_cancel_ids = []
+        # In-flight guard (size-forensics root 1, 2026-06-12): manage cycles
+        # run on several event loops/threads (candle flow + WS fill rebuilds);
+        # on a regime flip two cycles both passed `not o.placed` before either
+        # POST landed -> double algo placement with one algoClOrdId (OKX
+        # accepted both). Set+lock makes check-and-claim atomic across threads.
+        self._algo_inflight = set()
+        self._algo_inflight_lock = threading.Lock()
         self.trend_regime = False
         self.prediction = None
         self.prediction_native = None
@@ -2060,6 +2068,23 @@ class MMBot:
 
     @try_exc_regular
     def _manage_algo_order(self, o: Order):
+        # Atomic claim: only one concurrent manage cycle may place/amend a
+        # given client_id (see __init__._algo_inflight). Claimed id is freed
+        # in finally; a failed place regenerates the id inside the inner body,
+        # so the next cycle claims the NEW id cleanly.
+        cid = int(o.client_id)
+        with self._algo_inflight_lock:
+            if cid in self._algo_inflight:
+                return
+            self._algo_inflight.add(cid)
+        try:
+            self._manage_algo_order_inner(o)
+        finally:
+            with self._algo_inflight_lock:
+                self._algo_inflight.discard(cid)
+
+    @try_exc_regular
+    def _manage_algo_order_inner(self, o: Order):
         """Place/amend a single OKX algo order and sync local flags from the
         response (the regular batch flow can't carry algo orders).
         trigger_open  -> ordType 'trigger' (direction from trigger_ref_last_px side)
