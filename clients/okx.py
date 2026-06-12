@@ -631,6 +631,13 @@ class OKXClient:
     @try_exc_async
     async def _check_for_new_candle_end(self):
         time_now_ms = time.time()
+        # M2 (candle-close ordering, 2026-06-12): extend ALL closed frames
+        # first, rebuild ONCE after. Calling count_order_web inside the loop
+        # made the first rebuild of every :15/:30/:45/:00 minute run on stale
+        # medium/long/global dfs (the long-TF trend_strength jumped within the
+        # same minute at 10/10 hour boundaries of the 06-12 window — see
+        # runs/compliance_20260612_184107_BTC/DIFF_60S.md mechanism 2).
+        _rebuild_last_price = None
         for timeframe in ['second', 'short', 'medium', 'long', 'global']:
             time_gap = self.candles_seconds[timeframe]
             if time_now_ms > self.last_candle_ts[timeframe] + time_gap + .006:
@@ -688,9 +695,15 @@ class OKXClient:
                     time_start = time.time()
                     self.bot.prediction_module.extend_dataframe_with_candle(candle_to_count, frame=frame_name, bot=self.bot)
                     self.print(f"extend_dataframe_with_candle time: {time.time() - time_start}")
-                    if self.bot.ready:
-                        await self.bot.count_order_web(last_price=candle_to_count.close)
-                    self.print(f"extend + count time: {time.time() - time_start}")
+                    # M2: defer the rebuild until every closed frame extended.
+                    # last_price = the SHORT close when short closed (finest);
+                    # higher-TF closes coincide with a short close anyway.
+                    if frame_name == 'short' or _rebuild_last_price is None:
+                        _rebuild_last_price = candle_to_count.close
+        if _rebuild_last_price is not None and self.bot.ready:
+            time_start = time.time()
+            await self.bot.count_order_web(last_price=_rebuild_last_price)
+            self.print(f"extend + count time: {time.time() - time_start}")
             # self.candles.insert(0, Candle(self.local_candle))
     
     @try_exc_async
