@@ -992,7 +992,14 @@ class MMBot:
             start_pos_price=self.client.position.get('entry_price', 0),
             lite_mode=False,
             live_mode=True,
-            last_executed_order=self.last_executed_order,
+            # Shadow-parity (H1): the local compliance replay starts with
+            # last_executed_order=None and anchors its first web off the
+            # current market. Seeding the shadow with the pre-restart DB
+            # order gave it a stale anchor at init (web ~$1060 off until the
+            # first re-anchor, 2026-06-11). None = behave like local replay;
+            # self.last_executed_order is still used for live anchoring and
+            # client-id seeding, only the shadow seed changes.
+            last_executed_order=None,
             order_web_counter=self.order_web_counter,
             client=self.client
         )
