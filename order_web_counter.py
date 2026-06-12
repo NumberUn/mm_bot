@@ -558,7 +558,13 @@ class OrderWebCounter:
         if order_size >= self.min_size and total_size > 0:
             size = self.client.fit_size(order_size)
             if size >= total_size or i+1 == self.trend_limit_web_depth:
-                size = total_size
+                # A-fix: remainder rung floored to lot step like every other
+                # rung — the exchange floors at placement anyway, so the sim
+                # placed sub-lot sizes live can never have (compliance
+                # A-criterion failures). Sub-min remainder -> no rung.
+                size = self.client.fit_size(total_size)
+                if size < self.min_size:
+                    return None, total_size
             if type == OrderType.ASK:
                 order_price = web_top_px - (self.trend_limit_web_depth - i) * spread_abs
             else:
@@ -581,7 +587,11 @@ class OrderWebCounter:
         if order_size >= self.min_size and total_size > 0:
             size = self.client.fit_size(order_size)
             if size >= total_size or i+1 == self.open_web_depth:
-                size = total_size
+                # A-fix: see create_trend_regime_order — floor remainder rung,
+                # skip sub-min remainder.
+                size = self.client.fit_size(total_size)
+                if size < self.min_size:
+                    return None, total_size
             if type == OrderType.ASK:
                 # Sell: fire when price drops to trigger (below target); target fill = order_price.
                 order_price = open_price + (self.open_web_depth - i) * spread_abs
