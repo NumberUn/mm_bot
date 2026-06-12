@@ -330,9 +330,19 @@ class OKXClient:
             # self.print(f"get_http_position: {resp}")
             for pos in resp['data']:
                 if self.symbol in pos['instId']:
+                    # Native-position fix (size-forensics root 2, 2026-06-12):
+                    # amount was reconstructed as notionalUsd/markPx + fit_size
+                    # floor — two lossy steps that ate sub-lot residuals
+                    # (-0.0001 -> 0.0 at init) and skewed every web build by
+                    # ±1 lot per rung (H-sz3). The exchange GIVES the exact
+                    # position: pos (contracts) -> coin via contract_value,
+                    # Decimal-exact, no floor (exchange pos is lot-quantized).
+                    self.print(f"raw /positions row: pos={pos.get('pos')} "
+                               f"notionalUsd={pos.get('notionalUsd')} avgPx={pos.get('avgPx')} "
+                               f"uTime={pos.get('uTime')}")
                     side = 'LONG' if float(pos['pos']) > 0 else 'SHORT'
                     amount_usd = float(pos['notionalUsd'])
-                    amount = amount_usd / float(pos['markPx'])
+                    amount = abs(self._contracts_to_coin(pos['pos']))
                     entry_px = float(pos['avgPx'])
                     if side == 'SHORT':
                         amount_usd = -float(pos['notionalUsd'])
@@ -342,7 +352,7 @@ class OKXClient:
                         pnl = amount * (float(pos['markPx']) - entry_px)
                     position = {'side': side,
                                 'amount_usd': amount_usd,
-                                'amount': self.fit_size(amount),
+                                'amount': amount,
                                 'entry_price': entry_px,
                                 'pnl': pnl,
                                 'timestamp': int(time.time() * 1000),
@@ -460,6 +470,17 @@ class OKXClient:
         price_precision = self.instrument['price_precision']
         rounded_price = round(pf / tick_size) * tick_size
         return round(rounded_price, price_precision)
+
+    def _contracts_to_coin(self, contracts):
+        # Exact conversion of the exchange-native position: 'pos' is in
+        # CONTRACTS; coin = contracts / contract_value (contract_value =
+        # contracts per coin, see place_trigger_algo_order sz_body). Decimal
+        # over str-reprs — same discipline as fit_size. STRICT: empty/invalid
+        # input raises (no silent fallbacks). Sign is preserved.
+        if contracts is None or contracts == '':
+            raise ValueError("contracts_to_coin: empty 'pos' field — refuse to fabricate position")
+        from decimal import Decimal
+        return float(Decimal(str(contracts)) / Decimal(str(self.instrument['contract_value'])))
 
     # NOTE 2026-06-10: @try_exc_regular removed — same reason as fit_price.
     def fit_size(self, size):
@@ -951,6 +972,13 @@ class OKXClient:
                         'pnl': 0,
                         'last_change_time': 0} #MILLISECONDS
                     continue
+                # Native-position fix (root 2): for OUR instrument use the
+                # exact contracts->coin conversion instead of the lossy
+                # notionalUsd/markPx estimate (kept above only for the
+                # all_positions overview of other instruments).
+                amount = self._contracts_to_coin(position['pos'])
+                if float(position['pos']) <= 0:
+                    amount = -abs(amount)
                 # Check if orderbook has required keys before accessing
                 if float(position['pos']) > 0:
                     real_pnl = (mark_px - float(position['avgPx'])) * amount
@@ -959,7 +987,7 @@ class OKXClient:
                 # self.print(f"{mark_px=} {position['avgPx']=} {real_pnl=} {amount=}")
                 self.position = {'side': 'LONG' if float(position['pos']) > 0 else 'SHORT',
                                 'amount_usd': amount_usd,
-                                'amount': self.fit_size(amount),
+                                'amount': amount,
                                 'entry_price': float(position['avgPx']),
                                 'top_pnl': real_pnl if last_position.get('top_pnl', 0) < real_pnl else last_position.get('top_pnl', 0),
                                 'mark_px': mark_px,
