@@ -37,3 +37,26 @@ R2 batch_orders_response 4 global resets dropped + janitor>64; C2 post-close
 immediate web rebuild (live `_verify_position_closed` + `_cooldown_end_rebuild`,
 sim cooldown-end bar mirror). Smoke window: 30-60 min, criteria in task; full
 criterion: 24h zero 51016 outside legit scenarios, zero clearing storms.
+
+## 2026-06-12 — v3-era deploy: combov3 iter3 champion + clean DB (commits 8330bb7, 1e0060f, c48b35b)
+
+Restart: **2026-06-12 09:22:24 UTC** (pid 6342, log classic_BTC_1781256144.log).
+This timestamp = T0 нового compliance-окна (≥24h, новый код, чистая база).
+Package: A6 sim taker_fill — marketable-at-open limits платят taker (8330bb7);
+shadow sim seeds last_executed_order=None — parity с local replay, убирает
+stale-DB якорь +$1060 на init (1e0060f); config combov3_refine_a iter_3:
+BASE_MULTIPLIER 3.7803 -> 4.0, Calmar 234.68 @ v3 honest fill (c48b35b).
+DB: orders_BTC.db -> orders_BTC_pre_v3era_1781256116.db (архив, форензика);
+таблицы пересозданы пустыми, last_id seed 0 — безопасно: старт сделал
+cancel_all (0) + cancel_all_algo (0), биржа была чистой. Прод = 95.40.42.40.
+Старт-чеклист: FEE RATES 0.0002/0.0005 с биржи OK; первый веб у рынка
+(bid 63258.84 / ask 63928.31 @ px 63668) — БЕЗ +1000$ смещения; RESYNC
+mismatch 0; orphan_probe: 16/16 ордеров принадлежат текущему вебу, algo 0;
+ошибок (Traceback/51016/clearing) 0. Re-eval iter3 на финальном коде запущен
+локально (session combov3_releval) = базлайн v3.1; combov3-треки НЕ
+перезапущены — решение по lineage за Никитой. Compliance-скилл запускать
+после 2026-06-13 09:25 UTC c --server 95.40.42.40 (дефолт скилла
+18.167.90.81 устарел — таймаут). Ожидания: sync-echo 0, storm 0, clean ≥95%,
+A size-parity 0 (remainder-floor f275110), B со знаковой конвенцией
+(live−sim)/sim (4dbf187), D shadow init-якорь паритет (1e0060f), E органика
+~1-2 флипа/день — контрольное число для решения по dwell-окну.
