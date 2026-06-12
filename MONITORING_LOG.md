@@ -69,3 +69,15 @@ WR 27.71%, SL 1334 / TP 7299 / timeouts 0. **Calmar v3.1 = 232.001**
 (iter3 pre-A6: 234.675, дельта −1.14% — чистый эффект A6, в норме).
 Это новый базлайн lineage; решение продолжать/ресидить треки — за Никитой,
 треки не перезапущены. Лог: logs/sim_combov3_releval_best_config_full_1781255733.log.
+
+## 2026-06-12 — deploy size-фиксов (commits e491f8c, 66f3591)
+
+Restart: **2026-06-12 19:13:39 UTC** (pid 12174, log classic_BTC_1781291619.log,
+prod HEAD 66f35919). Package: native position из контрактного 'pos' (Decimal,
+без floor) в HTTP+WS путях + raw /positions row в лог (root 2 сайз-форензики);
+атомарный in-flight guard на algo place/amend + cancel→51400 = DOUBLE-FILL
+SUSPECT → форс resync позиции (root 1). Init: cancel 0/0, FEE 0.0002/0.0005,
+ошибок 0; raw /positions row НЕ напечатан — биржа флэт (OKX не отдаёт нулевые
+позиции), проверка «остаток без съедания» отложена до первой ненулевой позиции.
+Смоук 1-2h: на первом флипе — ноль двойных POST одного algoClOrdId, 51016=0,
+clearing=0; 51400→RESYNC ≤15s если случится. База НЕ чистилась (та же эра).
