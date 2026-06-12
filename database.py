@@ -449,14 +449,22 @@ class Database:
         sell_sim_size = float(row[2]) if row and row[2] is not None else 0.0
         sell_sim_avg_px = (sell_sim_vol / sell_sim_size) if sell_sim_size else 0
 
-        # SL/TP stats — real deals (reason column, deduplicate by order_id)
+        # SL/TP stats — real deals (reason column, deduplicate by order_id).
+        # Family LIKE-match instead of exact strings: rows carry several
+        # spellings of one taxonomy ('Stop loss reached' from the bot's own
+        # close, legacy 'Sim stop_loss' from the removed shadow-sync echo,
+        # 'take_profit' vs 'Sim take_profit'). Exact `=` silently dropped
+        # whole families -> "stop loss real 0" in daily reports while the
+        # deals existed (found 2026-06-11).
+        _SL_WHERE = "(reason LIKE '%top loss%' OR reason LIKE '%stop_loss%')"
+        _TP_WHERE = "(reason LIKE '%take_profit%' OR reason LIKE '%ake profit%')"
         self.cursor.execute(
-            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ? AND reason = 'Stop loss reached'",
+            f"SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ? AND {_SL_WHERE}",
             (start_ts, end_ts),
         )
         sl_buy = self.cursor.fetchone()
         self.cursor.execute(
-            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ? AND reason = 'Stop loss reached'",
+            f"SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ? AND {_SL_WHERE}",
             (start_ts, end_ts),
         )
         sl_sell = self.cursor.fetchone()
@@ -464,12 +472,12 @@ class Database:
         sl_real_vol = (sl_buy[1] or 0) + (sl_sell[1] or 0)
 
         self.cursor.execute(
-            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ? AND reason = 'take_profit'",
+            f"SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM buy_deals WHERE timestamp >= ? AND timestamp < ? AND {_TP_WHERE}",
             (start_ts, end_ts),
         )
         tp_buy = self.cursor.fetchone()
         self.cursor.execute(
-            "SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ? AND reason = 'take_profit'",
+            f"SELECT COUNT(DISTINCT order_id), COALESCE(SUM(price * size), 0) FROM sell_deals WHERE timestamp >= ? AND timestamp < ? AND {_TP_WHERE}",
             (start_ts, end_ts),
         )
         tp_sell = self.cursor.fetchone()
