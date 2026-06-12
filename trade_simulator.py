@@ -713,6 +713,7 @@ class MarketMakingSimulator:
                 if order.price > current_price:
                     if is_open_step:
                         # Marketable BID at bar open: fills at open (taker), not at limit.
+                        order.taker_fill = True  # A6: charge taker fee downstream
                         return True, current_price
                     # Order is crossed. Clamp the fill into [low, high]:
                     #  - in-range  -> returns order.price (limit fill, unchanged)
@@ -729,6 +730,7 @@ class MarketMakingSimulator:
                 if order.price < current_price:
                     if is_open_step:
                         # Marketable ASK at bar open: fills at open (taker), not at limit.
+                        order.taker_fill = True  # A6: charge taker fee downstream
                         return True, current_price
                     # Symmetric to BID: in-range -> order.price; gapped through
                     # (ASK below candle.low, market gapped up past it) -> fills
@@ -1071,7 +1073,7 @@ class MarketMakingSimulator:
         self.volume += trade_value
         self.fill_volume_by_subtype[order.order_subtype] = \
             self.fill_volume_by_subtype.get(order.order_subtype, 0.0) + trade_value
-        if order.is_algo_order or order.order_subtype == 'limit_taker':
+        if order.is_algo_order or order.order_subtype == 'limit_taker' or order.taker_fill:
             fees = trade_value * self.exchange_fee_taker
         else:
             fees = trade_value * self.exchange_fee_maker

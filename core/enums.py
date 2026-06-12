@@ -292,6 +292,11 @@ class Order:
     # Algo-order placement retry counter (live). Incremented on each failed
     # place; after a cap the order is dropped from the web to stop a storm.
     place_attempts: int = 0
+    # A6 (sim realism): set by should_order_execute when a resting limit is
+    # marketable at the bar-open sample — such a fill crosses the book and
+    # pays TAKER in live (compliance 2026-06-11: execType=T on all minute-
+    # boundary 'limit closing' fills). execute_order charges taker when set.
+    taker_fill: bool = False
     # Algo order fields for OKX
     trigger_price: Optional[float] = None
     order_subtype: str = "limit"  # "limit", "trigger", "stop_loss", "take_profit"
