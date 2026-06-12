@@ -60,3 +60,12 @@ mismatch 0; orphan_probe: 16/16 ордеров принадлежат текущ
 A size-parity 0 (remainder-floor f275110), B со знаковой конвенцией
 (live−sim)/sim (4dbf187), D shadow init-якорь паритет (1e0060f), E органика
 ~1-2 флипа/день — контрольное число для решения по dwell-окну.
+
+### 2026-06-12 — v3.1 baseline (re-eval iter3 на финальном коде)
+
+Полный 2y-1s прогон best_config combov3_refine_a iter_3 на коде c48b35bd
+(включая A6 taker_fill): final $457,281.57 (+357.28%), DD 1.54%, PF 3.94,
+WR 27.71%, SL 1334 / TP 7299 / timeouts 0. **Calmar v3.1 = 232.001**
+(iter3 pre-A6: 234.675, дельта −1.14% — чистый эффект A6, в норме).
+Это новый базлайн lineage; решение продолжать/ресидить треки — за Никитой,
+треки не перезапущены. Лог: logs/sim_combov3_releval_best_config_full_1781255733.log.
