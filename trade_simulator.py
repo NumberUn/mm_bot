@@ -1620,6 +1620,13 @@ class MarketMakingSimulator:
             except Exception:
                 pass  # Keep default "N/A" if extraction fails
         
+        # FillVol block: wrap to <=2 items per line so the summary box never
+        # overflows horizontally into the SETTINGS panel of the PDF (a single
+        # joined line with all subtypes ran ~110 chars and clipped, 2026-06-12).
+        _fv_items = [f"{k}: {int(v)}" for k, v in sorted(self.fill_volume_by_subtype.items())]
+        _fv_lines = [' | '.join(_fv_items[i:i + 2]) for i in range(0, len(_fv_items), 2)] or ['(none)']
+        _fv_block = ('\n' + ' ' * 8).join(_fv_lines)
+
         # Create text summary
         summary_text = f"""
         PERFORMANCE SUMMARY
@@ -1643,8 +1650,9 @@ class MarketMakingSimulator:
 
         TRADING STATS
 
-        Flip guard (trigger_limit reduceOnly emu): {'ON' if self._trigger_limit_reduce_only else 'off'} | skips: {self._flip_skips} | clamps: {self._flip_clamps} | clamped vol: {int(self._flip_clamped_volume)}
-        FillVol by subtype (full turnover; 'Vol' below = closing leg only): {', '.join(f"{k}: {int(v)}" for k, v in sorted(self.fill_volume_by_subtype.items()))}
+        Flip guard: {'ON' if self._trigger_limit_reduce_only else 'off'} | skips: {self._flip_skips} | clamps: {self._flip_clamps} | clamped vol: {int(self._flip_clamped_volume)}
+        FillVol by subtype (full turnover; 'Vol' below = closing leg):
+        {_fv_block}
         Stop Losses: {self.stop_losses['i']}  | Vol: {int(self.stop_losses['volume'])}  | PnL: {int(self.stop_losses['pnl'])}
         Take Profits: {self.take_profits['i']}  | Vol: {int(self.take_profits['volume'])}  | PnL: {int(self.take_profits['pnl'])}
         Timeout Closes: {self.timeout_closes['i']}  | Vol: {int(self.timeout_closes['volume'])}  | PnL: {int(self.timeout_closes['pnl'])}
