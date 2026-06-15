@@ -2505,6 +2505,7 @@ class MarketMakingSimulator:
                     bid_orders=self.bid_orders,
                     ask_orders=self.ask_orders,
                     trend_regime=self.trend_regime,
+                    trace_dir=_os.environ.get("COMPLIANCE_GRID_TRACE_DIR"),
                 )
 
     def _note_regime(self):

@@ -1033,6 +1033,7 @@ class MMBot:
                         bid_orders=self.simulator.bid_orders,
                         ask_orders=self.simulator.ask_orders,
                         trend_regime=self.simulator.trend_regime,
+                        trace_dir=settings.get('TRACE_DIR'),
                     )
             self.simulator.simulate_single_candle = _traced_ssc
         # Live prediction cache. Mirrors trade_simulator.get_cache_db_path()
@@ -1256,6 +1257,7 @@ class MMBot:
             bid_orders=self.bid_orders,
             ask_orders=self.ask_orders,
             trend_regime=self.trend_regime,
+            trace_dir=settings.get('TRACE_DIR'),
         )
 
     async def create_and_manage_order_web(self, candle_index: int, current_price: float, last_executed_order: Order = None):
@@ -1931,6 +1933,28 @@ class MMBot:
             return
         else:
             self.print(f"Order fully executed: {deal}")
+        # TP-fill grid reset (sim parity). A fully-filled take profit closes the
+        # whole position (TP size == |position|, reduceOnly). The simulator's
+        # _close_position clears the grid + trend_regime on every TP/SL/timeout
+        # close; live did this for SL/timeout (close_position) but NOT for the
+        # passive TP fill — the TP is tracked in self.take_profit_order, not in
+        # the web lists, so the loops above never touch it and the trend ladder
+        # was left resting -> re-passed every candle in trend regime. Reset here
+        # so the rebuild below starts from a clean web. Keyed on the TP client_id
+        # ONLY: trigger_* ladder fills must NOT reset (the residual-ladder flip
+        # is a confirmed edge, docs/REALISM_AUDIT_2026-06-10.md §B1).
+        tp_cid = self.take_profit_order.get('client_id')
+        if tp_cid is not None and client_id == int(tp_cid):
+            if self.bid_orders or self.ask_orders:
+                self._cancel_orders_mixed(self.bid_orders + self.ask_orders)
+            self.bid_orders = []
+            self.ask_orders = []
+            self.order_web_counter.first_bid_price = 0
+            self.order_web_counter.first_ask_price = 0
+            self.last_executed_order = None
+            self.trend_regime = False
+            self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
+            self.print("TP filled -> grid reset (sim parity); fresh web rebuild")
         # Rebuild/expand web from shared logic using latest state
         await self.create_and_manage_order_web(candle_index=len(self.prediction_module.compute_data_df['short']) - 1,
                                                 current_price=deal['factual_price'],
