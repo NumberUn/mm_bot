@@ -1456,7 +1456,7 @@ class OKXClient:
                         return self.unpack_all_orders(data)
                 except Exception as e:
                     self.print(f"error get all orders: {e}")
-                    time.sleep(0.1)
+                    time.sleep(10)
                     continue
 
     @try_exc_async

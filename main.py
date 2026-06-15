@@ -1759,7 +1759,9 @@ class MMBot:
         NEVER crashes the live bot — any error is logged once and the
         feature self-disables.
         """
+        self.print(f"compliance_trace_log started")
         if settings.get('COMPLIANCE_TRACE') != '1':
+            self.print(f"compliance_trace_log disabled")
             return
         owc = self.order_web_counter
         def _ser_orders(orders):
