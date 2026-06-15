@@ -1311,6 +1311,7 @@ class OKXClient:
     
     @try_exc_async
     async def check_ghost_orders(self, queue, loop):
+        self.print(f"check_ghost_orders started")
         now_mono = time.monotonic()
             # Keep this slightly under 15s (ping interval) to avoid drift corner cases
         if now_mono - self._last_ghost_check_mono < 14.0:
@@ -1320,6 +1321,7 @@ class OKXClient:
         if self.bot.take_profit_order['client_id']:
             valid_orders.append(str(self.bot.take_profit_order['client_id']))
         all_orders = await self._get_all_orders_async()
+        self.print(f"all_orders: {len(all_orders)}")
         ghost_orders = []
         for order_id, order in all_orders.items():
             if order['market'].startswith(self.symbol):

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "template_path": "cfg_compound01.ini",
+  "phase": "done",
+  "best": {
+    "iter_id": 0
+  },
+  "history": [
+    {
+      "iter_id": 0,
+      "phase": "seed",
+      "param": "COMPOUND01_CONTROL",
+      "status": "done",
+      "log_path": "/tmp/sim_compound01.log",
+      "config_path": "cfg_compound01.ini"
+    }
+  ]
+}

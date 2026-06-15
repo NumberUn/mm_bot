@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "best": { "iter_id": 0 },
+  "history": [
+    {
+      "iter_id": 0,
+      "phase": "seed",
+      "param": "CHAMPION_BZERO",
+      "status": "done",
+      "log_path": "/tmp/sim_oow3hyst.log",
+      "config_path": "cfg_oow3hyst.ini"
+    }
+  ],
+  "template_path": "cfg_oow3hyst.ini"
+}

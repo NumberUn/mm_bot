@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "template_path": "config_tune_fixedsize.ini",
+  "phase": "done",
+  "best": { "iter_id": 0 },
+  "history": [
+    {
+      "iter_id": 0,
+      "phase": "baseline",
+      "param": "CONTROL_FULLFEE",
+      "status": "done",
+      "log_path": "logs/sim_fxbase_config_tune_fixedsize_full_1780751718.log",
+      "config_path": "config_tune_fixedsize.ini"
+    }
+  ]
+}

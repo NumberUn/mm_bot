@@ -8,6 +8,7 @@ from order_web_counter import OrderWebCounter
 from strategies import create_strategy
 import threading
 import traceback
+import json
 
 import configparser
 import sys
@@ -1011,8 +1012,7 @@ class MMBot:
             order_web_counter=self.order_web_counter,
             client=self.client
         )
-        import os as _os
-        if _os.environ.get("COMPLIANCE_GRID_TRACE_DIR"):
+        if settings.get('TRACE_DIR'):
             _orig_ssc = self.simulator.simulate_single_candle
             def _traced_ssc(candle, prediction=None):
                 _prev_bids = self.simulator.bid_orders
@@ -1020,9 +1020,8 @@ class MMBot:
                 _orig_ssc(candle, prediction=prediction)
                 if (self.simulator.bid_orders is not _prev_bids
                         or self.simulator.ask_orders is not _prev_asks):
-                    import pandas as _pd
                     _ts = prediction.timestamp if prediction is not None else None
-                    _ts_ms = (int(_pd.Timestamp(_ts).value // 1_000_000) if _ts is not None
+                    _ts_ms = (int(pd.Timestamp(_ts).value // 1_000_000) if _ts is not None
                               else int(getattr(candle, "timestamp", 0) or 0))
                     _grid_trace_write(
                         source="shadow",
@@ -1246,11 +1245,11 @@ class MMBot:
         # new cycle. Without this call, live trace fires only on fill events
         # (line 1603), missing every "cycle without fill" — causing asymmetric
         # event counts between live and local in step 08 comparison.
+        await self.check_takeprofit()
         self._compliance_trace_log(candle_index, self.prediction.current_price, self.prediction)
-        import pandas as _pd
         _grid_trace_write(
             source="live",
-            ts_ms=int(_pd.Timestamp(self.prediction.timestamp).value // 1_000_000),
+            ts_ms=int(pd.Timestamp(self.prediction.timestamp).value // 1_000_000),
             current_price=self.prediction.current_price,
             position=float(self.client.get_position()),
             owc=self.order_web_counter,
@@ -1258,7 +1257,6 @@ class MMBot:
             ask_orders=self.ask_orders,
             trend_regime=self.trend_regime,
         )
-        await self.check_takeprofit()
 
     async def create_and_manage_order_web(self, candle_index: int, current_price: float, last_executed_order: Order = None):
         # self.order_web_counter.update_market_indicators(df=df, candle_index=candle_index, prediction=self.prediction)
@@ -1761,130 +1759,121 @@ class MMBot:
         NEVER crashes the live bot — any error is logged once and the
         feature self-disables.
         """
-        import os, json, time
-        if os.environ.get('COMPLIANCE_TRACE') != '1':
+        if settings.get('COMPLIANCE_TRACE') != '1':
             return
-        if getattr(self, '_compliance_trace_disabled', False):
-            return
-        try:
-            owc = self.order_web_counter
-            def _ser_orders(orders):
-                out = []
-                for o in (orders or [])[:24]:
-                    out.append({
-                        'i': int(getattr(o, 'index', -1)) if getattr(o, 'index', None) is not None else -1,
-                        'price': float(getattr(o, 'price', 0) or 0),
-                        'size': float(getattr(o, 'size', 0) or 0),
-                        'subtype': str(getattr(o, 'order_subtype', '')),
-                        'side': str(getattr(getattr(o, 'order_side', ''), 'value', getattr(o, 'order_side', ''))),
-                        'client_id': str(getattr(o, 'client_id', '')),
-                    })
-                return out
-            def _ser_pred(p):
-                if p is None:
-                    return None
-                d = {}
-                for k in dir(p):
-                    if k.startswith('_'):
-                        continue
-                    try:
-                        v = getattr(p, k)
-                    except Exception:
-                        continue
-                    if callable(v):
-                        continue
-                    if isinstance(v, (int, float, bool, str)) or v is None:
-                        d[k] = v
-                    else:
-                        try:
-                            d[k] = float(v)
-                        except Exception:
-                            d[k] = repr(v)[:200]
-                return d
-            # ts_ms = bar OPEN time (matches PredictionCacheDB.ts semantic).
-            # Previously this was int(time.time() * 1000) — wall-clock of the
-            # trace event, which fires after the bar closed → wall-clock is
-            # ~minute later than the bar it describes. Joining live trace
-            # with pred_cache by ts_ms rounded to the minute then aligned
-            # live[bar X] with pred_cache[bar X+1] — off-by-one shift,
-            # source of 23 spurious diverging fields in the 2026-05-24
-            # compare_predictions diagnostic.
-            # event_wall_ms preserves the wall-clock instant for diagnostic
-            # ordering / latency analysis without breaking the alignment.
-            _bar_ts_ms = None
-            if prediction is not None and getattr(prediction, 'timestamp', None) is not None:
+        owc = self.order_web_counter
+        def _ser_orders(orders):
+            out = []
+            for o in (orders or [])[:24]:
+                out.append({
+                    'i': int(getattr(o, 'index', -1)) if getattr(o, 'index', None) is not None else -1,
+                    'price': float(getattr(o, 'price', 0) or 0),
+                    'size': float(getattr(o, 'size', 0) or 0),
+                    'subtype': str(getattr(o, 'order_subtype', '')),
+                    'side': str(getattr(getattr(o, 'order_side', ''), 'value', getattr(o, 'order_side', ''))),
+                    'client_id': str(getattr(o, 'client_id', '')),
+                })
+            return out
+        def _ser_pred(p):
+            if p is None:
+                return None
+            d = {}
+            for k in dir(p):
+                if k.startswith('_'):
+                    continue
                 try:
-                    _bar_ts_ms = int(pd.Timestamp(prediction.timestamp).value // 1_000_000)
+                    v = getattr(p, k)
                 except Exception:
-                    _bar_ts_ms = None
-            _wall_ms = int(time.time() * 1000)
-            rec = {
-                'ts_ms': _bar_ts_ms if _bar_ts_ms is not None else _wall_ms,
-                'event_wall_ms': _wall_ms,
-                'candle_index': int(candle_index) if candle_index is not None else None,
-                'source': 'live',
-                'env': str(self.settings.get('ENV', '')) if hasattr(self, 'settings') else '',
-                'coin': str(self.settings.get('COIN', '')) if hasattr(self, 'settings') else '',
-                # B3 fix: MMBot has no self.position / self.balance attrs.
-                # State lives in self.client (OKXClient).
-                'position': (float(self.client.get_position()) if hasattr(self, 'client') and self.client else None),
-                'avg_entry_price': (float(self.client.position.get('entry_price', 0) or 0) if hasattr(self, 'client') and self.client else None),
-                'balance': (float((self.client.get_balance() or 0) - (self.client.position.get('pnl', 0) or 0)) if hasattr(self, 'client') and self.client else None),
-                'unrealized_pnl': (float(self.client.position.get('pnl', 0) or 0) if hasattr(self, 'client') and self.client else None),
-                'trend_regime': bool(getattr(self, 'trend_regime', False)),
-                'current_price': float(current_price) if current_price is not None else None,
-                # D fix: log prediction.current_price and live-tick separately so
-                # step 08 can detect post-prediction tick drift.
-                'prediction_current_price': (float(prediction.current_price) if prediction is not None and getattr(prediction, 'current_price', None) is not None else None),
-                'latest_tick_price': (float(getattr(self.client, 'last_price', None) or 0) or None) if hasattr(self, 'client') and self.client else None,
-                'first_bid_price': float(getattr(owc, 'first_bid_price', 0) or 0),
-                'first_ask_price': float(getattr(owc, 'first_ask_price', 0) or 0),
-                'prediction': _ser_pred(prediction),
-                'bid_orders': _ser_orders(getattr(self, 'bid_orders', [])),
-                'ask_orders': _ser_orders(getattr(self, 'ask_orders', [])),
-                'last_executed_client_id': str(getattr(owc, 'last_executed_client_id', '')),
-            }
-            # Diagnostic: dump last 5 rows of each TF dataframe (OHLCV + vah/poc).
-            # Used by step 08 compare_traces to detect higher-TF series mismatch
-            # between live and local sim (e.g. resampled-from-1m vs WS-aggregated
-            # produces different global bars → different vah_global). Cheap:
-            # ≤5 rows × 4 TFs ≈ 20 sub-objects per cycle. Read-only.
+                    continue
+                if callable(v):
+                    continue
+                if isinstance(v, (int, float, bool, str)) or v is None:
+                    d[k] = v
+                else:
+                    try:
+                        d[k] = float(v)
+                    except Exception:
+                        d[k] = repr(v)[:200]
+            return d
+        # ts_ms = bar OPEN time (matches PredictionCacheDB.ts semantic).
+        # Previously this was int(time.time() * 1000) — wall-clock of the
+        # trace event, which fires after the bar closed → wall-clock is
+        # ~minute later than the bar it describes. Joining live trace
+        # with pred_cache by ts_ms rounded to the minute then aligned
+        # live[bar X] with pred_cache[bar X+1] — off-by-one shift,
+        # source of 23 spurious diverging fields in the 2026-05-24
+        # compare_predictions diagnostic.
+        # event_wall_ms preserves the wall-clock instant for diagnostic
+        # ordering / latency analysis without breaking the alignment.
+        _bar_ts_ms = None
+        if prediction is not None and getattr(prediction, 'timestamp', None) is not None:
             try:
-                import pandas as _pd
-                pm = getattr(self, 'prediction_module', None)
-                tails = {}
-                if pm is not None and hasattr(pm, 'compute_data_df'):
-                    for _tf in ('short', 'medium', 'long', 'global'):
-                        _df = pm.compute_data_df.get(_tf)
-                        if _df is None or len(_df) == 0:
-                            continue
-                        _tail = _df.iloc[-5:]
-                        tails[_tf] = [
-                            {
-                                'ts_ms': int(_pd.Timestamp(_idx).value // 1_000_000),
-                                'o': float(_row.get('open', 0) or 0),
-                                'h': float(_row.get('high', 0) or 0),
-                                'l': float(_row.get('low', 0) or 0),
-                                'c': float(_row.get('close', 0) or 0),
-                                'v': float(_row.get('volume_coin', 0) or 0),
-                                'vah': (float(_row.get('vah', 0) or 0) if 'vah' in _df.columns else None),
-                                'poc': (float(_row.get('poc', 0) or 0) if 'poc' in _df.columns else None),
-                                'val': (float(_row.get('val', 0) or 0) if 'val' in _df.columns else None),
-                            }
-                            for _idx, _row in _tail.iterrows()
-                        ]
-                rec['df_tails'] = tails
-            except Exception as _e:
-                rec['df_tails_error'] = repr(_e)[:200]
-            path = os.environ.get('COMPLIANCE_TRACE_PATH', 'logs/compliance_trace_live.jsonl')
-            dirpath = os.path.dirname(path)
-            if dirpath:
-                os.makedirs(dirpath, exist_ok=True)
-            with open(path, 'a', buffering=1) as f:
-                f.write(json.dumps(rec, default=str) + '\n')
-        except Exception as e:
-            self.print(f"WARN: compliance_trace_log failed: {e!r}; disabling for this session")
-            self._compliance_trace_disabled = True
+                _bar_ts_ms = int(pd.Timestamp(prediction.timestamp).value // 1_000_000)
+            except Exception:
+                _bar_ts_ms = None
+        _wall_ms = int(time.time() * 1000)
+        rec = {
+            'ts_ms': _bar_ts_ms if _bar_ts_ms is not None else _wall_ms,
+            'event_wall_ms': _wall_ms,
+            'candle_index': int(candle_index) if candle_index is not None else None,
+            'source': 'live',
+            'coin': str(self.settings.get('COIN', '')) if hasattr(self, 'settings') else '',
+            # B3 fix: MMBot has no self.position / self.balance attrs.
+            # State lives in self.client (OKXClient).
+            'position': (float(self.client.get_position()) if hasattr(self, 'client') and self.client else None),
+            'avg_entry_price': (float(self.client.position.get('entry_price', 0) or 0) if hasattr(self, 'client') and self.client else None),
+            'balance': (float((self.client.get_balance() or 0) - (self.client.position.get('pnl', 0) or 0)) if hasattr(self, 'client') and self.client else None),
+            'unrealized_pnl': (float(self.client.position.get('pnl', 0) or 0) if hasattr(self, 'client') and self.client else None),
+            'trend_regime': bool(getattr(self, 'trend_regime', False)),
+            'current_price': float(current_price) if current_price is not None else None,
+            # D fix: log prediction.current_price and live-tick separately so
+            # step 08 can detect post-prediction tick drift.
+            'prediction_current_price': (float(prediction.current_price) if prediction is not None and getattr(prediction, 'current_price', None) is not None else None),
+            'latest_tick_price': (float(getattr(self.client, 'last_price', None) or 0) or None) if hasattr(self, 'client') and self.client else None,
+            'first_bid_price': float(getattr(owc, 'first_bid_price', 0) or 0),
+            'first_ask_price': float(getattr(owc, 'first_ask_price', 0) or 0),
+            'prediction': _ser_pred(prediction),
+            'bid_orders': _ser_orders(getattr(self, 'bid_orders', [])),
+            'ask_orders': _ser_orders(getattr(self, 'ask_orders', [])),
+            'last_executed_client_id': str(getattr(owc, 'last_executed_client_id', '')),
+        }
+        # Diagnostic: dump last 5 rows of each TF dataframe (OHLCV + vah/poc).
+        # Used by step 08 compare_traces to detect higher-TF series mismatch
+        # between live and local sim (e.g. resampled-from-1m vs WS-aggregated
+        # produces different global bars → different vah_global). Cheap:
+        # ≤5 rows × 4 TFs ≈ 20 sub-objects per cycle. Read-only.
+        try:
+            pm = getattr(self, 'prediction_module', None)
+            tails = {}
+            if pm is not None and hasattr(pm, 'compute_data_df'):
+                for _tf in ('short', 'medium', 'long', 'global'):
+                    _df = pm.compute_data_df.get(_tf)
+                    if _df is None or len(_df) == 0:
+                        continue
+                    _tail = _df.iloc[-5:]
+                    tails[_tf] = [
+                        {
+                            'ts_ms': int(pd.Timestamp(_idx).value // 1_000_000),
+                            'o': float(_row.get('open', 0) or 0),
+                            'h': float(_row.get('high', 0) or 0),
+                            'l': float(_row.get('low', 0) or 0),
+                            'c': float(_row.get('close', 0) or 0),
+                            'v': float(_row.get('volume_coin', 0) or 0),
+                            'vah': (float(_row.get('vah', 0) or 0) if 'vah' in _df.columns else None),
+                            'poc': (float(_row.get('poc', 0) or 0) if 'poc' in _df.columns else None),
+                            'val': (float(_row.get('val', 0) or 0) if 'val' in _df.columns else None),
+                        }
+                        for _idx, _row in _tail.iterrows()
+                    ]
+            rec['df_tails'] = tails
+        except Exception as _e:
+            rec['df_tails_error'] = repr(_e)[:200]
+        path = settings.get('COMPLIANCE_TRACE_PATH', 'logs/compliance_trace_live.jsonl')
+        dirpath = os.path.dirname(path)
+        if dirpath:
+            os.makedirs(dirpath, exist_ok=True)
+        with open(path, 'a', buffering=1) as f:
+            f.write(json.dumps(rec, default=str) + '\n')
 
     @try_exc_async
     async def update_order_web(self, deal):
@@ -1944,8 +1933,8 @@ class MMBot:
         await self.create_and_manage_order_web(candle_index=len(self.prediction_module.compute_data_df['short']) - 1,
                                                 current_price=deal['factual_price'],
                                                 last_executed_order=self.last_executed_order)
-        self._compliance_trace_log(len(self.prediction_module.compute_data_df['short']) - 1, deal['factual_price'], self.prediction)
         await self.check_takeprofit()
+        self._compliance_trace_log(len(self.prediction_module.compute_data_df['short']) - 1, deal['factual_price'], self.prediction)
 
     @try_exc_async
     async def manage_orders(self):

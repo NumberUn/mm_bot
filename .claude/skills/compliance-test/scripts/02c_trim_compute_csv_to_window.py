@@ -133,6 +133,24 @@ def compute_lookback_days(snapshot_settings: dict, buffer_days: float) -> tuple[
         breakdown[k] = {"tf_min": tf_min, "tf_str": tf_str, "data_timespan_days": days}
         if days > max_days:
             max_days = days
+    # Extremes parity floor (M1, 2026-06-12): trade_simulator's per-day
+    # extremes block masks compute data to [first_day - 60d, first_day]
+    # (trade_simulator.py `_ext_lower_ts`, = 45d global data_timespan window
+    # + recursive-indicator warm-up margin). Trimming to only
+    # max(data_timespan)+buffer (47d) starved that warm-up: the 45d global
+    # percentile window then starts on cold MACD/RSI/EMA values -> global
+    # extremes baselines shift -> constant trend_strength_global offset
+    # (+0.0232 across the whole 2026-06-12 window, see
+    # runs/compliance_20260612_184107_BTC/DIFF_60S.md + test_extremes_parity.py:
+    # diffs concentrate in *.global.* keys, relD up to 1e3). Floor the
+    # lookback at those 60d so the replay reproduces prod extremes exactly.
+    EXTREMES_LOOKBACK_DAYS = 60.0  # mirror trade_simulator.py _ext_lower_ts
+    if max_days < EXTREMES_LOOKBACK_DAYS:
+        breakdown["EXTREMES_FLOOR"] = {
+            "tf_min": "-", "tf_str": "extremes warm-up floor (trade_simulator _ext_lower_ts)",
+            "data_timespan_days": EXTREMES_LOOKBACK_DAYS,
+        }
+        max_days = EXTREMES_LOOKBACK_DAYS
     return max_days + float(buffer_days), breakdown
 
 

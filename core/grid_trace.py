@@ -19,10 +19,8 @@ def write_short_grid(source: str,
                      owc,
                      bid_orders: Iterable,
                      ask_orders: Iterable,
-                     trend_regime: bool) -> None:
-    trace_dir = os.environ.get("COMPLIANCE_GRID_TRACE_DIR")
-    if not trace_dir:
-        return
+                     trend_regime: bool,
+                     trace_dir: str) -> None:
     try:
         os.makedirs(trace_dir, exist_ok=True)
         path = os.path.join(trace_dir, f"grid_trace_{source}.jsonl")

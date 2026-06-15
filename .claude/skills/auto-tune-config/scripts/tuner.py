@@ -1137,7 +1137,10 @@ def cmd_run(args: argparse.Namespace) -> int:
     started = time.time()
     iter_done = 0
     max_iters = args.max_iters
-    wall_clock_seconds = args.wall_clock_hours * 3600
+    # Budget applies ONLY when explicitly passed; default = unlimited
+    # (phases random->coarse->fine->done bound the run by themselves).
+    wall_clock_seconds = (args.wall_clock_hours * 3600
+                          if args.wall_clock_hours else float("inf"))
 
     while True:
         if iter_done >= max_iters:
@@ -1491,7 +1494,9 @@ def main() -> int:
 
     p_run = sub.add_parser("run", help="Run tuning loop")
     p_run.add_argument("--max-iters", type=int, default=30)
-    p_run.add_argument("--wall-clock-hours", type=float, default=24.0)
+    p_run.add_argument("--wall-clock-hours", type=float, default=None,
+                       help="Total run budget in hours. Default: UNLIMITED — "
+                            "budget is enforced only when explicitly passed.")
     p_run.add_argument("--poll-seconds", type=int, default=60)
     p_run.add_argument("--max-trial-minutes", type=int, default=1440,
                        help="Per-trial wall-clock cap (min). Default 1440 (24h): must exceed a full trial's runtime or winning trials get killed mid-run. 2y-1s trials run ~4-5h; size this to your data window.")

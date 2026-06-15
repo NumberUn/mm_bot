@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "template_path": "champ_archive_a/champion_config.ini",
+  "phase": "done",
+  "best": {
+    "iter_id": 2
+  },
+  "history": [
+    {
+      "iter_id": 2,
+      "phase": "seed",
+      "param": "CHAMPION",
+      "status": "done",
+      "log_path": "logs/sim_fx2_refine_a_iter_3_coarse_BASE_MULTIPLIER_p_full_1780829333.log",
+      "config_path": "champ_archive_a/champion_config.ini"
+    }
+  ]
+}

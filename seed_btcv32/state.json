@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "best": {
+    "iter_id": 0
+  },
+  "history": [
+    {
+      "iter_id": 0,
+      "phase": "seed",
+      "param": "V32_BASELINE",
+      "status": "done",
+      "score": 232.001,
+      "log_path": "logs/sim_combov3_releval_best_config_full_1781255733.log",
+      "config_path": "cfg_btcv32_seed.ini"
+    }
+  ],
+  "template_path": "cfg_btcv32_seed.ini"
+}

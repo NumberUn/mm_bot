@@ -1487,22 +1487,10 @@ class MarketMakingSimulator:
         self._note_regime()
 
         # Live mode: the shadow sim no longer force-closes the real position nor
-        # syncs cooldown. The async bot.close_position() here fired mid grid
+        # syncs cooldown (the async bot.close_position() here fired mid grid
         # rebuild and wiped batch_orders_response -> re-placed client_ids ->
-        # 51016 "already exists" storm; it also let the sim drive live risk.
-        # Now we only surface the disagreement. Live cooldown is armed solely by
-        # the live bot's own SL.
-        if live_mode and hasattr(self, 'client') and self.client:
-            bot = getattr(self.client, 'bot', None)
-            if bot:
-                real_pos = self.client.get_position()
-                if abs(real_pos) > 0:
-                    msg = f"SHADOW DISAGREES: sim {reason}, real pos {real_pos}"
-                    self.print(msg)
-                    try:
-                        asyncio.create_task(telegram.async_send_message(msg, TG_Groups.MainGroup))
-                    except Exception as e:
-                        self.print(f"[SHADOW DISAGREES] TG send failed: {e}")
+        # 51016 storm; it also let the sim drive live risk). Shadow and live are
+        # expected to diverge — the SHADOW DISAGREES notifier added only noise.
 
         # Update equity curve
         self.update_equity_curve(self.balance, candle_index)
