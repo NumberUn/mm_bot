@@ -1357,7 +1357,7 @@ class MMBot:
         # exp_price is only metadata for sent_orders_exp_px (slippage/
         # ping calc), the market order itself goes through the queue.
         exp_price = orderbook.get('bid_price', 0) or 0
-        if self.client.get_position() > 0:
+        if self.client.get_position() > self.min_size:
             self.queue.put_nowait(('create_order', {'price': 0,
                                                     'size': self.client.get_position(),
                                                     'side': OrderType.ASK,
@@ -1371,7 +1371,7 @@ class MMBot:
             loop = asyncio.get_event_loop()
             loop.create_task(self.telegram.async_send_message(message, TG_Groups.MainGroup))
             self.print(message)
-        elif self.client.get_position() < 0:
+        elif self.client.get_position() < self.min_size:
             exp_price = orderbook.get('ask_price', 0) or 0
             self.queue.put_nowait(('create_order', {'price': 0, 
                                                     'size': abs(self.client.get_position()), 
@@ -2228,7 +2228,8 @@ class MMBot:
                         o.timestamp = pd.Timestamp(float(order['ts']) / 1000)
                         # ping-fix: see bid branch above.
                         self.sent_orders_exp_px[int(o.client_id)] = {
-                            'price': o.price, 'reason': o.order_subtype,
+                            'price': o.price, 
+                            'reason': o.order_subtype,
                             'timestamp': float(order['ts']) / 1000}
                         break
                     else:
