@@ -124,6 +124,15 @@ class OKXClient:
         self._last_ghost_check_mono = time.monotonic()
         self._pos_resync_counter = 0
         self._force_pos_resync = False  # set by cancel→51400 (double-fill suspect)
+        # Child-order fill VWAP cache for triggered algos (key: child ordId).
+        # The orders-algo push carries only actualPx (the trigger reference);
+        # the REAL fill price is the child market order's avgPx, which arrives
+        # on the 'orders' channel (and was otherwise discarded — algoId!='').
+        # We stash it there and use it for the algo deal so recorded prices ==
+        # real fills (PnL-inflation root, daily-report reconciliation 2026-06-18:
+        # actualPx understated trigger_open entries -> report replayed -18.34
+        # vs real -9.81).
+        self._algo_child_px = {}
         # --- Streaming aggregation state (SHORT -> MEDIUM/LONG/GLOBAL) ---
         # We receive closed SHORT_TIMEFRAME candles from WS and build higher timeframes from them.
         # Each state tracks one in-progress aggregated candle bucket.
@@ -1730,6 +1739,20 @@ class OKXClient:
         if obj.get('data') and obj.get('arg'):
             for order in obj.get('data'):
                 if order.get('algoId') != '':
+                    # Child order of a triggered algo: NOT recorded as a deal
+                    # here (the orders-algo path is the recorder), but this is
+                    # the ONLY push carrying its real fill VWAP (avgPx) + fee.
+                    # Stash by child ordId so _update_trigger_orders writes the
+                    # true price instead of actualPx. avgPx is cumulative, so
+                    # the latest push per ordId is the final VWAP.
+                    _cid = (order.get('ordId') or '').strip()
+                    _avg = float(order.get('avgPx') or 0) if order.get('avgPx') not in (None, '') else 0.0
+                    if _cid and _avg > 0:
+                        self._algo_child_px[_cid] = {
+                            'avgPx': _avg,
+                            'fee': abs(float(order.get('fee') or 0) or 0.0)}
+                        if len(self._algo_child_px) > 2000:
+                            self._algo_child_px.pop(next(iter(self._algo_child_px)), None)
                     continue
                 result = self.reformat_order(order)
                 if result['factual_amount_coin']:
@@ -1828,6 +1851,23 @@ class OKXClient:
                 self.print(f"orders-algo: skip row without algoId/ordId {order}")
                 continue
             if result['factual_amount_coin']:
+                # Use the child order's real fill VWAP (avgPx, captured from the
+                # 'orders' channel) instead of the algo's actualPx (trigger
+                # reference). actualPx understated trigger_open entry prices and
+                # inflated the daily report's replayed PnL (reconciliation
+                # 2026-06-18: -8.55 USD on a single day). Drives BOTH the
+                # recorded deal price and the local entry_price below, kept
+                # consistent. Loud fallback (never silent) if the child push
+                # hasn't landed yet — worst case == prior behaviour + a warning.
+                _child = self._algo_child_px.get(result['order_id'])
+                if _child and _child.get('avgPx', 0) > 0:
+                    result['factual_price'] = _child['avgPx']
+                    result['factual_amount_usd'] = result['factual_amount_coin'] * _child['avgPx']
+                    if _child.get('fee'):
+                        result['factual_fee'] = _child['fee']
+                else:
+                    self.print(f"WARN algo fill {result['order_id']}: child avgPx not seen, "
+                               f"recording actualPx={result['factual_price']} (may inflate PnL)")
                 self.print(f"orders-algo {storage_key}: {order.get('state')} actualPx={order.get('actualPx')} actualSz={order.get('actualSz')}")
                 to_print = '\n'.join([f'    {str(x)}: {str(y)}' for x, y in result.items()])
                 self.print(f"update executed algo order:\n{to_print}\n")
