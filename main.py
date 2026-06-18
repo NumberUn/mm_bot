@@ -61,7 +61,16 @@ class MMBot:
         self.debug = False
         self.bid_orders = []
         self.ask_orders = []
-        self.client = OKXClient(config['OKX'], settings, self)
+        # Exchange switch: settings['EXCHANGE'] selects the client (default okx).
+        # HyperliquidClient mirrors OKXClient's interface — see HYPERLIQUID_CLIENT_PLAN.md.
+        # Imported lazily so the okx path never pulls Hyperliquid-only deps
+        # (eth_account/eth_utils/msgpack), which aren't installed on prod.
+        _exchange = str(settings.get('EXCHANGE', 'okx')).strip().lower()
+        if _exchange in ('hyperliquid', 'hl'):
+            from clients.hyperliquid import HyperliquidClient
+            self.client = HyperliquidClient(config['HYPERLIQUID'], settings, self)
+        else:
+            self.client = OKXClient(config['OKX'], settings, self)
         self.min_size = self.client.get_min_size()
         self.running = True
         self.take_profit_multiplier = float(settings['TAKE_PROFIT_MULTIPLIER'])
