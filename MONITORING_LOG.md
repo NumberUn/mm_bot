@@ -93,3 +93,102 @@ long свежий в первом билде; мультивариантные �
 02c extremes-floor 60d) — в регрессе, коммит после зелёного прогона.
 Size-фиксы e491f8c/66f3591 в проде с 19:13:39 (raw pos row — ждёт первой
 ненулевой позиции). Мини-компплаенс 24h — после обоих фиксов.
+
+## 2026-06-15 — SOL deploy: TP-fill grid reset (sim parity, audit §4.1) + grid-log fix folded into git (commit ba7700a)
+
+Restart: **2026-06-15 22:03:49 UTC** (pid 5510, log classic_SOL_1781561028.log,
+prod HEAD `ba7700af`). Package = **TP-fill grid reset (sim parity, CODEBASE_AUDIT
+§4.1)**: в `main.py` MMBot.update_order_web полностью исполненный take-profit
+теперь сбрасывает order web (cancel resting bid/ask через `_cancel_orders_mixed`,
+чистка bid/ask_orders, обнуление first_bid/ask_price, last_executed_order=None,
+trend_regime=False, очистка take_profit_order) ДО rebuild — зеркалит
+sim `_close_position`. Раньше live оставлял трендовую лестницу висеть после
+пассивного TP-филла и переподавал её каждую свечу (live↔sim расхождение по
+TP-закрытиям). Привязано СТРОГО к client_id тейк-профита → trigger_* flip-edge
+(REALISM_AUDIT §B1) не затронут. SL/timeout уже сбрасывались через close_position.
+
+Также в коммит вошёл grid-trace logging fix (no-op при пустом trace_dir +
+try/except, чтобы сбой записи трейса не ронял торговый цикл; main.py/
+trade_simulator.py прокидывают trace_dir) — раньше жил ТОЛЬКО как SCP-патч.
+ВАЖНО: гоча «git pull на проде re-breaks grid-fix» теперь УСТАРЕЛА — фикс в git.
+
+Деплой-механизм (НЕ простой git pull — прод был SCP-управляемым):
+прод HEAD был `47c10cf` (−2 коммита) + рабочее дерево сильно расходилось
+(main.py 249-стр. дифф от своего HEAD, но == ba7700a за вычетом TP-блока;
+grid_trace.py == ba7700a; trade_simulator.py — прод-онли блок SHADOW DISAGREES;
+secrets.ini/classic_SOL.ini — боевые прод-локальные; classic_BTC.ini удалён).
+По решению Никиты — РЕКОНСИЛИРОВАЛ git-стейт прода к ba7700a:
+backup всего → `git stash` → `git merge --ff-only origin/alt-main` (ff
+47c10cf..ba7700a; conflicting untracked forensic_order_query.py заархивирован
+и убран) → восстановил secrets.ini + classic_SOL.ini из stash (md5 ✓) → re-rm
+classic_BTC.ini. Итог: HEAD == ba7700a, код (main/grid_trace/trade_simulator/
+forensic) == HEAD, конфиги/секреты прод-локальные сохранены, stash@{0}
+оставлен как страховочная сеть. ПОБОЧНО: реконсиляция trade_simulator.py к
+ba7700a УБРАЛА прод-онли SHADOW DISAGREES telegram-нотификатор (в git он
+удалён как «only noise», 06-11) + добавила shadow trace_dir line; прод-версия
+в archive/.../trade_simulator.py.prod (обратимо).
+
+БД: orders_SOL.db → `orders_SOL_pre_tpfix_20260615T220244Z.db` (архив), таблицы
+(buy_deals/sell_deals/simulator_deals) пересозданы пустыми (схема та же; в этой
+БД нет id/sequence → отдельного last_id для сидинга нет). Логи+грид-трейсы
+заархивированы в `archive/pre_tpfix_20260615T215932Z/` (logs_live/*.log.gz,
+trace/*.jsonl.gz). pred_cache_SOL...live.db НЕ тронут.
+
+Старт-чеклист (всё зелёное): cancel_all «Cancelling 0 orders» + algo
+trigger/conditional 0/0; FEE RATES с биржи maker 0.0002 / taker 0.0005 (не
+дефолты); первый web У РЫНКА — current_price 74.52, first_bid 73.41 / first_ask
+75.31 (±~1.3%, БЕЗ смещения; «+$1000» был BTC-сигнатурой); all_orders:16
+стабильно; grid_trace_{live,shadow}.jsonl пересозданы свежими (hardened
+grid_trace работает); ноль Traceback/51016/clearing/RESYNC/mismatch.
+ПОЗИЦИЯ: REST get_position = NONE/flat (баланс $438.61 USDT), а НЕ ожидавшиеся
+~−0.54 SOL — позиция закрылась в ходе прошлого рана (pid 2802); бот корректно
+синкнулся с биржей (flat=flat, mismatch тривиально 0). Не регрессия.
+orphan_probe_prod.py НЕ применим к SOL (стейл BTC-эры: отдаёт цены ~63564 / ts
+Jun-12); orphan-проверка через бота — check_ghost_orders → all_orders:16 без
+флагов.
+
+T0 нового compliance-окна = **2026-06-15 22:03:49 UTC**. Прогнать compliance-скилл
+на SOL после ≥24h (после 2026-06-16 ~22:05 UTC), `--server 95.40.42.40`, чтобы
+подтвердить, что расхождение по TP-закрытиям (§4.1) уменьшилось.
+
+---
+
+## 2026-06-18 — SOL redeploy: trigger_open avgPx recording (+ Hyperliquid switch)
+
+**Restart: 2026-06-18 11:02:36 UTC** (pid **4735**, log `classic_SOL_1781780556.log`,
+config `classic_SOL_1781780556.ini`, LEVERAGE 1). Прод HEAD **`0353df64`** (ветка
+alt-main; было ba7700af). Чистый стоп прошлого инстанса (pid 1102) через
+`stop_live_multi.sh classic_SOL` — graceful SIGTERM, мёртв за 5с. БД НЕ чистили.
+
+**Package = «TP-fill grid reset + trigger_open avgPx recording»** — но TP-fill уже
+был на проде (ba7700a), так что фактическая новизна этого деплоя:
+- `clients/okx.py` (`f6d6f46`): trigger_open algo-филлы пишут **child avgPx**
+  (реальный VWAP дочернего ордера из канала `orders`, раньше выбрасывался на
+  `algoId!=''`) вместо `actualPx` (триггер-референс) → чинит инфляцию дневного
+  отчёта (replay −18.34 vs OKX −9.81). Loud-WARN fallback на actualPx, если
+  child-пуш ещё не пришёл. ТАЙМИНГ-ДОПУЩЕНИЕ: child orders-пуш до algo-пуша.
+- `main.py`+`clients/hyperliquid.py`+`clients/hl_signing.py` (`0353df6`): опц.
+  Hyperliquid-клиент за `settings['EXCHANGE']`. ⚠️ исходный незакоммиченный
+  main.py имел **top-level** `from clients.hyperliquid import HyperliquidClient`,
+  а на проде НЕТ eth_account/eth_utils/msgpack → положил бы SOL-бота при старте.
+  Перевёл импорт в **lazy** (внутрь ветки hl) — okx-путь пакеты не требует.
+  Проверено на проде: `import main` с classic_SOL.ini = OK.
+- CODEBASE_AUDIT_2026-06-15.md в этот деплой НЕ входил (уже в git, 82c2daf).
+
+**Старт-чеклист (всё зелёное):** cancel_all «Cancelling 0 orders» + cancel_all_algo
+0/0; FEE RATES с биржи maker 0.0002 / taker 0.0005 (не дефолты); первый web У
+РЫНКА — first_bid 70.87 / first_ask 72.05 (mid ~71.46, симметрично, без смещения);
+Position REST = NONE/flat (баланс **428.80 USDT**), RESYNC mismatch 0 (flat==flat);
+check_ghost_orders → all_orders:16 без флагов; ноль Traceback/51016/clearing.
+
+**ВАЛИДАЦИЯ avgPx-фикса — АРМИРОВАНА, ждёт первого trigger_open после рестарта**
+(trend-входы редки; b3-эра: 8 trend-входов / 44 триггера / 1 филл):
+- (а) мониторить «WARN algo fill … child avgPx not seen»: если на большинстве
+  trigger_open → child-пуш приходит ПОСЛЕ algo-пуша → фикс падает в fallback на
+  actualPx → нужен retry/defer. На момент рестарта trigger_open ещё не было.
+- (б) на первом trigger_open: сверить записанную цену в buy/sell_deals по order_id
+  с child avgPx через `forensic_okx_query.py` (должно совпасть, НЕ actualPx).
+- (в) после окна — compliance-скилл на SOL: replay/real_pnl должен трекать OKX
+  realized без ~2× инфляции на trigger_open-эпизодах.
+
+**Откат:** `git revert f6d6f46 0353df6` + redeploy ba7700a + рестарт.
