@@ -1907,9 +1907,11 @@ class MMBot:
             if not in_web:
                 self.last_executed_order = None
                 return
+        matched_in_web = False
         if deal['side'] == 'buy':
             for o in self.bid_orders:
                 if o.client_id == client_id:
+                    matched_in_web = True
                     # self.queue.put_nowait(('cancel_order', {'order_id': o.order_id,
                     #                                         'client_id': o.client_id}))
                     o.executed = True
@@ -1925,6 +1927,7 @@ class MMBot:
         else:
             for o in self.ask_orders:
                 if o.client_id == client_id:
+                    matched_in_web = True
                     # self.queue.put_nowait(('cancel_order', {'order_id': o.order_id,
                     #                                         'client_id': o.client_id}))
                     o.executed = True
@@ -1948,12 +1951,28 @@ class MMBot:
         # close; live did this for SL/timeout (close_position) but NOT for the
         # passive TP fill — the TP is tracked in self.take_profit_order, not in
         # the web lists, so the loops above never touch it and the trend ladder
-        # was left resting -> re-passed every candle in trend regime. Reset here
-        # so the rebuild below starts from a clean web. Keyed on the TP client_id
-        # ONLY: trigger_* ladder fills must NOT reset (the residual-ladder flip
-        # is a confirmed edge, docs/REALISM_AUDIT_2026-06-10.md §B1).
+        # was left resting -> re-passed every candle in trend regime. See the
+        # effective-trend-close detection just below for the full reset condition.
+        # Effective trend-close detection. The reset must fire on the take-profit
+        # close, but check_takeprofit cancels/replaces the TP during a fast close
+        # cascade, so the filled id may no longer match take_profit_order ->
+        # get_order_subtype records reason 'limit order' and the client_id match
+        # is missed (replay 2026-06-18 deal 60). The stale close-ladder then keeps
+        # firing and FLIPS the position (deals 61/62 -> +0.22/+0.44), and the web
+        # isn't rebuilt until the next minute. Robust fallback: a fully-filled
+        # *limit* that is NOT one of the web/ladder orders (the resting reduceOnly
+        # TP lives in take_profit_order, not in bid/ask_orders) and that leaves the
+        # position ~flat (<= 2 lot steps) is an effective TP -> reset exactly like
+        # the simulator's _close_position. Scoped to OUT-OF-WEB fills so the in-web
+        # mid-sweep ladder flip (B1 edge, docs/REALISM_AUDIT_2026-06-10.md §B1) is
+        # left intact.
+        _step = float(self.client.instrument['step_size'])
+        _pos_now = abs(self.client.get_position())
         tp_cid = self.take_profit_order.get('client_id')
-        if tp_cid is not None and client_id == int(tp_cid):
+        _tp_id_match = tp_cid is not None and client_id == int(tp_cid)
+        _effective_tp = (deal['order_type'] == 'limit' and not matched_in_web
+                         and _pos_now <= 2 * _step)
+        if _tp_id_match or _effective_tp:
             if self.bid_orders or self.ask_orders:
                 self._cancel_orders_mixed(self.bid_orders + self.ask_orders)
             self.bid_orders = []
@@ -1963,7 +1982,8 @@ class MMBot:
             self.last_executed_order = None
             self.trend_regime = False
             self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
-            self.print("TP filled -> grid reset (sim parity); fresh web rebuild")
+            self.print(f"Trend close -> grid reset + exit trend (sim parity; "
+                       f"tp_id_match={_tp_id_match} effective_tp={_effective_tp}); fresh rebuild")
         # Rebuild/expand web from shared logic using latest state
         await self.create_and_manage_order_web(candle_index=len(self.prediction_module.compute_data_df['short']) - 1,
                                                 current_price=deal['factual_price'],
