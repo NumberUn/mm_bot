@@ -192,3 +192,55 @@ check_ghost_orders → all_orders:16 без флагов; ноль Traceback/510
   realized без ~2× инфляции на trigger_open-эпизодах.
 
 **Откат:** `git revert f6d6f46 0353df6` + redeploy ba7700a + рестарт.
+
+---
+
+## 2026-06-18 (вечер) — SOL redeploy: effective-TP web reset (main.py)
+
+**Restart: 2026-06-18 19:24:33 UTC** (pid **7353**, log `classic_SOL_1781810673.log`,
+config `classic_SOL_1781810673.ini`, LEVERAGE 1). Прод HEAD **`b9c6a659`** (было
+0353df64). Чистый стоп прошлого инстанса (pid 4735) через `stop_live_multi.sh
+classic_SOL` (graceful 5с). БД НЕ чистили (85 buy / 11 sell сохранены).
+
+**Package = «effective-TP web reset + trigger_open avgPx recording».** avgPx
+(okx.py `f6d6f46`) уже был на проде с дневного деплоя; НОВОЕ здесь — main.py
+`b9c6a65`:
+- `update_order_web` теперь сбрасывает сетку + выходит из тренда на **ЭФФЕКТИВНОМ**
+  ТП, робастно к потерянному client_id ТП. Проблема: ТП живёт в
+  `take_profit_order`, при быстром каскаде `check_takeprofit` отменяет/переставляет
+  ТП → филл приходит с несовпадающим id, `get_order_subtype` пишет reason
+  'limit order' → старый client_id-reset промахивался → остаточная close-лестница
+  ПЕРЕВОРАЧИВАЛА позицию (replay 2026-06-18 deals 60→61/62: +0.22/+0.44), веб ждал
+  минуту. Теперь: полностью исполненный *limit* НЕ из web-списков (`matched_in_web`
+  False) + позиция ~флэт (`abs(get_position) ≤ 2·step_size`) → `_effective_tp` →
+  reset как sim `_close_position` + немедленный пересчёт. Заскоуплено под out-of-web
+  филлы → in-web mid-sweep флип (B1-edge, REALISM_AUDIT §B1) НЕ трогается.
+- Лог-маркер на ТП-закрытии: `Trend close -> grid reset + exit trend (sim parity;
+  tp_id_match=.. effective_tp=..); fresh rebuild`.
+
+Деплой: `git pull --ff-only` 0353df64→b9c6a659, конфиги/секреты прод-локальные не
+тронуты (incoming не касается live_configs); py_compile OK; `import main` с
+classic_SOL.ini = OK (lazy HL-import цел). Проверено `get_position()`→скаляр
+(`position['amount']`), `instrument['step_size']` валиден → `_pos_now` на каждом
+филле не падает.
+
+**Старт-чеклист (всё зелёное):** cancel_all «Cancelling 0 orders» + cancel_all_algo
+0/0; FEE RATES с биржи maker 0.0002/taker 0.0005; первый web У РЫНКА bid 67.85/ask
+69.48 (mid ~68.66, симметрично); Position REST NONE/flat (баланс **426.17 USDT**),
+RESYNC mismatch 0; check_ghost_orders all_orders:16; ноль Traceback/51016/clearing;
+ложных resetов 0, avgPx WARN 0.
+
+**ВАЛИДАЦИЯ — event-gated, ждёт событий:**
+- effective-TP (main.py): на первом ТП-закрытии ждём строку `Trend close -> grid
+  reset + exit trend (... effective_tp=...)` + немедленный rebuild; особенно кейс
+  reason 'limit order' (теперь effective_tp=True всё равно триггерит). НЕ должно
+  быть reset на обычных in-web trigger_limit филлах (B1 mid-sweep флип сохраняется).
+  Если reset на каждом мелком лестничном филле — баг.
+- avgPx (okx.py): WARN «child avgPx not seen» на большинстве trigger_open → child
+  push после algo push → доложить. На первом trigger_open — forensic-сверка.
+- compliance-скилл на SOL (`--server 95.40.42.40`) после окна (≥24h, после
+  2026-06-19 ~19:25 UTC): ТП-закрытия должны матчиться (live сбрасывает+пересобирает
+  как sim), trigger_open-цены = OKX VWAP.
+
+**Откат:** `git revert b9c6a65` (+ при необходимости f6d6f46/0353df6) + redeploy
+0353df6 + рестарт.
