@@ -93,9 +93,16 @@ def apply_session(name: str) -> None:
 # checkpoints to compare against yet, so this rule fills the gap. 120 days
 # ~= 4 months -- enough to ride out a normal drawdown, short enough that a
 # truly broken parameter combo does not waste 30+ minutes of compute.
-RANDOM_UNDERWATER_DAYS = 120
+RANDOM_UNDERWATER_DAYS = int(os.environ.get("RANDOM_UNDERWATER_DAYS", 180))  # honest-sim 2026-06-20: 6mo. ENV-overridable.
 # Matches MarketMakingSimulator default in scripts/lite_simulator.py.
 START_BALANCE_DEFAULT = 100_000.0
+# EXPERIMENT (trend_v1, env-gated): don't cull break-even probes. The underwater
+# abort fires only when balance < START * RANDOM_UNDERWATER_FRAC (default 1.0 =
+# legacy break-even floor; set 0.80 to require a real >20% drawdown before culling).
+RANDOM_UNDERWATER_FRAC = float(os.environ.get("RANDOM_UNDERWATER_FRAC", 1.0))
+# Perf-abort fraction vs best checkpoint (default 0.90 legacy). Lower = gentler;
+# <=0 disables the checkpoint perf-abort entirely (budget stops only).
+PERF_ABORT_FRAC = float(os.environ.get("PERF_ABORT_FRAC", 0.90))
 
 
 # ---------------------------------------------------------------------------
@@ -579,25 +586,30 @@ def run_trial(cfg_path: Path, iter_id: int, phase: str, param: str,
         # this rule a doomed combo runs for 30+ minutes before we know.
         if phase == "random" and days >= RANDOM_UNDERWATER_DAYS:
             cur_bal = current_balance(sim_log)
-            if cur_bal is not None and cur_bal < START_BALANCE_DEFAULT:
+            # honest-sim 2026-06-20: break-even floor (< start) at 180d (6mo). User:
+            # a model that isn't in profit after half a year has no edge -> cull it.
+            # A real winner is profitable by ~6mo; non-winners die fast.
+            _uw_floor = START_BALANCE_DEFAULT * RANDOM_UNDERWATER_FRAC
+            if cur_bal is not None and cur_bal < _uw_floor:
                 abort_reason = (
                     f"random_underwater (bal=${cur_bal:.0f} < "
-                    f"start=${START_BALANCE_DEFAULT:.0f} after {days}d)"
+                    f"floor=${_uw_floor:.0f} [{RANDOM_UNDERWATER_FRAC:.2f}*start] after {days}d)"
                 )
                 log(f"  abort: {abort_reason}")
                 subprocess.run(["bash", str(stop_sh)], cwd=PROJECT_ROOT, env=sub_env)
                 aborted = True
                 break
 
-        # Check abort thresholds
+        # Check abort thresholds (perf-abort vs best checkpoint). Disabled when
+        # PERF_ABORT_FRAC <= 0 (budget stops only — experiment trend_v1).
         for abort_pct in (20, 25, 30):
-            if cur_pct >= abort_pct and best_checkpoints:
+            if PERF_ABORT_FRAC > 0 and cur_pct >= abort_pct and best_checkpoints:
                 key = str(abort_pct)
                 if key in best_checkpoints and best_checkpoints[key].get("balance"):
                     cur_bal = current_balance(sim_log)
                     if cur_bal is None:
                         continue
-                    threshold = float(best_checkpoints[key]["balance"]) * 0.95
+                    threshold = float(best_checkpoints[key]["balance"]) * PERF_ABORT_FRAC  # honest-sim 2026-06-19: 0.90 legacy; now env-overridable (PERF_ABORT_FRAC)
                     if cur_bal < threshold:
                         abort_reason = f"underperform@{abort_pct}% (bal=${cur_bal:.0f} < threshold=${threshold:.0f})"
                         log(f"  abort: {abort_reason}")

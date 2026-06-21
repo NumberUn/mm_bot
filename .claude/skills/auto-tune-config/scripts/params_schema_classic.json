@@ -2,7 +2,7 @@
   "version": 1,
   "_strategy": "CLASSIC market-making (order_web_counter.py). Param->code mapping verified 2026-06-03. Ranges centred on Variant U baseline (live_configs/classic_BTC.ini).",
   "frozen": {
-    "_comment": "Same freeze logic as the FFT schema: timeframes/coin/candles key the prediction cache; LEVERAGE + size-cap params (MAX_POS_TRESHOLD, MAX_INVENTORY_RATIO, *_MIN_POS) scale max inventory rather than per-fill edge and create a false Calmar gradient toward smaller size \u2014 set manually. Fees/slippage are market reality, not edge. SPREAD_ATR_TIMEFRAME is FROZEN at MEDIUM = the experiment. TF weights are frozen because they must sum to 1.0 and the tuner mutates params independently. Coupled hysteresis pairs (REGIME_LOW/HIGH, *_TIGHT/WIDE) frozen to avoid the tuner inverting low>high into invalid configs. MM_WEB_ENABLE frozen ON (critical, see PLAN_CLASSIC_50PCT.md). BASE_ORDER_SIZE_MODE frozen (changes sizing semantics, confounds the edge search).",
+    "_comment": "Same freeze logic as the FFT schema: timeframes/coin/candles key the prediction cache; LEVERAGE + size-cap params (MAX_POS_TRESHOLD, MAX_INVENTORY_RATIO, *_MIN_POS) scale max inventory rather than per-fill edge and create a false Calmar gradient toward smaller size \u2014 set manually. Fees/slippage are market reality, not edge. SPREAD_ATR_TIMEFRAME is FROZEN at MEDIUM = the experiment. TF weights are now TUNABLE (order_web_counter normalizes by \u03a3weights, so independent mutation is sound). 0 and the tuner mutates params independently. Coupled hysteresis pairs (REGIME_LOW/HIGH, *_TIGHT/WIDE) frozen to avoid the tuner inverting low>high into invalid configs. MM_WEB_ENABLE frozen ON (critical, see PLAN_CLASSIC_50PCT.md). BASE_ORDER_SIZE_MODE frozen (changes sizing semantics, confounds the edge search).",
     "params": [
       "SHORT_TIMEFRAME",
       "MEDIUM_TIMEFRAME",
@@ -22,10 +22,6 @@
       "FEE_TAKER",
       "FEE_DISCOUNT",
       "SLIPPAGE",
-      "SHORT_TIMEFRAME_WEIGHT",
-      "MEDIUM_TIMEFRAME_WEIGHT",
-      "LONG_TIMEFRAME_WEIGHT",
-      "GLOBAL_TIMEFRAME_WEIGHT",
       "MM_WEB_ENABLE",
       "BASE_ORDER_SIZE_MODE",
       "TREND_REGIME_LOW",
@@ -34,7 +30,10 @@
       "BB_BIAS_WIDE_TRESHOLD",
       "TREND_INFLUENCE_TIGHT_TRESHOLD",
       "TREND_INFLUENCE_WIDE_TRESHOLD",
-      "VOLUME_CONFIRMATION_ALPHA"
+      "VOLUME_CONFIRMATION_ALPHA",
+      "VOLATILE_GRADIENT_FACTOR",
+      "MM_GRADIENT_FACTOR",
+      "POC_ANCHORS_ENABLE"
     ],
     "frozen_sections": [
       "[OKX]",
@@ -183,26 +182,6 @@
       "rationale": "Multiplier on A-S inventory skew component."
     },
     {
-      "name": "VOLATILE_GRADIENT_FACTOR",
-      "kind": "float",
-      "default": 2.0,
-      "min": 0.0,
-      "max": 4.0,
-      "coarse_pct": 0.5,
-      "fine_pct": 0.1,
-      "rationale": "Volatility gradient effect on spreads."
-    },
-    {
-      "name": "MM_GRADIENT_FACTOR",
-      "kind": "float",
-      "default": 0.0,
-      "min": 0.0,
-      "max": 3.0,
-      "coarse_pct": 0.5,
-      "fine_pct": 0.1,
-      "rationale": "MM gradient effect on spreads."
-    },
-    {
       "name": "CLOSE_START_TRESHOLD",
       "kind": "float",
       "default": 0.95,
@@ -301,6 +280,46 @@
       "coarse_step": 2,
       "fine_step": 1,
       "rationale": "Web depth for opening orders."
+    },
+    {
+      "name": "SHORT_TIMEFRAME_WEIGHT",
+      "kind": "float",
+      "default": 0.35,
+      "min": 0.05,
+      "max": 0.8,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "rationale": "Relative weight of this timeframe in the weighted trend/vol signal. order_web_counter normalizes by \u03a3weights (ratio, not absolute scale), so tunable independently."
+    },
+    {
+      "name": "MEDIUM_TIMEFRAME_WEIGHT",
+      "kind": "float",
+      "default": 0.35,
+      "min": 0.05,
+      "max": 0.8,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "rationale": "Relative weight of this timeframe in the weighted trend/vol signal. order_web_counter normalizes by \u03a3weights (ratio, not absolute scale), so tunable independently."
+    },
+    {
+      "name": "LONG_TIMEFRAME_WEIGHT",
+      "kind": "float",
+      "default": 0.15,
+      "min": 0.05,
+      "max": 0.8,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "rationale": "Relative weight of this timeframe in the weighted trend/vol signal. order_web_counter normalizes by \u03a3weights (ratio, not absolute scale), so tunable independently."
+    },
+    {
+      "name": "GLOBAL_TIMEFRAME_WEIGHT",
+      "kind": "float",
+      "default": 0.15,
+      "min": 0.05,
+      "max": 0.8,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "rationale": "Relative weight of this timeframe in the weighted trend/vol signal. order_web_counter normalizes by \u03a3weights (ratio, not absolute scale), so tunable independently."
     }
   ],
   "tunable_choice": [
@@ -377,18 +396,14 @@
       ]
     }
   ],
-  "tunable_binary": [
-    {
-      "name": "POC_ANCHORS_ENABLE",
-      "default": 1
-    }
-  ],
+  "tunable_binary": [],
   "scoring": {
     "_comment": "Pure Calmar score, identical to FFT schema.",
     "formula": "(final_balance/start_balance - 1) / (max_drawdown_pct / 100, floored at 0.5%)",
-    "phase_promotion_calmar": 5.0,
+    "phase_promotion_calmar": 1.0,
     "improvement_threshold": 1.0,
-    "phase_promotion_pf": 1.0
+    "phase_promotion_pf": 1.05,
+    "_honest_2026-06-19": "Recalibrated for the honest sim (no stale-anchor inflation): good config = Calmar ~1-5 / PF ~1.05-1.2. Was calmar 5.0 / pf 1.0 (tuned for the inflated 239-sim) which would promote nothing here. Gate now PF>1.05 AND Calmar>1.0."
   },
   "abort_rules": {
     "_comment": "Same as FFT schema.",
