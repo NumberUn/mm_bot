@@ -767,17 +767,27 @@ class OrderWebCounter:
         return bids, asks, True
 
     def get_weighted_trend_strength(self, prediction: PredictionResult) -> float:
-        trend_strength = (prediction.trend_strength_short * self.timeframe_weights['short'] + 
-                          prediction.trend_strength_medium * self.timeframe_weights['medium'] + 
-                          prediction.trend_strength_long * self.timeframe_weights['long'] + 
-                          prediction.trend_strength_global * self.timeframe_weights['global'])
+        # Normalize by Σweights so the TF weights are a RATIO, not an absolute
+        # scale: the tuner can mutate them independently without the sum drifting
+        # and rescaling trend_strength against TREND_TRESHOLD (the old freeze
+        # reason). Backward-compatible — current configs sum to 1.0 so /1.0 is a
+        # no-op. _wsum > 0 guaranteed by the schema floor (each weight >= 0.05).
+        _wsum = (self.timeframe_weights['short'] + self.timeframe_weights['medium'] +
+                 self.timeframe_weights['long'] + self.timeframe_weights['global'])
+        trend_strength = (prediction.trend_strength_short * self.timeframe_weights['short'] +
+                          prediction.trend_strength_medium * self.timeframe_weights['medium'] +
+                          prediction.trend_strength_long * self.timeframe_weights['long'] +
+                          prediction.trend_strength_global * self.timeframe_weights['global']) / _wsum
         return trend_strength
-    
+
     def get_weighted_volatility_score(self, prediction: PredictionResult) -> float:
-        volatility_score = (prediction.volatility_score_short * self.timeframe_weights['short'] + 
-                            prediction.volatility_score_medium * self.timeframe_weights['medium'] + 
-                            prediction.volatility_score_long * self.timeframe_weights['long'] + 
-                            prediction.volatility_score_global * self.timeframe_weights['global'])
+        # Same Σweights normalization as get_weighted_trend_strength (see note there).
+        _wsum = (self.timeframe_weights['short'] + self.timeframe_weights['medium'] +
+                 self.timeframe_weights['long'] + self.timeframe_weights['global'])
+        volatility_score = (prediction.volatility_score_short * self.timeframe_weights['short'] +
+                            prediction.volatility_score_medium * self.timeframe_weights['medium'] +
+                            prediction.volatility_score_long * self.timeframe_weights['long'] +
+                            prediction.volatility_score_global * self.timeframe_weights['global']) / _wsum
         return volatility_score
 
     def create_order_web(self, 

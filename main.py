@@ -1983,7 +1983,14 @@ class MMBot:
             self.trend_regime = False
             self.take_profit_order = {'client_id': None, 'price': None, 'size': None, 'side': None}
             self.print(f"Trend close -> grid reset + exit trend (sim parity; "
-                       f"tp_id_match={_tp_id_match} effective_tp={_effective_tp}); fresh rebuild")
+                       f"tp_id_match={_tp_id_match} effective_tp={_effective_tp}); "
+                       f"no immediate rebuild — wait next minute (count_order_web)")
+            # Sim parity (honest-sim 2026-06-19): do NOT rebuild the web immediately
+            # on a TP close. New grid is placed next minute via count_order_web at
+            # that minute's prediction.current_price — matches trade_simulator
+            # _close_position (which no longer forces a rebuild). Ladder (non-TP)
+            # fills below still rebuild immediately, as before.
+            return
         # Rebuild/expand web from shared logic using latest state
         await self.create_and_manage_order_web(candle_index=len(self.prediction_module.compute_data_df['short']) - 1,
                                                 current_price=deal['factual_price'],
