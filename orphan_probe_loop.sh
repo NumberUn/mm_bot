@@ -1,6 +1,6 @@
 #!/bin/bash
 KEY=/Users/botnet/Documents/HFTLab/amakeys/my_key_hongkong.pem
-HOST=ubuntu@95.40.42.40
+HOST=ubuntu@95.40.15.149
 SCRIPT=/Users/botnet/Documents/HFTLab/code/mm_position_bot/orphan_probe_prod.py
 RD="$1"; OUT="$RD/snaps.jsonl"
 N=260; INT=42

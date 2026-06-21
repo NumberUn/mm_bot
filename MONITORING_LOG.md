@@ -244,3 +244,46 @@ RESYNC mismatch 0; check_ghost_orders all_orders:16; ноль Traceback/51016/cl
 
 **Откат:** `git revert b9c6a65` (+ при необходимости f6d6f46/0353df6) + redeploy
 0353df6 + рестарт.
+
+---
+
+## 2026-06-21 — BTC trend-only champion deploy (НОВЫЙ IP 95.40.15.149, SOL retired)
+
+**TS:** 2026-06-21 13:52:43 UTC · **pid:** 2517 · **HEAD:** `ed6177a` (alt-main) ·
+**IP:** `95.40.15.149` · **log:** `logs/live/classic_BTC_1782049963.log`
+
+**Модель:** trend-only `champion_b` (report **1782037507**: +248% / PF **1.18** /
+DD **15.86%** на ЧЕСТНОМ симе — stale-anchor rebuild откатан, `last_prediction=None`
+закомментирован). **MM_WEB_ENABLE=0** → бот торгует ТОЛЬКО в трендовом режиме, вне
+тренда стоит ПЛОСКО (норма). LEVERAGE **1**, ТЕСТОВЫЙ деплой (малый размер).
+Ключевые параметры: OOW 10, TREND_ORDER_WEB_DEPTH 16, SL_MULT 0.4235, TP_MULT 1.6844,
+TREND_TRESHOLD 0.3735, TREND_EXIT_FACTOR 0.8529, TREND_REGIME_GAIN 1.2303, TF-веса
+0.6434/0.2183/0.5396/0.6744, TRESHOLD_DISTANCE SHORT, VCA 0.30.
+
+**Сервер:** «новый прод» 95.40.15.149 = ТОТ ЖЕ AWS HK box (internal `ip-172-31-44-14`);
+публичный IP сменился `18.167.90.81`/`95.40.42.40` → `95.40.15.149`. Старый IP
+95.40.42.40 больше не отвечает. Деплой = `git pull --ff-only` (b9c6a65 → ed6177a),
+не чистый провижн. secrets.ini не тронут.
+
+**SOL retired:** pid 1177 остановлен через `stop_live_multi.sh` (graceful: «All orders
+cancelled», 0 открытых ордеров, аккаунт ПЛОСКИЙ — imr/mmr 0, availBal 426.24 USDT).
+Конфиг → `classic_SOL.ini.disabled` (обратимо). SOL крутился сломанным (KeyError
+`'amount_usd'` в manage_stop_loss + stale WS candles) — ещё один повод ретайра.
+
+**Автозапуск:** daily reboot `0 0 * * *` + `@reboot start_live_multi.sh` СНОВА АКТИВНЫ
+(в памяти были закомментированы 2026-06-15 — пользователь вернул). `live_configs/*.ini`
+теперь = только `classic_BTC.ini` → ребут поднимет ТОЛЬКО BTC (проверено `--dry-run`).
+
+**Старт-чеклист (всё зелёное):** cancel_all_algo 0/0; FEE RATES с биржи maker
+0.0002/taker 0.0005; check_ghost_orders `all_orders: 0` (orphan чисто); реальный
+баланс **426.24 USDT**; bootstrap свечей с биржи (~66k 1m, historical CSV не нужны);
+ноль Traceback/51016/CRITICAL (единственный «51016» — ложное совпадение цифр во
+float). «First bid/ask: 0» — норма для trend-only/MM-off в плоском состоянии.
+
+**TODO:** compliance-скилл на BTC (`--server 95.40.15.149`) после окна (≥24h, после
+2026-06-22 ~14:00 UTC) — сверить live↔sim (честный сим: ТП-сброс без немедленного
+rebuild). Latent: main.py:1549 `position['amount_usd']` падал на SOL — проверить, не
+триггерится ли на BTC (champion имеет тренд-входы со stop_loss).
+
+**Откат:** `git revert` коммитов 199c83a/7aa26ca/b97fa77/ed6177a + redeploy прежнего
++ рестарт; вернуть `classic_SOL.ini.disabled` → `classic_SOL.ini` для возврата SOL.
