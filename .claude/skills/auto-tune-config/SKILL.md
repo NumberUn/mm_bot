@@ -125,6 +125,8 @@ Mechanism:
 
 Disable with `init --no-cross-seeds` if you want pure random exploration (e.g., the very first coin you tune, before any peers exist).
 
+**Timeframe weights are a sum-to-1 simplex.** The four `*_TIMEFRAME_WEIGHT` params are declared in `constraints.sum_to_one` (both `params_schema*.json`) and renormalized to Σ=1.0 in every proposed config (`normalize_sum_to_one_groups`, called in `propose_random` + `propose_step`). This is a CANONICAL rule, not a behavior change: the runtime already divides the weighted trend/vol signal by Σ(weights) (`order_web_counter.get_weighted_trend_strength`), so absolute scale is a degenerate search dimension. Sum==1 makes configs canonical and stops random from wasting iterations on scale. The per-param sampling min/max bound the PRE-normalization sample, not the final ratio.
+
 **Phase RANDOM** — sample TUNABLE parameters from their ranges uniformly (continuous), uniform choice (categorical), 50/50 (binary), with FROZEN held to template values. Run trials until the current best passes:
 
 `profit_factor > scoring.phase_promotion_pf`  (default 1.0)

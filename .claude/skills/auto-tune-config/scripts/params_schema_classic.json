@@ -397,6 +397,12 @@
     }
   ],
   "tunable_binary": [],
+  "constraints": {
+    "_comment": "Группы параметров ренормируются к сумме 1.0 в КАЖДОМ предлагаемом конфиге (propose_random + propose_step). 4 веса таймфреймов — симплекс: рантайм уже делит взвешенный trend/vol сигнал на Sum(weights), поэтому абсолютный масштаб — вырожденное измерение поиска. Sum==1 делает конфиги каноничными и не тратит random-итерации на масштаб. После нормировки член может выйти за свои sampling min/max — эти границы для до-нормировочного сэмплинга, не для итогового отношения.",
+    "sum_to_one": [
+      ["SHORT_TIMEFRAME_WEIGHT", "MEDIUM_TIMEFRAME_WEIGHT", "LONG_TIMEFRAME_WEIGHT", "GLOBAL_TIMEFRAME_WEIGHT"]
+    ]
+  },
   "scoring": {
     "_comment": "Pure Calmar score, identical to FFT schema.",
     "formula": "(final_balance/start_balance - 1) / (max_drawdown_pct / 100, floored at 0.5%)",

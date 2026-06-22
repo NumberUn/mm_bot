@@ -658,6 +658,28 @@ def cfg_to_dict(cfg: configparser.ConfigParser) -> dict:
     return {section: dict(cfg[section]) for section in cfg.sections()}
 
 
+def normalize_sum_to_one_groups(cfg: configparser.ConfigParser, schema: dict) -> None:
+    """Ренормирует объявленные в schema['constraints']['sum_to_one'] группы к Sum==1.0.
+    Веса ТФ — симплекс: рантайм делит сигнал на Sum(weights), масштаб вырожден.
+    Идемпотентно для уже-сумма-1 группы (с точностью до 4 знаков)."""
+    groups = (schema.get("constraints") or {}).get("sum_to_one") or []
+    if "SETTINGS" not in cfg:
+        return
+    for group in groups:
+        members = [m for m in group if m in cfg["SETTINGS"]]
+        if len(members) < 2:
+            continue
+        vals = [float(cfg["SETTINGS"][m]) for m in members]
+        total = sum(vals)
+        if total <= 0:
+            continue
+        norm = [round(v / total, 4) for v in vals]
+        imax = max(range(len(norm)), key=lambda i: norm[i])           # остаток округления
+        norm[imax] = round(norm[imax] + (1.0 - sum(norm)), 4)         # -> ровно Sum==1
+        for m, v in zip(members, norm):
+            cfg["SETTINGS"][m] = str(v)
+
+
 def propose_random(template_dict: dict, schema: dict) -> tuple[configparser.ConfigParser, str]:
     cfg = cfg_from_dict(template_dict)
     # Randomise all TUNABLE-continuous
@@ -675,6 +697,7 @@ def propose_random(template_dict: dict, schema: dict) -> tuple[configparser.Conf
         if entry["name"] not in cfg["SETTINGS"]:
             continue
         cfg["SETTINGS"][entry["name"]] = str(random.randint(0, 1))
+    normalize_sum_to_one_groups(cfg, schema)
     return cfg, "RANDOM"
 
 
@@ -688,6 +711,7 @@ def propose_step(best_dict: dict, schema: dict, param_idx: int, mode: str,
     cfg = cfg_from_dict(best_dict)
     if not apply_step_continuous(cfg, entry, mode, sign):
         return None, entry["name"]
+    normalize_sum_to_one_groups(cfg, schema)
     return cfg, entry["name"]
 
 
