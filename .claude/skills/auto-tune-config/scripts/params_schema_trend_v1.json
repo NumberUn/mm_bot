@@ -178,6 +178,26 @@
       "rationale": "min_treshold = this * (price*base_fee): trend web start offset & open spacing."
     },
     {
+      "name": "SUP_RES_START",
+      "kind": "float",
+      "default": 1.01,
+      "min": 0.5,
+      "max": 1.5,
+      "coarse_pct": 0.2,
+      "fine_pct": 0.05,
+      "rationale": "Ближняя кромка входной сетки относительно разрыва current->S/R: edge = current +/- gap*this. >1 -> ЗА уровнем, <1 -> МЕЖДУ current и уровнем. В паре с SUP_RES_END; геометрия терпит любой порядок (сетка занимает обе масштабированные кромки, всегда на верной стороне current)."
+    },
+    {
+      "name": "SUP_RES_END",
+      "kind": "float",
+      "default": 1.2,
+      "min": 0.5,
+      "max": 1.5,
+      "coarse_pct": 0.2,
+      "fine_pct": 0.05,
+      "rationale": "Дальняя кромка входной сетки относительно разрыва current->S/R. С SUP_RES_START задаёт span сетки = current +/- gap*[оба значения]."
+    },
+    {
       "name": "SHORT_TIMEFRAME_WEIGHT",
       "kind": "float",
       "default": 0.35,
@@ -231,6 +251,12 @@
     }
   ],
   "tunable_binary": [],
+  "constraints": {
+    "_comment": "Группы параметров ренормируются к сумме 1.0 в КАЖДОМ предлагаемом конфиге (propose_random + propose_step). 4 веса таймфреймов — симплекс: рантайм уже делит взвешенный trend/vol сигнал на Sum(weights), поэтому абсолютный масштаб — вырожденное измерение поиска. Sum==1 делает конфиги каноничными и не тратит random-итерации на масштаб. После нормировки член может выйти за свои sampling min/max — эти границы для до-нормировочного сэмплинга, не для итогового отношения.",
+    "sum_to_one": [
+      ["SHORT_TIMEFRAME_WEIGHT", "MEDIUM_TIMEFRAME_WEIGHT", "LONG_TIMEFRAME_WEIGHT", "GLOBAL_TIMEFRAME_WEIGHT"]
+    ]
+  },
   "scoring": {
     "_comment": "Pure Calmar score (honest sim). Promotion gate PF>1.05 AND Calmar>1.0 (random->coarse). The experiment's primary question is whether PF>=1.0 is reachable at all.",
     "formula": "(final_balance/start_balance - 1) / (max_drawdown_pct / 100, floored at 0.5%)",

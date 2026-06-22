@@ -1,12 +1,14 @@
 """Tests for the two trend-grid fixes (intent: BREAKOUT / fire-on-rise).
 
-BUG A (order_web_counter.create_trend_prevention_web): when price has broken past
-the chosen S/R level (res<=current uptrend / sup>=current downtrend), the entry
-ladder must still sit on the correct side of current:
-    uptrend  -> every BID trigger_open rung trigger_price > current
-    downtrend-> every ASK trigger_open rung trigger_price < current
-The normal case (res>current / sup<current) must be unchanged (anchor on the S/R
-level): highest BID rung == res / lowest ASK rung == sup.
+BUG A (order_web_counter.create_trend_prevention_web): the trend entry ladder is
+built in the BREAKOUT direction (fire-on-rise), so for ANY res/current the rungs
+sit on the post-breakout side of current:
+    uptrend  -> every BID trigger_open rung trigger_price > current (ladder ASCENDS
+                from max(res,current)+min_tr; entries on the post-breakout up-path)
+    downtrend-> every ASK trigger_open rung trigger_price < current (DESCENDS from
+                min(sup,current)-min_tr)
+This holds even when res is only just above current — the live wrong-side bug,
+where the old descending ladder dipped below current (price 64520, buys to 64020).
 
 BUG B (trade_simulator.should_order_execute, legacy trigger branch): fire direction
 comes from sign(trigger_price - trigger_ref_last_px), not order_side alone:
@@ -81,46 +83,108 @@ def _trigger_opens(orders, side):
 MIN_TR = SR_MIN_STEP * CURRENT * BASE_FEE  # == spread_open used by the ladder
 
 
-def test_bugA_uptrend_breakout_res_below_current_invariant():
+def test_bugA_uptrend_res_below_current():
+    # price already broke ABOVE res -> all buy entries still above current
     owc = _make_owc()
-    bids, _ = _open_bids(owc, _pred(res=CURRENT - 100.0), trend_strength=1.0)  # res<=current
+    bids, _ = _open_bids(owc, _pred(res=CURRENT - 100.0), trend_strength=1.0)
     rungs = _trigger_opens(bids, OrderType.BID)
     assert rungs, "expected BID entry rungs"
-    assert all(o.trigger_price > CURRENT for o in rungs)  # fire-on-rise invariant
-    # clamp lands lowest rung at current+min_tr, highest at current+depth*min_tr
-    assert min(o.trigger_price for o in rungs) == pytest.approx(CURRENT + MIN_TR, rel=1e-6)
-    assert max(o.trigger_price for o in rungs) == pytest.approx(CURRENT + OPEN_DEPTH * MIN_TR, rel=1e-6)
+    assert all(o.trigger_price > CURRENT for o in rungs)        # fire-on-rise invariant
 
 
-def test_bugA_uptrend_normal_res_above_current_not_regressed():
+def test_bugA_uptrend_res_slightly_above_current():
+    # THE LIVE SCREENSHOT CASE: res just above current. Old descending ladder dipped
+    # below current; ascending build must keep every rung above current.
     owc = _make_owc()
-    res = CURRENT + 2000.0  # well above -> anchor unchanged
+    bids, _ = _open_bids(owc, _pred(res=CURRENT + 120.0), trend_strength=1.0)
+    rungs = _trigger_opens(bids, OrderType.BID)
+    assert rungs
+    below = [o.trigger_price for o in rungs if o.trigger_price <= CURRENT]
+    assert not below, f"buy rungs at/below current {CURRENT}: {below}"
+
+
+def test_bugA_uptrend_res_far_above_current():
+    owc = _make_owc()
+    res = CURRENT + 2000.0
     bids, _ = _open_bids(owc, _pred(res=res), trend_strength=1.0)
     rungs = _trigger_opens(bids, OrderType.BID)
     assert rungs
     assert all(o.trigger_price > CURRENT for o in rungs)
-    # original behaviour: highest rung anchored on res (start_price - 1*min_tr == res)
-    assert max(o.trigger_price for o in rungs) == pytest.approx(res, rel=1e-6)
+    # breakout entries sit on the post-breakout path: ABOVE the resistance level
+    assert min(o.trigger_price for o in rungs) > res
 
 
-def test_bugA_downtrend_breakout_sup_above_current_invariant():
+def test_bugA_downtrend_sup_above_current():
+    # price already broke BELOW sup -> all sell entries still below current
     owc = _make_owc()
-    _, asks = _open_bids(owc, _pred(sup=CURRENT + 100.0), trend_strength=-1.0)  # sup>=current
+    _, asks = _open_bids(owc, _pred(sup=CURRENT + 100.0), trend_strength=-1.0)
     rungs = _trigger_opens(asks, OrderType.ASK)
     assert rungs, "expected ASK entry rungs"
-    assert all(o.trigger_price < CURRENT for o in rungs)  # fire-on-fall invariant
-    assert max(o.trigger_price for o in rungs) == pytest.approx(CURRENT - MIN_TR, rel=1e-6)
-    assert min(o.trigger_price for o in rungs) == pytest.approx(CURRENT - OPEN_DEPTH * MIN_TR, rel=1e-6)
+    assert all(o.trigger_price < CURRENT for o in rungs)        # fire-on-fall invariant
 
 
-def test_bugA_downtrend_normal_sup_below_current_not_regressed():
+def test_bugA_downtrend_sup_slightly_below_current():
+    owc = _make_owc()
+    _, asks = _open_bids(owc, _pred(sup=CURRENT - 120.0), trend_strength=-1.0)
+    rungs = _trigger_opens(asks, OrderType.ASK)
+    assert rungs
+    above = [o.trigger_price for o in rungs if o.trigger_price >= CURRENT]
+    assert not above, f"sell rungs at/above current {CURRENT}: {above}"
+
+
+def test_bugA_downtrend_sup_far_below_current():
     owc = _make_owc()
     sup = CURRENT - 2000.0
     _, asks = _open_bids(owc, _pred(sup=sup), trend_strength=-1.0)
     rungs = _trigger_opens(asks, OrderType.ASK)
     assert rungs
     assert all(o.trigger_price < CURRENT for o in rungs)
-    assert min(o.trigger_price for o in rungs) == pytest.approx(sup, rel=1e-6)
+    assert max(o.trigger_price for o in rungs) < sup
+
+
+def test_bugA_start_beyond_resistance_when_start_ge_1():
+    owc = _make_owc()
+    owc.support_resistance_start = 1.1            # >1 -> grid starts BEYOND resistance
+    res = CURRENT + 1000.0
+    bids, _ = _open_bids(owc, _pred(res=res), trend_strength=1.0)
+    rungs = _trigger_opens(bids, OrderType.BID)
+    assert rungs
+    assert all(o.trigger_price > CURRENT for o in rungs)
+    assert min(o.trigger_price for o in rungs) > res   # lowest rung past resistance
+
+
+def test_bugA_start_between_current_and_resistance_when_start_lt_1():
+    owc = _make_owc()
+    owc.support_resistance_start = 0.5            # <1 -> grid starts BETWEEN current and res
+    res = CURRENT + 1000.0
+    bids, _ = _open_bids(owc, _pred(res=res), trend_strength=1.0)
+    rungs = _trigger_opens(bids, OrderType.BID)
+    assert rungs
+    lo = min(o.trigger_price for o in rungs)
+    assert CURRENT < lo < res                    # starts above current, below resistance
+
+
+def test_bugA_downtrend_start_beyond_support_when_start_ge_1():
+    owc = _make_owc()
+    owc.support_resistance_start = 1.1            # >1 -> grid starts BEYOND support (below it)
+    sup = CURRENT - 1000.0
+    _, asks = _open_bids(owc, _pred(sup=sup), trend_strength=-1.0)
+    rungs = _trigger_opens(asks, OrderType.ASK)
+    assert rungs
+    assert all(o.trigger_price < CURRENT for o in rungs)
+    assert max(o.trigger_price for o in rungs) < sup   # highest rung past support
+
+
+def test_bugA_grid_valid_when_start_gt_end():
+    # Tuner varies SUP_RES_START/END independently and may propose START > END.
+    # Grid must stay valid (every rung on the correct side of current) regardless.
+    owc = _make_owc()
+    owc.support_resistance_start = 1.3
+    owc.support_resistance_end = 1.1
+    bids, _ = _open_bids(owc, _pred(res=CURRENT + 1000.0), trend_strength=1.0)
+    rungs = _trigger_opens(bids, OrderType.BID)
+    assert rungs
+    assert all(o.trigger_price > CURRENT for o in rungs)
 
 
 # ----------------------------- BUG B helpers ---------------------------------

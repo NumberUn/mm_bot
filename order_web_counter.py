@@ -593,13 +593,22 @@ class OrderWebCounter:
                 if size < self.min_size:
                     return None, total_size
             if type == OrderType.ASK:
-                # Sell: fire when price drops to trigger (below target); target fill = order_price.
-                order_price = open_price + (self.open_web_depth - i) * spread_abs
-                # trigger_price = order_price * (1 - self.slippage)
-            else:
-                # Buy: fire when price rises to trigger (above target); target fill = order_price.
+                # Sell entry (downtrend breakdown): rungs sit BELOW the anchor.
+                # Anchor = min(sup,current) - min_treshold < current, so the whole
+                # ladder is below current price on the post-breakdown down-path and
+                # fires as price FALLS through each level (fire-on-fall).
+                # WAS `+`: that ascended ABOVE the anchor, straddling/above current —
+                # sell triggers above current can't fire on a fall (wrong side).
                 order_price = open_price - (self.open_web_depth - i) * spread_abs
-                # trigger_price = order_price * (1 + self.slippage)
+            else:
+                # Buy entry (uptrend breakout): rungs sit ABOVE the anchor.
+                # Anchor = max(res,current) + min_treshold > current, so the whole
+                # ladder is above current price on the post-breakout up-path and
+                # fires as price RISES through each level (fire-on-rise).
+                # WAS `-`: that descended BELOW the anchor, driving rungs through
+                # current (live bug: price 64520, buy triggers down to 64020) — buy
+                # triggers under current never fire on a rise (wrong side).
+                order_price = open_price + (self.open_web_depth - i) * spread_abs
             order = Order(
                 client_id=self.get_client_id(),
                 order_side=type,
@@ -651,21 +660,25 @@ class OrderWebCounter:
                 res = prediction.resistance_long
             elif self.threshold_distance == 'SHORT':
                 res = prediction.resistance_short
-            start_price = max(res, current_price) + min_treshold
-            # BUG A fix (fire-on-rise): when price has broken ABOVE the chosen
-            # resistance (res <= current), start_price collapses to current+min_tr
-            # and the downward entry ladder (order_price = start_price -
-            # (open_web_depth - i)*min_treshold in create_open_order) lands at/below
-            # current — the wrong side. OKX then waits for a DROP and the buy grid
-            # never fires in an uptrend. Re-anchor so the LOWEST rung clears current,
-            # preserving span and spacing: lowest rung (i=0) = start_price -
-            # open_web_depth*min_treshold, so set start_price = current +
-            # (open_web_depth+1)*min_treshold -> lowest rung = current + min_treshold.
-            # Untouched when res > current (normal case).
-            if res <= current_price:
-                start_price = current_price + (self.open_web_depth + 1) * min_treshold
-            # start_price = current_price + distance * self.support_resistance_start
-            # finish_price = current_price + distance * self.support_resistance_end
+            start_price = max(res, current_price) + min_treshold  # close-web (TP ladder) anchor, unchanged
+            # Entry ladder (fire-on-rise breakout). SUP_RES_START / SUP_RES_END place
+            # the grid relative to the current->resistance gap (dist), floored to
+            # min_treshold so the band stays valid even after price breaks res:
+            #   SUP_RES_START == 1 -> grid starts AT resistance
+            #   SUP_RES_START  > 1 -> grid starts BEYOND resistance (past the line)
+            #   SUP_RES_START  < 1 -> grid starts BETWEEN current and resistance
+            #   SUP_RES_END        -> far (upper) edge of the grid.
+            # HARD invariant: every BID entry rung > current. Lowest rung == entry_start
+            # = current + dist*START > current for START>0; the upward build keeps the
+            # whole ladder above current. Raise (not silently place a wrong-side grid)
+            # if a bad SUP_RES_START would violate it.
+            _dist = max(res - current_price, min_treshold)
+            entry_start = current_price + _dist * self.support_resistance_start
+            entry_finish = current_price + _dist * self.support_resistance_end
+            if entry_start <= current_price or entry_finish <= current_price:
+                raise ValueError(f"uptrend entry grid touches/crosses current: "
+                                 f"start={entry_start} finish={entry_finish} current={current_price} "
+                                 f"(SUP_RES_START/END must both be > 0)")
             if position <= -self.min_size_treshold:
                 close_order = Order(
                     client_id=self.get_client_id(),
@@ -681,18 +694,18 @@ class OrderWebCounter:
                 bids.append(close_order)
             
             if position < pos_treshold:
-                spread_open = min_treshold
+                spread_open = (entry_finish - entry_start) / max(1, self.open_web_depth - 1)
                 if position > 0:
                     total_size -= position
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
                     if order_size > 0:
-                        order, total_size = self.create_open_order(OrderType.BID, 
-                                                                    order_size, 
-                                                                    i, 
-                                                                    total_size, 
-                                                                    start_price, 
-                                                                    spread_open, 
+                        order, total_size = self.create_open_order(OrderType.BID,
+                                                                    order_size,
+                                                                    i,
+                                                                    total_size,
+                                                                    entry_start - spread_open,  # anchor: lowest rung (i=depth-1) == entry_start
+                                                                    spread_open,
                                                                     current_time,
                                                                     current_price)
                         if order:
@@ -724,20 +737,21 @@ class OrderWebCounter:
             elif self.threshold_distance == 'SHORT':
                 sup = prediction.support_short
             start_price = min(sup, current_price) - min_treshold
-            # BUG A fix (fire-on-fall), symmetric to the uptrend branch: when price
-            # has broken BELOW the chosen support (sup >= current), start_price
-            # collapses to current-min_tr and the upward sell ladder (order_price =
-            # start_price + (open_web_depth - i)*min_treshold) lands at/above current
-            # — wrong side; OKX waits for a RISE and the sell grid never fires in a
-            # downtrend. Re-anchor so the HIGHEST rung clears current, preserving
-            # span: highest rung (i=0) = start_price + open_web_depth*min_treshold,
-            # so set start_price = current - (open_web_depth+1)*min_treshold ->
-            # highest rung = current - min_treshold. Untouched when sup < current.
-            if sup >= current_price:
-                start_price = current_price - (self.open_web_depth + 1) * min_treshold
-            # distance = current_price - sup if sup < current_price else min_treshold
-            # start_price = current_price - distance * self.support_resistance_start
-            # finish_price = current_price - distance * self.support_resistance_end
+            # Entry ladder (fire-on-fall breakdown), symmetric to the uptrend branch.
+            # SUP_RES_START / SUP_RES_END place the grid relative to the
+            # current->support gap (dist, floored to min_treshold):
+            #   SUP_RES_START == 1 -> grid starts AT support
+            #   SUP_RES_START  > 1 -> grid starts BEYOND support (past the line)
+            #   SUP_RES_START  < 1 -> grid starts BETWEEN current and support
+            # HARD invariant: every ASK entry rung < current (entry_start =
+            # current - dist*START < current for START>0; downward build keeps it below).
+            _dist = max(current_price - sup, min_treshold)
+            entry_start = current_price - _dist * self.support_resistance_start
+            entry_finish = current_price - _dist * self.support_resistance_end
+            if entry_start >= current_price or entry_finish >= current_price:
+                raise ValueError(f"downtrend entry grid touches/crosses current: "
+                                 f"start={entry_start} finish={entry_finish} current={current_price} "
+                                 f"(SUP_RES_START/END must both be > 0)")
             if position >= self.min_size_treshold:
                 close_order = Order(
                     client_id=self.get_client_id(),
@@ -755,16 +769,16 @@ class OrderWebCounter:
             if position > -pos_treshold:
                 if position < 0:
                     total_size += position
-                spread_open = min_treshold
+                spread_open = (entry_start - entry_finish) / max(1, self.open_web_depth - 1)
                 for i in range(self.open_web_depth):
                     order_size = self.calculate_gradient_order_size(open_base_size, open_gradient_step, i, self.open_web_depth, self.volatile_gradient_factor)
                     if order_size > 0:
-                        order, total_size = self.create_open_order(OrderType.ASK, 
-                                                                    order_size, 
-                                                                    i, 
-                                                                    total_size, 
-                                                                    start_price, 
-                                                                    spread_open, 
+                        order, total_size = self.create_open_order(OrderType.ASK,
+                                                                    order_size,
+                                                                    i,
+                                                                    total_size,
+                                                                    entry_start + spread_open,  # anchor: highest rung (i=depth-1) == entry_start
+                                                                    spread_open,
                                                                     current_time,
                                                                     current_price)
                         if order:
