@@ -352,6 +352,10 @@ class MarketMakingSimulator:
         self.leverage = float(self.settings['LEVERAGE'])
         # Position no-change timeout in minutes (0 = disabled)
         self.position_no_change_timeout = float(self.settings.get('POSITION_NO_CHANGE_TIMEOUT', 0))
+        # EXPERIMENT (env-gated, default off): hard close N minutes after the
+        # ORIGINAL flat->nonflat open (_position_entry_time), independent of the
+        # no-change timeout above. A/B only — not for commit.
+        self._open_max_hold_min = float(os.environ.get('TRIGGER_OPEN_MAX_HOLD_MIN', 0))
         if start_position != 0.0:
             if start_position > 0:
                 self.position.add_long(start_position, start_pos_price, pd.Timestamp.now())
@@ -649,34 +653,42 @@ class MarketMakingSimulator:
             #     Used by FFTStrategy SL/TP triggers. Flag explicitly tells us which
             #     direction the trigger fires; conservative clamp (against trader).
             if order.trigger_above is None:
-                if order.order_side == OrderType.BID:
-                    if current_price >= order.trigger_price:
-                        if order.order_subtype == "trigger_open":
-                            self.position.close_price = 0
-                            self.position.top_pnl = 0
-                        # FIRE-AT-TOUCH base price. The intrabar walk only
-                        # samples open/high/low/close, but the real OKX
-                        # trigger fires the moment last px TOUCHES
-                        # trigger_price:
-                        #  - open step (gapped over the level between bars):
-                        #    market order fills around the open sample;
-                        #  - later steps (level crossed inside the bar):
-                        #    it fills around the trigger level itself, NOT at
-                        #    whatever extreme the walk sampled next.
-                        # The first 2026-06-10 version used current_price on
-                        # every step — on fast bars that booked entire
-                        # trigger ladders at the bar high/low (overshoot ~bar
-                        # range instead of ~slippage; flipped a +3329%/2y
-                        # config negative). Slippage stays against the trader.
-                        base_px = current_price if is_open_step else order.trigger_price
+                # Fire DIRECTION comes from triggerPx vs the reference last price
+                # captured at placement (trigger_ref_last_px) — exactly how OKX
+                # decides which way a legacy trigger fires:
+                #   trigger_price > ref  -> fire-on-rise  (fires when current >= trigger)
+                #   trigger_price < ref  -> fire-on-fall  (fires when current <= trigger)
+                #   trigger_price == ref -> immediate     (market trigger_close)
+                # The old code used order_side ALONE (BID: current>=trigger,
+                # ASK: current<=trigger), ignoring ref — so a buy trigger placed
+                # BELOW current fired INSTANTLY instead of waiting for the drop.
+                # Those phantom fills masked the live wrong-side entry grid (BUG A).
+                # Fallback ref = trigger_price (immediate) when unset, preserving
+                # behaviour for callers that don't carry a reference px.
+                ref = order.trigger_ref_last_px
+                if ref is None:
+                    ref = order.trigger_price
+                if order.trigger_price > ref:
+                    fired = current_price >= order.trigger_price
+                elif order.trigger_price < ref:
+                    fired = current_price <= order.trigger_price
+                else:
+                    fired = True
+                if fired:
+                    if order.order_subtype == "trigger_open":
+                        self.position.close_price = 0
+                        self.position.top_pnl = 0
+                    # FIRE-AT-TOUCH base price (unchanged): open step (gap over
+                    # the level between bars) fills around the open sample; later
+                    # steps fill around the trigger level itself, NOT the bar
+                    # extreme the walk sampled next (the 2026-06-10 every-step
+                    # current_price version booked ladders at the bar high/low,
+                    # flipping a +3329%/2y config negative). Slippage stays
+                    # against the trader; SIGN by order_side.
+                    base_px = current_price if is_open_step else order.trigger_price
+                    if order.order_side == OrderType.BID:
                         return True, base_px * (1 + self.slippage)
-                elif order.order_side == OrderType.ASK:
-                    if current_price <= order.trigger_price:
-                        if order.order_subtype == "trigger_open":
-                            self.position.close_price = 0
-                            self.position.top_pnl = 0
-                        # Symmetric fire-at-touch (see BID branch above).
-                        base_px = current_price if is_open_step else order.trigger_price
+                    elif order.order_side == OrderType.ASK:
                         return True, base_px * (1 - self.slippage)
             else:
                 # Direction-aware path (FFTStrategy).
@@ -997,7 +1009,13 @@ class MarketMakingSimulator:
                 time_since_change = (current_time - self._position_last_change_time).total_seconds() / 60.0  # in minutes
                 if time_since_change >= self.position_no_change_timeout:
                     self._close_position(self.position, current_price, current_time, "timeout", candle_index, live_mode)
-            
+
+        # EXPERIMENT (env-gated, default off): hard close N min after ORIGINAL open
+        if self._open_max_hold_min > 0 and self._position_entry_time is not None and not self.position.is_flat():
+            held = (current_time - self._position_entry_time).total_seconds() / 60.0
+            if held >= self._open_max_hold_min:
+                self._close_position(self.position, current_price, current_time, "timeout", candle_index, live_mode)
+
     def check_take_profit(self, current_price: float, current_time: pd.Timestamp, candle_index: int, prediction: PredictionResult, live_mode: bool = False):
         """Check TP at any intrabar price point, mimicking the real bot's standing TP limit order.
         
@@ -1367,7 +1385,31 @@ class MarketMakingSimulator:
 
         # print('\n\n')
         # Note: Web expansion will be handled at the end of the candle to prevent cascade
-    
+    def close_position_on_trend_change(self, position, exit_price, candle_index, exit_time):
+        if position.is_flat():
+            # self.print(f"Position already closed, skipping")
+            return
+        pnl = position.get_pnl(exit_price)
+        
+        # Apply fees
+        trade_value = exit_price * abs(position.total_size)
+        self.volume += trade_value
+        fees = trade_value * self.exchange_fee_taker
+        self.fees += fees
+        self.trend_trigger_close['i'] += 1
+        self.trend_trigger_close['volume'] += trade_value
+        self.trend_trigger_close['pnl'] += pnl
+        self.trend_trigger_close_pnl_curve.append((candle_index, pnl))
+        self.balance += pnl - fees
+        
+        message = f"Change trend \n{datetime.datetime.fromtimestamp(exit_time.timestamp()).strftime('%Y-%m-%d %H:%M:%S')} \n sz {round(position.total_size, 5)} \n pnl {round(pnl, 2)} \n fee {round(fees, 2)} \n bal {int(self.balance)} \n px {round(exit_price, 2)} \n avpx {round(position.avg_entry_price, 2)} \n vol {int(self.volume)}"
+        self.print(message)
+        position.total_size = 0.0
+        position.avg_entry_price = 0.0
+        position.total_cost = 0.0
+        position.last_update_time = exit_time
+        self.update_equity_curve(self.balance, candle_index)
+
     
     def _close_position(self, position: AccumulatingPosition, exit_price: float, exit_time: pd.Timestamp, reason: str, candle_index: int, live_mode: bool = False):
         """Close a position and calculate P&L"""
@@ -2411,6 +2453,7 @@ class MarketMakingSimulator:
             if _div_on:
                 self.order_web_counter._div_trace_on = True
                 self.order_web_counter._trace_sink = {}
+            last_trend = self.trend_regime
             bid_orders, ask_orders, self.trend_regime = self.order_web_counter.create_order_web(
                                                                 candle_index=candle_index,
                                                                 current_price=prediction.current_price,
@@ -2422,6 +2465,9 @@ class MarketMakingSimulator:
                                                                 bid_orders=self.bid_orders,
                                                                 ask_orders=self.ask_orders,
                                                                 trend_regime=self.trend_regime)  # No orderbook data in simulation
+            # if last_trend != self.trend_regime:
+            #     self.close_position_on_trend_change(self.position, candle.close, candle_index, candle.timestamp)
+
             self._note_regime()
             if _div_on:
                 self.order_web_counter._div_trace_on = False
@@ -3325,3 +3371,19 @@ if __name__ == "__main__":
     print(f"Stop Losses: {results.stop_losses['i']} Volume: ${results.stop_losses['volume']:,.2f} PnL: ${results.stop_losses['pnl']:,.2f}")
     print(f"Take Profits: {results.take_profits['i']} Volume: ${results.take_profits['volume']:,.2f} PnL: ${results.take_profits['pnl']:,.2f}")
     print(f"Timeout Closes: {results.timeout_closes['i']} Volume: ${results.timeout_closes['volume']:,.2f} PnL: ${results.timeout_closes['pnl']:,.2f}")
+    # EXPERIMENT observability (env-gated A/B; print-only, no effect on sim). Not for commit.
+    _w, _l = results.winning_trades, results.losing_trades
+    _pf = abs(results.avg_win * _w / (results.avg_loss * _l)) if (_l and results.avg_loss) else 0.0
+    print("EXP_JSON=" + json.dumps({
+        "hold_min": float(os.environ.get('TRIGGER_OPEN_MAX_HOLD_MIN', 0)),
+        "total_return_pct": (results.final_balance - (results.final_balance - results.total_pnl)) / (results.final_balance - results.total_pnl) * 100,
+        "final_balance": results.final_balance,
+        "total_pnl": results.total_pnl,
+        "max_drawdown_pct": results.max_drawdown * 100,
+        "win_rate_pct": results.win_rate * 100,
+        "winning_trades": _w, "losing_trades": _l,
+        "profit_factor": _pf,
+        "stop_losses": results.stop_losses,
+        "take_profits": results.take_profits,
+        "timeout_closes": results.timeout_closes,
+    }))

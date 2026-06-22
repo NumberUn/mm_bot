@@ -27,7 +27,16 @@ import pytest
 # ---------------------------------------------------------------------------
 
 def _load_module_direct(rel_path: str, module_name: str):
-    """Load a single Python file as a module without triggering package __init__."""
+    """Load a single Python file as a module without triggering package __init__.
+
+    If the module is ALREADY imported (e.g. core.enums was pulled in by another
+    test's normal imports), reuse it. Re-loading under the same sys.modules name
+    would clobber the canonical module, so later test files that `from core.enums
+    import OrderType` would get a DIFFERENT enum object than the modules under
+    test captured — an identity mismatch that makes BID/ASK comparisons silently
+    fail (test-isolation bug, fixed 2026-06-22)."""
+    if module_name in sys.modules:
+        return sys.modules[module_name]
     full_path = os.path.join(_REPO_ROOT, rel_path)
     spec = importlib.util.spec_from_file_location(module_name, full_path)
     mod = importlib.util.module_from_spec(spec)

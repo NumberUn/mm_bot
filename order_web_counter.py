@@ -652,6 +652,18 @@ class OrderWebCounter:
             elif self.threshold_distance == 'SHORT':
                 res = prediction.resistance_short
             start_price = max(res, current_price) + min_treshold
+            # BUG A fix (fire-on-rise): when price has broken ABOVE the chosen
+            # resistance (res <= current), start_price collapses to current+min_tr
+            # and the downward entry ladder (order_price = start_price -
+            # (open_web_depth - i)*min_treshold in create_open_order) lands at/below
+            # current — the wrong side. OKX then waits for a DROP and the buy grid
+            # never fires in an uptrend. Re-anchor so the LOWEST rung clears current,
+            # preserving span and spacing: lowest rung (i=0) = start_price -
+            # open_web_depth*min_treshold, so set start_price = current +
+            # (open_web_depth+1)*min_treshold -> lowest rung = current + min_treshold.
+            # Untouched when res > current (normal case).
+            if res <= current_price:
+                start_price = current_price + (self.open_web_depth + 1) * min_treshold
             # start_price = current_price + distance * self.support_resistance_start
             # finish_price = current_price + distance * self.support_resistance_end
             if position <= -self.min_size_treshold:
@@ -712,6 +724,17 @@ class OrderWebCounter:
             elif self.threshold_distance == 'SHORT':
                 sup = prediction.support_short
             start_price = min(sup, current_price) - min_treshold
+            # BUG A fix (fire-on-fall), symmetric to the uptrend branch: when price
+            # has broken BELOW the chosen support (sup >= current), start_price
+            # collapses to current-min_tr and the upward sell ladder (order_price =
+            # start_price + (open_web_depth - i)*min_treshold) lands at/above current
+            # — wrong side; OKX waits for a RISE and the sell grid never fires in a
+            # downtrend. Re-anchor so the HIGHEST rung clears current, preserving
+            # span: highest rung (i=0) = start_price + open_web_depth*min_treshold,
+            # so set start_price = current - (open_web_depth+1)*min_treshold ->
+            # highest rung = current - min_treshold. Untouched when sup < current.
+            if sup >= current_price:
+                start_price = current_price - (self.open_web_depth + 1) * min_treshold
             # distance = current_price - sup if sup < current_price else min_treshold
             # start_price = current_price - distance * self.support_resistance_start
             # finish_price = current_price - distance * self.support_resistance_end
