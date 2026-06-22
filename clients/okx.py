@@ -2231,6 +2231,57 @@ class OKXClient:
             self.print(f"place_trigger_algo_order error: {resp.get('msg')} {resp}")
         return resp
 
+    @try_exc_async
+    async def place_trigger_algo_order_async(self, side, sz_coin, trigger_px, client_id, type='trigger') -> dict:
+        # Async (aiohttp) mirror of place_trigger_algo_order for CONCURRENT grid
+        # arming (asyncio.gather over the entry ladder). Stress test 2026-06-22:
+        # 10 concurrent ~70ms vs ~600ms sequential, no rate-limit. Body/headers
+        # are byte-identical to the sync path — keep in sync if that body changes.
+        # The sync place_trigger_algo_order is left untouched.
+        if side == OrderType.BID or side == "buy":
+            side_s = "buy"
+        elif side == OrderType.ASK or side == "sell":
+            side_s = "sell"
+        contract_value = self.get_contract_value()
+        sz_body = str(round(float(sz_coin) * contract_value, 2))
+        if type == 'stop_loss':
+            body: dict = {
+                "instId": self.instrument["instrument_id"],
+                "tdMode": "cross",
+                "side": side_s,
+                "sz": sz_body,
+                "ordType": "conditional",
+                "slTriggerPx": self.convert_order_price_to_string(float(trigger_px)),
+                'algoClOrdId': client_id,
+                'reduceOnly': 'true',
+                'slOrdPx': -1
+            }
+        elif type == 'trigger':
+            body: dict = {
+                "instId": self.instrument["instrument_id"],
+                "tdMode": "cross",
+                "side": side_s,
+                "ordType": "trigger",
+                "sz": sz_body,
+                'algoClOrdId': client_id,
+                "triggerPx": self.convert_order_price_to_string(float(trigger_px)),
+                "orderPx": -1,
+            }
+        way = "/api/v5/trade/order-algo"
+        body_json = json.dumps(body)
+        headers = self.get_private_headers("POST", way, body_json)
+        headers.update(self.headers)
+        try:
+            async with aiohttp.ClientSession() as session:
+                async with session.post(url=self.BASE_URL + way, headers=headers, data=body_json) as r:
+                    resp = await r.json()
+        except Exception as e:
+            self.print(f"place_trigger_algo_order_async error: {e}")
+            return {"code": "-1", "msg": str(e), "data": []}
+        if resp.get("code") != "0":
+            self.print(f"place_trigger_algo_order_async error: {resp.get('msg')} {resp}")
+        return resp
+
     @try_exc_regular
     def cancel_trigger_algo_order(self, client_id = None, order_id = None) -> dict:
         inst = self.instrument["instrument_id"]

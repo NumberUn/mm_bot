@@ -109,6 +109,12 @@ class MMBot:
         # accepted both). Set+lock makes check-and-claim atomic across threads.
         self._algo_inflight = set()
         self._algo_inflight_lock = threading.Lock()
+        # ASYNC_ALGO_PLACEMENT=1 arms the trigger-algo entry ladder CONCURRENTLY
+        # (asyncio.gather) instead of one sync REST per order. Stress test
+        # 2026-06-22 (prod): 10 concurrent ~70ms vs ~600ms sequential, no
+        # rate-limit. Default 0 = legacy sequential (reversible). I/O is
+        # concurrent; response/state processing stays sequential on the loop.
+        self.async_algo_placement = int(settings.get('ASYNC_ALGO_PLACEMENT', 0))
         self.trend_regime = False
         self.prediction = None
         self.prediction_native = None
@@ -2015,6 +2021,7 @@ class MMBot:
             self.sent_orders_exp_px.pop(next(iter(self.sent_orders_exp_px)), None)
         orders_to_place: list[Order] = []
         orders_to_change: list[Order] = []
+        algo_to_place: list[Order] = []  # ASYNC_ALGO_PLACEMENT: armed concurrently below
         if self.trend_regime:
             for o in self.bid_orders + self.ask_orders:
                 if not o.is_algo_order:
@@ -2023,7 +2030,10 @@ class MMBot:
                     elif o.placed and o.to_change:
                         orders_to_change.append(o)
                 else:
-                    self._manage_algo_order(o)
+                    if self.async_algo_placement and not o.placed:
+                        algo_to_place.append(o)
+                    else:
+                        self._manage_algo_order(o)
         else:
             for o in self.bid_orders[:10] + self.ask_orders[:10]:
                 if not o.is_algo_order:
@@ -2032,7 +2042,16 @@ class MMBot:
                     elif o.placed and o.to_change:
                         orders_to_change.append(o)
                 else:
-                    self._manage_algo_order(o)
+                    if self.async_algo_placement and not o.placed:
+                        algo_to_place.append(o)
+                    else:
+                        self._manage_algo_order(o)
+
+        # ASYNC_ALGO_PLACEMENT: arm the collected NEW trigger-algo orders
+        # concurrently (gather) — the whole ladder arms in ~70ms vs ~600ms
+        # sequential. Amends (placed + to_change) stayed on the sync path above.
+        if algo_to_place:
+            await self._place_algo_grid_async(algo_to_place)
 
         response_place = []
         response_change = []
@@ -2145,40 +2164,7 @@ class MMBot:
             algo_type = 'trigger' if o.order_subtype == 'trigger_open' else 'stop_loss'
             resp = self.client.place_trigger_algo_order(
                 o.order_side, o.size, o.trigger_price, o.client_id, type=algo_type) or {}
-            data = (resp.get('data') or [{}])[0]
-            if resp.get('code') == '0' and data.get('sCode', '0') == '0':
-                o.placed = True
-                o.order_id = data.get('algoId', '')
-                # Label the future fill: _update_trigger_orders resolves
-                # reason/expect_price/ping for the deal from this map.
-                self.sent_orders_exp_px[int(o.client_id)] = {'price': o.trigger_price,
-                                                             'reason': o.order_subtype,
-                                                             'timestamp': time.time()}
-            else:
-                # Place failed (e.g. 51000/51016 'already exists'). On the frozen
-                # trend web this same object is retried every cycle — re-sending
-                # the SAME client_id loops the same error forever and trips the
-                # "too many errors -> clearing order web" storm.
-                self.print(f"ALGO place FAILED {o.order_subtype} cl_id={o.client_id}: {resp}")
-                o.place_attempts += 1
-                # Cancel the old id after the new grid is placed: if it failed
-                # because the order is actually resting on the exchange (51016),
-                # this clears the duplicate the regenerated order would leave.
-                self._stale_algo_cancel_ids.append(o.client_id)
-                if o.place_attempts >= 3:
-                    # Give up after 3 tries — drop it from the web so a non-id
-                    # failure can't storm forever (no num>3 guard on algo path).
-                    self.print(f"ALGO place GAVE UP after {o.place_attempts} "
-                               f"tries {o.order_subtype} cl_id={o.client_id}")
-                    if o in self.bid_orders:
-                        self.bid_orders.remove(o)
-                    elif o in self.ask_orders:
-                        self.ask_orders.remove(o)
-                else:
-                    # Fresh id so the next attempt is a clean placement, not a
-                    # same-id collision. (We do NOT mark it placed: the old id
-                    # could belong to an already-executed/cancelled order.)
-                    o.client_id = self.order_web_counter.get_client_id()
+            self._apply_algo_place_resp(o, resp)
         elif o.to_change:
             resp = self.client.amend_trigger_algo_order(
                 o.trigger_price, o.size, client_id=o.client_id) or {}
@@ -2205,6 +2191,90 @@ class MMBot:
                 o.client_id = self.order_web_counter.get_client_id()
                 o.placed = False
                 o.to_change = False
+
+    @try_exc_regular
+    def _apply_algo_place_resp(self, o: Order, resp: dict):
+        """Sync local flags from a place-algo response. Shared by the sequential
+        sync path (_manage_algo_order_inner) and the concurrent async path
+        (_place_algo_grid_async) so both apply IDENTICAL success/fail/retry
+        logic. Always called on the event loop (no concurrency on this state)."""
+        resp = resp or {}
+        data = (resp.get('data') or [{}])[0]
+        if resp.get('code') == '0' and data.get('sCode', '0') == '0':
+            o.placed = True
+            o.order_id = data.get('algoId', '')
+            # Label the future fill: _update_trigger_orders resolves
+            # reason/expect_price/ping for the deal from this map.
+            self.sent_orders_exp_px[int(o.client_id)] = {'price': o.trigger_price,
+                                                         'reason': o.order_subtype,
+                                                         'timestamp': time.time()}
+        else:
+            # Place failed (e.g. 51000/51016 'already exists'). Re-sending the
+            # SAME client_id loops the same error forever and trips the "too many
+            # errors -> clearing order web" storm.
+            self.print(f"ALGO place FAILED {o.order_subtype} cl_id={o.client_id}: {resp}")
+            o.place_attempts += 1
+            # Cancel the old id after the new grid is placed: if it failed because
+            # the order is actually resting (51016), this clears the duplicate the
+            # regenerated order would leave.
+            self._stale_algo_cancel_ids.append(o.client_id)
+            if o.place_attempts >= 3:
+                # Give up after 3 tries — drop it from the web so a non-id failure
+                # can't storm forever (no num>3 guard on the algo path).
+                self.print(f"ALGO place GAVE UP after {o.place_attempts} "
+                           f"tries {o.order_subtype} cl_id={o.client_id}")
+                if o in self.bid_orders:
+                    self.bid_orders.remove(o)
+                elif o in self.ask_orders:
+                    self.ask_orders.remove(o)
+            else:
+                # Fresh id so the next attempt is a clean placement, not a same-id
+                # collision. (We do NOT mark it placed: the old id could belong to
+                # an already-executed/cancelled order.)
+                o.client_id = self.order_web_counter.get_client_id()
+
+    @try_exc_async
+    async def _place_algo_grid_async(self, orders: list):
+        """Arm a batch of NEW (not-yet-placed) trigger-algo orders CONCURRENTLY
+        (asyncio.gather) instead of one sync REST per order — ~8x faster ladder
+        arming (stress test 2026-06-22: 10 concurrent ~70ms vs ~600ms, no
+        rate-limit). I/O is concurrent; response/state processing is sequential
+        below (on the event loop), so there is NO concurrency on Python-side
+        state. The in-flight guard (set+lock) is preserved: each client_id is
+        claimed before the gather and freed in finally, so a parallel manage
+        cycle can't double-place the same id.
+        NB: do NOT per-id cancel a just-placed concurrent order — exchange
+        propagation lag leaves some un-cancelable for ~100ms (stress test). The
+        bot only cancels on a LATER rebuild cycle (seconds away), so this is safe;
+        any leftover is swept by the algo ghost-check."""
+        claimed = []
+        for o in orders:
+            if o.placed:
+                continue
+            cid = int(o.client_id)
+            with self._algo_inflight_lock:
+                if cid in self._algo_inflight:
+                    continue
+                self._algo_inflight.add(cid)
+            claimed.append((o, cid))
+        if not claimed:
+            return
+        try:
+            coros = []
+            for o, _cid in claimed:
+                algo_type = 'trigger' if o.order_subtype == 'trigger_open' else 'stop_loss'
+                coros.append(self.client.place_trigger_algo_order_async(
+                    o.order_side, o.size, o.trigger_price, o.client_id, type=algo_type))
+            results = await asyncio.gather(*coros, return_exceptions=True)
+            for (o, _cid), resp in zip(claimed, results):
+                if isinstance(resp, Exception):
+                    self.print(f"ALGO async place EXC cl_id={o.client_id}: {resp!r}")
+                    resp = {}
+                self._apply_algo_place_resp(o, resp)
+        finally:
+            with self._algo_inflight_lock:
+                for _o, cid in claimed:
+                    self._algo_inflight.discard(cid)
 
     @try_exc_regular
     def _cancel_orders_mixed(self, orders: list):
