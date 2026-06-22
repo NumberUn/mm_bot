@@ -1,0 +1,259 @@
+{
+  "version": 1,
+  "_strategy": "TREND-ONLY tune (MM_WEB_ENABLE=0). Seed=live_configs/classic_BTC.ini (-10.44% baseline). Goal: does ANY trend-regime-only config reach PF>1? Derived from params_schema_classic.json. Inertness of frozen MM-dims established by code trace (order_web_counter.py: trend path = create_order_web gate @842 + create_trend_prevention_web; reads ONLY trade_params['max_position'], trend-geometry levers, prediction.* S/R) and confirmed empirically by inert_probe.py (per-param, MM=0, Nov-2024 trend window, positive controls).",
+  "frozen": {
+    "_comment": "Inherits the classic freezes (timeframes/coin/candles cache keys, LEVERAGE+size caps, fees/slippage, coupled hysteresis pairs, MM_WEB_ENABLE, BASE_ORDER_SIZE_MODE, VCA). ADDED for trend-only: every param that feeds ONLY the dormant MM branch. (a) MM spread/web: BASE_MULTIPLIER, PROFIT_MULTIPLIER, VOLATILITY_BOOST, VOL_BOOST_MODE, MM_WEB_DEPTH, MIN_PROFIT_SPREAD, MIN_BASE_SPREAD, MIN_EDGE_MULTIPLIER -> bid/ask/profit_spread+web_depth+base_size, which create_trend_prevention_web never reads. (b) skew: MEAN_REVERT_TREND, BIAS_*, INVENTORY_SKEW_FACTOR, TREND_SPREAD_INFLUENCE, TREND_INFLUENCE_EXPONENT, BB_SPREAD_INFLUENCE(+exp), BB_DISTANCE -> spread asymmetry only. (c) timeframe choices feeding trend_for_skew/vol_for_boost (MM spreads only): TREND_SKEW_TIMEFRAME, VOL_BOOST_TIMEFRAME, POC_ANCHORS_TIMEFRAME. (d) MM midprice/funding/hysteresis: FUNDING_TARGET_BIAS, FUNDING_THRESHOLD, CANCEL_HYSTERESIS_BPS. (e) dead-in-code: ATR_TRESHOLD (commented @order_web_counter:844), SUP_RES_MAX_STEP (max_treshold commented @644). NOTE: VOLATILE_GRADIENT_FACTOR is left frozen as in classic but it IS an active trend-web sizing lever — unfreeze if a wider search is wanted.",
+    "params": [
+      "SHORT_TIMEFRAME",
+      "MEDIUM_TIMEFRAME",
+      "LONG_TIMEFRAME",
+      "GLOBAL_TIMEFRAME",
+      "COIN",
+      "COMPUTE_CANDLES",
+      "SEC_CANDLES",
+      "LEVERAGE",
+      "MAX_POS_TRESHOLD",
+      "MAX_INVENTORY_RATIO",
+      "STOP_LOSS_MIN_POS",
+      "TAKE_PROFIT_MIN_POS",
+      "SPREAD_ATR_TIMEFRAME",
+      "BASE_FEE",
+      "FEE_MAKER",
+      "FEE_TAKER",
+      "FEE_DISCOUNT",
+      "SLIPPAGE",
+      "MM_WEB_ENABLE",
+      "BASE_ORDER_SIZE_MODE",
+      "TREND_REGIME_LOW",
+      "TREND_REGIME_HIGH",
+      "BB_BIAS_TIGHT_TRESHOLD",
+      "BB_BIAS_WIDE_TRESHOLD",
+      "TREND_INFLUENCE_TIGHT_TRESHOLD",
+      "TREND_INFLUENCE_WIDE_TRESHOLD",
+      "VOLUME_CONFIRMATION_ALPHA",
+      "VOLATILE_GRADIENT_FACTOR",
+      "MM_GRADIENT_FACTOR",
+      "POC_ANCHORS_ENABLE",
+      "INVENTORY_SKEW_FACTOR",
+      "MEAN_REVERT_TREND",
+      "BB_DISTANCE",
+      "BIAS_CLOSE_MULTIPLIER",
+      "BIAS_OPEN_MULTIPLIER",
+      "BIAS_EXPONENT",
+      "MM_WEB_DEPTH",
+      "BASE_MULTIPLIER",
+      "PROFIT_MULTIPLIER",
+      "VOLATILITY_BOOST",
+      "VOL_BOOST_MODE",
+      "TREND_SPREAD_INFLUENCE",
+      "TREND_INFLUENCE_EXPONENT",
+      "BB_SPREAD_INFLUENCE",
+      "BB_SPREAD_INFLUENCE_EXPONENT",
+      "MIN_PROFIT_SPREAD",
+      "MIN_BASE_SPREAD",
+      "MIN_EDGE_MULTIPLIER",
+      "TREND_SKEW_TIMEFRAME",
+      "VOL_BOOST_TIMEFRAME",
+      "POC_ANCHORS_TIMEFRAME",
+      "FUNDING_TARGET_BIAS",
+      "FUNDING_THRESHOLD",
+      "CANCEL_HYSTERESIS_BPS",
+      "ATR_TRESHOLD",
+      "SUP_RES_MAX_STEP"
+    ],
+    "frozen_sections": [
+      "[OKX]",
+      "[TELEGRAM]"
+    ]
+  },
+  "tunable": [
+    {
+      "name": "TREND_TRESHOLD",
+      "kind": "float",
+      "default": 0.75,
+      "min": 0.3,
+      "max": 1.5,
+      "coarse_pct": 0.3,
+      "fine_pct": 0.1,
+      "rationale": "Trend-regime activation threshold (gate). Core entry lever."
+    },
+    {
+      "name": "VOL_THRESHOLD",
+      "kind": "float",
+      "default": 0.75,
+      "min": 0.3,
+      "max": 1.5,
+      "coarse_pct": 0.3,
+      "fine_pct": 0.1,
+      "rationale": "Volatility gate for trend regime (AND-ed with trend gate)."
+    },
+    {
+      "name": "TREND_EXIT_FACTOR",
+      "kind": "float",
+      "default": 0.8,
+      "min": 0.3,
+      "max": 1.0,
+      "coarse_pct": 0.3,
+      "fine_pct": 0.1,
+      "rationale": "Exit-only hysteresis: multiplies entry thresholds while in regime. 1.0 = entry==exit."
+    },
+    {
+      "name": "TREND_ORDER_WEB_DEPTH",
+      "kind": "int",
+      "default": 20,
+      "min": 10,
+      "max": 40,
+      "coarse_step": 5,
+      "fine_step": 2,
+      "rationale": "Close-side trend web levels (trend_limit_web_depth)."
+    },
+    {
+      "name": "OPEN_ORDER_WEB",
+      "kind": "int",
+      "default": 4,
+      "min": 1,
+      "max": 12,
+      "coarse_step": 2,
+      "fine_step": 1,
+      "rationale": "Open-side trend web levels (open_web_depth)."
+    },
+    {
+      "name": "TREND_REGIME_GAIN",
+      "kind": "float",
+      "default": 0.8,
+      "min": 0.2,
+      "max": 1.5,
+      "coarse_pct": 0.3,
+      "fine_pct": 0.1,
+      "rationale": "Scales total trend-web size (close_web_size = max_position * gain)."
+    },
+    {
+      "name": "CLOSE_START_TRESHOLD",
+      "kind": "float",
+      "default": 0.95,
+      "min": 0.7,
+      "max": 1.2,
+      "coarse_pct": 0.2,
+      "fine_pct": 0.05,
+      "rationale": "Scales close-web rung spacing (spread_abs)."
+    },
+    {
+      "name": "PROFIT_ORDER_WEB_MULTIPLIER",
+      "kind": "float",
+      "default": 1.0,
+      "min": 0.1,
+      "max": 1.5,
+      "coarse_pct": 0.3,
+      "fine_pct": 0.1,
+      "rationale": "TP web top distance: takeprofit = atr_global/price * this."
+    },
+    {
+      "name": "STOP_LOSS_MULTIPLIER",
+      "kind": "float",
+      "default": 1.1,
+      "min": 0.3,
+      "max": 2.0,
+      "coarse_pct": 0.3,
+      "fine_pct": 0.1,
+      "rationale": "ATR multiplier for the open trend position's stop-loss level."
+    },
+    {
+      "name": "TAKE_PROFIT_MULTIPLIER",
+      "kind": "float",
+      "default": 1.1,
+      "min": 0.2,
+      "max": 2.0,
+      "coarse_pct": 0.3,
+      "fine_pct": 0.1,
+      "rationale": "ATR multiplier for the open trend position's take-profit level."
+    },
+    {
+      "name": "SUP_RES_MIN_STEP",
+      "kind": "float",
+      "default": 2.0,
+      "min": 1.0,
+      "max": 6.0,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "rationale": "min_treshold = this * (price*base_fee): trend web start offset & open spacing."
+    },
+    {
+      "name": "SHORT_TIMEFRAME_WEIGHT",
+      "kind": "float",
+      "default": 0.35,
+      "min": 0.05,
+      "max": 0.8,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "rationale": "TF weight in the weighted trend/vol gate signal. Normalized by Sum(weights)."
+    },
+    {
+      "name": "MEDIUM_TIMEFRAME_WEIGHT",
+      "kind": "float",
+      "default": 0.35,
+      "min": 0.05,
+      "max": 0.8,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "rationale": "TF weight in the weighted trend/vol gate signal. Normalized by Sum(weights)."
+    },
+    {
+      "name": "LONG_TIMEFRAME_WEIGHT",
+      "kind": "float",
+      "default": 0.15,
+      "min": 0.05,
+      "max": 0.8,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "rationale": "TF weight in the weighted trend/vol gate signal. Normalized by Sum(weights)."
+    },
+    {
+      "name": "GLOBAL_TIMEFRAME_WEIGHT",
+      "kind": "float",
+      "default": 0.15,
+      "min": 0.05,
+      "max": 0.8,
+      "coarse_pct": 0.5,
+      "fine_pct": 0.1,
+      "rationale": "TF weight in the weighted trend/vol gate signal. Normalized by Sum(weights)."
+    }
+  ],
+  "tunable_choice": [
+    {
+      "name": "TRESHOLD_DISTANCE",
+      "kind": "choice",
+      "default": "MEDIUM",
+      "options": [
+        "SHORT",
+        "MEDIUM",
+        "LONG"
+      ]
+    }
+  ],
+  "tunable_binary": [],
+  "scoring": {
+    "_comment": "Pure Calmar score (honest sim). Promotion gate PF>1.05 AND Calmar>1.0 (random->coarse). The experiment's primary question is whether PF>=1.0 is reachable at all.",
+    "formula": "(final_balance/start_balance - 1) / (max_drawdown_pct / 100, floored at 0.5%)",
+    "phase_promotion_calmar": 1.0,
+    "improvement_threshold": 1.0,
+    "phase_promotion_pf": 1.05
+  },
+  "abort_rules": {
+    "_comment": "Budget stops only. Perf-abort DISABLED via env PERF_ABORT_FRAC=0. Underwater cull only when balance < START*RANDOM_UNDERWATER_FRAC (set 0.80 -> requires real >20% DD, never culls break-even). See exp_trend_launch.sh.",
+    "checkpoint_pcts": [
+      5,
+      10,
+      15,
+      20,
+      25,
+      30
+    ],
+    "abort_on_pct": [],
+    "abort_balance_threshold_vs_best": 0.0,
+    "min_sim_days_before_abort": 90
+  },
+  "limits": {
+    "max_iterations_per_phase": 50,
+    "max_wall_clock_hours": 240
+  }
+}
