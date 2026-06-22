@@ -287,3 +287,48 @@ rebuild). Latent: main.py:1549 `position['amount_usd']` падал на SOL — 
 
 **Откат:** `git revert` коммитов 199c83a/7aa26ca/b97fa77/ed6177a + redeploy прежнего
 + рестарт; вернуть `classic_SOL.ini.disabled` → `classic_SOL.ini` для возврата SOL.
+
+---
+
+## 2026-06-22 — BTC замена чемпиона на trend_v2_c iter4 (ТЕСТ переноса EDGE)
+
+**TS:** 2026-06-22 08:17:21 UTC · **pid:** 2888 · **HEAD:** `0f03e87` (alt-main) ·
+**IP:** `95.40.15.149` · **log:** `logs/live/classic_BTC_1782116241.log`
+
+**Config:** `trend_v2_c iter4` (tuning_state_trend_v2_c/best_config.ini → champion_trend_v2_c.ini):
+sim **+3854% / PF 1.1451 / DD 13.72%**, trend-only (MM off), TREND_TRESHOLD **0.354**,
+LEVERAGE 1.
+
+**⚠️ ЭТО ТЕСТ, return sim-inflated:** +3854% = compound ВЫСОКОГО ОБОРОТА (низкий
+TREND_TRESHOLD 0.354 → больше тренд-входов); в live такой return НЕ ожидается. Тест
+проверяет **перенос EDGE**: live **PF / win-rate** и **долю комиссий** (оборот выше
+чемпиона +248% → fee-риск). НЕ смотреть на return — смотреть PF/WR/fees.
+
+**13 дельт vs +248% чемпиона:** TF-веса 0.6396/0.2330/0.5370/0.6932,
+PROFIT_ORDER_WEB_MULTIPLIER 0.5270, SUP_RES_MIN_STEP 6.0, CLOSE_START_TRESHOLD 0.8394,
+TREND_TRESHOLD 0.3735→0.3539, TREND_EXIT_FACTOR 0.8307, VOL_THRESHOLD 1.1971→0.8454,
+TREND_REGIME_GAIN 1.1234, STOP_LOSS_MULTIPLIER 0.4235→**0.4031** (туже), TAKE_PROFIT_MULTIPLIER
+1.6844→**1.5949**.
+
+**Прежний чемпион (+248% / PF 1.17)** в `champ_archive/classic_BTC_champ248_20260622T081455Z.ini`
+для отката.
+
+**Деплой:** git pull --ff-only (ed6177a → 0f03e87, через 7fca970), py_compile main.py
+clients/okx.py OK, secrets не тронут. Прежний BTC был pid 1102 (поднялся @reboot после
+daily-reboot 00:00 UTC — durability подтверждена), остановлен gracefully (0 ордеров,
+clean cleanup), мёртв; рестарт → pid 2888.
+
+**Старт-чеклист (всё зелёное):** cancel_all_algo 0/0; FEE RATES с биржи maker 0.0002/taker
+0.0005; check_ghost_orders `all_orders: 0` (orphan чисто); «historical data ready»; реальный
+баланс **426.24 USDT**, imr/mmr 0 (плоско); ноль Traceback/51016/CRITICAL (единственное
+совпадение — лог-строка `Position {... 'amount_usd': 0 ...}`, не ошибка). «First bid/ask»
+ещё нет — норма для trend-only/MM-off в плоском. **NB:** position-dict BTC СОДЕРЖИТ
+`amount_usd` → SOL-style KeyError на manage_stop_loss BTC НЕ грозит.
+
+**TODO compliance:** после набора окна (≥24h, после 2026-06-23 ~08:20 UTC) — прогон
+compliance на BTC `--server 95.40.15.149`. Сравнить live **PF и WR с sim**; если live
+**PF < 1** ИЛИ комиссии съедают edge (доля fee высока из-за оборота) → **откат** на
+архивированного +248% чемпиона.
+
+**Откат:** восстановить `champ_archive/classic_BTC_champ248_20260622T081455Z.ini` →
+`live_configs/classic_BTC.ini`, stop_live_multi.sh classic_BTC + рестарт.
